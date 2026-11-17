@@ -71,9 +71,6 @@ class Tipo(models.TextChoices):
     MAQUINISTA = "maquinista", "Maquinista"
     PROVEEDOR = "proveedor", "Proveedor"
     TIENDA = "tienda", "Tienda"
-    MUESTRISTA = "muestrista", "Muestrista"
-    RECTA = "recta", "Recta"
-    REMALLO = "remalle", "Remalle"
 
 
 # Puntos que se califican en cada reseña, por tipo de ficha
@@ -82,18 +79,12 @@ DIMENSIONES = {
     Tipo.MAQUINISTA: ["Calidad", "Rapidez", "Puntualidad", "Responsable"],
     Tipo.PROVEEDOR: ["Calidad", "Cumple plazos", "Precio justo", "Trato"],
     Tipo.TIENDA: ["Calidad", "Precio justo", "Atención", "Cumple lo ofrecido"],
-    Tipo.MUESTRISTA: ["Calidad", "Puntualidad", "Precio", "Trato"],
-    Tipo.RECTA: ["Calidad", "Tiempo", "Precio", "Seguridad"],
-    Tipo.REMALLO: ["Calidad", "Precisión", "Precio", "Seguridad"],
 }
 RUTA_TIPO = {
     Tipo.TALLER: "talleres",
     Tipo.MAQUINISTA: "maquinistas",
     Tipo.PROVEEDOR: "proveedores",
     Tipo.TIENDA: "tiendas",
-    Tipo.MUESTRISTA: "sastres",
-    Tipo.RECTA: "rectas",
-    Tipo.REMALLO: "rematches",
 }
 TIPO_RUTA = {v: k for k, v in RUTA_TIPO.items()}
 

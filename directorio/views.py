@@ -21,9 +21,6 @@ TITULOS = {
     Tipo.MAQUINISTA: "Maquinistas",
     Tipo.PROVEEDOR: "Servicios",
     Tipo.TIENDA: "Máquinas, telas e insumos",
-    Tipo.MUESTRISTA: "Muestristas",
-    Tipo.RECTA: "Rectificadoras",
-    Tipo.REMALLO: "Remachos",
 }
 
 

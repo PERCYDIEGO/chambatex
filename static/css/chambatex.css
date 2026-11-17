@@ -403,7 +403,7 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .hub-perfiles{gap:12px}
 }
 /* ── Airbnb-like hero collage (portada) ── */
-.home-hero{position:relative;display:flex;flex-direction:column;min-height:74vh;background:var(--bg);overflow:hidden}
+.home-hero{position:relative;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
 .home-hero .hero-collage{position:absolute;inset:-44px -30px 0 -30px;display:flex;flex-direction:column;overflow:hidden;z-index:1;filter:blur(20px) saturate(.9);pointer-events:none}
 .home-hero .hero-ph{flex:1;position:relative;overflow:hidden}
 .home-hero .hero-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,20,.30),rgba(5,9,20,.02))}
@@ -418,15 +418,16 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .hero-body h1{font-size:clamp(27px,5.6vw,46px);letter-spacing:-.015em}
 .hero-body p{font-size:16px;max-width:64ch}
 .hero-body .search{border-radius:var(--r-lg);padding:8px;box-shadow:var(--shadow);gap:8px;flex-wrap:wrap}
-.hero-body .search-field{display:flex;flex:1 1 100%;align-items:center;gap:10px}
+.hero-body .search-field{flex:1 1 100%}
+.hero-body .search > .btn{flex:1 1 100%}
 .hero-body .search input{min-height:50px}
 .hero-body .search .btn{align-self:stretch}
 @media(min-width:720px){
-  .home-hero{min-height:72vh}
+
   .hero-body{padding:calc(46px + env(safe-area-inset-top)) 28px 32px}
 }
 @media(min-width:1100px){
-  .home-hero{min-height:76vh}
+
   .hero-collage{inset:-52px -38px 0 -38px}
   .hero-body{padding:calc(52px + env(safe-area-inset-top)) 36px 36px}
 }

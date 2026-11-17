@@ -7,9 +7,6 @@ CAMPOS_POR_TIPO = {
     Tipo.MAQUINISTA: ["nombre", "zona", "especialidad", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia"],
     Tipo.PROVEEDOR: ["nombre", "zona", "servicios", "descripcion", "prendas", "pedido_minimo", "entrega", "anios_experiencia"],
     Tipo.TIENDA: ["nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia"],
-    Tipo.MUESTRISTA: ["nombre", "zona", "descripcion", "prendas", "busca_personal", "anios_experiencia"],
-    Tipo.RECTA: ["nombre", "zona", "descripcion", "prendas", "capacidad_semana", "pedido_minimo", "anios_experiencia"],
-    Tipo.REMALLO: ["nombre", "zona", "descripcion", "prendas", "tarifa", "pedido_minimo", "anios_experiencia"],
 }
 
 

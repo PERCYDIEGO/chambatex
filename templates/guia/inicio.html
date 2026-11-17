@@ -4,11 +4,6 @@
 {% block meta %}{% if hay_demo %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block contenido %}
 <section class="home-hero">
-  <div class="hero-collage" aria-hidden="true">
-    <div class="hero-ph hero-ph-1" style="background:linear-gradient(160deg,#1B2A5B 0%,#2E3D8F 60%,#7C3AED 100%)"></div>
-    <div class="hero-ph hero-ph-2" style="background:linear-gradient(155deg,#14532D 0%,#0F7A53 60%,#168A4F 100%)"></div>
-    <div class="hero-ph hero-ph-3" style="background:linear-gradient(160deg,#3B2A1F 0%,#7A3B1F 55%,#B23A5F 100%)"></div>
-  </div>
   <div class="hero-body">
     <p class="kicker">{{ sitio.lema }}</p>
     <h1>Todo el rubro textil de Gamarra y Lima, en un solo lugar</h1>
@@ -17,8 +12,8 @@
       <label class="search-field">
         <span>Qué buscas</span>
         <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Polos en Gamarra, remalladora, bordado, tela jersey…" autocomplete="off" aria-label="Qué buscas">
-        <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
       </label>
+      <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
     </form>
     <datalist id="dl-acc">{% include "includes/_autocomplete.html" with autocomplete=autocomplete %}</datalist>
     <p class="hub-cifras small muted"><i class="ph ph-seal-check" aria-hidden="true"></i> {{ total_fichas|intcomma }} talleres, servicios y tiendas con reseñas de gente del rubro</p>

@@ -15,12 +15,10 @@ from .models import Articulo, PrecioReferencia
 ICONOS_TIPO = {
     Tipo.TALLER: "ph-storefront", Tipo.MAQUINISTA: "ph-user",
     Tipo.PROVEEDOR: "ph-wrench", Tipo.TIENDA: "ph-package",
-    Tipo.MUESTRISTA: "ph-user", Tipo.RECTA: "ph-tools", Tipo.REMALLO: "ph-wrench",
 }
 DESC_TIPO = {
     Tipo.TALLER: "Confeccionan tus prendas", Tipo.MAQUINISTA: "Rectistas, remalladoras, recubridoras",
     Tipo.PROVEEDOR: "Bordado, estampado, corte, ojal y botón", Tipo.TIENDA: "Máquinas, repuestos, telas y avíos",
-    Tipo.MUESTRISTA: "Mide, ajusta y prepara", Tipo.RECTA: "Retoca y da acabado", Tipo.REMALLO: "Remacha, adjunta y fija",
 }
 
 

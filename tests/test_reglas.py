@@ -75,7 +75,7 @@ class IngresoTests(TestCase):
     def test_bienvenida_crea_ficha_segun_rol(self):
         """Todos los roles que tienen ficha crean su ficha al registrarse."""
         from cuentas.models import Usuario as Usu
-        roles = ["taller", "maquinista", "proveedor", "tienda", "muestrista", "recta", "remalle"]
+        roles = ["taller", "maquinista", "proveedor", "tienda"]
         for i, rol in enumerate(roles):
             cel = "97001%d001" % (i + 1)
             self.client.post(reverse("cuentas:entrar"), {"celular": cel})

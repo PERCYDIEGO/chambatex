@@ -45,11 +45,8 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     class Rol(models.TextChoices):
         TALLER = "taller", "Taller"
         MAQUINISTA = "maquinista", "Maquinista"
-        PROVEEDOR = "proveedor", "Proveedor"
-        TIENDA = "tienda", "Tienda"
-        MUESTRISTA = "muestrista", "Muestrista"
-        RECTA = "recta", "Recta"
-        REMALLO = "remalle", "Remalle"
+        PROVEEDOR = "proveedor", "Proveedor de servicios"
+        TIENDA = "tienda", "Tienda de máquinas, telas o insumos"
         MARCA = "marca", "Marca o emprendimiento"
         CLIENTE = "cliente", "Cliente: busco quién me confeccione"
 

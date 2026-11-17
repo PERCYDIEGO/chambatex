@@ -5,6 +5,7 @@ Todo lo que cambia entre la PC y el servidor se lee de variables de entorno
 producción (PostgreSQL, HTTPS) sin tocar nada.
 """
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -124,6 +125,11 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 # Archivos PRIVADOS (capturas de Yape, pruebas de reclamo): fuera de MEDIA_ROOT, solo los ve el equipo
 PRIVADO_ROOT = Path(os.environ.get("PRIVADO_ROOT", BASE_DIR / "datos" / "privado"))
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    # las pruebas suben capturas y fotos: que no ensucien datos/ ni media/ reales
+    import tempfile
+    _tmp = Path(tempfile.mkdtemp(prefix="chambatex-test-"))
+    MEDIA_ROOT, PRIVADO_ROOT = _tmp / "media", _tmp / "privado"
 # En producción con Nginx: PRIVADO_X_ACCEL=/_privado/ (location interna) para no servirlos con Python
 PRIVADO_X_ACCEL = os.environ.get("PRIVADO_X_ACCEL", "")
 STORAGES = {

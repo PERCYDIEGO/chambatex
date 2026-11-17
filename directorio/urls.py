@@ -3,7 +3,7 @@ from django.urls import path, re_path
 from . import contacto, views
 
 app_name = "directorio"
-TIPOS = "talleres|maquinistas|proveedores|tiendas|sastres|rectas|rematches"
+TIPOS = "talleres|maquinistas|proveedores|tiendas"
 urlpatterns = [
     path("mi-ficha/", views.mi_ficha, name="mi_ficha"),
     path("contactar/ficha/<int:pk>/", contacto.perfil, name="contactar_perfil"),

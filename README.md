@@ -94,8 +94,8 @@ Dos ambientes, cada uno con su base propia en Supabase (región São Paulo, la m
 
 | Ambiente | Para qué | Vercel | Supabase |
 |---|---|---|---|
-| **Producción** | lo que ve la gente | `vercel deploy --prod` | proyecto `chambatex` |
-| **Desarrollo** | probar cambios antes | `vercel deploy` (vista previa) | proyecto `chambatex-dev` |
+| **Producción** | lo que ve la gente: https://chambatex.vercel.app | `vercel deploy --prod` | proyecto `chambatex` (sa-east-1) |
+| **Desarrollo** | probar cambios antes | `vercel deploy` (vista previa, privada) | mismo proyecto, esquema `dev` y buckets `dev-…` |
 
 - Entrada de Vercel: `api/index.py` + `vercel.json` (todas las rutas van a Django). Región `gru1` (São Paulo).
 - `.vercelignore` impide subir `.env`, `datos/` (celulares exportados), `media/` y la base local.
@@ -106,3 +106,6 @@ Dos ambientes, cada uno con su base propia en Supabase (región São Paulo, la m
 - `HUELLA_KEY` tiene que ser la misma que en la PC: si cambia, los dueños ya no reclaman su ficha con su celular.
 - Preparar una base nueva: `manage.py preparar_nube --datos datos\nube_datos.json` (migraciones, caché, buckets, fichas).
 - Sin proveedor de SMS todavía: ambos ambientes van con `MODO_PRUEBA=true` (código en pantalla, `noindex`).
+- El plan gratis de Supabase permite 2 proyectos activos (el otro es auto-marketplace): por eso desarrollo usa el
+  esquema `dev` (`DB_SCHEMA=dev`, pooler de sesión 5432) y `SUPABASE_BUCKET_PREFIJO=dev-`.
+- Claves de la nube (contraseña de la base, clave de servicio, ruta del admin): `.env.nube`, solo en esta PC.

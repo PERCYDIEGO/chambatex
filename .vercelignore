@@ -1,5 +1,7 @@
 # NUNCA subir a la nube: claves, base local, celulares exportados, fotos locales
 .env
+.env.*
+.vercel/
 .venv/
 datos/
 media/

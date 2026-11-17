@@ -84,7 +84,8 @@ def crear_buckets():
     """Crea los buckets «media» (público) y «privado» si no existen. Se corre una vez por proyecto."""
     a = AlmacenSupabase()
     hechos = []
-    for nombre, publico in (("media", True), ("privado", False)):
+    pre = settings.SUPABASE_BUCKET_PREFIJO
+    for nombre, publico in ((pre + "media", True), (pre + "privado", False)):
         datos = json.dumps({"id": nombre, "name": nombre, "public": publico, "file_size_limit": 8 * 1024 * 1024,
                             "allowed_mime_types": ["image/webp", "image/jpeg", "image/png"]}).encode()
         try:

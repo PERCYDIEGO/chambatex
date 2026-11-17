@@ -39,11 +39,12 @@ if not SECRET_KEY:
     raise RuntimeError("Falta SECRET_KEY en el entorno (ver .env.example)")
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 if EN_VERCEL:
     # la dirección que Vercel le da a cada versión (producción y desarrollo)
     ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_BRANCH_URL"),
                                   os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")) if h]
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+    CSRF_TRUSTED_ORIGINS += [f"https://{h}" for h in ALLOWED_HOSTS if "." in h and not h.startswith(".")]
 SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8100")
 PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrás de nuestro Nginx/balanceador
 ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción, una ruta difícil de adivinar
@@ -107,6 +108,10 @@ ES_POSTGRES = DATABASES["default"]["ENGINE"].endswith("postgresql")
 if ES_POSTGRES and env_bool("DB_POOLER", EN_VERCEL):
     # el pooler de Supabase (modo transacción) no admite cursores del lado del servidor
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+# Desarrollo en la nube: mismo proyecto de Supabase, tablas aparte en otro esquema (DB_SCHEMA=dev)
+DB_SCHEMA = os.environ.get("DB_SCHEMA", "")
+if ES_POSTGRES and DB_SCHEMA:
+    DATABASES["default"].setdefault("OPTIONS", {})["options"] = f"-c search_path={DB_SCHEMA}"
 
 # Caché: memoria en la PC; en el servidor REDIS_URL para compartirla entre procesos
 if os.environ.get("REDIS_URL"):
@@ -156,12 +161,14 @@ STORAGES = {
 # Supabase Storage: fotos públicas en el bucket «media»; capturas de Yape y reclamos en «privado»
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")  # https://<ref>.supabase.co
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")  # clave de servicio: solo en el servidor
+SUPABASE_BUCKET_PREFIJO = os.environ.get("SUPABASE_BUCKET_PREFIJO", "")  # «dev-» en el ambiente de desarrollo
 if SUPABASE_URL and SUPABASE_SERVICE_KEY:
-    STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": "media", "publico": True}}
-    STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": "privado", "publico": False}}
+    STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "media", "publico": True}}
+    STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "privado", "publico": False}}
 if EN_VERCEL:
     # sin «collectstatic»: WhiteNoise sirve los estáticos directo desde las carpetas del código
     WHITENOISE_USE_FINDERS = True
+    STATIC_ROOT = None  # no hay carpeta de collectstatic en Vercel
     WHITENOISE_MAX_AGE = 60 * 60
     STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
 DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024

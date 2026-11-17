@@ -21,6 +21,11 @@ class Command(BaseCommand):
     def handle(self, *args, datos=None, **opts):
         if not settings.ES_POSTGRES:
             raise CommandError("DATABASE_URL no apunta a PostgreSQL: esto es para la base de la nube.")
+        if settings.DB_SCHEMA:
+            from django.db import connection
+            with connection.cursor() as c:
+                c.execute(f'CREATE SCHEMA IF NOT EXISTS "{settings.DB_SCHEMA}"')
+            self.stdout.write(f"0/4 Esquema «{settings.DB_SCHEMA}» listo")
         self.stdout.write("1/4 Migraciones…")
         call_command("migrate", interactive=False, verbosity=0)
         self.stdout.write("2/4 Tabla de caché…")

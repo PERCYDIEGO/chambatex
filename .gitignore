@@ -9,3 +9,6 @@ herramientas/
 *.bak.*
 .vercel/
 *.bak2.*
+
+.vercel
+.env*

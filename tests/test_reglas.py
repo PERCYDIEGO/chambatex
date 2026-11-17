@@ -493,3 +493,10 @@ class ResenaBorradaTests(Base):
             self.beto.delete()
         self.taller.refresh_from_db()
         self.assertEqual(self.taller.num_resenas, 0)
+
+
+class BuscadorSinResultadosTests(TestCase):
+    def test_sin_resultados_lleva_a_la_seccion_de_la_palabra(self):
+        for q, ruta in (("tela jersey", "/tiendas/"), ("rectista", "/maquinistas/"), ("xyzw", "/talleres/")):
+            r = self.client.get("/buscar/", {"q": q})
+            self.assertTrue(r["Location"].startswith(ruta), (q, r["Location"]))

@@ -96,8 +96,20 @@ def buscar(request):
     get["q"] = q
     conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
     mejor = max(conteos)
-    ruta = mejor[2] if mejor[0] else "talleres"
+    ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)
     return redirect(f"/{ruta}/?{get.urlencode()}")
+
+
+def _seccion_por_palabra(q):
+    """Sin resultados en ninguna parte: la sección que corresponde a lo que nombró (tela → tiendas, rectista →
+    maquinistas, bordado → servicios). Así ve el «aún no hay…» que le toca y no talleres que no buscó."""
+    from directorio.management.commands.importar_hipertex import buscador, encontrar
+    from directorio.models import Especialidad, Rubro, Servicio
+    for modelo, tipo in ((Rubro, Tipo.TIENDA), (Especialidad, Tipo.MAQUINISTA), (Servicio, Tipo.PROVEEDOR)):
+        indice = buscador(modelo)
+        if any(encontrar(indice, palabra) for palabra in q.split() if len(palabra) > 3):
+            return RUTA_TIPO[tipo]
+    return RUTA_TIPO[Tipo.TALLER]
 
 
 def precios(request):

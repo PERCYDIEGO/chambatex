@@ -11,12 +11,12 @@
     <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get">
       <label class="search-field">
         <span>Qué buscas</span>
-        <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Polos en Gamarra, remalladora, bordado, tela jersey…" autocomplete="off" aria-label="Qué buscas">
+        <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Polos en Gamarra, remalladora, bordado, tela jersey…" autocomplete="off">
       </label>
       <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
     </form>
     <datalist id="dl-acc">{% include "includes/_autocomplete.html" with autocomplete=autocomplete %}</datalist>
-    <p class="hub-cifras small muted"><i class="ph ph-seal-check" aria-hidden="true"></i> {{ total_fichas|intcomma }} talleres, servicios y tiendas con reseñas de gente del rubro</p>
+    <p class="hub-cifras small muted"><i class="ph ph-seal-check" aria-hidden="true"></i> {{ total_fichas|intcomma }} talleres, servicios y tiendas de Gamarra y Lima. Califícalos si trabajaste con ellos.</p>
   </div>
 </section>
 

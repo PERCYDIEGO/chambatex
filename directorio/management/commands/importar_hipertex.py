@@ -3,7 +3,10 @@
 - No guarda el celular: solo su huella, para que el dueño pueda reclamar la ficha.
 - No muestra el nombre de la persona: la ficha se titula «Taller de polos en SJL».
 - Se puede correr varias veces: actualiza por clave y no duplica.
+- La clave de origen (celular o perfil de red social) tampoco se guarda: solo su huella (`ref_privada`).
 """
+import hashlib
+import hmac
 import json
 import unicodedata
 from pathlib import Path
@@ -14,6 +17,11 @@ from django.db import transaction
 
 from cuentas.models import hash_celular, normalizar_celular
 from directorio.models import MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina, Zona
+
+
+def ref_privada(clave):
+    """Huella HMAC de la clave de origen: sirve para no duplicar al reimportar sin guardar el celular ni el usuario."""
+    return "hipertex:" + hmac.new(settings.HUELLA_KEY.encode(), clave.encode(), hashlib.sha256).hexdigest()[:40]
 
 
 def plano(texto):
@@ -63,7 +71,7 @@ class Command(BaseCommand):
             if o["solo_con_celular"] and len(cel) != 9:
                 omitidas += 1
                 continue
-            ref = f"hipertex:{f['tipo']}:{f.get('clave') or cel}"[:80]
+            ref = ref_privada(f"hipertex:{f['tipo']}:{f.get('clave') or cel}"[:80])
             perfil = Perfil.objects.filter(origen_ref=ref).first()
             if perfil and perfil.reclamado:
                 omitidas += 1  # ya es de alguien: no se toca lo que el dueño editó
@@ -89,9 +97,9 @@ class Command(BaseCommand):
             # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
             perfil.activo = bool(perfil.zona_id or perfil.prendas.exists() or perfil.servicios.exists()
                                 or perfil.rubros.exists())
-            # el slug sale del título público, no del nombre de la persona
+            # el título se rehace siempre (zona y prendas pueden cambiar); el slug sale de él solo al crear
+            perfil.nombre = perfil.titulo_publico
             if nuevo:
-                perfil.nombre = perfil.titulo_publico
                 perfil.slug = ""
             perfil.save()
             creadas += nuevo

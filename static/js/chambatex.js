@@ -119,9 +119,9 @@
     campo.addEventListener("input", pintar); pintar();
   });
 
-  /* llevar el foco al primer campo con error */
-  var conError = document.querySelector('[aria-invalid="true"]');
-  if (conError) conError.focus();
+  /* llevar el foco al primer campo con error (solo en formularios, sin pisar un #ancla) */
+  var conError = document.querySelector('form [aria-invalid="true"]');
+  if (conError && !location.hash) conError.focus();
 
   /* cabecera fija con desenfoque + sombra al hacer scroll */
   var topEl = document.querySelector(".top");
@@ -130,18 +130,19 @@
     window.addEventListener("scroll", scrTop, { passive: true });
     scrTop();
 
-    /* revelado progresivo de secciones */
-    var revealEls = document.querySelectorAll(".reveal");
-    if (window.IntersectionObserver && revealEls.length) {
-      var ioReveal = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add("is-revealed"); });
-      }, { threshold: 0.12 });
-      revealEls.forEach(function (el) { ioReveal.observe(el); });
-    } else {
-      window.addEventListener("load", function () {
-        revealEls.forEach(function (el) { el.classList.add("is-revealed"); });
+  }
+
+  /* revelado progresivo de secciones: el CSS solo las oculta con html.js */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (revealEls.length && window.IntersectionObserver &&
+      !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    document.documentElement.classList.add("js");
+    var ioReveal = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("is-revealed"); ioReveal.unobserve(e.target); }
       });
-    }
+    }, { threshold: 0.12 });
+    revealEls.forEach(function (el) { ioReveal.observe(el); });
   }
 
   pintarBoton();

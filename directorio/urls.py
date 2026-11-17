@@ -1,4 +1,5 @@
 from django.urls import path, re_path
+from django.views.generic import RedirectView
 
 from . import contacto, views
 
@@ -9,6 +10,10 @@ urlpatterns = [
     path("contactar/ficha/<int:pk>/", contacto.perfil, name="contactar_perfil"),
     path("contactar/aviso/<int:pk>/", contacto.aviso, name="contactar_aviso"),
     path("mi-ficha/foto/<int:pk>/borrar/", views.borrar_foto, name="borrar_foto"),
+    # rutas de tipos que se quitaron el 17-11-2026: ahora son maquinistas con especialidad
+    re_path(r"^(sastres|muestristas)/", RedirectView.as_view(url="/maquinistas/?especialidad=muestrista", permanent=True)),
+    re_path(r"^rectas/", RedirectView.as_view(url="/maquinistas/?especialidad=rectista", permanent=True)),
+    re_path(r"^(rematches|remalles)/", RedirectView.as_view(url="/maquinistas/?especialidad=remalladora", permanent=True)),
     re_path(rf"^(?P<ruta>{TIPOS})/$", views.explorar, name="explorar"),
     re_path(rf"^(?P<ruta>{TIPOS})/(?P<slug>[-\w]+)/$", views.ficha, name="ficha"),
     re_path(rf"^(?P<ruta>{TIPOS})/(?P<slug>[-\w]+)/reclamar/$", views.reclamar, name="reclamar"),

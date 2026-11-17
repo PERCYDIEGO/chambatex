@@ -5,7 +5,7 @@
 {% block contenido %}
 <section class="hero">
   <p class="kicker">{{ sitio.lema }}</p>
-  <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} con reseñas de gente del rubro{% endif %}</h1>
+  <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} de Gamarra y Lima{% endif %}</h1>
   <p>{% if tipo == "tienda" %}Máquinas de coser, repuestos, telas, hilos, avíos y etiquetas en Gamarra y Lima. Compara tiendas por zona y por lo que dicen sus clientes.{% elif tipo == "proveedor" %}Bordado, estampado, corte, ojal y botón, moldes y más servicios para tu producción, con reseñas de quienes ya los contrataron.{% elif tipo == "maquinista" %}Rectistas, remalladoras, recubridoras y más personal de taller, con su especialidad, disponibilidad y reseñas de talleres.{% else %}Talleres de confección de Gamarra y todo Lima. Mira qué prendas hacen, dónde están y cómo los califican antes de dejarles tu pedido.{% endif %}</p>
   <form class="search" role="search" action="/{{ ruta }}/" method="get">
     <label><span>Qué buscas</span><input name="q" value="{{ busqueda.q }}" placeholder="{% if tipo == 'maquinista' %}Rectista, recubierto, remalladora…{% elif tipo == 'proveedor' %}Bordado, ojal y botón, estampado…{% elif tipo == 'tienda' %}Remalladora, tela jersey, hilos, etiquetas…{% else %}Polos, jeans, Gamarra, SJL…{% endif %}" autocomplete="off" aria-label="Qué buscas"></label>

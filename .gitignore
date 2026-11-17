@@ -6,3 +6,4 @@ datos/
 media/
 staticfiles/
 herramientas/
+*.bak.*

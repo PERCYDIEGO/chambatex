@@ -40,7 +40,10 @@ def prueba(nombre):
 
 
 def limpiar():
-    codigo = ("from cuentas.models import Usuario;"
+    # la ficha no se borra con su dueño (SET_NULL): se borra antes, junto con las que quedaron huérfanas
+    codigo = ("from cuentas.models import Usuario;from directorio.models import Perfil;"
+              f"Perfil.objects.filter(dueno__celular__in=['{CEL_TALLER}','{CEL_CLIENTE}']).delete();"
+              "Perfil.objects.filter(nombre__startswith='Taller Prueba', dueno__isnull=True, origen='registro').delete();"
               f"print(Usuario.objects.filter(celular__in=['{CEL_TALLER}','{CEL_CLIENTE}']).delete())")
     r = subprocess.run([str(RAIZ / ".venv/Scripts/python.exe"), "manage.py", "shell", "-c", codigo],
                        cwd=RAIZ, capture_output=True, text=True)

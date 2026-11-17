@@ -7,3 +7,5 @@ media/
 staticfiles/
 herramientas/
 *.bak.*
+.vercel/
+*.bak2.*

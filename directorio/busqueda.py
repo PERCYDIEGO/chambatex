@@ -36,6 +36,7 @@ class Grupo:
 GRUPOS = [
     ("zona", "Zona", True, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
     ("rubro", "Qué vende", True, (Tipo.TIENDA,)),
+    ("personal", "Chamba", False, (Tipo.TALLER,)),
     ("prenda", "Prendas", True, (Tipo.TALLER,)),
     ("especialidad", "Especialidad", True, (Tipo.MAQUINISTA,)),
     ("servicio", "Servicio", True, (Tipo.PROVEEDOR,)),
@@ -70,7 +71,17 @@ def _filtrar(qs, clave, valores):
             return qs
     if clave == "verif":
         return qs.filter(verificado=True)
+    if clave == "personal":
+        return buscan_personal(qs)
     return qs
+
+
+def buscan_personal(qs):
+    """Talleres que buscan personal ahora: su ficha lo dice o su anuncio es de las últimas 2 semanas."""
+    from django.utils import timezone
+    from datetime import timedelta
+    reciente = timezone.localdate() - timedelta(days=14)
+    return qs.filter(busca_personal__isnull=False).filter(Q(tiene_dueno=True) | Q(ultimo_anuncio__gte=reciente)).distinct()
 
 
 def _texto(qs, q):
@@ -152,6 +163,9 @@ class Busqueda:
             elif clave == "disp":
                 g.neutro = "Cualquiera"
                 g.opciones = [Opcion("ya", "Disponible ya", qs.filter(disponibilidad="ya").distinct().count(), "ya" in activos)]
+            elif clave == "personal":
+                g.neutro = "Todos"
+                g.opciones = [Opcion("1", "Buscan personal ahora", buscan_personal(qs).count(), "1" in activos)]
             elif clave == "verif":
                 g.opciones = [Opcion("1", "Solo con celular verificado", qs.filter(verificado=True).distinct().count(), "1" in activos)]
             salida.append(g)

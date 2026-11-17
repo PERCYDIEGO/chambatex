@@ -32,11 +32,17 @@ def env_bool(nombre: str, defecto: bool = False) -> bool:
 
 
 DEBUG = env_bool("DEBUG", False)
+# Vercel (nube): cada visita la atiende una función que nace y muere; no hay disco propio ni procesos fijos
+EN_VERCEL = bool(os.environ.get("VERCEL"))
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-desarrollo-no-usar-en-produccion" if DEBUG else "")
 if not SECRET_KEY:
     raise RuntimeError("Falta SECRET_KEY en el entorno (ver .env.example)")
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+if EN_VERCEL:
+    # la dirección que Vercel le da a cada versión (producción y desarrollo)
+    ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_BRANCH_URL"),
+                                  os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")) if h]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8100")
 PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrás de nuestro Nginx/balanceador
@@ -93,13 +99,21 @@ TEMPLATES = [{
 }]
 
 # Base de datos: SQLite en la PC; en el servidor DATABASE_URL=postgres://...
+# En Vercel + Supabase se usa el «pooler» de Supabase: la conexión se cierra al terminar cada visita.
 DATABASES = {"default": dj_database_url.config(
-    default=f"sqlite:///{BASE_DIR / 'datos' / 'chambatex.sqlite3'}", conn_max_age=600, conn_health_checks=True)}
+    default=f"sqlite:///{BASE_DIR / 'datos' / 'chambatex.sqlite3'}",
+    conn_max_age=int(os.environ.get("DB_CONN_MAX_AGE", "0" if EN_VERCEL else "600")), conn_health_checks=True)}
 ES_POSTGRES = DATABASES["default"]["ENGINE"].endswith("postgresql")
+if ES_POSTGRES and env_bool("DB_POOLER", EN_VERCEL):
+    # el pooler de Supabase (modo transacción) no admite cursores del lado del servidor
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 # Caché: memoria en la PC; en el servidor REDIS_URL para compartirla entre procesos
 if os.environ.get("REDIS_URL"):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}}
+elif EN_VERCEL:
+    # sin Redis: la caché y los límites de intentos van a una tabla (manage.py createcachetable)
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "chambatex_cache"}}
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
@@ -139,6 +153,17 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG
                     else "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+# Supabase Storage: fotos públicas en el bucket «media»; capturas de Yape y reclamos en «privado»
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "")  # https://<ref>.supabase.co
+SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")  # clave de servicio: solo en el servidor
+if SUPABASE_URL and SUPABASE_SERVICE_KEY:
+    STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": "media", "publico": True}}
+    STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": "privado", "publico": False}}
+if EN_VERCEL:
+    # sin «collectstatic»: WhiteNoise sirve los estáticos directo desde las carpetas del código
+    WHITENOISE_USE_FINDERS = True
+    WHITENOISE_MAX_AGE = 60 * 60
+    STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
 DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

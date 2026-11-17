@@ -87,3 +87,22 @@ servicios quedan ocultas. El JSON exportado tiene celulares y vive solo en `dato
 - Avisos por WhatsApp cuando te dejan una reseña o responden tu pregunta.
 - Mapa por zonas, fichas destacadas por zona, estadísticas para el dueño de la ficha.
 - Pasarela de pago automática cuando haya volumen.
+
+## En la nube: Vercel + Supabase (17-11-2026)
+
+Dos ambientes, cada uno con su base propia en Supabase (región São Paulo, la más cercana a Lima):
+
+| Ambiente | Para qué | Vercel | Supabase |
+|---|---|---|---|
+| **Producción** | lo que ve la gente | `vercel deploy --prod` | proyecto `chambatex` |
+| **Desarrollo** | probar cambios antes | `vercel deploy` (vista previa) | proyecto `chambatex-dev` |
+
+- Entrada de Vercel: `api/index.py` + `vercel.json` (todas las rutas van a Django). Región `gru1` (São Paulo).
+- `.vercelignore` impide subir `.env`, `datos/` (celulares exportados), `media/` y la base local.
+- Estáticos: WhiteNoise los sirve directo del código (`WHITENOISE_USE_FINDERS`), sin `collectstatic`.
+- Base: `DATABASE_URL` del **pooler** de Supabase (puerto 6543, modo transacción) en Vercel; para migrar desde la PC,
+  el pooler de sesión (puerto 5432). Caché y límites de intentos en la tabla `chambatex_cache`.
+- Fotos: Supabase Storage por su API (`sitio/almacen_supabase.py`): bucket `media` público y `privado` (Yape y reclamos).
+- `HUELLA_KEY` tiene que ser la misma que en la PC: si cambia, los dueños ya no reclaman su ficha con su celular.
+- Preparar una base nueva: `manage.py preparar_nube --datos datos\nube_datos.json` (migraciones, caché, buckets, fichas).
+- Sin proveedor de SMS todavía: ambos ambientes van con `MODO_PRUEBA=true` (código en pantalla, `noindex`).

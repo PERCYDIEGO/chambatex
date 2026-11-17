@@ -1,0 +1,20 @@
+# NUNCA subir a la nube: claves, base local, celulares exportados, fotos locales
+.env
+.venv/
+datos/
+media/
+staticfiles/
+herramientas/
+prototipo/
+docs/
+tests/
+scripts/
+.agentes/
+.github/
+*.bak.*
+*.bak2.*
+*.sqlite3
+*.json.gz
+__pycache__/
+*.pyc
+*.bat

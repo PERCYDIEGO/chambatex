@@ -36,10 +36,10 @@
     <a class="logo" href="/" aria-label="{{ sitio.nombre_sitio }}, inicio">{% include "includes/logo.svg" %}{{ sitio.nombre_sitio }}</a>
     {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
     <nav class="nav" aria-label="Principal">
-      <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Directorio</a>
+      <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Buscar</a>
       <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}>Avisos</a>
-      <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Precios y guías</a>
-      <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}>Comunidad</a>
+      <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Precios</a>
+      <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}>Preguntas</a>
     </nav>
     {% endwith %}
     <div class="top-actions">
@@ -84,10 +84,10 @@
 {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
 <nav class="bottom" aria-label="Principal en celular">
   <a href="/" {% if u == "inicio" %}aria-current="page"{% endif %}><i class="ph ph-house" aria-hidden="true"></i>Inicio</a>
-  <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Directorio</a>
+  <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</a>
   <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
   <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
-  <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i>Comunidad</a>
+  <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i>Preguntas</a>
 </nav>
 {% endwith %}
 

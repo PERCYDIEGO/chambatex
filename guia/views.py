@@ -32,6 +32,29 @@ def _secciones():
     return cache.get_or_set("guia:secciones", calcular, 300)
 
 
+def _portada_real():
+    """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
+    prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
+    from directorio.busqueda import buscan_personal
+    from directorio.models import Prenda, Servicio
+
+    def calcular():
+        talleres = Perfil.objects.publicos().filter(tipo=Tipo.TALLER)
+        chamba_qs = buscan_personal(talleres)
+        return {
+            "n_chamba": chamba_qs.count(),
+            "chamba": list(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
+                           .order_by("-ultimo_anuncio", "-id")[:8]),
+            "prendas_top": list(Prenda.objects.filter(activo=True)
+                                .annotate(n=Count("perfiles", filter=Q(perfiles__activo=True, perfiles__tipo=Tipo.TALLER)))
+                                .filter(n__gt=0).order_by("-n")[:8]),
+            "servicios_top": list(Servicio.objects.filter(activo=True)
+                                  .annotate(n=Count("proveedores", filter=Q(proveedores__activo=True)))
+                                  .filter(n__gt=0).order_by("-n")[:8]),
+        }
+    return cache.get_or_set("guia:portada_real", calcular, 300)
+
+
 def _cotizaciones(limite=12):
     """Rangos de precio que dio la comunidad en «Ayúdame a cotizar» (solo con 2 o más precios)."""
     def calcular():
@@ -70,6 +93,7 @@ def inicio(request):
                           for p in qs],
             })
     return render(request, "guia/inicio.html", {
+        **_portada_real(),
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],

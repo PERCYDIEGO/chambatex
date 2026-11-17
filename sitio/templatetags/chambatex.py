@@ -143,3 +143,47 @@ def cuerpo_html(texto):
         else:
             bloques.append("<p>" + "<br>".join(escape(l) for l in lineas) + "</p>")
     return mark_safe("".join(bloques))
+
+
+# Ícono de cada prenda (Phosphor). Servicios y rubros ya traen su ícono en el catálogo (campo «icono»).
+ICONO_PRENDA = {
+    "polos": "ph-t-shirt", "jeans": "ph-pants", "pantalones": "ph-pants", "shorts": "ph-pants",
+    "bebe-y-ninos": "ph-baby", "casacas": "ph-hoodie", "poleras-y-hoodies": "ph-hoodie", "vestidos": "ph-dress",
+    "ropa-deportiva": "ph-person-simple-run", "buzos": "ph-person-simple-run", "blusas": "ph-shirt-folded",
+    "camisas": "ph-shirt-folded", "lenceria": "ph-heart", "uniformes": "ph-briefcase",
+    "chompas-y-tejido": "ph-spiral", "gorras-y-accesorios": "ph-baseball-cap",
+}
+# Color por familia (matiz HSL): así se distingue de un vistazo qué es cada tarjeta, sin fotos inventadas
+MATIZ_TIPO = {"taller": 230, "proveedor": 186, "maquinista": 28, "tienda": 8}
+ICONO_TIPO = {"taller": "ph-t-shirt", "proveedor": "ph-wrench", "maquinista": "ph-user", "tienda": "ph-package"}
+
+
+@register.filter
+def icono_ficha(perfil):
+    """Ícono que mejor dice qué hace la ficha: su prenda, su servicio o lo que vende."""
+    try:
+        if perfil.tipo == "tienda":
+            r = next(iter(perfil.rubros.all()), None)
+            return r.icono if r and r.icono else ICONO_TIPO["tienda"]
+        if perfil.tipo == "proveedor":
+            s = next(iter(perfil.servicios.all()), None)
+            return s.icono if s and s.icono else ICONO_TIPO["proveedor"]
+        if perfil.tipo == "taller":
+            p = next(iter(perfil.prendas.all()), None)
+            return ICONO_PRENDA.get(p.slug, "ph-t-shirt") if p else "ph-t-shirt"
+    except AttributeError:
+        pass
+    return ICONO_TIPO.get(getattr(perfil, "tipo", ""), "ph-t-shirt")
+
+
+@register.filter
+def tono_ficha(perfil):
+    """Matiz de la familia ± 6°, estable por ficha (que no se vean todas idénticas)."""
+    base = MATIZ_TIPO.get(getattr(perfil, "tipo", ""), 230)
+    return base + (tono(getattr(perfil, "slug", "")) % 13) - 6
+
+
+@register.filter
+def icono_prenda(prenda):
+    """Ícono Phosphor de una prenda del catálogo (por su slug)."""
+    return ICONO_PRENDA.get(getattr(prenda, "slug", ""), "ph-t-shirt")

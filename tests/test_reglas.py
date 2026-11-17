@@ -348,7 +348,7 @@ class PortadaEInformacionTest(TestCase):
     def test_portada_reparte_a_cada_publico(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        for texto in ["Quiero mandar a confeccionar", "Busco chamba", "Tengo un taller", "Vendo o doy servicios"]:
+        for texto in ["Busco trabajo", "Busco taller", "Busco servicio", "Publicar aviso", "/talleres/?personal=1"]:
             self.assertContains(r, texto)
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):

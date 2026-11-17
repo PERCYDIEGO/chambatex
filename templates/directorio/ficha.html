@@ -15,7 +15,7 @@
     <span aria-hidden="true">·</span><span>{{ perfil.get_tipo_display }}</span>
     {% if perfil.origen == "demo" %}<span class="badge badge-warn"><i class="ph ph-flask" aria-hidden="true"></i>Ficha de ejemplo</span>
     {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
-    {% if not perfil.reclamado %}<span class="badge badge-warn"><i class="ph ph-question" aria-hidden="true"></i>Sin reclamar</span>{% endif %}
+    {% if not perfil.reclamado %}<span class="badge badge-warn"><i class="ph ph-question" aria-hidden="true"></i>Sin número aún</span>{% endif %}
   </div>
   {% if not perfil.reclamado and perfil.anuncios %}<p class="ficha-actividad"><i class="ph ph-megaphone" aria-hidden="true"></i> Visto en {{ perfil.anuncios_texto }}{% if perfil.redes %} de {{ perfil.redes_texto }}{% endif %}{% if perfil.ultimo_anuncio %} · el último, {{ perfil.actividad_tramo }}{% endif %}</p>{% endif %}
 </div>
@@ -104,13 +104,19 @@
         <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Editar mi ficha</a>
         <a class="btn btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar aviso</a>
       {% elif not perfil.reclamado %}
-        <div class="big">Aún sin contacto</div>
-        <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>Armada con datos públicos de anuncios. El contacto aparece cuando el dueño la reclama y verifica su celular.</span></div>
+        <div class="big">Aún sin número</div>
+        <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>La armamos con sus anuncios públicos. Su número aparece cuando el dueño entra y confirma que es suyo.</span></div>
+        {% if perfil.tipo == "taller" and perfil.busca_personal.all and perfil.busca_personal_vigente %}
+        <p class="small"><b>¿Buscas chamba?</b> Crea tu perfil de trabajador gratis: los talleres te encuentran y te escriben.</p>
+        <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-user-plus" aria-hidden="true"></i>Crear mi perfil gratis</a>
+        <a class="btn btn-block" href="{% url 'avisos:lista' %}?tipo=personal"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver avisos de chamba con número</a>
+        {% else %}
         <a class="btn btn-primary btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}{% if perfil.zona %}&amp;{% endif %}prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en la zona{% endif %}</a>
-        <a class="btn btn-block" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion"><i class="ph ph-calculator" aria-hidden="true"></i>Pedir precios a la comunidad</a>
+        <a class="btn btn-block" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion"><i class="ph ph-calculator" aria-hidden="true"></i>Preguntar precios a otros del rubro</a>
+        {% endif %}
         <p class="small muted" style="margin-top:16px">¿Es tu {% if perfil.tipo == "maquinista" %}perfil{% else %}negocio{% endif %}?</p>
         {% if reclamo_pendiente %}<div class="note info"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu solicitud está en revisión.</span></div>
-        {% else %}<a class="btn btn-block" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Reclámala gratis</a>{% endif %}
+        {% else %}<a class="btn btn-block" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Es mi {% if perfil.tipo == "maquinista" %}perfil{% else %}taller{% endif %}: quiero manejarlo</a>{% endif %}
       {% else %}
         {% if perfil.num_resenas %}<div class="score-head"><span class="big"><i class="ph-fill ph-star" style="color:var(--star)" aria-hidden="true"></i> {{ perfil.promedio|puntaje }}</span><span class="muted">{{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}</span></div>
         {% else %}<div class="big">Sin reseñas aún</div>{% endif %}

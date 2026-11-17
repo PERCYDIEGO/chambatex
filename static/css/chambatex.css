@@ -439,10 +439,70 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .card:hover .thumb{filter:brightness(1.06)}
 .card:hover .card-body{background:var(--surface-2)}
 .card:hover .card-row{background:linear-gradient(90deg,rgba(240,179,74,.12),rgba(46,61,143,.10))}
-.card:hover .badge{background:rgba(240,179,74,.16)}
+.card:hover .badge:not([class*="badge-"]){background:rgba(240,179,74,.16)}
 /* ── filtros: botón + chips con conteos, estilo chips de Airbnb ── */
 .bar button[data-abrir]{border-color:var(--border-strong);background:var(--surface);color:var(--text)}
 .bar button[data-abrir]:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .chips{padding:2px 0 14px}
 .chips .chip{padding:10px 14px 10px 16px}
 @media(max-width:719px){.search-field{width:100%}}
+
+/* ── 17-11-2026 · portada simple para gente que entra desde el celular (frases cortas, botones grandes) ── */
+.hero-body .hero-sub{font-size:18px;color:var(--text-2);margin:0 0 8px}
+.hero-body .search label span{text-transform:none;letter-spacing:0;font-size:14px}
+.atajos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 4px}
+@media(min-width:900px){.atajos{grid-template-columns:repeat(4,1fr);gap:16px}}
+.atajo{display:flex;flex-direction:column;gap:4px;padding:16px;min-height:120px;border-radius:var(--r-lg);background:var(--surface);
+  border:1px solid var(--border);text-decoration:none;color:var(--text);box-shadow:var(--shadow-sm);transition:border-color .15s,transform .15s}
+.atajo:hover{border-color:var(--accent);transform:translateY(-2px)}
+.atajo:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.atajo i{font-size:32px;color:var(--accent);margin-bottom:4px}
+.atajo b{font-size:18px;font-family:var(--f-head);line-height:1.15}
+.atajo span{font-size:14px;color:var(--text-2);line-height:1.3}
+.atajo-chamba{border:2px solid var(--brand-2);box-shadow:inset 0 -4px 0 var(--brand-2)}
+.atajo-chamba i{color:var(--star)}
+.hub-bajada{margin:-4px 0 16px}
+.h2-ico{color:var(--brand-2);margin-right:8px;vertical-align:-2px}
+.btn-grande{min-height:52px;font-size:17px;padding:0 20px}
+.grid-home{padding-bottom:12px}
+.chips-grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:720px){.chips-grandes{grid-template-columns:repeat(4,1fr)}}
+.chip-grande{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:var(--r-lg);background:var(--surface);
+  border:1px solid var(--border);text-decoration:none;color:var(--text)}
+.chip-grande:hover{border-color:var(--accent)}
+.chip-grande i{font-size:24px;color:var(--accent);flex:none}
+.chip-grande b{flex:1;font-weight:600;font-size:15px;line-height:1.2}
+.chip-grande span{font-size:13px;font-weight:600}
+.pills-wrap{flex-wrap:wrap;overflow:visible}
+.pasos{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+@media(min-width:720px){.pasos{grid-template-columns:repeat(3,1fr)}}
+.pasos li{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border)}
+.pasos li div{display:grid;gap:2px}
+.pasos b{font-size:17px}
+.paso-n{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:800;font-size:17px}
+.badge-chamba{background:var(--brand-2);color:var(--brand-2-fg)}
+
+/* ── tarjetas en celular: en fila (ícono a la izquierda) para ver 4-5 por pantalla y no una sola ── */
+@media(max-width:559px){
+  .grid{gap:10px}
+  .card{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:start;padding:10px;background:var(--surface);border:1px solid var(--border)}
+  .card .thumb,.card .thumb.sin-foto{aspect-ratio:1/1;border-radius:var(--r-md)}
+  .card .thumb .badge,.card .thumb .rotulo{display:none}
+  .card .thumb .icono{font-size:34px}
+  .card .sin-foto-txt{padding:4px}
+  .card .sin-foto-txt .mono{font-size:28px}
+  .card .sin-foto-txt .lugar{display:none}
+  .card-body{padding:0}
+  .card:hover .card-body,.card:hover .card-row{background:none}
+  .card .meta{font-size:14px}
+}
+/* el sello con el puesto («Busca: recta…») va en el texto; en la foto sobraría */
+.thumb .badge-chamba{display:none}
+.meta-actividad{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.meta-actividad .badge{flex:none}
+@media(min-width:560px){.grid-home .thumb.sin-foto{aspect-ratio:2/1}}
+.atajo,.chip-grande,.pasos li{border-color:var(--border-strong)}
+@media(max-width:559px){.chip-grande{gap:8px;padding:8px 12px}.chip-grande b{font-size:14px}.chip-grande i{font-size:20px}.chip-grande span{min-width:3ch;text-align:right}}
+@media(max-width:559px){.grid-home .card:nth-child(n+6){display:none}}
+@media(min-width:900px) and (max-width:1179px){.grid-home .card:nth-child(n+7){display:none}}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

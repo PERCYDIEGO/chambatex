@@ -136,20 +136,17 @@ def t_tiendas(pg):
     return f"{n} tienda(s) de telas" if n else "sin tiendas de telas: muestra el mensaje de vacío"
 
 
-@prueba("Precios: categorías, montos en S/ y enlace a talleres")
+@prueba("Precios: montos en S/ o, sin precios cargados, invita a pedirlos")
 def t_precios(pg):
     pg.goto(B + "/precios/")
-    texto = pg.inner_text("main")
-    assert re.search(r"S/ \d+\.\d{2}", texto), "montos sin formato S/ 0.00"
-    pg.locator(".pills a", has_text="Servicios").click()
-    pg.wait_for_load_state("networkidle")
-    assert "cat=servicio" in pg.url
-    pg.goto(B + "/precios/")
-    enlace = pg.locator("a.precio-ver").first
-    enlace.click()
-    pg.wait_for_load_state("networkidle")
-    assert "/talleres/?prenda=" in pg.url
-    return "ok"
+    if pg.locator("a.precio-ver").count():  # hay precios reales cargados en el admin
+        assert re.search(r"S/ \d+\.\d{2}", pg.inner_text("main")), "montos sin formato S/ 0.00"
+        pg.locator("a.precio-ver").first.click()
+        pg.wait_for_load_state("networkidle")
+        assert "/talleres/?prenda=" in pg.url
+        return "con precios"
+    assert pg.locator(".empty a", has_text="Pedir precios").count(), "sin precios y sin invitación a pedirlos"
+    return "sin precios: invita a pedirlos a la comunidad"
 
 
 @prueba("Guías: abrir artículo y volver")

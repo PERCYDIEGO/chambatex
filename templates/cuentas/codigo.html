@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Código de ingreso{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head" style="padding-top:12px"><h1>Escribe el código</h1><p>{% if modo_prueba %}Para el {{ celular|celular }}.{% else %}Lo mandamos por SMS al {{ celular|celular }}.{% endif %} <a href="{% url 'cuentas:entrar' %}?next={{ next|urlencode }}">Cambiar número</a></p></div>
+  {% if codigo_dev %}<div class="note info" style="margin-bottom:16px"><i class="ph ph-code" aria-hidden="true"></i><span>{% if modo_prueba %}Versión de prueba: aún no enviamos SMS. Tu código es <b>{{ codigo_dev }}</b>. Tu cuenta quedará como «celular sin verificar» hasta que activemos los SMS.{% else %}Modo desarrollo: tu código es <b>{{ codigo_dev }}</b>. En el servidor llega por SMS.{% endif %}</span></div>{% endif %}
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.codigo %}
+    <details {% if form.nombre.value or form.nombre.errors %}open{% endif %}>
+      <summary class="btn-link" style="display:flex;align-items:center">¿Es tu primera vez? Cuéntanos quién eres</summary>
+      <div class="form" style="margin-top:12px">
+        {% include "includes/campo.html" with campo=form.nombre %}
+        {% include "includes/campo.html" with campo=form.rol %}
+      </div>
+    </details>
+    <div class="field">
+      <label class="check-line">{{ form.acepto|widget }} <span>Acepto la <a href="{% url 'privacidad' %}" target="_blank">política de privacidad y los términos de uso</a></span></label>
+      {% for e in form.acepto.errors %}<span class="error" id="{{ form.acepto.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+  </form>
+  <form method="post" action="{% url 'cuentas:reenviar' %}" style="margin-top:12px" data-espera="{{ espera }}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-ghost btn-block" type="submit" {% if espera %}disabled{% endif %}>
+      <span data-reenviar>{% if espera %}Puedes pedir otro código en {{ espera }} s{% else %}¿No llegó? Reenviar código{% endif %}</span></button>
+  </form>
+</div>
+{% endblock %}

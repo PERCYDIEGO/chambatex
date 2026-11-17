@@ -1,0 +1,11 @@
+{% load chambatex %}<a class="card" href="{{ perfil.get_absolute_url }}">
+  {% include "includes/thumb.html" with con_sello=True %}
+  <div class="card-body">
+    <div class="card-row"><h3 class="card-title">{{ perfil.titulo_publico }}</h3>{% include "includes/rating.html" %}</div>
+    <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas.all %} · {{ perfil.maquinas.all|length }} tipo{{ perfil.maquinas.all|length|pluralize }} de máquina{% endif %}</p>
+    {% if perfil.tipo == "taller" %}{% if perfil.prendas.all or perfil.capacidad_semana %}<p class="meta">{% for p in perfil.prendas.all|slice:":3" %}{{ p.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if perfil.capacidad_semana %}{% if perfil.prendas.all %} · {% endif %}{{ perfil.capacidad_semana }} prendas/semana{% endif %}</p>{% endif %}
+    {% elif perfil.tipo == "maquinista" %}<p class="meta">{{ perfil.especialidad.nombre|default:"Maquinista" }}{% if perfil.anios_experiencia %} · {{ perfil.anios_experiencia }} años{% endif %}{% if perfil.tarifa %} · {{ perfil.tarifa }}{% endif %}</p>
+    {% elif perfil.tipo == "tienda" %}{% if perfil.rubros.all %}<p class="meta">{% for r in perfil.rubros.all|slice:":3" %}{{ r.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% elif perfil.servicios.all or perfil.entrega %}<p class="meta">{% for s in perfil.servicios.all|slice:":2" %}{{ s.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if perfil.entrega %} · entrega {{ perfil.entrega }}{% endif %}</p>{% endif %}
+  </div>
+</a>

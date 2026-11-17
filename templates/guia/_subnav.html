@@ -1,0 +1,7 @@
+{% with u=request.resolver_match.url_name %}
+<nav class="tabs info-tabs fade-x" aria-label="Información del rubro">
+  <a class="tab" href="{% url 'guia:precios' %}" {% if u == "precios" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
+  <a class="tab" href="{% url 'guia:guias' %}" {% if u == "guias" or u == "articulo" %}aria-current="page"{% endif %}><i class="ph ph-book-open-text" aria-hidden="true"></i>Guías y ferias</a>
+  <a class="tab" href="{% url 'guia:zonas' %}" {% if u == "zonas" %}aria-current="page"{% endif %}><i class="ph ph-map-pin" aria-hidden="true"></i>Por zonas</a>
+</nav>
+{% endwith %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}{% load chambatex humanize %}
+{% block titulo %}Todo el mundo textil del Perú en un solo lugar{% endblock %}
+{% block descripcion %}Talleres, maquinistas, servicios, máquinas, telas e insumos de Gamarra y todo Lima, con reseñas. Avisos de chamba, precios de referencia, guías y comunidad para cotizar.{% endblock %}
+{% block meta %}{% if hay_demo %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block contenido %}
+<section class="home-hero">
+  <div class="hero-collage" aria-hidden="true">
+    <div class="hero-ph hero-ph-1" style="background:linear-gradient(160deg,#1B2A5B 0%,#2E3D8F 60%,#7C3AED 100%)"></div>
+    <div class="hero-ph hero-ph-2" style="background:linear-gradient(155deg,#14532D 0%,#0F7A53 60%,#168A4F 100%)"></div>
+    <div class="hero-ph hero-ph-3" style="background:linear-gradient(160deg,#3B2A1F 0%,#7A3B1F 55%,#B23A5F 100%)"></div>
+  </div>
+  <div class="hero-body">
+    <p class="kicker">{{ sitio.lema }}</p>
+    <h1>Todo el rubro textil de Gamarra y Lima, en un solo lugar</h1>
+    <p>Encuentra quién te confeccione, consigue chamba o personal, compra máquinas e insumos y mira cuánto se cobra. Con reseñas de gente del rubro.</p>
+    <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get">
+      <label class="search-field">
+        <span>Qué buscas</span>
+        <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Polos en Gamarra, remalladora, bordado, tela jersey…" autocomplete="off" aria-label="Qué buscas">
+        <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
+      </label>
+    </form>
+    <datalist id="dl-acc">{% include "includes/_autocomplete.html" with autocomplete=autocomplete %}</datalist>
+    <p class="hub-cifras small muted"><i class="ph ph-seal-check" aria-hidden="true"></i> {{ total_fichas|intcomma }} talleres, servicios y tiendas con reseñas de gente del rubro</p>
+  </div>
+</section>
+
+<section class="hub-sect reveal" aria-labelledby="t-quien">
+  <h2 id="t-quien" class="hub-h2">¿Qué necesitas hoy?</h2>
+  <div class="hub-perfiles">
+    <article class="perfil-card">
+      <i class="ph ph-t-shirt perfil-ico" aria-hidden="true"></i>
+      <h3>Quiero mandar a confeccionar</h3>
+      <p class="muted small">Para marcas, emprendedores y clientes.</p>
+      <a class="btn btn-block" href="{% url 'directorio:explorar' 'talleres' %}">Buscar talleres</a>
+      <div class="perfil-links">
+        <a href="{% url 'guia:precios' %}"><i class="ph ph-tag" aria-hidden="true"></i>Ver cuánto cuesta</a>
+        <a href="{% url 'comunidad:nuevo' %}?tipo=cotizacion"><i class="ph ph-calculator" aria-hidden="true"></i>Pedir precios a la comunidad</a>
+      </div>
+    </article>
+    <article class="perfil-card">
+      <i class="ph ph-hand-waving perfil-ico" aria-hidden="true"></i>
+      <h3>Busco chamba</h3>
+      <p class="muted small">Para maquinistas, ayudantes y personal de taller.</p>
+      <a class="btn btn-block" href="{% url 'avisos:lista' %}?tipo=personal">Ver trabajos</a>
+      <div class="perfil-links">
+        <a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Crear mi ficha gratis</a>
+        <a href="{% url 'directorio:explorar' 'talleres' %}?orden=mejor"><i class="ph ph-star" aria-hidden="true"></i>Talleres que pagan puntual</a>
+      </div>
+    </article>
+    <article class="perfil-card">
+      <i class="ph ph-storefront perfil-ico" aria-hidden="true"></i>
+      <h3>Tengo un taller</h3>
+      <p class="muted small">Consigue pedidos, personal y servicios.</p>
+      <a class="btn btn-block" href="{% url 'directorio:explorar' 'maquinistas' %}">Buscar personal</a>
+      <div class="perfil-links">
+        <a href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar un aviso</a>
+        <a href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Sale primero en tu zona</a>
+      </div>
+    </article>
+    <article class="perfil-card">
+      <i class="ph ph-package perfil-ico" aria-hidden="true"></i>
+      <h3>Vendo o doy servicios</h3>
+      <p class="muted small">Máquinas, telas, insumos, bordado, estampado…</p>
+      <a class="btn btn-block" href="{% url 'directorio:mi_ficha' %}">Crear ficha de mi negocio</a>
+      <div class="perfil-links">
+        <a href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Salir destacado</a>
+        <a href="{% url 'guia:zonas' %}"><i class="ph ph-map-pin" aria-hidden="true"></i>Ver talleres por zona</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="hub-sect reveal" aria-labelledby="t-dest">
+  <div class="hub-head"><h2 id="t-dest" class="hub-h2">Destacados</h2><a href="{% url 'avisos:planes' %}">¿Cómo salir aquí?</a></div>
+  <div class="grid hub-dest">
+    {% for perfil in destacados %}{% include "includes/tarjeta.html" %}{% endfor %}
+    {% if destacados|length < 4 %}
+    <a class="dest-promo" href="{% url 'avisos:planes' %}">
+      <i class="ph ph-sparkle" aria-hidden="true"></i>
+      <b>Tu taller, servicio o tienda aquí</b>
+      <span class="small">Sale primero en tu zona y en la portada. Pagas con Yape o Plin.</span>
+      <span class="btn btn-primary">Ver planes</span>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="hub-sect reveal" aria-labelledby="t-dir">
+  <div class="hub-head"><h2 id="t-dir" class="hub-h2">Directorio</h2><a href="{% url 'guia:zonas' %}">Ver por zonas</a></div>
+  <div class="hub-dir">
+    {% for s in secciones %}
+    <a class="dir-tile" href="{% url 'directorio:explorar' s.ruta %}">
+      <i class="ph {{ s.icono }}" aria-hidden="true"></i>
+      <span><b>{{ s.titulo }}</b><span class="muted small">{{ s.desc }}</span></span>
+      {% if s.n >= 20 %}<span class="dir-n">{{ s.n|intcomma }}</span>{% else %}<span class="badge badge-accent">Nuevo</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% if zonas %}
+  <nav class="pills fade-x" aria-label="Zonas con más fichas">
+    {% for z in zonas %}<a class="pill" href="{% url 'directorio:explorar' 'talleres' %}?zona={{ z.slug }}">{{ z.nombre }} <span class="muted">{{ z.n }}</span></a>{% endfor %}
+  </nav>
+  {% endif %}
+</section>
+
+<div class="hub-2">
+  <section class="hub-sect" aria-labelledby="t-avisos">
+    <div class="hub-head"><h2 id="t-avisos" class="hub-h2">Avisos recientes</h2><a href="{% url 'avisos:lista' %}">Ver todos los avisos</a></div>
+    <div class="list hub-list">
+      {% for a in avisos %}
+      <a class="item item-link" href="{% url 'avisos:lista' %}#aviso-{{ a.pk }}">
+        <div class="item-top"><span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_tipo_display }}</span><span class="small muted">{% if a.zona %}{{ a.zona.nombre }} · {% endif %}hace {{ a.creado|timesince }}</span></div>
+        <h3>{{ a.titulo }}</h3>
+        <p class="small"><b>{{ a.pago|default:"A conversar" }}</b></p>
+      </a>
+      {% empty %}
+      <div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>Todavía no hay avisos. Publica el primero: es gratis.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}">Publicar aviso</a></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="hub-sect" aria-labelledby="t-com">
+    <div class="hub-head"><h2 id="t-com" class="hub-h2">En la comunidad</h2><a href="{% url 'comunidad:lista' %}">Ver toda la comunidad</a></div>
+    <div class="list hub-list">
+      {% for p in posts %}
+      <a class="item item-link" href="{% url 'comunidad:detalle' p.pk %}">
+        <div class="item-top"><span class="badge {% if p.tipo == 'alerta' %}badge-warn{% else %}badge-accent{% endif %}">{{ p.get_tipo_display }}</span><span class="small muted">{% if p.num_respuestas %}{{ p.num_respuestas }} respuesta{{ p.num_respuestas|pluralize }}{% else %}Sé el primero en responder{% endif %}</span></div>
+        <h3>{{ p.titulo }}</h3>
+      </a>
+      {% empty %}
+      <div class="empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><p>Haz la primera pregunta o pide precios.</p><a class="btn btn-primary" href="{% url 'comunidad:nuevo' %}">Preguntar</a></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="hub-sect" aria-labelledby="t-precios">
+  <div class="hub-head"><h2 id="t-precios" class="hub-h2">¿Cuánto se cobra?</h2><a href="{% url 'guia:precios' %}">Ver todos los precios</a></div>
+  {% if precios %}
+  <div class="precio-grid">
+    {% for p in precios %}
+    <div class="precio-mini">
+      <span class="small muted">{{ p.concepto }}</span>
+      <b class="precio-rango">{{ p.desde|soles }} – {{ p.hasta|soles }}</b>
+      <span class="small muted">{{ p.unidad }}{% if p.origen == "demo" %} · ejemplo{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Pronto publicaremos precios de referencia. Mientras tanto, <a href="{% url 'comunidad:nuevo' %}?tipo=cotizacion">pide precios a la comunidad</a>.</p>
+  {% endif %}
+</section>
+
+<section class="hub-sect" aria-labelledby="t-guias">
+  <div class="hub-head"><h2 id="t-guias" class="hub-h2">Guías, trámites y ferias</h2><a href="{% url 'guia:guias' %}">Ver todas las guías</a></div>
+  <div class="guia-grid">
+    {% for f in ferias %}{% include "guia/_tarjeta.html" with a=f %}{% endfor %}
+    {% for g in guias %}{% include "guia/_tarjeta.html" with a=g %}{% endfor %}
+  </div>
+</section>
+
+<section class="hub-cta">
+  <div>
+    <h2>¿Tienes taller, servicio o tienda?</h2>
+    <p>Crea tu ficha gratis. Clientes y talleres te encuentran por lo que haces y por tu zona.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a>
+</section>
+{% endblock %}

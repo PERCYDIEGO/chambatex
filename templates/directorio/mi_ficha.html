@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Mi ficha{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p></div>
+  {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
+    <div class="field">
+      <label for="fotos">Fotos del taller o de tu trabajo <span class="muted small">(hasta 6)</span></label>
+      <input type="file" id="fotos" name="fotos" accept="image/*" multiple>
+      <span class="hint">Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</span>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">Guardar ficha</button>
+  </form>
+  {% if perfil and perfil.fotos.all %}
+  <h2 style="font-size:20px;margin:28px 0 12px">Tus fotos</h2>
+  <div class="grid" style="padding:0">{% for f in perfil.fotos.all %}
+    <div class="stack"><div class="thumb"><img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }}"></div>
+      <form method="post" action="{% url 'directorio:borrar_foto' f.pk %}">{% csrf_token %}<button class="btn btn-block" type="submit"><i class="ph ph-trash" aria-hidden="true"></i>Quitar foto</button></form></div>{% endfor %}
+  </div>{% endif %}
+</div>
+{% endblock %}

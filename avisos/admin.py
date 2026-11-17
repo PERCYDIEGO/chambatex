@@ -1,0 +1,77 @@
+from django.contrib import admin, messages
+from django.utils.html import format_html
+
+from . import servicios
+from .models import Aviso, Pago, Plan, Suscripcion
+
+
+@admin.register(Plan)
+class PlanAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "precio", "avisos", "dias", "dias_aviso", "recomendado", "orden", "activo"]
+    list_editable = ["precio", "orden", "activo"]
+    prepopulated_fields = {"codigo": ["nombre"]}
+
+
+@admin.register(Pago)
+class PagoAdmin(admin.ModelAdmin):
+    """Aquí se validan los Yape/Plin: mira la captura y aprueba o rechaza."""
+    list_display = ["usuario", "plan", "monto_txt", "metodo", "numero_operacion", "ver_captura", "estado", "creado"]
+    list_filter = ["estado", "metodo", "plan"]
+    search_fields = ["usuario__celular", "usuario__nombre", "numero_operacion"]
+    readonly_fields = ["usuario", "plan", "monto", "captura_grande", "suscripcion", "revisado_por", "revisado_en", "creado"]
+    fields = ["usuario", "plan", "monto", "metodo", "numero_operacion", "captura_grande", "estado", "nota", "suscripcion", "revisado_por", "revisado_en", "creado"]
+    actions = ["aprobar", "rechazar"]
+
+    @admin.display(description="Monto")
+    def monto_txt(self, obj):
+        return f"S/ {obj.monto:,.2f}"
+
+    @admin.display(description="Captura")
+    def ver_captura(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener">Ver</a>', obj.captura.url) if obj.captura else "—"
+
+    @admin.display(description="Captura")
+    def captura_grande(self, obj):
+        return format_html('<img src="{}" style="max-width:360px;border-radius:8px">', obj.captura.url) if obj.captura else "—"
+
+    @admin.action(description="Aprobar y activar el plan")
+    def aprobar(self, request, qs):
+        n = 0
+        for pago in qs.filter(estado=Pago.Estado.PENDIENTE):
+            servicios.aprobar_pago(pago, request.user)
+            n += 1
+        self.message_user(request, f"{n} plan(es) activado(s).", messages.SUCCESS)
+
+    @admin.action(description="Rechazar (la captura no corresponde)")
+    def rechazar(self, request, qs):
+        for pago in qs.filter(estado=Pago.Estado.PENDIENTE):
+            servicios.rechazar_pago(pago, request.user, "No encontramos el pago. Escríbenos por WhatsApp.")
+
+    def save_model(self, request, obj, form, change):
+        if change and "estado" in form.changed_data and obj.estado == Pago.Estado.APROBADO:
+            obj.estado = Pago.Estado.PENDIENTE
+            super().save_model(request, obj, form, change)
+            servicios.aprobar_pago(obj, request.user)
+        else:
+            super().save_model(request, obj, form, change)
+
+
+@admin.register(Suscripcion)
+class SuscripcionAdmin(admin.ModelAdmin):
+    list_display = ["usuario", "plan", "avisos_restantes", "vence", "creado"]
+    list_filter = ["plan"]
+    search_fields = ["usuario__celular", "usuario__nombre"]
+    raw_id_fields = ["usuario"]
+
+
+@admin.register(Aviso)
+class AvisoAdmin(admin.ModelAdmin):
+    list_display = ["titulo", "tipo", "autor", "zona", "estado", "creado", "vence"]
+    list_filter = ["tipo", "estado", "zona"]
+    search_fields = ["titulo", "detalle", "autor__celular", "autor__nombre"]
+    raw_id_fields = ["autor", "perfil", "suscripcion"]
+    actions = ["ocultar"]
+
+    @admin.action(description="Ocultar por moderación")
+    def ocultar(self, request, qs):
+        qs.update(estado=Aviso.Estado.OCULTO)

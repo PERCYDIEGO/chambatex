@@ -1,0 +1,79 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{% if request.path == "/" %}Todo el mundo textil del Perú en un solo lugar{% else %}{{ titulo }} textiles en Gamarra y Lima con reseñas{% endif %}{% endblock %}
+{% block descripcion %}{% if request.path == "/" %}{{ sitio.lema }}: talleres, maquinistas y proveedores de Gamarra y todo el Perú, con reseñas de gente del rubro, avisos de chamba y comunidad para cotizar.{% else %}{{ titulo }} textiles de Gamarra y Lima: mira sus prendas, máquinas, zona y reseñas antes de trabajar con ellos.{% endif %}{% endblock %}
+{% block meta %}{% if busqueda.hay_filtros or not pagina.paginator.count %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block contenido %}
+<section class="hero">
+  <p class="kicker">{{ sitio.lema }}</p>
+  <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} con reseñas de gente del rubro{% endif %}</h1>
+  <p>{% if tipo == "tienda" %}Máquinas de coser, repuestos, telas, hilos, avíos y etiquetas en Gamarra y Lima. Compara tiendas por zona y por lo que dicen sus clientes.{% elif tipo == "proveedor" %}Bordado, estampado, corte, ojal y botón, moldes y más servicios para tu producción, con reseñas de quienes ya los contrataron.{% elif tipo == "maquinista" %}Rectistas, remalladoras, recubridoras y más personal de taller, con su especialidad, disponibilidad y reseñas de talleres.{% else %}Talleres de confección de Gamarra y todo Lima. Mira qué prendas hacen, dónde están y cómo los califican antes de dejarles tu pedido.{% endif %}</p>
+  <form class="search" role="search" action="/{{ ruta }}/" method="get">
+    <label><span>Qué buscas</span><input name="q" value="{{ busqueda.q }}" placeholder="{% if tipo == 'maquinista' %}Rectista, recubierto, remalladora…{% elif tipo == 'proveedor' %}Bordado, ojal y botón, estampado…{% elif tipo == 'tienda' %}Remalladora, tela jersey, hilos, etiquetas…{% else %}Polos, jeans, Gamarra, SJL…{% endif %}" autocomplete="off" aria-label="Qué buscas"></label>
+    {% for clave, valores in busqueda.valores.items %}{% for v in valores %}<input type="hidden" name="{{ clave }}" value="{{ v }}">{% endfor %}{% endfor %}
+    <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
+  </form>
+</section>
+
+<nav class="tabs" aria-label="Qué quieres ver">
+  {% for r, t, n in pestanas %}
+  <a class="tab" href="/{{ r }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}" {% if r == ruta %}aria-current="page"{% endif %}>
+    <i class="ph {% if r == 'talleres' %}ph-storefront{% elif r == 'maquinistas' %}ph-user{% elif r == 'tiendas' %}ph-package{% else %}ph-wrench{% endif %}" aria-hidden="true"></i>{{ t }} <span class="count">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+
+<div class="bar">
+  <h2 class="small muted" style="font-family:var(--f-body);font-weight:500" aria-live="polite">{{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}{% if busqueda.q %} para «{{ busqueda.q }}»{% endif %}</h2>
+  <div class="bar-right">
+    <button class="btn" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if chips %} ({{ chips|length }}){% endif %}</button>
+  </div>
+</div>
+{% if chips or busqueda.q %}
+<div class="chips" aria-label="Filtros activos">
+  {% if busqueda.q %}<a class="chip" href="{% url_con q=None %}" aria-label="Quitar búsqueda {{ busqueda.q }}">Búsqueda: {{ busqueda.q }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endif %}
+  {% for c in chips %}<a class="chip" href="{% url_sin_valor c.clave c.valor %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}
+  <a class="btn-link" href="/{{ ruta }}/">Limpiar filtros</a>
+</div>
+{% endif %}
+
+{% if pagina.object_list %}
+<div class="grid">{% for perfil in pagina %}{% include "includes/tarjeta.html" %}{% endfor %}</div>
+{% include "includes/paginacion.html" %}
+{% else %}
+{% if busqueda.q or chips %}
+<div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>No encontramos nada con esa búsqueda. Prueba con «polos», «jeans» o «Gamarra», o quita algún filtro.</p><a class="btn" href="/{{ ruta }}/">Quitar filtros</a></div>
+{% else %}
+<div class="empty"><i class="ph ph-user-plus" aria-hidden="true"></i><p>{% if tipo == "maquinista" %}Aún no hay maquinistas. ¿Eres rectista, remalladora o recubridora? Crea tu ficha gratis y que los talleres te encuentren.{% else %}Aún no hay fichas aquí. Crea la tuya gratis y sé el primero.{% endif %}</p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a></div>
+{% endif %}
+{% endif %}
+
+<dialog id="dlg-filtros" class="hoja" aria-labelledby="t-filtros">
+  <div class="dlg-head"><h2 id="t-filtros">Filtros</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <form class="dlg-body" id="form-filtros" action="/{{ ruta }}/" method="get">
+    {% if busqueda.q %}<input type="hidden" name="q" value="{{ busqueda.q }}">{% endif %}
+    {% for g in grupos %}
+    <fieldset class="filtros-grupo">
+      <legend>{{ g.titulo }}</legend>
+      <div {% if g.opciones|length > 8 %}class="lista-larga"{% endif %}>
+      {% if not g.multiple and g.neutro %}
+        <label class="opcion"><input type="radio" name="{{ g.clave }}" value="" {% if not busqueda.valores|get_item:g.clave %}checked{% endif %}>{{ g.neutro }}</label>
+      {% endif %}
+      {% for o in g.opciones %}
+        <label class="opcion {% if not o.n and not o.activa %}cero{% endif %}">
+          <input type="{% if g.multiple or not g.neutro %}checkbox{% else %}radio{% endif %}" name="{{ g.clave }}" value="{{ o.valor }}" {% if o.activa %}checked{% endif %}>
+          {{ o.etiqueta }}<span class="sr">,</span> <span class="n">{{ o.n }}<span class="sr"> resultados</span></span>
+        </label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <fieldset class="filtros-grupo">
+      <legend>Ordenar</legend>
+      {% for v, e in ordenes %}<label class="opcion"><input type="radio" name="orden" value="{{ v }}" {% if busqueda.orden == v %}checked{% endif %}>{{ e }}</label>{% endfor %}
+    </fieldset>
+    <div class="filtros-pie">
+      <a class="btn btn-ghost" href="/{{ ruta }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}">Limpiar</a>
+      <button class="btn btn-primary" type="submit" data-ver aria-live="polite">Ver {{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

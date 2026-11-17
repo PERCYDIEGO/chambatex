@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Bienvenido{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head" style="padding-top:12px"><h1>¿Quién eres?</h1><p>Así los talleres, maquinistas y clientes saben con quién hablan. Lo puedes cambiar después.</p></div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.nombre %}
+    {% include "includes/campo.html" with campo=form.rol %}
+    <button class="btn btn-primary btn-block" type="submit">Continuar</button>
+  </form>
+</div>
+{% endblock %}

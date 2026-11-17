@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Planes para talleres, maquinistas y proveedores{% endblock %}
+{% block contenido %}
+<div class="page-head"><h1>Planes</h1><p>Empieza gratis. Pagas con Yape o Plin y activamos tu plan en menos de {{ sitio.horas_activacion }} horas ({{ sitio.horario_activacion }}). Igual para talleres, maquinistas y proveedores.</p></div>
+{% if cupo and not cupo.puede %}<div class="note info" style="margin:8px 0 16px"><i class="ph ph-info" aria-hidden="true"></i><span>{{ cupo.texto }} <b>Para publicar otro ahora, elige un paquete.</b></span></div>{% endif %}
+{% if pendiente %}<div class="note" style="margin:8px 0 16px"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu pago de {{ pendiente.monto|soles }} por <b>{{ pendiente.plan.nombre }}</b> está en revisión.</span></div>{% endif %}
+{% for s in activos %}<div class="note ok" style="margin:8px 0 16px"><i class="ph ph-check-circle" aria-hidden="true"></i><span>Tienes activo <b>{{ s.plan.nombre }}</b>{% if s.avisos_restantes is not None %}: te quedan {{ s.avisos_restantes }} avisos{% endif %}{% if s.vence %}, vence el {{ s.vence|date:"j F Y" }}{% endif %}.</span></div>{% endfor %}
+<div class="plans">{% for p in planes %}
+  <article class="plan {% if p.recomendado %}featured{% endif %}">
+    {% if p.recomendado %}<span class="badge badge-brand plan-sello">El más elegido</span>{% endif %}
+    <h2>{{ p.nombre }}</h2>
+    <div class="price">{{ p.precio|soles }} <small>{{ p.periodo }}</small></div>
+    <ul>{% for b in p.lista_beneficios %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>{{ b }}</li>{% endfor %}</ul>
+    {% if p.gratis %}
+      {% if cupo and not cupo.puede %}<button class="btn btn-block" type="button" disabled>Aviso gratis en uso</button>
+      {% elif user.is_authenticated %}<a class="btn btn-block" href="{% url 'avisos:nuevo' %}">Publicar gratis</a>
+      {% else %}<a class="btn btn-block" href="{% url 'cuentas:entrar' %}?next=/avisos/nuevo/">Empezar gratis</a>{% endif %}
+    {% else %}
+      <a class="btn {% if p.recomendado %}btn-primary{% endif %} btn-block" href="{% url 'avisos:pagar' p.codigo %}">Elegir {{ p.nombre }}</a>
+    {% endif %}
+  </article>{% endfor %}
+</div>
+<section class="faq">
+  <h2 style="font-size:22px;margin-bottom:8px">Preguntas frecuentes</h2>
+  <details><summary>¿Cómo pago?</summary><p class="muted">Yapeas o plineas, subes la captura y lo activamos. Sin tarjeta y sin comisiones.</p></details>
+  <details><summary>¿Las reseñas se pueden comprar o borrar?</summary><p class="muted">No. Los planes dan visibilidad, no cambian la calificación. Solo se quitan reseñas falsas o con insultos, después de revisarlas.</p></details>
+  <details><summary>¿Qué pasa cuando se acaba el plan?</summary><p class="muted">Tus avisos siguen visibles hasta su fecha y vuelves al plan gratis.</p></details>
+</section>
+{% endblock %}

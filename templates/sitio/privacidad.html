@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Política de privacidad y términos{% endblock %}
+{% block contenido %}
+<div class="form-page" style="max-width:760px">
+  <div class="page-head" style="padding-top:12px"><h1>Política de privacidad y términos de uso</h1>
+    <p class="note" style="margin-top:12px"><i class="ph ph-warning" aria-hidden="true"></i><span>Borrador para revisar con un abogado antes de lanzar (Ley 29733 y su reglamento).</span></p></div>
+  <div class="stack" style="gap:16px">
+    <h2 style="font-size:20px">Qué datos guardamos</h2>
+    <p>Tu celular (para entrar con código SMS y para que te contacten quienes tienen cuenta), tu nombre, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, y las fotos que subes (sin ubicación ni datos ocultos).</p>
+    <h2 style="font-size:20px">Para qué</h2>
+    <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, evitar estafas y cuentas falsas, y activar los planes que pagas.</p>
+    <h2 style="font-size:20px">Quién ve tu celular</h2>
+    <p>Nunca se publica en la página. Solo se abre en WhatsApp cuando una persona con cuenta verificada toca «Contactar» en tu ficha o tu aviso, con un límite diario por persona.</p>
+    <h2 style="font-size:20px">Fichas armadas con anuncios públicos</h2>
+    <p>Algunas fichas se armaron con anuncios que los talleres publicaron en redes sociales. No mostramos el nombre de la persona ni su celular. Si es tu taller, puedes reclamarla, corregirla u ocultarla escribiéndonos.</p>
+    <h2 style="font-size:20px">Tus derechos</h2>
+    <p>Puedes ver, corregir o borrar tus datos. Para borrar todo, entra a <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>.{% if sitio.correo_contacto %} También puedes escribir a {{ sitio.correo_contacto }}.{% endif %}</p>
+    <h2 style="font-size:20px">Reseñas</h2>
+    <p>Deben contar experiencias reales, sin insultos ni datos personales. Las reportadas se revisan y se ocultan si no cumplen. Los planes pagados no cambian la calificación.</p>
+  </div>
+</div>
+{% endblock %}

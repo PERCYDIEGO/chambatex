@@ -1,0 +1,11 @@
+# Versiones fijas: el servidor instala exactamente lo mismo que se probó.
+# Para actualizar: cambiar aquí, correr las pruebas y recién subir.
+Django==5.2.19
+asgiref==3.13.0
+sqlparse==0.6.1
+tzdata==2026.6
+dj-database-url==3.1.2
+whitenoise==6.12.0
+pillow==13.0.0
+psycopg[binary]==3.3.8
+gunicorn==23.0.0 ; sys_platform != "win32"

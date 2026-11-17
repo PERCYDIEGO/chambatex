@@ -1,0 +1,35 @@
+from django.contrib.sitemaps import Sitemap
+from django.db.models import Q
+from django.urls import reverse
+
+from .models import Perfil, Tipo
+
+
+class PerfilSitemap(Sitemap):
+    """Cada ficha con contenido propio es una página que Google puede mostrar: «taller de polos en SJL».
+    Las fichas importadas sin dueño, sin descripción y sin reseñas llevan noindex (ver ficha.html) y no van aquí."""
+    changefreq = "weekly"
+    limit = 5000
+
+    def items(self):
+        return (Perfil.objects.publicos().filter(Q(tiene_dueno=True) | Q(num_resenas__gt=0) | ~Q(descripcion=""))
+                .order_by("id"))
+
+    def lastmod(self, obj):
+        return obj.actualizado
+
+
+class PaginasSitemap(Sitemap):
+    changefreq = "daily"
+
+    def items(self):
+        listados = [r for r, t in (("talleres", Tipo.TALLER), ("maquinistas", Tipo.MAQUINISTA), ("proveedores", Tipo.PROVEEDOR), ("tiendas", Tipo.TIENDA))
+                    if Perfil.objects.publicos().filter(tipo=t).exists()]
+        return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes"]
+
+    def location(self, item):
+        if item == "/":
+            return "/"
+        if ":" in item:
+            return reverse(item)
+        return reverse("directorio:explorar", args=[item])

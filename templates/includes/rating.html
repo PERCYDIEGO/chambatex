@@ -1,0 +1,1 @@
+{% load chambatex %}{% if perfil.num_resenas %}<span class="rating"><i class="ph-fill ph-star" aria-hidden="true"></i>{{ perfil.promedio|puntaje }} <span class="muted">({{ perfil.num_resenas }}<span class="sr"> reseñas</span>)</span></span>{% else %}<span class="rating muted">Sin reseñas</span>{% endif %}

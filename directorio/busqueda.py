@@ -1,0 +1,171 @@
+"""Búsqueda y filtros del directorio.
+
+Cada grupo de filtros se define una sola vez aquí; la vista, el panel de filtros
+(con cuántos resultados deja cada opción) y los chips de filtros activos salen de
+esta definición. Para agregar un filtro nuevo basta con sumar un `Grupo`.
+"""
+from dataclasses import dataclass, field
+
+from django.conf import settings
+import hashlib
+
+from django.core.cache import cache
+from django.db.models import Count, Q
+
+from .models import Especialidad, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
+
+
+@dataclass
+class Opcion:
+    valor: str
+    etiqueta: str
+    n: int = 0
+    activa: bool = False
+
+
+@dataclass
+class Grupo:
+    clave: str
+    titulo: str
+    multiple: bool
+    tipos: tuple
+    opciones: list = field(default_factory=list)
+    neutro: str = ""  # etiqueta de la opción "Todos" en grupos de una sola opción
+
+
+GRUPOS = [
+    ("zona", "Zona", True, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
+    ("rubro", "Qué vende", True, (Tipo.TIENDA,)),
+    ("prenda", "Prendas", True, (Tipo.TALLER,)),
+    ("especialidad", "Especialidad", True, (Tipo.MAQUINISTA,)),
+    ("servicio", "Servicio", True, (Tipo.PROVEEDOR,)),
+    ("disp", "Disponibilidad", False, (Tipo.MAQUINISTA,)),
+    ("min", "Calificación", False, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
+    ("verif", "Confianza", False, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
+]
+MINIMOS = [("4.5", "4.5 o más"), ("4", "4.0 o más"), ("3", "3.0 o más")]
+CACHE_S = 120
+ORDENES = [("mejor", "Mejor calificados"), ("resenas", "Más reseñas"), ("nuevos", "Más nuevos")]
+
+
+def _filtrar(qs, clave, valores):
+    if not valores:
+        return qs
+    if clave == "zona":
+        return qs.filter(zona__slug__in=valores)
+    if clave == "prenda":
+        return qs.filter(prendas__slug__in=valores)
+    if clave == "especialidad":
+        return qs.filter(especialidad__slug__in=valores)
+    if clave == "servicio":
+        return qs.filter(servicios__slug__in=valores)
+    if clave == "rubro":
+        return qs.filter(rubros__slug__in=valores)
+    if clave == "disp":
+        return qs.filter(disponibilidad=valores[0])
+    if clave == "min":
+        try:
+            return qs.filter(promedio__gte=float(valores[0]), num_resenas__gt=0)
+        except ValueError:
+            return qs
+    if clave == "verif":
+        return qs.filter(verificado=True)
+    return qs
+
+
+def _texto(qs, q):
+    q = (q or "").strip()
+    if not q:
+        return qs
+    if settings.ES_POSTGRES:
+        from django.contrib.postgres.search import SearchQuery, SearchVector
+        vector = (SearchVector("nombre", weight="A", config="spanish") + SearchVector("descripcion", weight="B", config="spanish")
+                  + SearchVector("prendas__nombre", "especialidad__nombre", "servicios__nombre", "rubros__nombre", "zona__nombre", weight="A", config="spanish"))
+        return qs.annotate(busqueda=vector).filter(Q(busqueda=SearchQuery(q, config="spanish")) | Q(nombre__icontains=q))
+    filtro = Q()
+    for palabra in q.split()[:6]:
+        filtro &= (Q(nombre__icontains=palabra) | Q(descripcion__icontains=palabra) | Q(zona__nombre__icontains=palabra)
+                   | Q(prendas__nombre__icontains=palabra) | Q(prendas__sinonimos__icontains=palabra)
+                   | Q(especialidad__nombre__icontains=palabra) | Q(especialidad__sinonimos__icontains=palabra)
+                   | Q(servicios__nombre__icontains=palabra) | Q(servicios__sinonimos__icontains=palabra)
+                   | Q(rubros__nombre__icontains=palabra) | Q(rubros__sinonimos__icontains=palabra))
+    return qs.filter(filtro)
+
+
+class Busqueda:
+    def __init__(self, tipo: str, get):
+        self.tipo = tipo
+        self.q = (get.get("q") or "").strip()[:80]
+        self.orden = get.get("orden") if get.get("orden") in dict(ORDENES) else "mejor"
+        self.grupos_def = [g for g in GRUPOS if tipo in g[3]]
+        self.valores = {clave: [v for v in get.getlist(clave) if v][: (20 if multiple else 1)]
+                        for clave, _, multiple, _ in self.grupos_def}
+
+    def base(self):
+        return _texto(Perfil.objects.publicos().filter(tipo=self.tipo), self.q)
+
+    def aplicar(self, qs, excepto=None):
+        for clave, valores in self.valores.items():
+            if clave != excepto:
+                qs = _filtrar(qs, clave, valores)
+        return qs
+
+    def resultados(self):
+        qs = self.aplicar(self.base()).distinct()
+        orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"], "nuevos": ["-creado"]}[self.orden]
+        # quien reclamó su ficha va primero: tiene contacto y más datos
+        # quien reclamó su ficha va primero (tiene contacto y más datos); el índice perfil_listado cubre este orden
+        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
+                .order_by("-tiene_dueno", *orden, "id"))
+
+    def _llave(self, que):
+        firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))
+        return f"bus:{que}:{hashlib.md5(firma.encode()).hexdigest()}"
+
+    def contar(self):
+        return cache.get_or_set(self._llave("n"), lambda: self.aplicar(self.base()).distinct().count(), CACHE_S)
+
+    def grupos(self):
+        """Los conteos del panel se guardan 2 minutos: con miles de fichas no se recalculan en cada visita."""
+        return cache.get_or_set(self._llave("g"), self._grupos, CACHE_S)
+
+    def _grupos(self):
+        """Grupos del panel con la cantidad de resultados que deja cada opción."""
+        salida = []
+        for clave, titulo, multiple, _ in self.grupos_def:
+            qs = self.aplicar(self.base(), excepto=clave)
+            activos = self.valores.get(clave, [])
+            g = Grupo(clave, titulo, multiple, ())
+            if clave in ("zona", "prenda", "especialidad", "servicio", "rubro"):
+                modelo, campo = {"zona": (Zona, "zona"), "prenda": (Prenda, "prendas"),
+                                 "especialidad": (Especialidad, "especialidad"), "servicio": (Servicio, "servicios"),
+                                 "rubro": (Rubro, "rubros")}[clave]
+                cuentas = dict(qs.values_list(f"{campo}__slug").annotate(n=Count("id", distinct=True)))
+                g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos)
+                              for o in modelo.objects.filter(activo=True)]
+                g.opciones.sort(key=lambda o: (not o.activa, o.n == 0))
+            elif clave == "min":
+                g.neutro = "Cualquiera"
+                n = qs.aggregate(**{f"m{i}": Count("id", distinct=True, filter=Q(promedio__gte=float(v), num_resenas__gt=0))
+                                    for i, (v, _) in enumerate(MINIMOS)})
+                g.opciones = [Opcion(v, e, n[f"m{i}"], v in activos) for i, (v, e) in enumerate(MINIMOS)]
+            elif clave == "disp":
+                g.neutro = "Cualquiera"
+                g.opciones = [Opcion("ya", "Disponible ya", qs.filter(disponibilidad="ya").distinct().count(), "ya" in activos)]
+            elif clave == "verif":
+                g.opciones = [Opcion("1", "Solo con celular verificado", qs.filter(verificado=True).distinct().count(), "1" in activos)]
+            salida.append(g)
+        return salida
+
+    def chips(self, grupos):
+        """Filtros activos como chips «Grupo: valor ×»."""
+        chips = []
+        for g in grupos:
+            for o in g.opciones:
+                if o.activa:
+                    chips.append({"clave": g.clave, "valor": o.valor, "texto": f"{g.titulo}: {o.etiqueta}"})
+        return chips
+
+    @property
+    def hay_filtros(self):
+        return bool(self.q or any(self.valores.values()))

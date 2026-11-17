@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Guías del rubro textil: confección, trámites y ferias{% endblock %}
+{% block descripcion %}Guías prácticas para mandar a confeccionar, cobrar bien, pagar a tu personal y formalizar tu taller. Ferias y eventos del rubro textil.{% endblock %}
+{% block meta %}{% if hay_demo %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block contenido %}
+{% include "guia/_subnav.html" %}
+<div class="page-head">
+  <h1>Guías y ferias</h1>
+  <p>Lo que conviene saber para confeccionar, contratar, cobrar y formalizarte. Y las ferias y eventos del rubro.</p>
+</div>
+<nav class="pills fade-x" aria-label="Tema">
+  <a class="pill" href="{% url 'guia:guias' %}" {% if not cat %}aria-current="page"{% endif %}>Todo <span class="muted">{{ total }}</span></a>
+  {% for v, e, n in categorias %}{% if n %}<a class="pill" href="?cat={{ v }}" {% if cat == v %}aria-current="page"{% endif %}>{{ e }} <span class="muted">{{ n }}</span></a>{% endif %}{% endfor %}
+</nav>
+<h2 class="sr">Artículos</h2>
+<div class="guia-grid" style="padding-bottom:40px">
+  {% for a in articulos %}{% include "guia/_tarjeta.html" %}
+  {% empty %}<div class="empty"><i class="ph ph-book-open-text" aria-hidden="true"></i><p>Todavía no hay contenido en este tema.</p><a class="btn" href="{% url 'guia:guias' %}">Ver todo</a></div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Avisos: trabajo textil, personal y servicios{% endblock %}
+{% block contenido %}
+<div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% else %}Avisos{% endif %}</h1><p>Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Cada aviso muestra la calificación de quien lo publica.</p></div>
+<div class="layout-2">
+  <div>
+    {% if not request.GET.mios %}
+    <nav class="pills" aria-label="Tipo de aviso">
+      <a class="pill" href="{% url 'avisos:lista' %}" {% if not tipo %}aria-current="page"{% endif %}>Todos</a>
+      {% for v, e in tipos %}<a class="pill" href="?tipo={{ v }}" {% if tipo == v %}aria-current="page"{% endif %}>{{ e }}</a>{% endfor %}
+    </nav>
+    {% endif %}
+    <div class="list">{% for a in pagina %}
+      <article class="item" id="aviso-{{ a.pk }}">
+        <div class="item-top"><span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_tipo_display }}</span>
+          <span class="small muted">hace {{ a.creado|timesince }}{% if a.zona %} · {{ a.zona.nombre }}{% endif %}</span>
+          {% if request.GET.mios and not a.vigente %}<span class="badge badge-warn">{% if a.estado == "pausado" %}Pausado{% else %}Vencido{% endif %}</span>{% endif %}</div>
+        <h2>{{ a.titulo }}</h2>
+        <p class="muted">{{ a.detalle|linebreaksbr }}</p>
+        <div class="item-foot">
+          {% if a.perfil %}<a class="by" href="{{ a.perfil.get_absolute_url }}"><span class="avatar" style="background:hsl({{ a.perfil.slug|tono }} 30% 36%)" aria-hidden="true">{{ a.perfil.nombre|iniciales }}</span><span><b>{{ a.perfil.nombre }}</b><br>{% if a.perfil.num_resenas %}<span class="rating"><i class="ph-fill ph-star" aria-hidden="true"></i>{{ a.perfil.promedio|puntaje }} <span class="muted">({{ a.perfil.num_resenas }} reseña{{ a.perfil.num_resenas|pluralize }})</span></span>{% else %}<span class="muted">Sin reseñas aún</span>{% endif %}</span></a>
+          {% else %}<span class="by"><span class="avatar" style="background:hsl({{ a.autor.nombre|tono }} 30% 36%)" aria-hidden="true">{{ a.autor.nombre|iniciales }}</span><span><b>{{ a.autor.nombre }}</b><br><span class="muted">Sin ficha todavía</span></span></span>{% endif %}
+          <span class="row"><b>{{ a.pago|default:"A conversar" }}</b>
+            {% if request.GET.mios %}
+              <form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if a.estado == "pausado" %}Volver a mostrar{% else %}Pausar{% endif %}</button></form>
+            {% elif user.is_authenticated %}
+              <a class="btn" href="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}Responder</a>
+            {% else %}
+              <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}">{% icono_whatsapp %}Responder</a>
+            {% endif %}</span>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>
+    {% endfor %}</div>
+    {% include "includes/paginacion.html" %}
+  </div>
+  <aside class="panel">
+    <h2>Publica tu aviso</h2>
+    {% if cupo %}<p class="small">{{ cupo.texto }}</p>{% else %}<p class="muted small">1 aviso gratis activo a la vez. Para más, eliges un paquete.</p>{% endif %}
+    {% if pagina.object_list %}<a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>{% endif %}
+    <a class="small" href="{% url 'avisos:planes' %}" style="min-height:44px;display:inline-flex;align-items:center">Ver planes</a>
+  </aside>
+</div>
+{% endblock %}

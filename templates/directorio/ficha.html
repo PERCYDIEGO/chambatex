@@ -1,0 +1,123 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ perfil.titulo_publico }}{% if perfil.reclamado %} · {{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% endif %}{% endblock %}
+{% block descripcion %}{{ perfil.titulo_publico }}{% if perfil.num_resenas %}: {{ perfil.promedio|puntaje }} de 5 en {{ perfil.num_resenas }} reseñas{% endif %}. {% if perfil.descripcion %}{{ perfil.descripcion|truncatechars:140 }}{% else %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas.all %} con {% for m in perfil.maquinas.all|slice:":3" %}{{ m.tipo|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Mira su zona, lo que hace y sus reseñas en {{ sitio.nombre_sitio }}.{% endif %}{% endblock %}
+{% block og_titulo %}{{ perfil.titulo_publico }} · {{ sitio.nombre_sitio }}{% endblock %}
+{% block og_imagen %}{% with f=perfil.fotos.all|first %}{% if f %}{{ request.scheme }}://{{ request.get_host }}{{ f.imagen.url }}{% else %}{{ block.super }}{% endif %}{% endwith %}{% endblock %}
+{% block meta %}{% if not perfil.reclamado and not perfil.num_resenas and not perfil.descripcion %}<meta name="robots" content="noindex,follow">{% endif %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"{% if perfil.tipo == 'maquinista' %}Person{% else %}LocalBusiness{% endif %}","name":"{{ perfil.titulo_publico|escapejs }}","url":"{{ request.scheme }}://{{ request.get_host }}{{ perfil.get_absolute_url }}","areaServed":"{{ perfil.zona.nombre|default:'Lima'|escapejs }}","address":{"@type":"PostalAddress","addressLocality":"{{ perfil.zona.nombre|default:'Lima'|escapejs }}","addressCountry":"PE"}{% if perfil.num_resenas %},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{{ perfil.promedio|puntaje }}","reviewCount":"{{ perfil.num_resenas }}"}{% endif %}}</script>{% endblock %}
+{% block contenido %}
+<a class="back" href="/{{ request.resolver_match.kwargs.ruta }}/"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a {{ request.resolver_match.kwargs.ruta }}</a>
+<div class="ficha-head">
+  <h1>{{ perfil.titulo_publico }}</h1>
+  <div class="ficha-sub">
+    {% include "includes/rating.html" %}
+    <span aria-hidden="true">·</span><span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}</span>
+    <span aria-hidden="true">·</span><span>{{ perfil.get_tipo_display }}</span>
+    {% if perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
+    {% if not perfil.reclamado %}<span class="badge badge-warn"><i class="ph ph-question" aria-hidden="true"></i>Sin reclamar</span>{% endif %}
+  </div>
+</div>
+
+{% with fotos=perfil.fotos.all %}
+{% if fotos %}
+<div class="gallery {% if fotos|length > 1 %}varias{% else %}una{% endif %}">
+  {% for f in fotos|slice:":5" %}<div class="thumb"><img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }} de {{ perfil.titulo_publico }}" {% if not forloop.first %}loading="lazy"{% endif %}></div>{% endfor %}
+</div>
+{% elif es_dueno %}
+<p class="note info"><i class="ph ph-camera" aria-hidden="true"></i><span>Tu ficha aún no tiene fotos. Las fichas con fotos reciben más contactos. <a href="{% url 'directorio:mi_ficha' %}">Subir fotos</a></span></p>
+{% endif %}
+{% endwith %}
+
+<div class="ficha-cols">
+  <div>
+    <section class="sect"><h2>Acerca de</h2>
+      <p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no contó qué hace{% if perfil.maquinas.all %}; abajo ves las máquinas que mencionan sus anuncios{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>
+    </section>
+    {% if perfil.especialidad or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia %}
+    <section class="sect"><h2>Lo que ofrece</h2>
+      <div class="facts">
+        {% if perfil.especialidad %}<div class="fact"><i class="ph ph-needle" aria-hidden="true"></i><div><b>Especialidad</b><span class="muted small">{{ perfil.especialidad }}</span></div></div>{% endif %}
+        {% if perfil.rubros.all %}<div class="fact"><i class="ph ph-package" aria-hidden="true"></i><div><b>Vende</b><span class="muted small">{{ perfil.rubros.all|join:", " }}</span></div></div>{% endif %}
+        {% if perfil.servicios.all %}<div class="fact"><i class="ph ph-wrench" aria-hidden="true"></i><div><b>Servicios</b><span class="muted small">{{ perfil.servicios.all|join:", " }}</span></div></div>{% endif %}
+        {% if perfil.prendas.all %}<div class="fact"><i class="ph ph-t-shirt" aria-hidden="true"></i><div><b>Prendas</b><span class="muted small">{{ perfil.prendas.all|join:", " }}</span></div></div>{% endif %}
+        {% if perfil.capacidad_semana %}<div class="fact"><i class="ph ph-gauge" aria-hidden="true"></i><div><b>Capacidad</b><span class="muted small">{{ perfil.capacidad_semana }} prendas por semana</span></div></div>{% endif %}
+        {% if perfil.pedido_minimo %}<div class="fact"><i class="ph ph-package" aria-hidden="true"></i><div><b>Pedido mínimo</b><span class="muted small">{{ perfil.pedido_minimo }} unidades</span></div></div>{% endif %}
+        {% if perfil.modalidad or perfil.tarifa %}<div class="fact"><i class="ph ph-money" aria-hidden="true"></i><div><b>Modalidad y tarifa</b><span class="muted small">{{ perfil.modalidad }}{% if perfil.modalidad and perfil.tarifa %} · {% endif %}{{ perfil.tarifa }}</span></div></div>{% endif %}
+        {% if perfil.disponibilidad %}<div class="fact"><i class="ph ph-clock" aria-hidden="true"></i><div><b>Disponibilidad</b><span class="muted small">{{ perfil.get_disponibilidad_display }}</span></div></div>{% endif %}
+        {% if perfil.entrega %}<div class="fact"><i class="ph ph-truck" aria-hidden="true"></i><div><b>Entrega</b><span class="muted small">{{ perfil.entrega }}</span></div></div>{% endif %}
+        {% if perfil.anios_experiencia %}<div class="fact"><i class="ph ph-calendar" aria-hidden="true"></i><div><b>Experiencia</b><span class="muted small">{{ perfil.anios_experiencia }} años</span></div></div>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
+      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
+    {% if perfil.busca_personal.all %}<section class="sect"><h2>Ahora busca personal</h2>
+      <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
+
+    <section class="sect" id="resenas" aria-labelledby="t-resenas">
+      <div class="score-head"><h2 id="t-resenas" style="margin:0">Reseñas</h2>
+        {% if perfil.num_resenas %}<span class="score-big"><i class="ph-fill ph-star" aria-hidden="true"></i>{{ perfil.promedio|puntaje }}</span><span class="muted">{{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}</span>{% endif %}
+      </div>
+      {% if perfil.num_resenas %}
+      <div class="dims">{% for nombre, valor in perfil.dims_con_promedio %}
+        <div class="dim"><span>{{ nombre }}</span><span class="meter" aria-hidden="true"><b style="width:{{ valor|porcentaje }}%"></b></span><b>{{ valor|puntaje }}</b></div>{% endfor %}
+      </div>
+      <div class="reviews">{% for r in resenas %}
+        <article class="review" id="r{{ r.pk }}">
+          <div class="who"><span class="avatar" style="background:hsl({{ r.autor.nombre|tono }} 30% 36%)" dir="auto" lang="es" aria-hidden="true">{{ r.autor.nombre|iniciales }}</span>
+            <div><b>{{ r.autor.nombre }}</b><div class="small muted">{{ r.relacion }} · {{ r.creado|date:"M Y" }}{% if r.editado %} · editada{% endif %}{% if not r.autor.celular_verificado %} · <span class="badge badge-warn">Celular sin verificar</span>{% endif %}</div></div></div>
+          <span class="stars" role="img" aria-label="{{ r.promedio|puntaje }} de 5">{{ r.promedio|estrellas_html }}</span>
+          <p>{{ r.texto|linebreaksbr }}</p>
+          {% if r.respuesta %}<div class="reply"><b>Respuesta {% if perfil.tipo == "maquinista" %}de {{ perfil.nombre }}{% else %}del dueño{% endif %}:</b> {{ r.respuesta }}</div>{% endif %}
+          {% if es_dueno %}
+          <details><summary>{% if r.respuesta %}Editar respuesta{% else %}Responder{% endif %}</summary>
+            <form method="post" action="{% url 'resenas:responder' r.pk %}" class="form">{% csrf_token %}
+              <div class="field"><label for="resp{{ r.pk }}">Tu respuesta pública</label><textarea id="resp{{ r.pk }}" name="respuesta" maxlength="800" rows="3">{{ r.respuesta }}</textarea></div>
+              <button class="btn" type="submit">Publicar respuesta</button></form></details>
+          {% elif user.is_authenticated and r.autor_id != user.id %}
+          <details><summary>Reportar</summary>
+            <form method="post" action="{% url 'resenas:reportar' r.pk %}" class="form">{% csrf_token %}
+              <fieldset class="field"><legend class="field-label">¿Qué pasa con esta reseña?</legend><div class="radios" style="flex-direction:column">
+                <label><input type="radio" name="motivo" value="falsa" required> Es falsa o no trabajó con nosotros</label>
+                <label><input type="radio" name="motivo" value="insulto"> Tiene insultos</label>
+                <label><input type="radio" name="motivo" value="datos"> Publica datos personales</label>
+                <label><input type="radio" name="motivo" value="otro"> Otro motivo</label></div></fieldset>
+              <button class="btn" type="submit">Enviar reporte</button></form></details>
+          {% endif %}
+        </article>{% endfor %}
+      </div>
+      {% include "includes/paginacion.html" with pagina=resenas %}
+      {% else %}
+      <p class="muted" style="margin-top:8px">Todavía nadie la ha calificado. Si trabajaste con {% if perfil.tipo == "maquinista" %}esta persona{% else %}ellos{% endif %}, sé el primero.</p>
+      {% endif %}
+      {% if not es_dueno %}<p style="margin-top:20px"><a class="btn" href="{% url 'resenas:escribir' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>{% if mi_resena %}Editar mi reseña{% else %}Escribir reseña{% endif %}</a></p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="side">
+    <div class="side-card">
+      {% if es_dueno %}
+        <div class="big">Es tu ficha</div>
+        <p class="small muted">{{ perfil.vistas }} visita{{ perfil.vistas|pluralize }} · {{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}</p>
+        <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Editar mi ficha</a>
+        <a class="btn btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar aviso</a>
+      {% elif not perfil.reclamado %}
+        <div class="big">Ficha sin reclamar</div>
+        <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>Armada con datos públicos de anuncios. El contacto aparece cuando el dueño la reclama y verifica su celular.</span></div>
+        {% if reclamo_pendiente %}<div class="note info"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu solicitud está en revisión.</span></div>
+        {% else %}<a class="btn btn-primary btn-block" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>¿Es tuya? Reclámala gratis</a>{% endif %}
+      {% else %}
+        {% if perfil.num_resenas %}<div class="score-head"><span class="big"><i class="ph-fill ph-star" style="color:var(--star)" aria-hidden="true"></i> {{ perfil.promedio|puntaje }}</span><span class="muted">{{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}</span></div>
+        {% else %}<div class="big">Sin reseñas aún</div>{% endif %}
+        {% if perfil.tarifa %}<p class="small muted">{{ perfil.modalidad }} · {{ perfil.tarifa }}</p>{% endif %}
+        {% if user.is_authenticated %}
+          <a class="btn btn-primary btn-block" href="{% url 'directorio:contactar_perfil' perfil.pk %}" rel="noopener nofollow" target="_blank">{% icono_whatsapp %}{% if perfil.tipo == "maquinista" %}Ofrecerle trabajo{% else %}Pedir cotización{% endif %}</a>
+        {% else %}
+          <a class="btn btn-primary btn-block" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">{% icono_whatsapp %}{% if perfil.tipo == "maquinista" %}Ofrecerle trabajo{% else %}Pedir cotización{% endif %}</a>
+          <p class="small muted">Para ver el contacto entra con tu celular. Así cuidamos a todos de estafas.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

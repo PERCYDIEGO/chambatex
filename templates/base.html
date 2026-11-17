@@ -1,0 +1,109 @@
+{% load static chambatex %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ sitio.lema }}{% endblock %} · {{ sitio.nombre_sitio }}</title>
+<meta name="description" content="{% block descripcion %}Talleres, maquinistas, servicios, máquinas, telas e insumos de Gamarra y todo el Perú, con reseñas, avisos de chamba, precios y guías.{% endblock %}">
+<meta name="theme-color" content="#2E3D8F">
+{% if modo_prueba %}<meta name="robots" content="noindex,nofollow">{% endif %}
+<link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if request.GET.pagina and request.GET.pagina != '1' %}?pagina={{ request.GET.pagina|urlencode }}{% endif %}{% endblock %}">
+{% block meta %}{% endblock %}
+<meta property="og:site_name" content="{{ sitio.nombre_sitio }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:title" content="{% block og_titulo %}{{ sitio.nombre_sitio }} · {{ sitio.lema }}{% endblock %}">
+<meta property="og:description" content="{% block og_descripcion %}Talleres, maquinistas y proveedores textiles con reseñas, avisos de chamba y comunidad.{% endblock %}">
+<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+<meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-chambatex.png' %}{% endblock %}">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var t=localStorage.getItem("chambatex-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" href="{% static 'icons/chambatex.svg' %}" type="image/svg+xml">
+<link rel="icon" href="{% static 'icons/favicon-32.png' %}" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+<link rel="manifest" href="{% static 'site.webmanifest' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+<link rel="stylesheet" href="{% static 'css/chambatex.css' %}">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+{% if modo_prueba %}<div class="aviso-prueba" role="note"><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: puede tener errores y los datos podrían reiniciarse. Cuéntanos qué mejorar.</div>{% endif %}
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="{{ sitio.nombre_sitio }}, inicio">{% include "includes/logo.svg" %}{{ sitio.nombre_sitio }}</a>
+    {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
+    <nav class="nav" aria-label="Principal">
+      <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Directorio</a>
+      <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}>Avisos</a>
+      <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Precios y guías</a>
+      <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}>Comunidad</a>
+    </nav>
+    {% endwith %}
+    <div class="top-actions">
+      <button class="btn btn-ghost btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button>
+      <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+      {% if user.is_authenticated %}
+      <details class="menu">
+        <summary class="btn"><i class="ph ph-user-circle" aria-hidden="true"></i>{{ user.primer_nombre }}</summary>
+        <div class="menu-list">
+          {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% endif %}
+          <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
+          <a href="{% url 'avisos:planes' %}"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
+          <a class="only-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+          <a href="{% url 'cuentas:eliminar' %}"><i class="ph ph-user-minus" aria-hidden="true"></i>Eliminar mi cuenta</a>
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Administración</a>{% endif %}
+          <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit"><i class="ph ph-sign-out" aria-hidden="true"></i>Cerrar sesión</button></form>
+        </div>
+      </details>
+      {% elif request.resolver_match.app_name != "cuentas" %}
+      <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="wrap" tabindex="-1">
+{% block contenido %}{% endblock %}
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>{{ sitio.nombre_sitio }} · {{ sitio.lema }}</span>
+    <a href="{% url 'guia:precios' %}">Precios</a>
+    <a href="{% url 'guia:guias' %}">Guías y ferias</a>
+    <a href="{% url 'guia:zonas' %}">Por zonas</a>
+    <a href="{% url 'avisos:planes' %}">Planes</a>
+    <a href="{% url 'privacidad' %}">Privacidad y términos</a>
+    {% if sitio.whatsapp_soporte %}<a href="https://wa.me/51{{ sitio.whatsapp_soporte }}" rel="noopener">Atención: {{ sitio.whatsapp_soporte|celular }}</a>{% endif %}
+  </div>
+</footer>
+
+{% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
+<nav class="bottom" aria-label="Principal en celular">
+  <a href="/" {% if u == "inicio" %}aria-current="page"{% endif %}><i class="ph ph-house" aria-hidden="true"></i>Inicio</a>
+  <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Directorio</a>
+  <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
+  <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
+  <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i>Comunidad</a>
+</nav>
+{% endwith %}
+
+{% if messages %}
+<div class="toasts" role="status" aria-live="polite">
+  {% for m in messages %}
+  <div class="toast">
+    <span>{{ m }}</span>
+    {% if "deshacer:" in m.extra_tags %}
+    <form method="post" action="{{ m.extra_tags|cut:'deshacer:' }}">{% csrf_token %}<button class="btn-link" type="submit">Deshacer</button></form>
+    {% endif %}
+    <button class="cerrar" type="button" aria-label="Cerrar aviso"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<script src="{% static 'js/chambatex.js' %}" defer></script>
+</body>
+</html>

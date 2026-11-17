@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Publicar aviso{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head" style="padding-top:12px"><h1>Publicar aviso</h1><p>{{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.</p></div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
+    <button class="btn btn-primary btn-block" type="submit">Publicar aviso</button>
+  </form>
+</div>
+{% endblock %}

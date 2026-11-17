@@ -1,0 +1,6 @@
+{% load chambatex %}
+{% for a in autocomplete %}
+  {% for it in a.items %}
+  <option value="{{ it.titulo }}" label="{{ a.label }} · {{ it.zona }}"></option>
+  {% endfor %}
+{% endfor %}

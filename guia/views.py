@@ -1,0 +1,162 @@
+from django.core.cache import cache
+from django.db.models import Count, Prefetch, Q
+from django.http import QueryDict
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from avisos.models import Aviso
+from comunidad.models import Post, Respuesta, rango_precios
+from directorio.busqueda import Busqueda
+from directorio.models import RUTA_TIPO, Perfil, Tipo, Zona
+from directorio.views import TITULOS
+
+from .models import Articulo, PrecioReferencia
+
+ICONOS_TIPO = {
+    Tipo.TALLER: "ph-storefront", Tipo.MAQUINISTA: "ph-user",
+    Tipo.PROVEEDOR: "ph-wrench", Tipo.TIENDA: "ph-package",
+    Tipo.MUESTRISTA: "ph-user", Tipo.RECTA: "ph-tools", Tipo.REMALLO: "ph-wrench",
+}
+DESC_TIPO = {
+    Tipo.TALLER: "Confeccionan tus prendas", Tipo.MAQUINISTA: "Rectistas, remalladoras, recubridoras",
+    Tipo.PROVEEDOR: "Bordado, estampado, corte, ojal y botón", Tipo.TIENDA: "Máquinas, repuestos, telas y avíos",
+    Tipo.MUESTRISTA: "Mide, ajusta y prepara", Tipo.RECTA: "Retoca y da acabado", Tipo.REMALLO: "Remacha, adjunta y fija",
+}
+
+
+def _secciones():
+    """Las 4 partes del directorio con cuántas fichas tiene cada una (5 min en caché)."""
+    def calcular():
+        n = dict(Perfil.objects.publicos().values_list("tipo").annotate(n=Count("id")))
+        cortos = {Tipo.TIENDA: "Tiendas"}
+        return [{"ruta": RUTA_TIPO[t], "titulo": cortos.get(t, TITULOS[t]), "icono": ICONOS_TIPO[t],
+                 "desc": DESC_TIPO[t], "n": n.get(t, 0)} for t in Tipo]
+    return cache.get_or_set("guia:secciones", calcular, 300)
+
+
+def _cotizaciones(limite=12):
+    """Rangos de precio que dio la comunidad en «Ayúdame a cotizar» (solo con 2 o más precios)."""
+    def calcular():
+        salida = []
+        con_precio = Respuesta.objects.filter(estado=Post.Estado.PUBLICADO, precio_unitario__isnull=False)
+        for p in (Post.objects.filter(tipo=Post.Tipo.COTIZACION, estado=Post.Estado.PUBLICADO, num_respuestas__gte=2)
+                  .select_related("prenda").prefetch_related(Prefetch("respuestas", queryset=con_precio, to_attr="con_precio"))
+                  .order_by("-creado")[:80]):
+            rango = rango_precios([r.precio_unitario for r in p.con_precio])
+            if rango:
+                salida.append({"post": p, **rango})
+            if len(salida) >= limite:
+                break
+        return salida
+    return cache.get_or_set(f"guia:cotizaciones:{limite}", calcular, 300)
+
+
+def inicio(request):
+    hoy = timezone.localdate()
+    secciones = _secciones()
+    zonas = cache.get_or_set("guia:zonas_top", lambda: list(
+        Zona.objects.filter(activo=True).annotate(n=Count("perfiles", filter=Q(perfiles__activo=True)))
+        .filter(n__gt=0).order_by("-n")[:10]), 300)
+    q_home = (request.GET.get("q") or "").strip()[:80]
+    autocomplete = None
+    if q_home:
+        autocomplete = []
+        for t in Tipo.values:
+            b = Busqueda(t, {"q": q_home})
+            qs = b.base().select_related("zona").distinct()[:6]
+            autocomplete.append({
+                "tipo": t,
+                "label": TITULOS[t],
+                "items": [{"slug": p.slug, "titulo": p.titulo_publico,
+                           "zona": p.zona.nombre if p.zona else "Lima", "tipo": t}
+                          for p in qs],
+            })
+    return render(request, "guia/inicio.html", {
+        "secciones": secciones,
+        "total_fichas": sum(s["n"] for s in secciones),
+        "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],
+        "n_avisos": Aviso.vigentes().count(),
+        "posts": Post.objects.filter(estado=Post.Estado.PUBLICADO).order_by("-creado")[:4],
+        "precios": PrecioReferencia.objects.filter(activo=True, categoria=PrecioReferencia.Categoria.CONFECCION)[:4],
+        "ferias": Articulo.objects.filter(publicado=True, categoria=Articulo.Categoria.FERIA)
+                  .filter(Q(fecha_fin__gte=hoy) | Q(fecha_fin__isnull=True, fecha_evento__gte=hoy)).order_by("fecha_evento")[:2],
+        "guias": Articulo.objects.filter(publicado=True).exclude(categoria=Articulo.Categoria.FERIA)[:4],
+        "zonas": zonas,
+        "hay_demo": PrecioReferencia.objects.filter(origen="demo").exists() or Articulo.objects.filter(origen="demo").exists(),
+        "destacados": list(Perfil.objects.publicos().filter(destacado_hasta__gt=timezone.now())
+                           .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
+                           .order_by("?")[:3]),
+    })
+
+
+def buscar(request):
+    """Buscador de la portada: lleva a la parte del directorio con más resultados para lo que escribiste."""
+    q = (request.GET.get("q") or "").strip()[:80]
+    if not q:
+        return redirect("directorio:explorar", ruta="talleres")
+    get = QueryDict(mutable=True)
+    get["q"] = q
+    conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
+    mejor = max(conteos)
+    ruta = mejor[2] if mejor[0] else "talleres"
+    return redirect(f"/{ruta}/?{get.urlencode()}")
+
+
+def precios(request):
+    cat = request.GET.get("cat")
+    if cat not in PrecioReferencia.Categoria.values:
+        cat = ""
+    qs = PrecioReferencia.objects.filter(activo=True).select_related("prenda", "servicio")
+    if cat:
+        qs = qs.filter(categoria=cat)
+    grupos = []
+    for v, e in PrecioReferencia.Categoria.choices:
+        filas = [p for p in qs if p.categoria == v]
+        if filas:
+            grupos.append({"valor": v, "titulo": e, "icono": PrecioReferencia.ICONOS[v], "filas": filas})
+    conteo = dict(PrecioReferencia.objects.filter(activo=True).values_list("categoria").annotate(n=Count("id")))
+    return render(request, "guia/precios.html", {
+        "grupos": grupos, "cat": cat,
+        "categorias": [(v, e, conteo.get(v, 0)) for v, e in PrecioReferencia.Categoria.choices],
+        "total": sum(conteo.values()),
+        "hay_demo": qs.filter(origen="demo").exists(),
+        "cotizaciones": _cotizaciones() if cat in ("", "confeccion") else [],
+    })
+
+
+def guias(request):
+    cat = request.GET.get("cat")
+    if cat not in Articulo.Categoria.values:
+        cat = ""
+    qs = Articulo.objects.filter(publicado=True)
+    conteo = dict(qs.values_list("categoria").annotate(n=Count("id")))
+    if cat:
+        qs = qs.filter(categoria=cat)
+    if cat == Articulo.Categoria.FERIA:
+        qs = qs.order_by("fecha_evento")
+    return render(request, "guia/guias.html", {
+        "articulos": qs, "cat": cat,
+        "categorias": [(v, e, conteo.get(v, 0)) for v, e in Articulo.Categoria.choices],
+        "total": sum(conteo.values()),
+        "hay_demo": qs.filter(origen="demo").exists(),
+    })
+
+
+def articulo(request, slug):
+    a = get_object_or_404(Articulo, slug=slug, publicado=True)
+    otros = Articulo.objects.filter(publicado=True, categoria=a.categoria).exclude(pk=a.pk)[:3]
+    return render(request, "guia/articulo.html", {"a": a, "otros": otros})
+
+
+def zonas(request):
+    def calcular():
+        filas = []
+        for z in (Zona.objects.filter(activo=True)
+                  .annotate(**{f"n_{t}": Count("perfiles", filter=Q(perfiles__activo=True, perfiles__tipo=t)) for t in Tipo.values})):
+            cuentas = [{"ruta": RUTA_TIPO[t], "titulo": TITULOS[t], "icono": ICONOS_TIPO[t], "n": getattr(z, f"n_{t}")}
+                       for t in Tipo.values]
+            filas.append({"zona": z, "cuentas": cuentas, "total": sum(c["n"] for c in cuentas)})
+        filas.sort(key=lambda f: (-f["total"], f["zona"].orden, f["zona"].nombre))
+        return filas
+    filas = cache.get_or_set("guia:zonas", calcular, 300)
+    return render(request, "guia/zonas.html", {"filas": filas, "vacias": [f["zona"].nombre for f in filas if not f["total"]]})

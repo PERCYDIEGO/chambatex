@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Pago recibido{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="empty" style="text-align:left;justify-items:start;padding:24px 0">
+    <i class="ph-fill ph-check-circle" style="color:var(--ok)" aria-hidden="true"></i>
+    <h1 style="font-size:clamp(24px,4vw,32px)">Recibimos tu comprobante</h1>
+    <p>Pago de <b>{{ pago.monto|soles }}</b> por <b>{{ pago.plan.nombre }}</b>.</p>
+    {% if pago.estado == "aprobado" %}
+      <p class="note ok"><i class="ph ph-check-circle" aria-hidden="true"></i><span>Tu plan ya está activo.</span></p>
+    {% else %}
+      <p>Lo revisamos y activamos tu plan antes de las <b>{{ limite|date:"g:i a" }}</b> (dentro del horario {{ sitio.horario_activacion }}). Te avisamos por WhatsApp.</p>
+    {% endif %}
+    <div class="row" style="margin-top:8px">
+      <a class="btn btn-primary" href="{% url 'avisos:lista' %}?mios=1">Ver mis avisos</a>
+      <a class="btn" href="{% url 'avisos:planes' %}">Volver a planes</a>
+    </div>
+    {% if sitio.whatsapp_soporte %}<p class="small muted">¿Pasó el tiempo y no se activó? Escríbenos al <a href="https://wa.me/51{{ sitio.whatsapp_soporte }}" rel="noopener">{{ sitio.whatsapp_soporte|celular }}</a>.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

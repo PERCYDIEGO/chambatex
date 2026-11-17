@@ -1,0 +1,8 @@
+<a class="item item-link guia-card" href="{{ a.get_absolute_url }}">
+  <div class="item-top">
+    <span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_categoria_display }}</span>{% if a.origen == "demo" %}<span class="small muted">Ejemplo</span>{% endif %}
+    {% if a.fecha_evento %}<span class="small muted"><i class="ph ph-calendar-blank" aria-hidden="true"></i> {{ a.fecha_evento|date:"j \d\e F" }}{% if a.fecha_fin and a.fecha_fin != a.fecha_evento %} al {{ a.fecha_fin|date:"j \d\e F" }}{% endif %}{% if a.lugar %} · {{ a.lugar }}{% endif %}</span>{% endif %}
+  </div>
+  <h3>{{ a.titulo }}</h3>
+  <p class="muted small">{{ a.resumen }}</p>
+</a>

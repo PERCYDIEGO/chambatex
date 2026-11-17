@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChambaTex · prototipo</title>
+<meta name="description" content="Prototipo de ChambaTex: directorio con reseñas de talleres, maquinistas y proveedores textiles del Perú.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFECE4; --text:#1B1E29; --text-2:#525868; --text-3:#6B7080;
+  --border:#E2DED3; --border-strong:#C9C4B6;
+  --accent:#2E3D8F; --accent-hover:#25327A; --accent-fg:#FFFFFF; --accent-soft:#E7EAF6; --accent-soft-fg:#26336F;
+  --star:#B86E0A; --ok:#26754A; --ok-soft:#E3F1E8; --warn:#8A5A00; --warn-soft:#FBF0D9; --danger:#A33A2A; --danger-soft:#F8E5E1;
+  --shadow:0 1px 2px rgb(20 20 30/.06),0 6px 20px rgb(20 20 30/.07);
+  --r-sm:8px; --r-md:12px; --r-lg:18px;
+  --f-head:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B0B4C0; --text-3:#9196A3;
+    --border:#2C303C; --border-strong:#434858;
+    --accent:#9AA8F0; --accent-hover:#B3BEF5; --accent-fg:#111319; --accent-soft:#252B47; --accent-soft-fg:#C7CFF7;
+    --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
+    --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B0B4C0; --text-3:#9196A3;
+  --border:#2C303C; --border-strong:#434858;
+  --accent:#9AA8F0; --accent-hover:#B3BEF5; --accent-fg:#111319; --accent-soft:#252B47; --accent-soft-fg:#C7CFF7;
+  --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
+  --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
+}
+*{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--f-body);padding-bottom:76px}
+@media(min-width:900px){body{padding-bottom:0}}
+h1,h2,h3{font-family:var(--f-head);line-height:1.15;margin:0;letter-spacing:-.01em}
+a{color:var(--accent)} button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media(min-width:900px){.wrap{padding:0 32px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:var(--text-2)} .small{font-size:14px}
+
+/* barra superior */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:64px}
+.logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text);font:800 22px var(--f-head);letter-spacing:-.02em}
+.logo svg{width:30px;height:30px}
+.nav{display:none;gap:4px;margin-left:16px}
+.nav a{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--text-2);font-weight:600}
+.nav a:hover{background:var(--surface-2);color:var(--text)}
+.nav a[aria-current="page"]{color:var(--text);background:var(--surface-2)}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+@media(min-width:900px){.nav{display:flex}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--text);white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn-ghost{border-color:transparent;background:transparent}
+.btn-icon{width:44px;padding:0}
+.btn-block{width:100%}
+.btn i{font-size:20px}
+.hide-sm{display:none} @media(min-width:900px){.hide-sm{display:inline-flex}}
+
+/* nav inferior móvil */
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--text-3);text-decoration:none;padding:4px 0;min-height:48px;justify-content:center}
+.bottom a i{font-size:24px} .bottom a[aria-current="page"]{color:var(--accent)}
+@media(min-width:900px){.bottom{display:none}}
+
+/* hero + buscador */
+.hero{padding:28px 0 8px}
+.hero{padding:20px 0 4px} .hero h1{font-size:clamp(25px,5vw,44px);font-weight:800;max-width:24ch} @media(min-width:900px){.hero{padding:28px 0 8px}}
+.hero p{margin:8px 0 16px;color:var(--text-2);max-width:60ch;font-size:15px} @media(min-width:900px){.hero p{font-size:16px;margin-bottom:20px}}
+.search{display:flex;flex-wrap:wrap;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:8px;box-shadow:var(--shadow)}
+.search label{display:flex;flex-direction:column;flex:1 1 220px;padding:6px 12px;border-radius:var(--r-md)}
+.search label:focus-within{background:var(--surface-2)}
+.search label span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)}
+.search input,.search select{border:0;background:transparent;padding:2px 0;outline:none;min-height:28px;width:100%}
+.search .btn{align-self:center}
+
+.tabs{display:flex;gap:4px;margin:24px 0 0;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:12px 16px;border:0;background:none;cursor:pointer;font-weight:700;color:var(--text-2);border-bottom:3px solid transparent;margin-bottom:-1px;min-height:48px;white-space:nowrap}
+.tab i{font-size:22px} .tab[aria-selected="true"]{color:var(--text);border-color:var(--text)}
+.tab .count{font-weight:500;font-size:13px;color:var(--text-3)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--border-strong);background:var(--surface);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer;font-size:14px;font-weight:600;color:var(--text-2)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-soft-fg)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+
+/* tarjetas */
+.grid{display:grid;gap:24px 20px;grid-template-columns:1fr;padding:8px 0 40px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1180px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{display:block;text-decoration:none;color:inherit;border-radius:var(--r-lg)}
+.thumb{position:relative;aspect-ratio:4/3;border-radius:var(--r-lg);overflow:hidden;display:grid;place-items:center;color:rgb(255 255 255/.92)}
+.thumb i{font-size:56px;filter:drop-shadow(0 2px 6px rgb(0 0 0/.2))}
+.thumb .badge{position:absolute;top:12px;left:12px}
+.card:hover .thumb{filter:brightness(1.05)}
+.card-body{padding:10px 2px 0}
+.card-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card-title{font-weight:700;font-size:16px;margin:0}
+.card .meta{color:var(--text-2);font-size:14px;margin:2px 0 0}
+.rating{display:inline-flex;align-items:center;gap:4px;font-weight:600;font-size:14px;white-space:nowrap}
+.rating i{color:var(--star)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface);color:var(--text)}
+.badge i{font-size:14px}
+.badge-ok{background:var(--ok-soft);color:var(--ok)} .badge-warn{background:var(--warn-soft);color:var(--warn)}
+.badge-accent{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.empty{padding:48px 16px;text-align:center;color:var(--text-2)}
+.empty i{font-size:40px}
+
+/* ficha */
+.back{display:inline-flex;align-items:center;gap:6px;margin:16px 0;text-decoration:none;font-weight:600;color:var(--text-2);min-height:44px}
+.ficha-head h1{font-size:clamp(26px,4vw,36px)}
+.ficha-sub{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 16px;color:var(--text-2)}
+.gallery{display:grid;gap:8px;grid-template-columns:1fr;border-radius:var(--r-lg);overflow:hidden}
+.gallery .thumb{border-radius:0;aspect-ratio:16/10}
+@media(min-width:900px){.gallery{grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;height:380px}.gallery .thumb{aspect-ratio:auto;height:100%}.gallery .thumb:first-child{grid-row:span 2}}
+.gallery .thumb:not(:first-child){display:none} @media(min-width:900px){.gallery .thumb:not(:first-child){display:grid}}
+.ficha-cols{display:grid;gap:32px;padding:28px 0 48px}
+.side{order:-1} @media(min-width:900px){.ficha-cols{grid-template-columns:1fr 360px}.side{order:0}}
+.sect{padding:24px 0;border-top:1px solid var(--border)} .sect:first-child{border-top:0;padding-top:0}
+.sect h2{font-size:22px;margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.fact{display:flex;gap:12px;align-items:flex-start} .fact i{font-size:26px;color:var(--text-2)} .fact b{display:block}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--surface)}
+.side{position:relative}
+.side-card{position:sticky;top:84px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.side-card .big{font:700 22px var(--f-head)}
+.note{display:flex;gap:10px;padding:12px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--text);font-size:14px}
+.note i{color:var(--warn);font-size:20px;flex:none}
+.note.info{background:var(--accent-soft)} .note.info i{color:var(--accent-soft-fg)}
+
+.score-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score-big{font:800 40px var(--f-head);display:flex;align-items:center;gap:8px} .score-big i{color:var(--star);font-size:32px}
+.dims{display:grid;grid-template-columns:1fr;gap:10px 32px;margin:16px 0 24px}
+@media(min-width:600px){.dims{grid-template-columns:1fr 1fr}}
+.dim{display:grid;grid-template-columns:1fr 100px 32px;gap:10px;align-items:center;font-size:14px}
+.meter{height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden} .meter b{display:block;height:100%;background:var(--text)}
+.reviews{display:grid;gap:24px} @media(min-width:900px){.reviews{grid-template-columns:1fr 1fr;gap:28px 40px}}
+.review .who{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.review p{margin:6px 0 0} .stars{color:var(--star);font-size:14px;letter-spacing:1px}
+.reply{margin-top:10px;padding:10px 12px;border-left:3px solid var(--border-strong);background:var(--surface);border-radius:0 var(--r-sm) var(--r-sm) 0;font-size:14px}
+
+/* listas (avisos, comunidad) */
+.page-head{padding:28px 0 8px} .page-head h1{font-size:clamp(26px,4vw,36px)} .page-head p{color:var(--text-2);margin:6px 0 0;max-width:62ch}
+.list{display:grid;gap:12px;padding:16px 0 40px}
+.item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;display:grid;gap:8px}
+.item-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item h3{font-size:18px}
+.item-foot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-top:4px}
+.by{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;font-size:14px}
+.by .avatar{width:32px;height:32px;font-size:13px}
+.layout-2{display:grid;gap:24px} @media(min-width:900px){.layout-2{grid-template-columns:1fr 340px;align-items:start}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;display:grid;gap:12px}
+.panel h2{font-size:20px}
+.vote{display:flex;flex-direction:column;align-items:center;gap:0;min-width:44px}
+.vote button{border:0;background:none;cursor:pointer;min-height:36px;min-width:44px;font-size:20px;color:var(--text-2)}
+.vote button[aria-pressed="true"]{color:var(--accent)}
+.post{display:grid;grid-template-columns:auto 1fr;gap:8px 12px}
+.price-range{font:700 20px var(--f-head)}
+
+/* planes */
+.role-switch{display:inline-flex;background:var(--surface-2);border-radius:999px;padding:4px;gap:4px;margin:16px 0}
+.role-switch button{border:0;background:none;border-radius:999px;padding:0 16px;min-height:40px;font-weight:700;cursor:pointer;color:var(--text-2)}
+.role-switch button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.plans{display:grid;gap:16px;padding:8px 0 24px} @media(min-width:900px){.plans{grid-template-columns:repeat(3,1fr);align-items:stretch}}
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;display:flex;flex-direction:column;gap:12px}
+.plan.featured{border:2px solid var(--accent)}
+.plan .price{font:800 40px var(--f-head)} .plan .price small{font:500 16px var(--f-body);color:var(--text-2)}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;flex:1}
+.plan li{display:flex;gap:8px} .plan li i{color:var(--ok);font-size:20px;flex:none}
+.faq details{border-top:1px solid var(--border);padding:14px 0} .faq summary{cursor:pointer;font-weight:700;min-height:32px}
+
+/* formularios y diálogos */
+dialog{border:0;border-radius:var(--r-lg);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(10 12 20/.55)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+.dlg-head h2{font-size:20px}
+.dlg-body{padding:20px 24px 24px;display:grid;gap:16px}
+.field{display:grid;gap:6px} .field>span{font-weight:600;font-size:14px}
+.field input,.field select,.field textarea{border:1px solid var(--border-strong);background:var(--bg);border-radius:var(--r-md);padding:10px 12px;min-height:46px;width:100%}
+.field textarea{min-height:100px;resize:vertical}
+.field .hint{font-size:13px;color:var(--text-2)}
+.star-input{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.star-input .st{display:flex}
+.star-input button{border:0;background:none;cursor:pointer;font-size:26px;color:var(--border-strong);min-width:40px;min-height:44px;padding:0}
+.star-input button.on{color:var(--star)}
+.yape{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;background:var(--surface-2);border-radius:var(--r-md);padding:16px}
+.qr{width:120px;height:120px;background:#fff;border-radius:8px;padding:8px}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;z-index:100;box-shadow:var(--shadow);max-width:calc(100vw - 32px)}
+@media(min-width:900px){.toast{bottom:28px}}
+.proto{background:var(--accent-soft);color:var(--accent-soft-fg);font-size:13px;text-align:center;padding:6px 16px}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top} th{color:var(--text-2);font-weight:600}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:4px 12px}
+footer{border-top:1px solid var(--border);padding:24px 0 32px;color:var(--text-2);font-size:14px}
+</style>
+</head>
+<body>
+<div class="proto">Prototipo con datos de ejemplo. Nada se guarda en un servidor.</div>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#/explorar" aria-label="ChambaTex, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent)"/><path d="M7 19c3-6 6-6 9 0s6 6 9 0" fill="none" stroke="var(--accent-fg)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.2 3"/><circle cx="16" cy="9.5" r="2.2" fill="var(--star)"/></svg>
+      ChambaTex
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#/explorar" data-nav="explorar">Explorar</a>
+      <a href="#/avisos" data-nav="avisos">Avisos</a>
+      <a href="#/comunidad" data-nav="comunidad">Comunidad</a>
+      <a href="#/planes" data-nav="planes">Planes</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn btn-ghost btn-icon" id="themeBtn" aria-label="Cambiar tema"><i class="ph ph-moon"></i></button>
+      <button class="btn hide-sm" data-action="publicar"><i class="ph ph-plus"></i>Publicar aviso</button>
+      <button class="btn" id="userBtn" data-action="cuenta"><i class="ph ph-user-circle"></i><span id="userLabel">Entrar</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="wrap" tabindex="-1"></main>
+
+<footer><div class="wrap">ChambaTex reúne talleres, maquinistas y proveedores del mundo textil. · <a href="#/admin">Panel del administrador (demo)</a></div></footer>
+
+<nav class="bottom" aria-label="Principal móvil">
+  <a href="#/explorar" data-nav="explorar"><i class="ph ph-magnifying-glass"></i>Explorar</a>
+  <a href="#/avisos" data-nav="avisos"><i class="ph ph-megaphone"></i>Avisos</a>
+  <a href="#/comunidad" data-nav="comunidad"><i class="ph ph-chats-circle"></i>Comunidad</a>
+  <a href="#/planes" data-nav="planes"><i class="ph ph-tag"></i>Planes</a>
+</nav>
+
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+
+<script>
+/* ---------- utilidades ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = rng(7);
+const pick = a => a[Math.floor(R() * a.length)];
+const pickN = (a, n) => [...a].sort(() => R() - .5).slice(0, n);
+const between = (a, b) => a + Math.floor(R() * (b - a + 1));
+const store = { get(k, d){ try { return JSON.parse(localStorage.getItem("chambatex:" + k)) ?? d; } catch { return d; } },
+                set(k, v){ try { localStorage.setItem("chambatex:" + k, JSON.stringify(v)); } catch {} } };
+function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.role = "status"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3200); }
+const fmt1 = n => n.toFixed(1).replace(".", ",");
+
+/* ---------- datos de ejemplo (zonas y prendas reales del buscador, nombres inventados) ---------- */
+const ZONAS = ["San Juan de Lurigancho","Gamarra","Ate","La Victoria","Santa Anita","El Agustino","Puente Piedra","Comas","Los Olivos","Villa El Salvador","Carabayllo"];
+const PRENDAS = ["Polos","Jeans","Pantalones","Bebé y niños","Casacas","Vestidos","Poleras y hoodies","Shorts","Ropa deportiva","Blusas","Lencería","Buzos"];
+const MAQUINAS = ["Recta","Remalladora","Recubridora","Tapetera","Collaretera","Atracadora","Ojaladora","Botonera","Cortadora vertical","Bordadora"];
+const ESPECIALIDADES = ["Rectista","Remalladora","Recubierto","Tapetera / collareta","Cortador","Todista","Ayudante de costura","Planchador","Bordador"];
+const SERVICIOS = ["Bordado","Estampado","Ojal y botón","Patronaje y moldes","Corte","Lavandería y teñido","Técnico de máquinas","Venta de máquinas","Hilos e insumos","Etiquetas"];
+const DIM = {
+  taller:     ["Calidad","Cumple plazos","Paga puntual","Trato"],
+  maquinista: ["Calidad","Rapidez","Puntualidad","Responsable"],
+  proveedor:  ["Calidad","Cumple plazos","Precio justo","Trato"],
+};
+const TONOS = [[222,45],[200,40],[160,32],[28,55],[340,38],[262,38],[45,55],[190,30],[10,45],[130,28]];
+const NOMBRES_T = ["Confecciones Santa Rosa","Taller Mayra","Creaciones Lucero","Confecciones J&M","Denim Los Olivos","Modas Brisa","Taller El Buen Hilo","Industrias Kory","Confecciones Milagros","Taller Sol de Oro","Textiles Nazareno","Creaciones Valeria","Confecciones Pachacútec","Jeans Express","Taller Punto Fino","Polos del Norte","Confecciones Wari","Taller Doña Elsa"];
+const PERSONAS = ["Rosa","Juan","Maribel","Carlos","Yolanda","Wilmer","Liz","Edwin","Nelly","Jhon","Gladys","Pedro","Karina","Elmer","Flor","Richard","Sonia","Abel"];
+const APELL = "M Q H R C V T L S P Ch G".split(" ");
+const NOMBRES_P = ["Bordados Imperial","Estampados Arcoíris","Ojal y Botón Don Pepe","Moldes Patricia","Corte Rápido Gamarra","Lavandería Azul","Técnico Mecánico Rolando","Máquinas Juki Usadas Santa Anita","Hilos y Avíos Central","Etiquetas Tejidas Lima","Estampado DTF Max","Patronaje Digital Andrea"];
+
+const FRASES = {
+  taller: ["Pagan cada sábado sin falta, el ambiente es tranquilo.","Les mandé 300 polos y los entregaron en la fecha, buen acabado.","Buen trato, máquinas en buen estado. A veces falta trabajo a fin de mes.","La encargada explica bien las operaciones, recomendado para remalladoras.","Cumplieron pero tuve que reclamar unas costuras torcidas, lo arreglaron rápido.","Seriedad total, ya llevo tres pedidos con ellos."],
+  maquinista: ["Muy prolija, no hay que repetirle nada. Llega puntual.","Rápido en recta, sacó 400 prendas en dos días sin fallas.","Responsable, avisa si va a faltar. La volvería a llamar.","Buen trabajo pero le falta práctica en tela de punto.","Excelente en recubierto, de las mejores que he tenido.","Cumplió todo el pedido a destajo, buena calidad."],
+  proveedor: ["El bordado salió igual a la muestra, precio justo.","Entregaron un día tarde pero bien hecho.","Arregló mi remalladora el mismo día, sabe mucho.","Moldes exactos, me ahorraron mucha tela.","Buen precio por volumen, atienden por WhatsApp rápido.","El estampado no se cuartea después de lavar, recomendado."],
+};
+const ROLES_AUTOR = { taller: ["Maquinista","Marca cliente","Maquinista"], maquinista: ["Taller","Taller","Encargado de taller"], proveedor: ["Taller","Marca cliente","Taller"] };
+
+function reseñas(tipo, n){
+  const textos = pickN(FRASES[tipo], FRASES[tipo].length);
+  return Array.from({length:Math.min(n, textos.length)}, (_, i) => {
+    const base = R() < .78 ? 4 + R() : 2.5 + R() * 1.5;
+    const dims = DIM[tipo].map(() => Math.max(1, Math.min(5, Math.round(base + (R() - .5) * 1.4))));
+    const r = { autor: pick(PERSONAS) + " " + pick(APELL) + ".", rol: pick(ROLES_AUTOR[tipo]), fecha: pick(["oct. 2026","sep. 2026","ago. 2026","nov. 2026","jul. 2026"]), dims, texto: textos[i], verificada: R() < .8 };
+    if (R() < .25) r.respuesta = pick(["Gracias por la confianza, siempre bienvenido.","Gracias, ya cambiamos de proveedor de hilo para que no vuelva a pasar.","Un gusto trabajar contigo."]);
+    return r;
+  });
+}
+const ENT = [];
+NOMBRES_T.forEach((nombre, i) => {
+  const reclamado = R() < .6;
+  ENT.push({ id:"t"+i, tipo:"taller", nombre, zona: pick(ZONAS), prendas: pickN(PRENDAS, between(1,3)), maquinas: pickN(MAQUINAS, between(3,6)).map(m => ({m, n: between(1,8)})),
+    capacidad: between(3,40) * 100, desde: between(1,10) * 50, anios: between(2,22), reclamado, verificado: reclamado && R() < .8, tono: pick(TONOS),
+    busca: reclamado && R() < .5 ? pickN(ESPECIALIDADES.slice(0,6), between(1,2)) : [],
+    descripcion: reclamado ? "Taller familiar con " + between(4,25) + " máquinas. Trabajamos a destajo y por pedido, con tela del cliente o propia." : "Ficha armada con información pública de anuncios en redes. El dueño todavía no la reclama.",
+    reseñas: reseñas("taller", reclamado ? between(2,9) : between(0,2)) });
+});
+for (let i = 0; i < 16; i++){
+  const esp = pick(ESPECIALIDADES);
+  ENT.push({ id:"m"+i, tipo:"maquinista", nombre: PERSONAS[i] + " " + pick(APELL) + ".", especialidad: esp, zona: pick(ZONAS), prendas: pickN(PRENDAS, between(1,3)),
+    maquinas: pickN(MAQUINAS.slice(0,6), between(1,3)).map(m => ({m})), anios: between(1,25), reclamado: true, verificado: R() < .7, tono: pick(TONOS),
+    modalidad: pick(["Destajo","Jornal","Mensual","Destajo o jornal"]), tarifa: pick(["S/ 70 jornal","S/ 0,35 por prenda","S/ 1 400 al mes","S/ 0,50 por prenda","S/ 80 jornal"]),
+    disponible: pick(["Disponible ya","Disponible ya","Desde el lunes","Con trabajo, escucha ofertas"]),
+    descripcion: esp + " con años de experiencia. Busco taller serio con pago puntual, de preferencia cerca de mi zona.",
+    reseñas: reseñas("maquinista", between(0,7)) });
+}
+NOMBRES_P.forEach((nombre, i) => {
+  ENT.push({ id:"p"+i, tipo:"proveedor", nombre, servicio: SERVICIOS[i % SERVICIOS.length], zona: pick(ZONAS), prendas: pickN(PRENDAS, between(1,3)), reclamado: R() < .75, tono: pick(TONOS),
+    verificado: R() < .6, desde: pick([12, 24, 50, 100]), entrega: pick(["24 horas","2–3 días","1 semana"]),
+    descripcion: "Atendemos a talleres y marcas. Pedidos pequeños y grandes, con muestra antes de producir.",
+    reseñas: reseñas("proveedor", between(1,8)) });
+});
+ENT.forEach(e => recalcular(e));
+function recalcular(e){
+  const n = e.reseñas.length; e.n = n;
+  e.dimsProm = DIM[e.tipo].map((_, k) => n ? e.reseñas.reduce((s, r) => s + r.dims[k], 0) / n : 0);
+  e.prom = n ? e.dimsProm.reduce((a, b) => a + b, 0) / e.dimsProm.length : 0;
+}
+const byId = id => ENT.find(e => e.id === id);
+
+const AVISOS = [
+  { tipo:"personal", de:"t0", titulo:"Se necesita remalladora y rectista para polos", detalle:"Trabajo a destajo, pago cada sábado. Producción constante hasta diciembre.", pago:"S/ 0,30–0,40 por prenda", hace:"hace 2 h" },
+  { tipo:"trabajo",  de:"m1", titulo:"Rectista con 8 años de experiencia busca taller", detalle:"Jean y drill. Puedo empezar el lunes. Zona SJL o Gamarra.", pago:"Jornal o destajo", hace:"hace 3 h" },
+  { tipo:"servicio", de:"p0", titulo:"Bordado computarizado desde 12 unidades", detalle:"Logos en polos, gorras y casacas. Muestra en 24 h.", pago:"Desde S/ 1,20 por bordado", hace:"hace 5 h" },
+  { tipo:"taller",   de:null, autor:"Marca Kallpa (emprendimiento)", titulo:"Busco taller para 500 poleras con capucha", detalle:"Tela French Terry, 3 tallas, estampado en pecho. Entrega en 3 semanas.", pago:"A cotizar", hace:"hace 6 h" },
+  { tipo:"personal", de:"t3", titulo:"Ayudante de costura (habilitado y corte de hilos)", detalle:"Sin experiencia, se enseña. Horario 8 a 6.", pago:"S/ 50 jornal", hace:"ayer" },
+  { tipo:"trabajo",  de:"m4", titulo:"Recubierto y tapetera, disponible inmediato", detalle:"Ropa deportiva y bebé. Tengo mi propia máquina recubridora.", pago:"Destajo", hace:"ayer" },
+  { tipo:"servicio", de:"p6", titulo:"Mantenimiento de máquinas industriales a domicilio", detalle:"Juki, Siruba, Kansai. Diagnóstico gratis en Gamarra.", pago:"Desde S/ 40", hace:"hace 2 días" },
+  { tipo:"personal", de:"t8", titulo:"Cortador con experiencia en jeans", detalle:"Manejo de cortadora vertical. Trabajo estable.", pago:"S/ 1 600 al mes", hace:"hace 2 días" },
+];
+const TIPO_AVISO = { personal:["Busca personal","ph-users-three"], trabajo:["Ofrece su trabajo","ph-hand-waving"], servicio:["Ofrece servicio","ph-wrench"], taller:["Busca taller","ph-storefront"] };
+
+const POSTS = [
+  { id:1, tag:"Cotización", titulo:"¿Cuánto cobran por confeccionar polo jersey 30/1, cuello redondo?", cuerpo:"Pedido de 300 unidades, tela del cliente. Solo confección, sin estampado.", autor:"Liz T.", rol:"Marca", votos:24, resp:[["Confecciones Milagros","S/ 2,50 a S/ 3 por prenda, depende de si lleva tapete."],["Rosa M.","A destajo a la maquinista se paga S/ 0,35 aprox."]], rango:"S/ 2,40 – 3,20 por prenda", nRango:14, hace:"hace 4 h" },
+  { id:2, tag:"Recomendación", titulo:"Busco quien haga ojal y botón para camisas en Gamarra", cuerpo:"Necesito que sea rápido, son 200 camisas para el viernes.", autor:"Edwin C.", rol:"Taller", votos:11, resp:[["Ojal y Botón Don Pepe","Le atendemos, 24 horas. Escríbanos."]], hace:"hace 9 h" },
+  { id:3, tag:"Pregunta", titulo:"¿Remalladora de 4 hilos o de 5 para empezar un taller pequeño?", cuerpo:"Voy a hacer polos y leggings. Tengo presupuesto para una sola máquina por ahora.", autor:"Karina S.", rol:"Taller nuevo", votos:18, resp:[["Técnico Mecánico Rolando","Para punto, 4 hilos. La de 5 sirve más para tela plana."],["Wilmer R.","Coincido, 4 hilos y luego una recubridora."]], hace:"ayer" },
+  { id:4, tag:"Cotización", titulo:"Precio de bordado de logo pequeño (7 cm) en 1 000 polos", cuerpo:"Hasta 6 colores. ¿Precio razonable por unidad?", autor:"Pedro V.", rol:"Marca", votos:9, resp:[["Bordados Imperial","Por volumen entre S/ 0,90 y S/ 1,20."]], rango:"S/ 0,80 – 1,30 por bordado", nRango:7, hace:"hace 2 días" },
+  { id:5, tag:"Alerta", titulo:"Cuidado con pedidos que piden adelantar la tela por transferencia", cuerpo:"Me escribieron por Facebook, pidieron que compre la tela y luego no aparecieron.", autor:"Gladys H.", rol:"Taller", votos:31, resp:[["Moderación","Gracias por avisar. Las alertas no deben nombrar a personas sin pruebas; si tienes pruebas, repórtalo por privado."]], hace:"hace 3 días" },
+];
+
+/* ---------- estado ---------- */
+const S = {
+  user: store.get("user", null),          // {nombre, cel, rol, plan, avisosUsados}
+  pagos: store.get("pagos", []),
+  tab: "taller", filtro: "", q: "", zona: "", minStar: 0, soloVerif: false,
+  planRol: "taller",
+};
+function guardar(){ store.set("user", S.user); store.set("pagos", S.pagos); pintarUsuario(); }
+function pintarUsuario(){ $("#userLabel").textContent = S.user ? S.user.nombre.split(" ")[0] : "Entrar"; }
+
+/* ---------- piezas de UI ---------- */
+function thumb(e, i = 0, conSello = true){
+  const [h, s0] = e.tono; const s = Math.round(s0 * .7); const h2 = (h + 14 * i) % 360;
+  const icon = e.tipo === "taller" ? "ph-storefront" : e.tipo === "maquinista" ? "ph-user" : iconoServicio(e.servicio);
+  const bg = `background-color:hsl(${h2} ${s}% 38%);background-image:repeating-linear-gradient(${45 + i * 30}deg, hsl(${h2} ${s}% 44%) 0 2px, transparent 2px 9px),repeating-linear-gradient(${-45 + i * 30}deg, hsl(${h2} ${s}% 32%) 0 1px, transparent 1px 9px)`;
+  return `<div class="thumb" style="${bg}"><i class="ph ${i ? "ph-image" : icon}" aria-hidden="true"></i>${i || conSello === false ? "" : sello(e)}</div>`;
+}
+function iconoServicio(s){ return {"Bordado":"ph-flower","Estampado":"ph-paint-brush","Ojal y botón":"ph-circles-four","Patronaje y moldes":"ph-ruler","Corte":"ph-scissors","Lavandería y teñido":"ph-drop","Técnico de máquinas":"ph-wrench","Venta de máquinas":"ph-gear","Hilos e insumos":"ph-spiral","Etiquetas":"ph-tag"}[s] || "ph-package"; }
+function sello(e){
+  if (!e.reclamado) return `<span class="badge badge-warn"><i class="ph ph-question"></i>Sin reclamar</span>`;
+  if (e.verificado) return `<span class="badge badge-ok"><i class="ph-fill ph-seal-check"></i>Verificado</span>`;
+  if (e.tipo === "maquinista" && e.disponible === "Disponible ya") return `<span class="badge"><i class="ph-fill ph-circle" style="color:var(--ok)"></i>Disponible</span>`;
+  return "";
+}
+function rating(e){ return e.n ? `<span class="rating"><i class="ph-fill ph-star" aria-hidden="true"></i>${fmt1(e.prom)} <span class="muted">(${e.n})</span></span>` : `<span class="rating muted">Nuevo</span>`; }
+function subtitulo(e){
+  if (e.tipo === "taller") return `${e.prendas.join(", ")} · ${e.capacidad.toLocaleString("es-PE")} prendas/semana`;
+  if (e.tipo === "maquinista") return `${e.especialidad} · ${e.anios} años · ${e.tarifa}`;
+  return `${e.servicio} · desde ${e.desde} unid. · entrega ${e.entrega}`;
+}
+function avatar(nombre, tono){ const [h, s] = tono || [220, 30]; return `<span class="avatar" style="background:hsl(${h} ${s}% 38%)" aria-hidden="true">${esc(nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g,"").split(" ").filter(Boolean).slice(0,2).map(w => w[0]).join("").toUpperCase())}</span>`; }
+const estrellas = n => "★".repeat(Math.round(n)) + "☆".repeat(5 - Math.round(n));
+
+/* ---------- vistas ---------- */
+function vistaExplorar(){
+  const tipos = [["taller","Talleres","ph-storefront"],["maquinista","Maquinistas","ph-user"],["proveedor","Proveedores y servicios","ph-wrench"]];
+  const filtros = S.tab === "taller" ? PRENDAS : S.tab === "maquinista" ? ESPECIALIDADES : SERVICIOS;
+  const q = S.q.trim().toLowerCase();
+  let lista = ENT.filter(e => e.tipo === S.tab)
+    .filter(e => !S.filtro || [e.especialidad, e.servicio, ...(e.prendas || [])].includes(S.filtro))
+    .filter(e => !S.zona || e.zona === S.zona)
+    .filter(e => !S.minStar || e.prom >= S.minStar)
+    .filter(e => !S.soloVerif || e.verificado)
+    .filter(e => !q || JSON.stringify([e.nombre, e.zona, e.prendas, e.maquinas, e.especialidad, e.servicio, e.descripcion]).toLowerCase().includes(q));
+  lista.sort((a, b) => (b.reclamado - a.reclamado) || (b.prom * Math.min(b.n, 5) - a.prom * Math.min(a.n, 5)));
+  const activos = (S.zona ? 1 : 0) + (S.minStar ? 1 : 0) + (S.soloVerif ? 1 : 0);
+  return `
+  <section class="hero">
+    <h1>Encuentra talleres, maquinistas y proveedores con buenas reseñas</h1>
+    <p>Todo el mundo textil en un solo lugar. Mira cómo los califican otros talleres y maquinistas antes de trabajar con ellos.</p>
+    <form class="search" role="search" onsubmit="event.preventDefault();S.q=this.q.value;S.zona=this.zona.value;render()">
+      <label><span>Qué buscas</span><input name="q" value="${esc(S.q)}" placeholder="Polos, recubierto, bordado…" autocomplete="off"></label>
+      <label><span>Dónde</span><select name="zona"><option value="">Toda Lima</option>${ZONAS.map(z => `<option ${z === S.zona ? "selected" : ""}>${z}</option>`).join("")}</select></label>
+      <button class="btn btn-primary"><i class="ph ph-magnifying-glass"></i>Buscar</button>
+    </form>
+  </section>
+  <div class="tabs" role="tablist" aria-label="Qué quieres ver">
+    ${tipos.map(([k, l, i]) => `<button class="tab" role="tab" aria-selected="${S.tab === k}" onclick="S.tab='${k}';S.filtro='';render()"><i class="ph ${i}"></i>${l} <span class="count">${ENT.filter(e => e.tipo === k).length}</span></button>`).join("")}
+  </div>
+  <div class="chips" aria-label="Filtrar por">
+    <button class="chip" aria-pressed="${!S.filtro}" onclick="S.filtro='';render()">Todos</button>
+    ${filtros.map(f => `<button class="chip" aria-pressed="${S.filtro === f}" onclick="S.filtro=${esc(JSON.stringify(f))};render()">${esc(f)}</button>`).join("")}
+  </div>
+  <div class="bar">
+    <span class="muted small">${lista.length} resultado${lista.length === 1 ? "" : "s"}${S.zona ? " en " + esc(S.zona) : ""}</span>
+    <button class="btn" onclick="abrirFiltros()"><i class="ph ph-sliders-horizontal"></i>Filtros${activos ? ` (${activos})` : ""}</button>
+  </div>
+  ${lista.length ? `<div class="grid">${lista.map(e => `
+    <a class="card" href="#/ficha/${e.id}">
+      ${thumb(e)}
+      <div class="card-body">
+        <div class="card-row"><h3 class="card-title">${esc(e.nombre)}</h3>${rating(e)}</div>
+        <p class="meta">${esc(e.zona)}</p>
+        <p class="meta">${esc(subtitulo(e))}</p>
+      </div>
+    </a>`).join("")}</div>`
+  : `<div class="empty"><i class="ph ph-magnifying-glass"></i><p>No hay resultados con esos filtros.</p><button class="btn" onclick="Object.assign(S,{q:'',zona:'',minStar:0,soloVerif:false,filtro:''});render()">Quitar filtros</button></div>`}`;
+}
+
+function vistaFicha(id){
+  const e = byId(id); if (!e) return `<div class="empty"><p>No encontramos esta ficha.</p><a href="#/explorar">Volver</a></div>`;
+  const tipoTxt = { taller:"Taller", maquinista:"Maquinista", proveedor:"Proveedor" }[e.tipo];
+  const facts = e.tipo === "taller" ? [
+      ["ph-t-shirt","Prendas", e.prendas.join(", ")],["ph-gauge","Capacidad", e.capacidad.toLocaleString("es-PE") + " prendas por semana"],
+      ["ph-package","Pedido mínimo", e.desde + " unidades"],["ph-calendar","Experiencia", e.anios + " años"]]
+    : e.tipo === "maquinista" ? [
+      ["ph-needle","Especialidad", e.especialidad],["ph-t-shirt","Prendas", e.prendas.join(", ")],
+      ["ph-money","Modalidad y tarifa", e.modalidad + " · " + e.tarifa],["ph-clock","Disponibilidad", e.disponible],["ph-calendar","Experiencia", e.anios + " años"]]
+    : [["ph-wrench","Servicio", e.servicio],["ph-package","Desde", e.desde + " unidades"],["ph-truck","Entrega", e.entrega],["ph-t-shirt","Prendas", e.prendas.join(", ")]];
+  const lado = !e.reclamado ? `
+      <div class="big">Ficha sin reclamar</div>
+      <div class="note"><i class="ph ph-info"></i><span>Armada con datos públicos de anuncios en redes. El contacto se muestra cuando el dueño la reclama y verifica su celular.</span></div>
+      <button class="btn btn-primary btn-block" onclick="reclamar('${e.id}')"><i class="ph ph-hand-pointing"></i>¿Es tuya? Reclámala gratis</button>
+      <button class="btn btn-block" onclick="escribirReseña('${e.id}')"><i class="ph ph-star"></i>Escribir reseña</button>`
+    : `
+      <div class="score-head">${e.n ? `<span class="big"><i class="ph-fill ph-star" style="color:var(--star)"></i> ${fmt1(e.prom)}</span><span class="muted">${e.n} reseña${e.n > 1 ? "s" : ""}</span>` : `<span class="big">Sin reseñas aún</span>`}</div>
+      ${e.tipo === "maquinista" ? `<p class="small muted" style="margin:0">${esc(e.modalidad)} · ${esc(e.tarifa)}</p>` : ""}
+      <button class="btn btn-primary btn-block" onclick="contactar('${e.id}')"><i class="ph ph-whatsapp-logo"></i>${e.tipo === "maquinista" ? "Ofrecerle trabajo" : "Pedir cotización"}</button>
+      <button class="btn btn-block" onclick="escribirReseña('${e.id}')"><i class="ph ph-star"></i>Escribir reseña</button>
+      <p class="small muted" style="margin:0">Para contactar necesitas una cuenta con celular verificado. Así cuidamos a todos de estafas.</p>`;
+  return `
+  <a class="back" href="#/explorar"><i class="ph ph-arrow-left"></i>Volver a resultados</a>
+  <div class="ficha-head">
+    <h1>${esc(e.nombre)}</h1>
+    <div class="ficha-sub">
+      ${rating(e)}<span>·</span><span><i class="ph ph-map-pin"></i> ${esc(e.zona)}</span><span>·</span><span>${tipoTxt}</span>
+      ${e.verificado ? `<span class="badge badge-ok"><i class="ph-fill ph-seal-check"></i>Celular verificado</span>` : ""}
+      ${!e.reclamado ? `<span class="badge badge-warn"><i class="ph ph-question"></i>Sin reclamar</span>` : ""}
+    </div>
+  </div>
+  <div class="gallery">${[0,1,2,3,4].map(i => thumb(e, i, false)).join("")}</div>
+  <div class="ficha-cols">
+    <div>
+      <section class="sect"><h2>Acerca de</h2><p class="muted" style="margin:0">${esc(e.descripcion)}</p></section>
+      <section class="sect"><h2>Lo que ofrece</h2><div class="facts">${facts.map(([i, t, v]) => `<div class="fact"><i class="ph ${i}"></i><div><b>${t}</b><span class="muted small">${esc(v)}</span></div></div>`).join("")}</div></section>
+      ${e.maquinas ? `<section class="sect"><h2>${e.tipo === "taller" ? "Máquinas del taller" : "Máquinas que maneja"}</h2><div class="tags">${e.maquinas.map(m => `<span class="tag">${esc(m.m)}${m.n ? ` × ${m.n}` : ""}</span>`).join("")}</div></section>` : ""}
+      ${e.busca && e.busca.length ? `<section class="sect"><h2>Ahora busca personal</h2><div class="tags">${e.busca.map(b => `<span class="tag">${esc(b)}</span>`).join("")}</div></section>` : ""}
+      <section class="sect" id="resenas">
+        <div class="score-head"><h2 style="margin:0">Reseñas</h2>${e.n ? `<span class="score-big"><i class="ph-fill ph-star"></i>${fmt1(e.prom)}</span><span class="muted">${e.n} reseña${e.n > 1 ? "s" : ""}</span>` : ""}</div>
+        ${e.n ? `<div class="dims">${DIM[e.tipo].map((d, k) => `<div class="dim"><span>${d}</span><span class="meter"><b style="width:${e.dimsProm[k] / 5 * 100}%"></b></span><b>${fmt1(e.dimsProm[k])}</b></div>`).join("")}</div>
+        <div class="reviews">${e.reseñas.map(r => `
+          <article class="review">
+            <div class="who">${avatar(r.autor, [ (r.autor.charCodeAt(0) * 37) % 360, 30 ])}<div><b>${esc(r.autor)}</b><div class="small muted">${esc(r.rol)} · ${esc(r.fecha)}${r.verificada ? ' · <i class="ph-fill ph-seal-check" style="color:var(--ok)"></i> Trabajó con ellos' : ""}${r.nueva ? ' · <span class="badge badge-accent">Nueva</span>' : ""}</div></div></div>
+            <span class="stars" aria-label="${fmt1(r.dims.reduce((a, b) => a + b) / r.dims.length)} de 5">${estrellas(r.dims.reduce((a, b) => a + b) / r.dims.length)}</span>
+            <p>${esc(r.texto)}</p>
+            ${r.respuesta ? `<div class="reply"><b>Respuesta del ${e.tipo === "maquinista" ? "maquinista" : "dueño"}:</b> ${esc(r.respuesta)}</div>` : ""}
+          </article>`).join("")}</div>`
+        : `<p class="muted">Todavía nadie la ha calificado. Si trabajaste con ${e.tipo === "maquinista" ? "esta persona" : "ellos"}, sé el primero.</p>`}
+        <p style="margin-top:20px"><button class="btn" onclick="escribirReseña('${e.id}')"><i class="ph ph-pencil-simple"></i>Escribir reseña</button></p>
+      </section>
+    </div>
+    <aside class="side"><div class="side-card">${lado}</div></aside>
+  </div>`;
+}
+
+function vistaAvisos(){
+  return `
+  <div class="page-head"><h1>Avisos</h1><p>Talleres que buscan personal, maquinistas que ofrecen su trabajo y proveedores. Cada aviso muestra la calificación de quien lo publica.</p></div>
+  <div class="layout-2">
+    <div class="list">${AVISOS.map(a => {
+      const e = a.de && byId(a.de); const [tl, ti] = TIPO_AVISO[a.tipo];
+      return `<article class="item">
+        <div class="item-top"><span class="badge badge-accent"><i class="ph ${ti}"></i>${tl}</span><span class="small muted">${a.hace}${e ? " · " + esc(e.zona) : ""}</span></div>
+        <h3>${esc(a.titulo)}</h3><p class="muted" style="margin:0">${esc(a.detalle)}</p>
+        <div class="item-foot">
+          ${e ? `<a class="by" href="#/ficha/${e.id}">${avatar(e.nombre, e.tono)}<span><b>${esc(e.nombre)}</b><br>${e.n ? `<span class="rating"><i class="ph-fill ph-star"></i>${fmt1(e.prom)} <span class="muted">(${e.n} reseñas)</span></span>` : '<span class="muted">Sin reseñas aún</span>'}</span></a>`
+              : `<span class="by">${avatar(a.autor)}<span><b>${esc(a.autor)}</b><br><span class="muted">Cuenta nueva</span></span></span>`}
+          <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a.pago)}</b><button class="btn" onclick="contactar('${a.de || ""}')"><i class="ph ph-whatsapp-logo"></i>Responder</button></span>
+        </div></article>`; }).join("")}
+    </div>
+    <aside class="panel">
+      <h2>Publica tu aviso</h2>
+      <p class="muted small" style="margin:0">El primer aviso es gratis. Luego eliges un paquete.</p>
+      ${S.user ? `<p class="small" style="margin:0">Tu plan: <b>${planNombre(S.user.plan)}</b> · avisos usados: ${S.user.avisosUsados}${limite(S.user.plan) === Infinity ? "" : " de " + limite(S.user.plan)}</p>` : ""}
+      <button class="btn btn-primary btn-block" data-action="publicar"><i class="ph ph-plus"></i>Publicar aviso</button>
+      <a href="#/planes" class="small">Ver planes</a>
+    </aside>
+  </div>`;
+}
+
+function vistaComunidad(){
+  return `
+  <div class="page-head"><h1>Comunidad</h1><p>Pregunta, recomienda y pide ayuda para cotizar. Lo que responden talleres y maquinistas reales sirve de precio de referencia para todos.</p></div>
+  <div class="layout-2">
+    <div class="list">${POSTS.map(p => `
+      <article class="item post">
+        <div class="vote"><button aria-label="Útil" aria-pressed="${!!p.yo}" onclick="votar(${p.id})"><i class="ph${p.yo ? "-fill" : ""} ph-arrow-fat-up"></i></button><b>${p.votos + (p.yo ? 1 : 0)}</b></div>
+        <div style="display:grid;gap:8px">
+          <div class="item-top"><span class="badge ${p.tag === "Alerta" ? "badge-warn" : "badge-accent"}">${p.tag}</span><span class="small muted">${esc(p.autor)} · ${esc(p.rol)} · ${p.hace}</span></div>
+          <h3>${esc(p.titulo)}</h3><p class="muted" style="margin:0">${esc(p.cuerpo)}</p>
+          ${p.rango ? `<div class="note info"><i class="ph ph-chart-bar"></i><span>Precio de referencia de la comunidad: <span class="price-range">${p.rango}</span><br><span class="muted">según ${p.nRango} respuestas de talleres</span></span></div>` : ""}
+          <details><summary class="small">${p.resp.length} respuesta${p.resp.length > 1 ? "s" : ""}</summary>${p.resp.map(([a, t]) => `<div class="reply"><b>${esc(a)}:</b> ${esc(t)}</div>`).join("")}</details>
+        </div>
+      </article>`).join("")}
+    </div>
+    <aside class="panel">
+      <h2>Ayúdame a cotizar</h2>
+      <p class="muted small" style="margin:0">Cuenta qué prenda quieres y la comunidad te da precios. Tu nombre no se muestra si no quieres.</p>
+      <button class="btn btn-primary btn-block" onclick="pedirCotizacion()"><i class="ph ph-calculator"></i>Pedir precios</button>
+      <button class="btn btn-block" onclick="nuevaPregunta()"><i class="ph ph-chat-circle-text"></i>Hacer una pregunta</button>
+      <div class="note"><i class="ph ph-shield-check"></i><span>Las alertas se moderan: se habla de situaciones, no se acusa a personas sin pruebas.</span></div>
+    </aside>
+  </div>`;
+}
+
+const PLANES = {
+  taller:     [["gratis","Gratis",0,"",["1 aviso activo","Ficha del taller con fotos","Recibir reseñas y responderlas"]],
+               ["pack20","20 avisos",10,"pago único",["20 avisos para buscar personal o clientes","Cada aviso dura 15 días","Destacado 1 día en el inicio"]],
+               ["ilimitado","Ilimitado",30,"al mes",["Avisos sin límite","Sello de taller destacado","Aparece primero en su zona","Ver quién visitó tu ficha"]]],
+  maquinista: [["gratis","Gratis",0,"",["Perfil con especialidad y tarifa","1 aviso «busco trabajo»","Recibir reseñas de los talleres"]],
+               ["pack20","20 avisos",10,"pago único",["20 avisos o postulaciones destacadas","Tu perfil sale primero 7 días","Aviso a talleres cercanos"]],
+               ["ilimitado","Ilimitado",30,"al mes",["Postulaciones sin límite","Sello de maquinista destacado","Alertas de trabajo en tu zona"]]],
+  proveedor:  [["gratis","Gratis",0,"",["Ficha del servicio","1 aviso activo","Recibir reseñas"]],
+               ["pack20","20 avisos",10,"pago único",["20 avisos de servicio","Destacado 1 día en el inicio"]],
+               ["ilimitado","Ilimitado",30,"al mes",["Avisos sin límite","Primero en su categoría","Catálogo de precios en la ficha"]]],
+};
+const planNombre = p => ({gratis:"Gratis",pack20:"20 avisos",ilimitado:"Ilimitado"}[p] || "Gratis");
+const limite = p => ({gratis:1,pack20:20,ilimitado:Infinity}[p] ?? 1);
+function vistaPlanes(){
+  const roles = [["taller","Soy taller"],["maquinista","Soy maquinista"],["proveedor","Soy proveedor"]];
+  const pend = S.pagos.find(p => p.estado === "pendiente" && S.user && p.cel === S.user.cel);
+  return `
+  <div class="page-head"><h1>Planes</h1><p>Empieza gratis. Pagas con Yape o Plin y activamos tu plan en menos de 2 horas.</p></div>
+  <div class="role-switch" role="group" aria-label="Tipo de cuenta">${roles.map(([k, l]) => `<button aria-pressed="${S.planRol === k}" onclick="S.planRol='${k}';render()">${l}</button>`).join("")}</div>
+  ${pend ? `<div class="note" style="margin-bottom:16px"><i class="ph ph-hourglass"></i><span>Tu pago de S/ ${pend.monto} por <b>${planNombre(pend.plan)}</b> está en revisión.</span></div>` : ""}
+  <div class="plans">${PLANES[S.planRol].map(([k, n, precio, per, items]) => `
+    <article class="plan ${k === "pack20" ? "featured" : ""}">
+      ${k === "pack20" ? `<span class="badge badge-accent" style="align-self:flex-start">El más elegido</span>` : ""}
+      <h2>${n}</h2>
+      <div class="price">${precio ? "S/ " + precio : "S/ 0"} <small>${per}</small></div>
+      <ul>${items.map(i => `<li><i class="ph ph-check-circle"></i>${i}</li>`).join("")}</ul>
+      ${S.user && S.user.plan === k ? `<button class="btn btn-block" disabled>Tu plan actual</button>`
+        : k === "gratis" ? `<button class="btn btn-block" onclick="${S.user ? "toast('Ya tienes el plan gratis')" : "login()"}">Empezar gratis</button>`
+        : `<button class="btn ${k === "pack20" ? "btn-primary" : ""} btn-block" onclick="pagar('${k}',${precio})">Elegir ${n}</button>`}
+    </article>`).join("")}
+  </div>
+  <section class="faq" style="max-width:720px;padding-bottom:40px">
+    <h2 style="font-size:22px;margin-bottom:8px">Preguntas frecuentes</h2>
+    <details><summary>¿Cómo pago?</summary><p class="muted">Yapeas o plineas al número de ChambaTex, subes la captura y lo activamos. Sin tarjeta y sin comisiones.</p></details>
+    <details><summary>¿Las reseñas se pueden comprar o borrar?</summary><p class="muted">No. Los planes dan visibilidad, no cambian la calificación. Solo se quitan reseñas falsas o con insultos, después de revisarlas.</p></details>
+    <details><summary>¿Qué pasa cuando se acaba el mes del plan ilimitado?</summary><p class="muted">Tus avisos quedan visibles hasta su fecha y vuelves al plan gratis. Te avisamos 3 días antes.</p></details>
+  </section>`;
+}
+
+function vistaAdmin(){
+  return `
+  <div class="page-head"><h1>Panel del administrador</h1><p>Así validarías los pagos por Yape y moderarías reseñas. En la versión real solo lo ves tú.</p></div>
+  <h2 style="font-size:20px;margin:16px 0 8px">Pagos por validar</h2>
+  <div class="table-wrap"><table><thead><tr><th>Cuenta</th><th>Plan</th><th>Monto</th><th>Captura</th><th>Estado</th><th></th></tr></thead><tbody>
+  ${S.pagos.length ? S.pagos.map((p, i) => `<tr><td>${esc(p.nombre)}<br><span class="muted">${esc(p.cel)}</span></td><td>${planNombre(p.plan)}</td><td>S/ ${p.monto}</td><td>${esc(p.archivo || "—")}</td><td>${p.estado === "pendiente" ? '<span class="badge badge-warn">Pendiente</span>' : '<span class="badge badge-ok">Activado</span>'}</td>
+    <td>${p.estado === "pendiente" ? `<button class="btn" onclick="activar(${i})"><i class="ph ph-check"></i>Activar</button>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="muted">Aún no hay pagos. Prueba en Planes → Elegir 20 avisos.</td></tr>`}
+  </tbody></table></div>
+  <h2 style="font-size:20px;margin:24px 0 8px">Para revisar</h2>
+  <div class="list" style="padding-top:0">
+    <div class="item"><div class="item-top"><span class="badge badge-warn">Reseña reportada</span></div><p style="margin:0">“Son unos estafadores…” sobre <b>Taller Sol de Oro</b>. Motivo: sin pruebas, insultos.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="toast('Reseña ocultada y autor avisado')">Ocultar</button><button class="btn" onclick="toast('Reseña mantenida')">Mantener</button></div></div>
+    <div class="item"><div class="item-top"><span class="badge badge-accent">Reclamo de ficha</span></div><p style="margin:0"><b>${esc(ENT.find(e => !e.reclamado).nombre)}</b>: el celular coincide con el de los anuncios públicos.</p><div><button class="btn" onclick="toast('Ficha entregada a su dueño')">Aprobar</button></div></div>
+  </div>`;
+}
+
+/* ---------- acciones ---------- */
+const dlg = $("#dlg");
+function abrir(titulo, cuerpo){
+  dlg.innerHTML = `<div class="dlg-head"><h2 id="dlgTitle">${titulo}</h2><button class="btn btn-ghost btn-icon" aria-label="Cerrar" onclick="dlg.close()"><i class="ph ph-x"></i></button></div><div class="dlg-body">${cuerpo}</div>`;
+  dlg.showModal(); const f = dlg.querySelector("input,select,textarea"); f && f.focus();
+}
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+function login(despues){
+  window._despues = despues;
+  abrir("Entrar o crear cuenta", `
+    <form id="fLogin" class="dlg-body" style="padding:0">
+      <label class="field"><span>Tu nombre o el de tu taller</span><input name="nombre" required autocomplete="name"></label>
+      <label class="field"><span>Celular</span><input name="cel" required inputmode="tel" pattern="9[0-9 ]{8,10}" placeholder="9XX XXX XXX"><span class="hint">Te mandamos un código por SMS. En el prototipo vale cualquier código.</span></label>
+      <label class="field"><span>Soy</span><select name="rol"><option value="taller">Taller</option><option value="maquinista">Maquinista</option><option value="proveedor">Proveedor de servicios</option><option value="marca">Marca o emprendimiento</option></select></label>
+      <label class="field"><span>Código SMS</span><input name="codigo" required inputmode="numeric" maxlength="6" placeholder="1234"></label>
+      <button class="btn btn-primary btn-block">Entrar</button>
+    </form>`);
+  $("#fLogin").onsubmit = ev => { ev.preventDefault(); const f = ev.target;
+    S.user = { nombre: f.nombre.value.trim(), cel: f.cel.value.trim(), rol: f.rol.value, plan: "gratis", avisosUsados: 0 };
+    S.planRol = ["taller","maquinista","proveedor"].includes(S.user.rol) ? S.user.rol : "taller";
+    guardar(); dlg.close(); toast("Celular verificado. ¡Bienvenido!"); const d = window._despues; window._despues = null; d ? d() : render(); };
+}
+function cuenta(){
+  if (!S.user) return login();
+  abrir("Tu cuenta", `<p style="margin:0"><b>${esc(S.user.nombre)}</b><br><span class="muted">${esc(S.user.cel)} · ${esc(S.user.rol)}</span></p>
+    <p style="margin:0">Plan: <b>${planNombre(S.user.plan)}</b> · avisos usados: ${S.user.avisosUsados}${limite(S.user.plan) === Infinity ? "" : " de " + limite(S.user.plan)}</p>
+    <a class="btn" href="#/planes" onclick="dlg.close()">Mejorar plan</a>
+    <button class="btn btn-ghost" onclick="S.user=null;guardar();dlg.close();render()">Cerrar sesión</button>`);
+}
+function abrirFiltros(){
+  abrir("Filtros", `
+    <label class="field"><span>Zona</span><select id="fz"><option value="">Toda Lima</option>${ZONAS.map(z => `<option ${z === S.zona ? "selected" : ""}>${z}</option>`).join("")}</select></label>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">Calificación mínima</legend>
+      <div class="tags">${[0,3,4,4.5].map(v => `<label class="chip" style="display:inline-flex;align-items:center;gap:6px"><input type="radio" name="fs" value="${v}" ${S.minStar == v ? "checked" : ""}>${v ? fmt1(v) + " ★ o más" : "Cualquiera"}</label>`).join("")}</div></fieldset>
+    <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="fv" ${S.soloVerif ? "checked" : ""} style="width:22px;height:22px"> Solo con celular verificado</label>
+    <div style="display:flex;gap:8px;justify-content:space-between"><button class="btn btn-ghost" onclick="Object.assign(S,{zona:'',minStar:0,soloVerif:false});dlg.close();render()">Limpiar</button>
+    <button class="btn btn-primary" onclick="S.zona=$('#fz').value;S.minStar=+dlg.querySelector('[name=fs]:checked').value;S.soloVerif=$('#fv').checked;dlg.close();render()">Ver resultados</button></div>`);
+}
+function escribirReseña(id){
+  if (!S.user) return login(() => escribirReseña(id));
+  const e = byId(id); const dims = DIM[e.tipo]; const val = dims.map(() => 0);
+  abrir("Reseña de " + esc(e.nombre), `
+    <form id="fRes" class="dlg-body" style="padding:0">
+      <label class="field"><span>¿Cómo trabajaste con ${e.tipo === "maquinista" ? "esta persona" : "ellos"}?</span><select name="rel" required>
+        ${(e.tipo === "taller" ? ["Trabajé ahí como maquinista","Les mandé a confeccionar","Les di un servicio"] : e.tipo === "maquinista" ? ["Trabajó en mi taller","Le di trabajo a destajo"] : ["Contraté su servicio","Les compré"]).map(o => `<option>${o}</option>`).join("")}</select></label>
+      ${dims.map((d, k) => `<div class="star-input"><span>${d}</span><span class="st" role="radiogroup" aria-label="${d}">${[1,2,3,4,5].map(n => `<button type="button" role="radio" aria-checked="false" aria-label="${n} de 5" data-k="${k}" data-n="${n}"><i class="ph-fill ph-star"></i></button>`).join("")}</span></div>`).join("")}
+      <label class="field"><span>Cuéntale a los demás</span><textarea name="texto" required minlength="30" placeholder="¿Pagan puntual? ¿Cumplen la fecha? ¿Cómo es el trato?"></textarea><span class="hint">Mínimo 30 letras. Sin insultos ni datos personales.</span></label>
+      <button class="btn btn-primary btn-block">Publicar reseña</button>
+    </form>`);
+  dlg.querySelectorAll(".star-input button").forEach(b => b.onclick = () => { const k = +b.dataset.k, n = +b.dataset.n; val[k] = n;
+    b.parentElement.querySelectorAll("button").forEach(x => { const on = +x.dataset.n <= n; x.classList.toggle("on", on); x.setAttribute("aria-checked", +x.dataset.n === n); }); });
+  $("#fRes").onsubmit = ev => { ev.preventDefault(); if (val.includes(0)) return toast("Califica los " + dims.length + " puntos con estrellas");
+    e.reseñas.unshift({ autor: S.user.nombre, rol: ev.target.rel.value, fecha: "hoy", dims: [...val], texto: ev.target.texto.value.trim(), verificada: false, nueva: true });
+    recalcular(e); dlg.close(); toast("¡Gracias! Tu reseña ya se ve en la ficha."); render(); setTimeout(() => $("#resenas")?.scrollIntoView({behavior:"smooth"}), 50); };
+}
+function contactar(id){
+  if (!S.user) return login(() => contactar(id));
+  toast("En la versión real se abre WhatsApp con un mensaje listo.");
+}
+function reclamar(id){
+  if (!S.user) return login(() => reclamar(id));
+  const e = byId(id);
+  abrir("Reclamar " + esc(e.nombre), `<p style="margin:0" class="muted">Revisamos que tu celular sea el mismo de los anuncios públicos del taller. Si coincide, la ficha pasa a tu nombre en unas horas y podrás subir fotos, responder reseñas y publicar avisos.</p>
+    <label class="field"><span>Celular del taller</span><input value="${esc(S.user.cel)}" inputmode="tel"></label>
+    <label class="field"><span>Foto del taller o del RUC (opcional)</span><input type="file" accept="image/*"></label>
+    <button class="btn btn-primary btn-block" onclick="dlg.close();toast('Solicitud enviada. Te avisamos por WhatsApp.')">Enviar solicitud</button>`);
+}
+function publicar(){
+  if (!S.user) return login(publicar);
+  if (S.user.avisosUsados >= limite(S.user.plan)){
+    abrir("Usaste tu aviso gratis", `<p style="margin:0">Tu plan <b>${planNombre(S.user.plan)}</b> permite ${limite(S.user.plan)} aviso${limite(S.user.plan) > 1 ? "s" : ""}. Para publicar más:</p>
+      <div class="plans" style="padding:0;grid-template-columns:1fr">
+        <button class="btn btn-primary btn-block" onclick="pagar('pack20',10)">20 avisos por S/ 10</button>
+        <button class="btn btn-block" onclick="pagar('ilimitado',30)">Ilimitado por S/ 30 al mes</button></div>`);
+    return;
+  }
+  const tipos = S.user.rol === "maquinista" ? [["trabajo","Ofrezco mi trabajo"]] : S.user.rol === "proveedor" ? [["servicio","Ofrezco un servicio"]] : S.user.rol === "marca" ? [["taller","Busco taller"]] : [["personal","Busco personal"],["taller","Busco otro taller (maquila)"],["servicio","Ofrezco un servicio"]];
+  abrir("Publicar aviso", `
+    <form id="fAv" class="dlg-body" style="padding:0">
+      <label class="field"><span>Tipo de aviso</span><select name="tipo">${tipos.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
+      <label class="field"><span>Título</span><input name="titulo" required maxlength="80" placeholder="Ej.: Se necesita remalladora para polos"></label>
+      <label class="field"><span>Detalle</span><textarea name="detalle" required placeholder="Qué prenda, horario, cuánto tiempo…"></textarea></label>
+      <label class="field"><span>Pago o precio</span><input name="pago" placeholder="Ej.: S/ 0,35 por prenda"></label>
+      <p class="small muted" style="margin:0">Te quedan ${limite(S.user.plan) === Infinity ? "avisos ilimitados" : (limite(S.user.plan) - S.user.avisosUsados) + " de " + limite(S.user.plan)} en tu plan.</p>
+      <button class="btn btn-primary btn-block">Publicar</button>
+    </form>`);
+  $("#fAv").onsubmit = ev => { ev.preventDefault(); const f = ev.target;
+    AVISOS.unshift({ tipo: f.tipo.value, de: null, autor: S.user.nombre, titulo: f.titulo.value, detalle: f.detalle.value, pago: f.pago.value || "A conversar", hace: "ahora" });
+    S.user.avisosUsados++; guardar(); dlg.close(); toast("Aviso publicado"); location.hash = "#/avisos"; render(); };
+}
+function pagar(plan, monto){
+  if (!S.user) return login(() => pagar(plan, monto));
+  abrir("Pagar " + planNombre(plan), `
+    <div class="yape">
+      <svg class="qr" viewBox="0 0 29 29" aria-label="Código QR de ejemplo">${Array.from({length:29*29}, (_, i) => { const x = i % 29, y = Math.floor(i / 29); const f = (x < 7 && y < 7) || (x > 21 && y < 7) || (x < 7 && y > 21); const on = f ? !((x % 22 > 0 && x % 22 < 6 && y % 22 > 0 && y % 22 < 6) && !(x % 22 > 1 && x % 22 < 5 && y % 22 > 1 && y % 22 < 5)) : ((x * 7 + y * 13 + x * y) % 3 === 0); return on ? `<rect x="${x}" y="${y}" width="1" height="1" fill="#111"/>` : ""; }).join("")}</svg>
+      <div><div class="big" style="font:800 30px var(--f-head)">S/ ${monto}</div><p style="margin:4px 0 0">Yapea o plinea a <b>ChambaTex</b><br><span style="font-family:monospace;font-size:18px">9XX XXX XXX</span></p></div>
+    </div>
+    <label class="field"><span>Sube la captura del pago</span><input type="file" id="cap" accept="image/*" required></label>
+    <label class="field"><span>Número de operación (opcional)</span><input id="op" inputmode="numeric"></label>
+    <button class="btn btn-primary btn-block" id="envPago">Enviar comprobante</button>
+    <p class="small muted" style="margin:0">Activamos tu plan en menos de 2 horas (8 a. m. a 8 p. m.). Te avisamos por WhatsApp.</p>`);
+  $("#envPago").onclick = () => { const f = $("#cap").files[0];
+    if (!f) return toast("Sube la captura del Yape o Plin");
+    S.pagos.unshift({ nombre: S.user.nombre, cel: S.user.cel, plan, monto, archivo: f.name, estado: "pendiente" });
+    guardar(); dlg.close(); toast("Comprobante enviado. Lo revisamos pronto."); location.hash = "#/planes"; render(); };
+}
+function activar(i){
+  const p = S.pagos[i]; p.estado = "activado";
+  if (S.user && S.user.cel === p.cel){ S.user.plan = p.plan; S.user.avisosUsados = 0; }
+  guardar(); toast("Plan activado"); render();
+}
+function votar(id){ const p = POSTS.find(x => x.id === id); p.yo = !p.yo; render(); }
+function pedirCotizacion(){
+  if (!S.user) return login(pedirCotizacion);
+  abrir("Ayúdame a cotizar", `
+    <form id="fCot" class="dlg-body" style="padding:0">
+      <label class="field"><span>Prenda</span><select name="prenda">${PRENDAS.map(p => `<option>${p}</option>`).join("")}</select></label>
+      <label class="field"><span>Cantidad</span><input name="cant" type="number" min="1" value="200" required></label>
+      <label class="field"><span>Qué necesitas</span><select name="que"><option>Solo confección</option><option>Corte y confección</option><option>Todo: tela, corte, confección y acabado</option><option>Solo un servicio (bordado, estampado…)</option></select></label>
+      <label class="field"><span>Detalles</span><textarea name="det" placeholder="Tipo de tela, tallas, si lleva estampado…"></textarea></label>
+      <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" checked style="width:22px;height:22px"> Publicar sin mi nombre</label>
+      <button class="btn btn-primary btn-block">Pedir precios a la comunidad</button>
+    </form>`);
+  $("#fCot").onsubmit = ev => { ev.preventDefault(); const f = ev.target;
+    POSTS.unshift({ id: Date.now(), tag:"Cotización", titulo:`¿Cuánto cuesta ${f.que.value.toLowerCase()} de ${f.cant.value} ${f.prenda.value.toLowerCase()}?`, cuerpo: f.det.value || "Sin más detalles.", autor:"Anónimo", rol: S.user.rol, votos:0, resp:[], hace:"ahora" });
+    dlg.close(); toast("Publicado. Te avisamos cuando respondan."); render(); };
+}
+function nuevaPregunta(){
+  if (!S.user) return login(nuevaPregunta);
+  abrir("Hacer una pregunta", `<form id="fP" class="dlg-body" style="padding:0">
+    <label class="field"><span>Tipo</span><select name="tag"><option>Pregunta</option><option>Recomendación</option><option>Alerta</option></select></label>
+    <label class="field"><span>Título</span><input name="t" required maxlength="100"></label>
+    <label class="field"><span>Detalle</span><textarea name="c"></textarea></label>
+    <button class="btn btn-primary btn-block">Publicar</button></form>`);
+  $("#fP").onsubmit = ev => { ev.preventDefault(); const f = ev.target;
+    POSTS.unshift({ id: Date.now(), tag: f.tag.value, titulo: f.t.value, cuerpo: f.c.value || "", autor: S.user.nombre, rol: S.user.rol, votos:0, resp:[], hace:"ahora" });
+    dlg.close(); toast("Publicado"); render(); };
+}
+
+/* ---------- tema ---------- */
+function pintarTema(){
+  const t = store.get("tema", "auto"); const r = document.documentElement;
+  if (t === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", t);
+  const oscuro = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  $("#themeBtn").innerHTML = `<i class="ph ${oscuro ? "ph-sun" : "ph-moon"}"></i>`;
+  $("#themeBtn").setAttribute("aria-label", oscuro ? "Usar tema claro" : "Usar tema oscuro");
+}
+$("#themeBtn").onclick = () => { const oscuro = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); store.set("tema", oscuro ? "light" : "dark"); pintarTema(); };
+
+/* ---------- router ---------- */
+document.addEventListener("click", ev => { const a = ev.target.closest("[data-action]"); if (!a) return;
+  ({ publicar, cuenta })[a.dataset.action]?.(); });
+let ultimaRuta = "";
+function render(){
+  const [, ruta = "explorar", id] = location.hash.split("/");
+  const v = { explorar: vistaExplorar, ficha: () => vistaFicha(id), avisos: vistaAvisos, comunidad: vistaComunidad, planes: vistaPlanes, admin: vistaAdmin }[ruta] || vistaExplorar;
+  $("#app").innerHTML = v();
+  document.querySelectorAll("[data-nav]").forEach(a => a.dataset.nav === (ruta === "ficha" ? "explorar" : ruta) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (location.hash !== ultimaRuta){ window.scrollTo(0, 0); ultimaRuta = location.hash; }
+}
+addEventListener("hashchange", render);
+pintarTema(); pintarUsuario(); render();
+</script>
+</body>
+</html>

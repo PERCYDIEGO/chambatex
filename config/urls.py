@@ -1,0 +1,34 @@
+from django.conf import settings
+from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
+from django.urls import include, path
+
+from directorio.sitemaps import PaginasSitemap, PerfilSitemap
+from guia.sitemaps import ArticuloSitemap
+from guia import views as guia_views
+from sitio import views as sitio_views
+
+admin.site.site_header = "ChambaTex · administración"
+admin.site.site_title = "ChambaTex"
+admin.site.index_title = "Pagos, reseñas, reclamos y contenido"
+
+urlpatterns = [
+    path(f"{settings.ADMIN_RUTA}/", admin.site.urls),
+    path("", guia_views.inicio, name="inicio"),
+    path("", include("guia.urls")),
+    path("", include("directorio.urls")),
+    path("", include("resenas.urls")),
+    path("cuenta/", include("cuentas.urls")),
+    path("avisos/", include("avisos.urls")),
+    path("comunidad/", include("comunidad.urls")),
+    path("privacidad/", sitio_views.privacidad, name="privacidad"),
+    path("privado/<path:ruta>", sitio_views.privado, name="privado"),
+    path("robots.txt", sitio_views.robots),
+    path("salud/", sitio_views.salud),
+    path("sitemap.xml", sitemap, {"sitemaps": {"perfiles": PerfilSitemap, "paginas": PaginasSitemap, "guias": ArticuloSitemap}},
+         name="django.contrib.sitemaps.views.sitemap"),
+]
+if settings.SERVIR_MEDIA:
+    from django.urls import re_path
+    from django.views.static import serve
+    urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]

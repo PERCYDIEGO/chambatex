@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ a.titulo }}{% endblock %}
+{% block descripcion %}{{ a.resumen }}{% endblock %}
+{% block og_titulo %}{{ a.titulo }}{% endblock %}
+{% block og_descripcion %}{{ a.resumen }}{% endblock %}
+{% block meta %}{% if a.origen == "demo" %}<meta name="robots" content="noindex,follow">{% endif %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"{% if a.categoria == 'feria' %}Event{% else %}Article{% endif %}","{% if a.categoria == 'feria' %}name{% else %}headline{% endif %}":"{{ a.titulo|escapejs }}","description":"{{ a.resumen|escapejs }}"{% if a.fecha_evento %},"startDate":"{{ a.fecha_evento|date:'Y-m-d' }}"{% if a.lugar %},"location":{"@type":"Place","name":"{{ a.lugar|escapejs }}"}{% endif %}{% else %},"dateModified":"{{ a.actualizado|date:'c' }}"{% endif %}}</script>{% endblock %}
+{% block contenido %}
+<a class="back" href="{% url 'guia:guias' %}?cat={{ a.categoria }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{{ a.get_categoria_display }}</a>
+<article class="articulo">
+  <header>
+    <div class="item-top">
+      <span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_categoria_display }}</span>
+      {% if a.origen == "demo" %}<span class="badge badge-warn">Dato de ejemplo</span>{% endif %}
+    </div>
+    <h1>{{ a.titulo }}</h1>
+    <p class="articulo-resumen">{{ a.resumen }}</p>
+    {% if a.fecha_evento %}
+    <div class="facts" style="margin:16px 0">
+      <div class="fact"><i class="ph ph-calendar-blank" aria-hidden="true"></i><div><b>Fecha</b><span class="muted small">{{ a.fecha_evento|date:"l j \d\e F \d\e Y" }}{% if a.fecha_fin and a.fecha_fin != a.fecha_evento %} al {{ a.fecha_fin|date:"j \d\e F" }}{% endif %}</span></div></div>
+      {% if a.lugar %}<div class="fact"><i class="ph ph-map-pin" aria-hidden="true"></i><div><b>Lugar</b><span class="muted small">{{ a.lugar }}</span></div></div>{% endif %}
+    </div>
+    {% if not a.proximo %}<div class="note"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i><span>Este evento ya pasó.</span></div>{% endif %}
+    {% endif %}
+  </header>
+  <div class="articulo-cuerpo">{{ a.cuerpo|cuerpo_html }}</div>
+  {% if a.enlace %}<p><a class="btn" href="{{ a.enlace }}" target="_blank" rel="noopener nofollow"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver la fuente oficial</a></p>{% endif %}
+  <p class="small muted" style="margin-top:24px">Actualizado el {{ a.actualizado|date:"j \d\e F \d\e Y" }}. ¿Algo cambió o falta? <a href="{% url 'comunidad:nuevo' %}">Cuéntalo en la comunidad</a>.</p>
+</article>
+{% if otros %}
+<section class="hub-sect" aria-labelledby="t-otros">
+  <h2 id="t-otros" class="hub-h2">También te puede servir</h2>
+  <div class="guia-grid">{% for o in otros %}{% include "guia/_tarjeta.html" with a=o %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

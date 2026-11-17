@@ -1,0 +1,35 @@
+# Cada cambio subido a GitHub se prueba solo, con PostgreSQL real (como en producción).
+# Si algo falla, el cambio no se publica.
+name: pruebas
+on: [push, pull_request]
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: chambatex
+          POSTGRES_DB: chambatex
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DEBUG: "false"
+      SECRET_KEY: clave-solo-para-pruebas-automaticas-0123456789abcdef
+      DATABASE_URL: postgres://postgres:chambatex@localhost:5432/chambatex
+      ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      SECURE_SSL_REDIRECT: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Configuración de producción sin advertencias graves
+        run: python manage.py check --deploy --fail-level ERROR
+      - name: No faltan migraciones
+        run: python manage.py makemigrations --check --dry-run
+      - name: Pruebas
+        run: python manage.py test tests

@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ post.titulo }}{% endblock %}
+{% block contenido %}
+<div class="form-page" style="max-width:760px">
+  <a class="back" href="{% url 'comunidad:lista' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a Comunidad</a>
+  <article class="stack">
+    <div class="item-top"><span class="badge {% if post.tipo == 'alerta' %}badge-warn{% else %}badge-accent{% endif %}">{{ post.get_tipo_display }}</span><span class="small muted">{{ post.nombre_autor }} · hace {{ post.creado|timesince }}</span></div>
+    <h1 style="font-size:clamp(24px,4vw,32px)">{{ post.titulo }}</h1>
+    {% if post.prenda %}<p class="muted">{{ post.prenda }}{% if post.cantidad %} · {{ post.cantidad }} unidades{% endif %}</p>{% endif %}
+    {% if post.cuerpo %}<p>{{ post.cuerpo|linebreaksbr }}</p>{% endif %}
+    {% if rango %}<div class="note info"><i class="ph ph-chart-bar" aria-hidden="true"></i><span>Precio de referencia de la comunidad: <span class="price-range">{{ rango.desde|soles }} – {{ rango.hasta|soles }}</span> por prenda<br><span class="muted">según {{ rango.n }} respuestas con precio</span></span></div>
+    {% elif post.tipo == "cotizacion" %}<div class="note info"><i class="ph ph-chart-bar" aria-hidden="true"></i><span>Cuando 2 o más personas respondan con precio, aquí verás el rango de referencia.</span></div>{% endif %}
+  </article>
+  <section id="respuestas" style="margin-top:28px" class="stack">
+    <h2 style="font-size:20px">{{ respuestas|length }} respuesta{{ respuestas|length|pluralize }}</h2>
+    {% for r in respuestas %}<div class="reply"><b>{{ r.autor.nombre }}</b>{% if r.precio_unitario %} · <b>{{ r.precio_unitario|soles }}</b> por prenda{% endif %}<br>{{ r.texto|linebreaksbr }}</div>{% endfor %}
+    <h2 style="font-size:20px;margin-top:12px">Tu respuesta</h2>
+    {% if user.is_authenticated %}
+    <form method="post" class="form" novalidate>{% csrf_token %}
+      {% include "includes/errores_form.html" %}
+      {% include "includes/campo.html" with campo=form.texto %}
+      {% if post.tipo == "cotizacion" %}{% include "includes/campo.html" with campo=form.precio_unitario %}{% endif %}
+      <button class="btn btn-primary" type="submit">Responder</button>
+    </form>
+    {% else %}<a class="btn btn-primary" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}">Entra para responder</a>{% endif %}
+  </section>
+</div>
+{% endblock %}

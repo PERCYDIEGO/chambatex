@@ -1,0 +1,165 @@
+"""Configuración de ChambaTex.
+
+Todo lo que cambia entre la PC y el servidor se lee de variables de entorno
+(ver .env.example). Así el mismo código corre en desarrollo (SQLite) y en
+producción (PostgreSQL, HTTPS) sin tocar nada.
+"""
+import os
+from pathlib import Path
+
+import dj_database_url
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _cargar_env(ruta: Path) -> None:
+    """Lee un .env simple (CLAVE=valor) sin depender de librerías extra."""
+    if not ruta.exists():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if linea and not linea.startswith("#") and "=" in linea:
+            clave, valor = linea.split("=", 1)
+            os.environ.setdefault(clave.strip(), valor.strip())
+
+
+_cargar_env(BASE_DIR / ".env")
+
+
+def env_bool(nombre: str, defecto: bool = False) -> bool:
+    return os.environ.get(nombre, str(defecto)).lower() in {"1", "true", "si", "sí", "yes"}
+
+
+DEBUG = env_bool("DEBUG", False)
+SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-desarrollo-no-usar-en-produccion" if DEBUG else "")
+if not SECRET_KEY:
+    raise RuntimeError("Falta SECRET_KEY en el entorno (ver .env.example)")
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8100")
+PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrás de nuestro Nginx/balanceador
+ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción, una ruta difícil de adivinar
+# Clave propia para las huellas de celular: así cambiar SECRET_KEY no invalida los reclamos de fichas
+HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
+SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
+    "django.contrib.sitemaps",
+    "django.contrib.postgres",
+    # módulos de ChambaTex: cada uno se puede mejorar por separado
+    "sitio",
+    "cuentas",
+    "directorio",
+    "resenas",
+    "avisos",
+    "comunidad",
+    "guia",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "sitio.middleware.FrenoLoginAdmin",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [{
+    "BACKEND": "django.template.backends.django.DjangoTemplates",
+    "DIRS": [BASE_DIR / "templates"],
+    "APP_DIRS": True,
+    "OPTIONS": {"context_processors": [
+        "django.template.context_processors.request",
+        "django.contrib.auth.context_processors.auth",
+        "django.contrib.messages.context_processors.messages",
+        "sitio.context.sitio",
+    ]},
+}]
+
+# Base de datos: SQLite en la PC; en el servidor DATABASE_URL=postgres://...
+DATABASES = {"default": dj_database_url.config(
+    default=f"sqlite:///{BASE_DIR / 'datos' / 'chambatex.sqlite3'}", conn_max_age=600, conn_health_checks=True)}
+ES_POSTGRES = DATABASES["default"]["ENGINE"].endswith("postgresql")
+
+# Caché: memoria en la PC; en el servidor REDIS_URL para compartirla entre procesos
+if os.environ.get("REDIS_URL"):
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}}
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+AUTH_USER_MODEL = "cuentas.Usuario"
+LOGIN_URL = "cuentas:entrar"
+LOGIN_REDIRECT_URL = "/"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+]
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 días: la gente entra desde el celular
+
+LANGUAGE_CODE = "es-pe"
+TIME_ZONE = "America/Lima"
+USE_I18N = True
+USE_TZ = True
+USE_THOUSAND_SEPARATOR = False  # los montos se formatean con |soles (S/ 1,500.00)
+
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
+# Archivos PRIVADOS (capturas de Yape, pruebas de reclamo): fuera de MEDIA_ROOT, solo los ve el equipo
+PRIVADO_ROOT = Path(os.environ.get("PRIVADO_ROOT", BASE_DIR / "datos" / "privado"))
+# En producción con Nginx: PRIVADO_X_ACCEL=/_privado/ (location interna) para no servirlos con Python
+PRIVADO_X_ACCEL = os.environ.get("PRIVADO_X_ACCEL", "")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "privado": {"BACKEND": "django.core.files.storage.FileSystemStorage",
+                "OPTIONS": {"location": str(PRIVADO_ROOT), "base_url": "/privado/"}},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG
+                    else "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# SMS para el código de ingreso: en la PC se muestra en consola/pantalla
+SMS_BACKEND = os.environ.get("SMS_BACKEND", "cuentas.sms.ConsolaSMS")
+# MODO_PRUEBA: lanzamiento de prueba sin proveedor de SMS. El código se muestra en pantalla,
+# pero esas cuentas quedan "sin verificar": no reclaman fichas solas y sus reseñas lo dicen.
+MODO_PRUEBA = env_bool("MODO_PRUEBA", False)
+OTP_MOSTRAR_EN_PANTALLA = (DEBUG and env_bool("OTP_MOSTRAR_EN_PANTALLA", True)) or MODO_PRUEBA
+# En la PC sin Nginx, Django sirve las fotos subidas (solo las públicas; las privadas van por /privado/)
+SERVIR_MEDIA = DEBUG or env_bool("SERVIR_MEDIA", False)
+
+# Seguridad en producción
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+X_FRAME_OPTIONS = "DENY"
+
+LOGGING = {
+    "version": 1, "disable_existing_loggers": False,
+    "handlers": {"consola": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["consola"], "level": "INFO"},
+}

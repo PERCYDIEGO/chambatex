@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{% if tipo == "cotizacion" %}Pedir precios{% else %}Nueva publicación{% endif %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <a class="back" href="{% url 'comunidad:lista' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a Comunidad</a>
+  <div class="page-head" style="padding-top:0"><h1>{% if tipo == "cotizacion" %}Ayúdame a cotizar{% else %}Nueva publicación{% endif %}</h1><p>{% if tipo == "cotizacion" %}Talleres y maquinistas te responden con precios por prenda.{% else %}Pregunta, recomienda o avisa de algo a la comunidad.{% endif %}</p></div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
+    <button class="btn btn-primary btn-block" type="submit">Publicar</button>
+  </form>
+</div>
+{% endblock %}

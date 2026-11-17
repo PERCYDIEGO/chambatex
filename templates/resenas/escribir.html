@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Reseña de {{ perfil.titulo_publico }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <a class="back" href="{{ perfil.get_absolute_url }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a la ficha</a>
+  <div class="page-head" style="padding-top:0"><h1>{% if previa %}Editar tu reseña{% else %}Escribe una reseña{% endif %}</h1><p>Sobre <b>{{ perfil.titulo_publico }}</b>. Cuenta lo que viviste, sin insultos ni datos personales.</p></div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.relacion %}
+    {% for campo in form %}{% if campo.name in "p1 p2 p3 p4" %}
+    <fieldset class="estrellas-input" {% if campo.errors %}aria-describedby="{{ campo.auto_id }}-error"{% endif %}>
+      <legend>{{ campo.label }}</legend>
+      <span class="st">{% for v in "12345" %}
+        <input type="radio" id="{{ campo.name }}-{{ v }}" name="{{ campo.name }}" value="{{ v }}" {% if campo.value|stringformat:"s" == v %}checked{% endif %} {% if campo.errors %}aria-invalid="true"{% endif %} aria-required="true">
+        <label for="{{ campo.name }}-{{ v }}" title="{{ v }} de 5"><i class="ph-fill ph-star" aria-hidden="true"></i><span class="sr">{{ v }} de 5</span></label>{% endfor %}
+      </span>
+      {% for e in campo.errors %}<span class="error" id="{{ campo.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
+    </fieldset>
+    {% endif %}{% endfor %}
+    {% include "includes/campo.html" with campo=form.texto %}
+    <p class="small muted" data-contador-de="{{ form.texto.auto_id }}" data-min="30" aria-live="polite" style="margin-top:-10px"></p>
+    <button class="btn btn-primary btn-block" type="submit">{% if previa %}Guardar cambios{% else %}Publicar reseña{% endif %}</button>
+    <p class="small muted">Las reseñas no se pueden comprar ni borrar pagando. Solo quitamos las falsas o con insultos.</p>
+  </form>
+</div>
+{% endblock %}

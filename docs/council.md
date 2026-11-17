@@ -78,3 +78,9 @@
 - Render browser test-client: `/` 200, `/talleres/?q=polos` 200, `/maquinistas/` 200.
 - Fichas en BD: **2279** (activas 1725 de 3380 totales).
 - JS: `node --check` → sin errores.
+
+---
+
+## Revisión posterior (17-11-2026, tarde, Claude)
+Lo de arriba ya no vale. Se revirtió el import `importar_scrapea` (2279 fichas duplicadas, con nombres de personas en la descripción), el collage del hero (degradados borrosos sin fotos) y los tipos muestrista/recta/remalle.
+Un council nuevo (UI, UX, marca y privacidad, a11y/QA) encontró, entre otros: la cabecera en oscuro se volvía clara al hacer scroll, secciones invisibles sin JS (`.reveal`) y el celular en claro en `origen_ref`. Todo corregido; detalle en `.agentes/bitacora.md`.

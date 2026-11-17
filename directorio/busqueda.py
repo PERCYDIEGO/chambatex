@@ -10,7 +10,7 @@ from django.conf import settings
 import hashlib
 
 from django.core.cache import cache
-from django.db.models import Count, Q
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 
 from .models import Especialidad, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
 
@@ -113,10 +113,10 @@ class Busqueda:
     def resultados(self):
         qs = self.aplicar(self.base()).distinct()
         orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"], "nuevos": ["-creado"]}[self.orden]
-        # quien reclamó su ficha va primero: tiene contacto y más datos
-        # quien reclamó su ficha va primero (tiene contacto y más datos); el índice perfil_listado cubre este orden
-        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
-                .order_by("-tiene_dueno", *orden, "id"))
+        # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
+        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
+                .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()))
+                .order_by("es_demo", "-tiene_dueno", *orden, F("ultimo_anuncio").desc(nulls_last=True), "id"))
 
     def _llave(self, que):
         firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))

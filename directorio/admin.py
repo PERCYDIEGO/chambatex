@@ -40,11 +40,11 @@ class PerfilAdmin(admin.ModelAdmin):
 
     @admin.action(description="Ocultar del directorio")
     def ocultar(self, request, qs):
-        qs.update(activo=False)
+        qs.update(activo=False, oculto_por="")  # lo oculta el equipo: la sincronización no lo vuelve a mostrar
 
     @admin.action(description="Volver a mostrar")
     def mostrar(self, request, qs):
-        qs.update(activo=True)
+        qs.update(activo=True, oculto_por="")
 
 
 @admin.register(Reclamo)

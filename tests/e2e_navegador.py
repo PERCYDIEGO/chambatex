@@ -118,9 +118,15 @@ def t_filtros(pg):
 
 @prueba("Ficha de un taller y contacto pide cuenta")
 def t_ficha(pg):
+    # ficha sin reclamar (las primeras del listado): el cliente tiene a dónde ir y puede reclamarse
     pg.goto(B + "/talleres/")
     pg.locator(".grid .card").first.click()
     pg.wait_for_load_state("networkidle")
+    if pg.locator(".badge-warn", has_text="Sin reclamar").count():
+        assert pg.locator(".side-card", has_text="Ver parecidos").count(), "la ficha sin reclamar no ofrece parecidos"
+        assert pg.locator(".side-card a", has_text="Reclámala gratis").count(), "no se puede reclamar"
+    # ficha con dueño: el contacto pide cuenta
+    pg.goto(B + "/talleres/modas-brisa/")
     titulo = pg.inner_text("h1")
     boton = pg.locator(".side-card a.btn-primary").first
     assert "/cuenta/entrar/" in (boton.get_attribute("href") or ""), "el contacto no pide cuenta"
@@ -313,7 +319,8 @@ def main():
         b = p.chromium.launch()
         ctx = b.new_context(viewport={"width": 1366, "height": 900})
         pg = ctx.new_page()
-        pg.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+        # el 404 de la prueba «Página inexistente» es a propósito: no cuenta como error
+        pg.on("console", lambda m: errores.append(m.text) if m.type == "error" and "no-existe" not in pg.url else None)
         pg.on("pageerror", lambda e: errores.append(str(e)))
         for t in (t_portada, t_buscar, t_filtros, t_ficha, t_tiendas, t_precios, t_guias, t_zonas, t_404,
                   t_registro, t_mi_ficha, t_aviso, t_comunidad, t_resena, t_tema, t_salir, t_cliente):

@@ -18,18 +18,34 @@ sys.path.insert(0, str(CENTRAL))
 import directorio  # noqa: E402  (módulo de hipertex-central)
 
 
+CLIENTES = "Buscan taller (clientes)"
+BUSCA_PERSONAL = "Buscan personal (posibles clientes)"
+
+
+def _actividad(c):
+    """Cuántos anuncios distintos, el último (solo fecha) y en qué redes: sin textos, nombres ni enlaces."""
+    redes = sorted({a.get("red") for a in c.get("avisos", []) if a.get("red")})
+    return {"anuncios": len(c.get("avisos", [])), "ultimo": (c.get("ultima") or "")[:10], "redes": redes}
+
+
 def main():
     d = directorio._armar()
-    filas = []
+    filas, clientes = [], 0
     for t in d.get("talleres", []):
+        cats = t.get("categorias") or []
+        if cats and all(c == CLIENTES for c in cats):
+            clientes += 1  # piden taller: son clientes, no tienen ficha
+            continue
         filas.append({"tipo": "taller", "clave": t.get("clave"), "tel": t.get("tel") or "", "zona": t.get("zona") or "",
-                      "prendas": t.get("prendas") or [], "maquinas": t.get("maquinas") or [], "servicios": []})
+                      "prendas": t.get("prendas") or [], "maquinas": t.get("maquinas") or [], "servicios": [],
+                      "busca_personal": BUSCA_PERSONAL in cats, **_actividad(t)})
     for s in d.get("servicios", []):
         filas.append({"tipo": "proveedor", "clave": s.get("clave"), "tel": s.get("tel") or "", "zona": s.get("zona") or "",
-                      "prendas": [], "maquinas": s.get("maquinas") or [], "servicios": s.get("servicios") or []})
+                      "prendas": [], "maquinas": s.get("maquinas") or [], "servicios": s.get("servicios") or [],
+                      "busca_personal": False, **_actividad(s)})
     SALIDA.parent.mkdir(exist_ok=True)
     SALIDA.write_text(json.dumps(filas, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(filas)} fichas exportadas a {SALIDA}")
+    print(f"{len(filas)} fichas exportadas a {SALIDA} ({clientes} clientes omitidos)")
 
 
 if __name__ == "__main__":

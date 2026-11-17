@@ -8,6 +8,7 @@
 import hashlib
 import hmac
 import json
+from datetime import date
 import unicodedata
 from pathlib import Path
 
@@ -16,7 +17,13 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from cuentas.models import hash_celular, normalizar_celular
-from directorio.models import MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina, Zona
+from directorio.models import Especialidad, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina, Zona
+
+# Taller que «busca personal»: con qué especialidad, según las máquinas que menciona
+MAQUINA_A_ESPECIALIDAD = {"recta": "rectista", "remalladora": "remalladora", "recubridora": "recubierto",
+                          "tapetera": "tapetera-collareta", "collaretera": "tapetera-collareta",
+                          "cortadora-vertical": "cortador", "cortadora-circular": "cortador",
+                          "plancha-industrial": "planchador", "bordadora": "bordador"}
 
 
 def ref_privada(clave):
@@ -65,14 +72,22 @@ class Command(BaseCommand):
         filas = json.loads(Path(o["archivo"]).read_text(encoding="utf-8"))
         zonas, prendas, servicios, maquinas = buscador(Zona), buscador(Prenda), buscador(Servicio), buscador(TipoMaquina)
         rubros = buscador(Rubro)
+        especialidades = Especialidad.objects.filter(activo=True)
         creadas = actualizadas = omitidas = 0
+        vistas = set()
         for f in filas:
             cel = normalizar_celular(f.get("tel"))
             if o["solo_con_celular"] and len(cel) != 9:
                 omitidas += 1
                 continue
-            ref = ref_privada(f"hipertex:{f['tipo']}:{f.get('clave') or cel}"[:80])
+            clave = f"hipertex:{f['tipo']}:{f.get('clave') or cel}"
+            ref = ref_privada(clave)
+            vistas.add(ref)
             perfil = Perfil.objects.filter(origen_ref=ref).first()
+            if perfil is None and len(clave) > 80:  # huellas viejas se sacaban de la clave cortada a 80 letras
+                perfil = Perfil.objects.filter(origen_ref=ref_privada(clave[:80]), origen=Perfil.Origen.IMPORTADO).first()
+                if perfil:
+                    perfil.origen_ref = ref
             if perfil and perfil.reclamado:
                 omitidas += 1  # ya es de alguien: no se toca lo que el dueño editó
                 continue
@@ -83,6 +98,12 @@ class Command(BaseCommand):
             perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
             if nuevo:
                 perfil.slug = ""
+            perfil.anuncios = min(int(f.get("anuncios") or 0), 32000)
+            try:
+                perfil.ultimo_anuncio = date.fromisoformat(f.get("ultimo") or "")
+            except ValueError:
+                perfil.ultimo_anuncio = None
+            perfil.redes = ",".join(r for r in f.get("redes", []) if r in Perfil.REDES)[:40]
             perfil.save()
             perfil.prendas.set({p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p})
             servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}
@@ -92,11 +113,20 @@ class Command(BaseCommand):
                 perfil.save(update_fields=["tipo"])
             perfil.servicios.set(servs)
             perfil.rubros.set(vende if perfil.tipo == "tienda" else [])
-            for m in {m for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m}:
+            maqs = {m for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m}
+            for m in maqs:
                 MaquinaPerfil.objects.get_or_create(perfil=perfil, tipo=m)
+            perfil.maquinas.exclude(tipo__in=maqs).delete()  # las que ya no salen en sus anuncios
+            esp = {MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None}
+            perfil.busca_personal.set(especialidades.filter(slug__in=esp) if f.get("busca_personal") else [])
             # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
-            perfil.activo = bool(perfil.zona_id or perfil.prendas.exists() or perfil.servicios.exists()
-                                or perfil.rubros.exists())
+            con_datos = bool(perfil.zona_id or perfil.prendas.exists() or perfil.servicios.exists()
+                             or perfil.rubros.exists())
+            if not con_datos:
+                perfil.activo, perfil.oculto_por = False, "sin_datos"
+            elif nuevo or perfil.activo or perfil.oculto_por in ("sync", "sin_datos"):
+                perfil.activo, perfil.oculto_por = True, ""
+            # si no, la ocultó el equipo desde el admin: se respeta
             # el título se rehace siempre (zona y prendas pueden cambiar); el slug sale de él solo al crear
             perfil.nombre = perfil.titulo_publico
             if nuevo:
@@ -104,4 +134,13 @@ class Command(BaseCommand):
             perfil.save()
             creadas += nuevo
             actualizadas += not nuevo
-        self.stdout.write(self.style.SUCCESS(f"Creadas {creadas}, actualizadas {actualizadas}, omitidas {omitidas}"))
+        # ya no salen en el buscador (p. ej. eran clientes que piden taller): se ocultan, no se borran
+        previas = Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:").count()
+        if len(vistas) < previas * 0.7:  # exportación vacía o a medias: no se oculta nada (mejor sobrar que borrar)
+            self.stdout.write(self.style.WARNING(f"La exportación trae {len(vistas)} de {previas} fichas: no se oculta ninguna."))
+            self.stdout.write(self.style.SUCCESS(f"Creadas {creadas}, actualizadas {actualizadas}, omitidas {omitidas}"))
+            return
+        ocultas = (Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:", dueno__isnull=True,
+                                         activo=True).exclude(origen_ref__in=vistas).update(activo=False, oculto_por="sync"))
+        self.stdout.write(self.style.SUCCESS(f"Creadas {creadas}, actualizadas {actualizadas}, omitidas {omitidas}, "
+                                             f"ocultas por no estar en el buscador {ocultas}"))

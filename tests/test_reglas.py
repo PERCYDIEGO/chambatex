@@ -420,3 +420,76 @@ class PublicarAvisoWebTest(TestCase):
                                                 "pago": "S/ 0.35", "zona": Zona.objects.first().pk})
         self.assertRedirects(r, "/avisos/?mios=1", fetch_redirect_response=False)
         self.assertTrue(Aviso.objects.filter(autor=u, titulo="Se necesita remalladora").exists())
+
+
+class ImportarHipertexTests(TestCase):
+    """La sincronización con el buscador de Hipertex: privacidad y que no pise al equipo."""
+
+    def importar(self, filas):
+        import json
+        import tempfile
+        from pathlib import Path
+        from django.core.management import call_command
+        ruta = Path(tempfile.mkdtemp()) / "hipertex.json"
+        ruta.write_text(json.dumps(filas), encoding="utf-8")
+        call_command("importar_hipertex", archivo=str(ruta), stdout=__import__("io").StringIO())
+
+    FILA = {"tipo": "taller", "clave": "tel:987111222", "tel": "987111222", "zona": "Gamarra", "prendas": ["polos"],
+            "maquinas": ["Recta"], "servicios": [], "busca_personal": True, "anuncios": 3, "ultimo": "2026-11-10",
+            "redes": ["facebook", "tiktok"]}
+
+    def test_no_guarda_celular_ni_clave_en_claro(self):
+        self.importar([self.FILA])
+        p = Perfil.objects.get(origen="importado")
+        self.assertNotIn("987111222", p.origen_ref + p.nombre + p.slug + p.descripcion)
+        self.assertEqual(p.celular_huella, hash_celular("987111222"))
+
+    def test_actividad_y_busca_personal(self):
+        self.importar([self.FILA])
+        p = Perfil.objects.get(origen="importado")
+        self.assertEqual((p.anuncios, str(p.ultimo_anuncio), p.redes), (3, "2026-11-10", "facebook,tiktok"))
+        self.assertEqual(list(p.busca_personal.values_list("slug", flat=True)), ["rectista"])
+        r = self.client.get(p.get_absolute_url())
+        self.assertContains(r, "Visto en varios anuncios de Facebook y TikTok")
+        self.assertNotContains(r, "10 de noviembre")  # la fecha exacta permitiría ubicar el post
+
+    def test_no_duplica_y_respeta_lo_oculto_por_el_equipo(self):
+        self.importar([self.FILA])
+        Perfil.objects.filter(origen="importado").update(activo=False)  # el equipo la ocultó desde el admin
+        self.importar([self.FILA])
+        self.assertEqual(Perfil.objects.filter(origen="importado").count(), 1)
+        self.assertFalse(Perfil.objects.get(origen="importado").activo)
+
+    def fila(self, n):
+        return {**self.FILA, "clave": f"tel:98733{n:04d}", "tel": f"98733{n:04d}"}
+
+    def test_oculta_las_que_ya_no_estan_en_el_buscador(self):
+        self.importar([self.fila(n) for n in range(10)])
+        self.importar([self.fila(n) for n in range(1, 10)])  # la 0 ya no sale
+        self.assertEqual(Perfil.objects.filter(origen="importado", activo=True).count(), 9)
+
+    def test_reaparece_y_vuelve_a_mostrarse(self):
+        self.importar([self.fila(n) for n in range(10)])
+        self.importar([self.fila(n) for n in range(1, 10)])
+        self.importar([self.fila(n) for n in range(10)])  # la 0 volvió a salir en el buscador
+        self.assertEqual(Perfil.objects.filter(origen="importado", activo=True).count(), 10)
+
+    def test_exportacion_a_medias_no_oculta_nada(self):
+        self.importar([self.fila(n) for n in range(10)])
+        self.importar([self.fila(0)])
+        self.assertEqual(Perfil.objects.filter(origen="importado", activo=True).count(), 10)
+
+
+class ResenaBorradaTests(Base):
+    def test_al_borrar_la_cuenta_del_autor_la_ficha_actualiza_sus_estrellas(self):
+        from resenas.models import Resena
+        with self.captureOnCommitCallbacks(execute=True):
+            Resena.objects.create(perfil=self.taller, autor=self.beto, relacion="Trabajé ahí", p1=5, p2=5, p3=5, p4=5,
+                                  texto="Muy buen taller, pagan puntual y el trato es bueno.", estado="publicada")
+            res_srv.recalcular(self.taller.pk)
+        self.taller.refresh_from_db()
+        self.assertEqual(self.taller.num_resenas, 1)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.beto.delete()
+        self.taller.refresh_from_db()
+        self.assertEqual(self.taller.num_resenas, 0)

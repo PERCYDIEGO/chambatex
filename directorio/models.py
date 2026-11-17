@@ -139,6 +139,13 @@ class Perfil(models.Model):
     origen_ref = models.CharField(max_length=80, blank=True, db_index=True, help_text="Clave en la fuente de importación")
     celular_huella = models.CharField(max_length=64, blank=True, db_index=True,
                                       help_text="Huella del celular público (no se guarda el número) para validar reclamos")
+    # actividad en anuncios públicos (solo fichas importadas del buscador): sin textos ni enlaces
+    anuncios = models.PositiveSmallIntegerField("anuncios vistos", default=0)
+    ultimo_anuncio = models.DateField("último anuncio", null=True, blank=True)
+    redes = models.CharField("redes donde anuncia", max_length=40, blank=True, help_text="facebook, tiktok, whatsapp")
+    # por qué está oculta: la sincronización solo vuelve a mostrar lo que ella misma ocultó, nunca lo del equipo
+    oculto_por = models.CharField(max_length=10, blank=True, editable=False,
+                                  choices=[("", "Equipo o visible"), ("sync", "Ya no sale en el buscador"), ("sin_datos", "Sin datos")])
     # resumen de reseñas, se recalcula al publicar/ocultar una reseña
     num_resenas = models.PositiveIntegerField(default=0)
     promedio = models.DecimalField(max_digits=3, decimal_places=2, default=0)
@@ -158,6 +165,32 @@ class Perfil(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    REDES = {"facebook": "Facebook", "tiktok": "TikTok", "whatsapp": "grupos de WhatsApp"}
+
+    @property
+    def busca_personal_vigente(self):
+        """«Busca personal» solo si es su ficha o el anuncio es de las últimas 2 semanas (el puesto se cubre rápido)."""
+        if self.reclamado:
+            return True
+        return bool(self.ultimo_anuncio and (timezone.localdate() - self.ultimo_anuncio).days <= 14)
+
+    @property
+    def actividad_tramo(self):
+        """Cuándo anunció, en tramos: la fecha exacta permitiría ubicar el post original y a la persona."""
+        if not self.ultimo_anuncio:
+            return ""
+        dias = (timezone.localdate() - self.ultimo_anuncio).days
+        return "esta semana" if dias <= 7 else "este mes" if dias <= 31 else "hace más de un mes"
+
+    @property
+    def anuncios_texto(self):
+        return "varios anuncios" if self.anuncios >= 3 else "anuncios"
+
+    @property
+    def redes_texto(self):
+        nombres = [self.REDES.get(r, r) for r in self.redes.split(",") if r]
+        return " y ".join([", ".join(nombres[:-1]), nombres[-1]] if len(nombres) > 1 else nombres)
 
     def save(self, *args, **kwargs):
         if not self.slug:

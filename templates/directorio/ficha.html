@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load chambatex %}
+{% extends "base.html" %}{% load chambatex humanize %}
 {% block titulo %}{{ perfil.titulo_publico }}{% if perfil.reclamado %} · {{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% endif %}{% endblock %}
 {% block descripcion %}{{ perfil.titulo_publico }}{% if perfil.num_resenas %}: {{ perfil.promedio|puntaje }} de 5 en {{ perfil.num_resenas }} reseñas{% endif %}. {% if perfil.descripcion %}{{ perfil.descripcion|truncatechars:140 }}{% else %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas.all %} con {% for m in perfil.maquinas.all|slice:":3" %}{{ m.tipo|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Mira su zona, lo que hace y sus reseñas en {{ sitio.nombre_sitio }}.{% endif %}{% endblock %}
 {% block og_titulo %}{{ perfil.titulo_publico }} · {{ sitio.nombre_sitio }}{% endblock %}
@@ -13,9 +13,11 @@
     {% include "includes/rating.html" %}
     <span aria-hidden="true">·</span><span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}</span>
     <span aria-hidden="true">·</span><span>{{ perfil.get_tipo_display }}</span>
-    {% if perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
+    {% if perfil.origen == "demo" %}<span class="badge badge-warn"><i class="ph ph-flask" aria-hidden="true"></i>Ficha de ejemplo</span>
+    {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
     {% if not perfil.reclamado %}<span class="badge badge-warn"><i class="ph ph-question" aria-hidden="true"></i>Sin reclamar</span>{% endif %}
   </div>
+  {% if not perfil.reclamado and perfil.anuncios %}<p class="ficha-actividad"><i class="ph ph-megaphone" aria-hidden="true"></i> Visto en {{ perfil.anuncios_texto }}{% if perfil.redes %} de {{ perfil.redes_texto }}{% endif %}{% if perfil.ultimo_anuncio %} · el último, {{ perfil.actividad_tramo }}{% endif %}</p>{% endif %}
 </div>
 
 {% with fotos=perfil.fotos.all %}
@@ -51,7 +53,7 @@
     {% endif %}
     {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
       <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
-    {% if perfil.busca_personal.all %}<section class="sect"><h2>Ahora busca personal</h2>
+    {% if perfil.busca_personal.all and perfil.busca_personal_vigente %}<section class="sect"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
 
     <section class="sect" id="resenas" aria-labelledby="t-resenas">
@@ -104,7 +106,7 @@
       {% elif not perfil.reclamado %}
         <div class="big">Aún sin contacto</div>
         <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>Armada con datos públicos de anuncios. El contacto aparece cuando el dueño la reclama y verifica su celular.</span></div>
-        <a class="btn btn-primary btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}&amp;prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en {{ perfil.zona.nombre }}{% endif %}</a>
+        <a class="btn btn-primary btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}{% if perfil.zona %}&amp;{% endif %}prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en la zona{% endif %}</a>
         <a class="btn btn-block" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion"><i class="ph ph-calculator" aria-hidden="true"></i>Pedir precios a la comunidad</a>
         <p class="small muted" style="margin-top:16px">¿Es tu {% if perfil.tipo == "maquinista" %}perfil{% else %}negocio{% endif %}?</p>
         {% if reclamo_pendiente %}<div class="note info"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu solicitud está en revisión.</span></div>

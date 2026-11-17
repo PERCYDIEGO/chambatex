@@ -1,0 +1,29 @@
+# Trae a ChambaTex lo nuevo que juntó el buscador de Hipertex (talleres y servicios).
+# Lo corre la tarea programada «ChambaTex - sincronizar buscador» cada día; también se puede correr a mano.
+# Solo LEE la Central de Hipertex: no la reinicia ni toca sus archivos.
+# Sin "Stop": en Windows PowerShell 5.1 un aviso en stderr cortaría el script; se mira $LASTEXITCODE
+$ErrorActionPreference = "Continue"
+$raiz = Split-Path -Parent $PSScriptRoot
+$log = Join-Path $raiz "datos\sincronizar.log"
+$json = Join-Path $raiz "datos\hipertex.json"
+$pyHipertex = "D:\proyectos\hipertex\hipertex-publicar\.venv\Scripts\python.exe"
+$pyChamba = Join-Path $raiz ".venv\Scripts\python.exe"
+
+function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $log -Encoding utf8 }
+
+try {
+    Set-Location $raiz -ErrorAction Stop
+    $exp = & $pyHipertex (Join-Path $raiz "scripts\exportar_hipertex.py") 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "exportar: $($exp | Select-Object -Last 1)" }
+    $imp = & $pyChamba manage.py importar_hipertex 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "importar: $($imp | Select-Object -Last 1)" }
+    Anotar "OK | $($exp | Select-Object -Last 1) | $($imp | Select-Object -Last 1)"
+}
+catch {
+    Anotar "ERROR | $_"
+    exit 1
+}
+finally {
+    # el JSON intermedio tiene celulares en claro: no se queda en disco
+    if (Test-Path $json) { Remove-Item $json -Force }
+}

@@ -12,6 +12,7 @@
   {% endif %}
   {% if con_sello %}
     {% if perfil.destacado %}<span class="badge badge-brand"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>
+    {% elif perfil.origen == "demo" %}<span class="badge badge-warn"><i class="ph ph-flask" aria-hidden="true"></i>Ejemplo</span>
     {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Verificado</span>
     {% elif perfil.disponibilidad == "ya" %}<span class="badge"><i class="ph-fill ph-circle" style="color:var(--ok)" aria-hidden="true"></i>Disponible</span>{% endif %}
   {% endif %}

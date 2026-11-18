@@ -109,3 +109,5 @@ Dos ambientes, cada uno con su base propia en Supabase (región São Paulo, la m
 - El plan gratis de Supabase permite 2 proyectos activos (el otro es auto-marketplace): por eso desarrollo usa el
   esquema `dev` (`DB_SCHEMA=dev`, pooler de sesión 5432) y `SUPABASE_BUCKET_PREFIJO=dev-`.
 - Claves de la nube (contraseña de la base, clave de servicio, ruta del admin): `.env.nube`, solo en esta PC.
+- Subir desarrollo: `npx vercel deploy` y luego `npx vercel alias set <url-que-sale> chambatex-dev.vercel.app`
+  (dirección fija, privada: pide entrar con la cuenta de Vercel). Producción: `npx vercel deploy --prod`.

@@ -18,6 +18,21 @@ try {
     $imp = & $pyChamba manage.py importar_hipertex 2>&1
     if ($LASTEXITCODE -ne 0) { throw "importar: $($imp | Select-Object -Last 1)" }
     Anotar "OK | $($exp | Select-Object -Last 1) | $($imp | Select-Object -Last 1)"
+
+    # La web en la nube (Supabase): mismo archivo, misma regla (no toca fichas con dueño).
+    # Las claves viven en .env.nube (solo en esta PC). Si falla la nube, la PC ya quedó al día.
+    $nube = Join-Path $raiz ".env.nube"
+    if (Test-Path $nube) {
+        $cfg = @{}
+        Get-Content $nube | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $cfg[$k] = $v }
+        $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
+        $env:PYTHONUTF8 = "1"
+        $sub = & $pyChamba manage.py importar_hipertex 2>&1
+        $codigo = $LASTEXITCODE
+        Remove-Item Env:DATABASE_URL
+        if ($codigo -ne 0) { Anotar "ERROR nube | $($sub | Select-Object -Last 1)" }
+        else { Anotar "OK nube | $($sub | Select-Object -Last 1)" }
+    }
 }
 catch {
     Anotar "ERROR | $_"

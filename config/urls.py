@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
+from django.templatetags.static import static
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from directorio.sitemaps import PaginasSitemap, PerfilSitemap
 from guia.sitemaps import ArticuloSitemap
@@ -24,6 +26,7 @@ urlpatterns = [
     path("privacidad/", sitio_views.privacidad, name="privacidad"),
     path("privado/<path:ruta>", sitio_views.privado, name="privado"),
     path("robots.txt", sitio_views.robots),
+    path("favicon.ico", RedirectView.as_view(url=static("favicon.ico"), permanent=True)),
     path("salud/", sitio_views.salud),
     path("sitemap.xml", sitemap, {"sitemaps": {"perfiles": PerfilSitemap, "paginas": PaginasSitemap, "guias": ArticuloSitemap}},
          name="django.contrib.sitemaps.views.sitemap"),

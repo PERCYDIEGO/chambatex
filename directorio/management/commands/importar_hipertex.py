@@ -8,6 +8,7 @@
 import hashlib
 import hmac
 import json
+import re
 from datetime import date
 import unicodedata
 from pathlib import Path
@@ -26,9 +27,28 @@ MAQUINA_A_ESPECIALIDAD = {"recta": "rectista", "remalladora": "remalladora", "re
                           "plancha-industrial": "planchador", "bordadora": "bordador"}
 
 
+ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
+
+
 def ref_privada(clave):
     """Huella HMAC de la clave de origen: sirve para no duplicar al reimportar sin guardar el celular ni el usuario."""
     return "hipertex:" + hmac.new(settings.HUELLA_KEY.encode(), clave.encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def enlaces_validos(lista):
+    """Solo posts públicos de grupos de Facebook y videos de TikTok (nunca grupos de WhatsApp), máximo 3."""
+    salida = []
+    for e in (lista or [])[:3]:
+        url = str((e or {}).get("url") or "")
+        if ENLACE_OK.match(url):
+            red = "tiktok" if "tiktok.com" in url else "facebook"
+            fecha = str(e.get("fecha") or "")[:10]
+            try:
+                date.fromisoformat(fecha)
+            except ValueError:
+                fecha = ""
+            salida.append({"url": url, "red": red, "fecha": fecha})
+    return salida
 
 
 def plano(texto):
@@ -104,6 +124,7 @@ class Command(BaseCommand):
             except ValueError:
                 perfil.ultimo_anuncio = None
             perfil.redes = ",".join(r for r in f.get("redes", []) if r in Perfil.REDES)[:40]
+            perfil.enlaces = enlaces_validos(f.get("enlaces"))
             perfil.save()
             perfil.prendas.set({p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p})
             servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}

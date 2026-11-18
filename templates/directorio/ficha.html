@@ -18,6 +18,12 @@
     {% if not perfil.reclamado %}<span class="badge badge-warn"><i class="ph ph-question" aria-hidden="true"></i>Sin número aún</span>{% endif %}
   </div>
   {% if not perfil.reclamado and perfil.anuncios %}<p class="ficha-actividad"><i class="ph ph-megaphone" aria-hidden="true"></i> Visto en {{ perfil.anuncios_texto }}{% if perfil.redes %} de {{ perfil.redes_texto }}{% endif %}{% if perfil.ultimo_anuncio %} · el último, {{ perfil.actividad_tramo }}{% endif %}</p>{% endif %}
+  {% if not perfil.reclamado and perfil.enlaces %}
+  <div class="ficha-fuentes">
+    <span class="small muted">Compruébalo en sus anuncios:</span>
+    <div class="pills pills-wrap">{% for e in perfil.enlaces_vista %}<a class="pill" href="{{ e.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph {{ e.icono }}" aria-hidden="true"></i>Ver en {{ e.red }}{% if e.fecha %} · {{ e.fecha }}{% endif %}<i class="ph ph-arrow-square-out" aria-hidden="true"></i><span class="sr-only"> (se abre aparte)</span></a>{% endfor %}</div>
+  </div>
+  {% endif %}
 </div>
 
 {% with fotos=perfil.fotos.all %}

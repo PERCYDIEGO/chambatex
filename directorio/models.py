@@ -139,10 +139,12 @@ class Perfil(models.Model):
     origen_ref = models.CharField(max_length=80, blank=True, db_index=True, help_text="Clave en la fuente de importación")
     celular_huella = models.CharField(max_length=64, blank=True, db_index=True,
                                       help_text="Huella del celular público (no se guarda el número) para validar reclamos")
-    # actividad en anuncios públicos (solo fichas importadas del buscador): sin textos ni enlaces
+    # actividad en anuncios públicos (solo fichas importadas del buscador): sin textos ni nombres
     anuncios = models.PositiveSmallIntegerField("anuncios vistos", default=0)
     ultimo_anuncio = models.DateField("último anuncio", null=True, blank=True)
     redes = models.CharField("redes donde anuncia", max_length=40, blank=True, help_text="facebook, tiktok, whatsapp")
+    enlaces = models.JSONField("anuncios públicos", default=list, blank=True,
+                               help_text="Hasta 3 posts de grupos de Facebook o videos de TikTok: [{url, red, fecha}]")
     # por qué está oculta: la sincronización solo vuelve a mostrar lo que ella misma ocultó, nunca lo del equipo
     oculto_por = models.CharField(max_length=10, blank=True, editable=False,
                                   choices=[("", "Equipo o visible"), ("sync", "Ya no sale en el buscador"), ("sin_datos", "Sin datos")])
@@ -186,6 +188,22 @@ class Perfil(models.Model):
     @property
     def anuncios_texto(self):
         return "varios anuncios" if self.anuncios >= 3 else "anuncios"
+
+    @property
+    def enlaces_vista(self):
+        """Los anuncios públicos para la ficha, con la fecha corta en español («21 oct»)."""
+        from datetime import date
+        salida = []
+        for e in self.enlaces or []:
+            try:
+                fecha = date.fromisoformat(e.get("fecha") or "")
+            except ValueError:
+                fecha = None
+            meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+            salida.append({"url": e["url"], "red": self.REDES.get(e.get("red"), "la red"),
+                           "fecha": f"{fecha.day} {meses[fecha.month - 1]}" if fecha else "",
+                           "icono": "ph-tiktok-logo" if e.get("red") == "tiktok" else "ph-facebook-logo"})
+        return salida
 
     @property
     def redes_texto(self):

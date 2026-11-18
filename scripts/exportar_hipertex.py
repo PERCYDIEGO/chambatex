@@ -8,6 +8,7 @@ El archivo de salida (datos/hipertex.json) tiene celulares: se queda en la PC
 (datos/ está en .gitignore). ChambaTex solo guarda una huella del celular.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,14 +19,33 @@ sys.path.insert(0, str(CENTRAL))
 import directorio  # noqa: E402  (módulo de hipertex-central)
 
 
+# Solo publicaciones públicas que cualquiera puede abrir: posts de grupos de Facebook y videos de TikTok.
+# Nunca invitaciones a grupos de WhatsApp (son privados) ni chats.
+ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
+
 CLIENTES = "Buscan taller (clientes)"
 BUSCA_PERSONAL = "Buscan personal (posibles clientes)"
 
 
 def _actividad(c):
-    """Cuántos anuncios distintos, el último (solo fecha) y en qué redes: sin textos, nombres ni enlaces."""
+    """Cuántos anuncios distintos, el último (solo fecha), en qué redes y los enlaces públicos: sin textos ni nombres."""
     redes = sorted({a.get("red") for a in c.get("avisos", []) if a.get("red")})
-    return {"anuncios": len(c.get("avisos", [])), "ultimo": (c.get("ultima") or "")[:10], "redes": redes}
+    return {"anuncios": len(c.get("avisos", [])), "ultimo": (c.get("ultima") or "")[:10], "redes": redes,
+            "enlaces": _enlaces(c)}
+
+
+def _enlaces(c, maximo=3):
+    """Los anuncios públicos más recientes (para que cualquiera pueda comprobar de dónde sale la ficha)."""
+    vistos, salida = set(), []
+    for a in sorted(c.get("avisos", []), key=lambda a: a.get("fecha") or "", reverse=True):
+        url = (a.get("url") or "").split("?")[0]
+        if url in vistos or not ENLACE_OK.match(url):
+            continue
+        vistos.add(url)
+        salida.append({"url": url, "red": a.get("red") or "", "fecha": (a.get("fecha") or "")[:10]})
+        if len(salida) >= maximo:
+            break
+    return salida
 
 
 def main():

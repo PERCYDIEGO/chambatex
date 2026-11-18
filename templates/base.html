@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}{{ sitio.lema }}{% endblock %} · {{ sitio.nombre_sitio }}</title>
 <meta name="description" content="{% block descripcion %}Talleres, maquinistas, servicios, máquinas, telas e insumos de Gamarra y todo el Perú, con reseñas, avisos de chamba, precios y guías.{% endblock %}">
-<meta name="theme-color" content="#2E3D8F">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111319">
 {% if modo_prueba %}<meta name="robots" content="noindex,nofollow">{% endif %}
 <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if request.GET.pagina and request.GET.pagina != '1' %}?pagina={{ request.GET.pagina|urlencode }}{% endif %}{% endblock %}">
 {% block meta %}{% endblock %}
@@ -13,13 +14,14 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_PE">
 <meta property="og:title" content="{% block og_titulo %}{{ sitio.nombre_sitio }} · {{ sitio.lema }}{% endblock %}">
-<meta property="og:description" content="{% block og_descripcion %}Talleres, maquinistas y proveedores textiles con reseñas, avisos de chamba y comunidad.{% endblock %}">
+<meta property="og:description" content="{% block og_descripcion %}Encuentra chamba, talleres y servicios textiles en Gamarra y Lima. Gratis.{% endblock %}">
 <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
 <meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-chambatex.png' %}{% endblock %}">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var t=localStorage.getItem("chambatex-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="icon" href="{% static 'icons/chambatex.svg' %}" type="image/svg+xml">
 <link rel="icon" href="{% static 'icons/favicon-32.png' %}" sizes="32x32" type="image/png">
+<link rel="icon" href="{% static 'favicon.ico' %}" sizes="16x16 32x32">
 <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
 <link rel="manifest" href="{% static 'site.webmanifest' %}">
 <link rel="preconnect" href="https://fonts.googleapis.com">

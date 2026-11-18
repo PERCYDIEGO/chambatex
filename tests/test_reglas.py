@@ -500,3 +500,27 @@ class BuscadorSinResultadosTests(TestCase):
         for q, ruta in (("tela jersey", "/tiendas/"), ("rectista", "/maquinistas/"), ("xyzw", "/talleres/")):
             r = self.client.get("/buscar/", {"q": q})
             self.assertTrue(r["Location"].startswith(ruta), (q, r["Location"]))
+
+
+class EnlacesAnunciosTests(TestCase):
+    """La ficha importada enlaza a sus anuncios públicos para comprobarla; nunca a grupos de WhatsApp."""
+    def test_solo_enlaces_publicos(self):
+        from directorio.management.commands.importar_hipertex import enlaces_validos
+        lista = [{"url": "https://chat.whatsapp.com/ABCdef123", "fecha": "2026-11-10"},
+                 {"url": "https://www.facebook.com/groups/costureros/posts/123456/", "fecha": "2026-11-12"},
+                 {"url": "https://www.tiktok.com/@taller.x/video/7697307594695789844", "fecha": "malo"},
+                 {"url": "javascript:alert(1)"}]
+        salida = enlaces_validos(lista)
+        self.assertEqual([e["red"] for e in salida], ["facebook", "tiktok"])
+        self.assertEqual(salida[1]["fecha"], "")
+
+    def test_ficha_muestra_enlace_y_no_al_reclamar(self):
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
+        p = Perfil.objects.create(tipo="taller", nombre="Taller importado", origen="importado", zona=zona,
+                                  enlaces=[{"url": "https://www.facebook.com/groups/costureros/posts/123456/",
+                                            "red": "facebook", "fecha": "2026-11-12"}])
+        p.prendas.add(Prenda.objects.first() or Prenda.objects.create(nombre="Polos", slug="polos"))
+        html = self.client.get(p.get_absolute_url()).content.decode()
+        self.assertIn('href="https://www.facebook.com/groups/costureros/posts/123456/"', html)
+        self.assertIn("Compruébalo en sus anuncios", html)
+        self.assertIn('rel="noopener nofollow ugc external"', html)

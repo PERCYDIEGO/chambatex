@@ -21,6 +21,7 @@ urlpatterns = [
     path("", include("directorio.urls")),
     path("", include("resenas.urls")),
     path("cuenta/", include("cuentas.urls")),
+    path("cuenta/", include("cuentas.urls_social")),
     path("avisos/", include("avisos.urls")),
     path("comunidad/", include("comunidad.urls")),
     path("privacidad/", sitio_views.privacidad, name="privacidad"),

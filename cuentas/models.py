@@ -51,6 +51,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         CLIENTE = "cliente", "Cliente: busco quién me confeccione"
 
     celular = models.CharField(max_length=9, unique=True, validators=[celular_valido])
+    email = models.EmailField("correo", blank=True)
     nombre = models.CharField(max_length=80)
     rol = models.CharField(max_length=12, choices=Rol.choices, default=Rol.TALLER)
     celular_verificado = models.BooleanField(default=False)
@@ -59,6 +60,9 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     creado = models.DateTimeField(default=timezone.now)
     acepto_privacidad = models.DateTimeField("aceptó la política de privacidad", null=True, blank=True)
     privacidad_version = models.CharField("versión aceptada", max_length=16, blank=True)
+    debe_cambiar_clave = models.BooleanField("debe cambiar su contraseña", default=False,
+                                             help_text="Se marca al darle una contraseña temporal desde el Admin.")
+    clave_temporal_hasta = models.DateTimeField("la contraseña temporal vence", null=True, blank=True)
 
     objects = UsuarioManager()
     USERNAME_FIELD = "celular"

@@ -15,12 +15,12 @@
     {% endif %}
 
     <h2 style="font-size:20px">Qué datos guardamos</h2>
-    <p> Para entrar usamos tu <b>celular</b> y un código de 6 números. Guardamos tu nombre, el rol que eliges, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, las fotos que subes (sin ubicación ni datos ocultos), la fecha en que aceptaste esta política y la versión aceptada.</p>
-    <p>Guardamos una huella del código y una huella del celular para reconocer fichas publicadas antes de que existiera tu cuenta. La huella no permite leer tu número. También guardamos la fecha de cada contacto para aplicar el límite diario.</p>
-    <p>Cuando el código se muestra en pantalla porque el sitio está en versión de prueba, tu celular queda <b>sin verificar</b>: el código no demuestra que el número sea tuyo. No pedimos correo para entrar.</p>
+    <p> Para entrar usamos tu <b>celular</b> y una <b>contraseña</b>. La contraseña se guarda cifrada: nadie del equipo puede leerla. Si entras con Google o Facebook, recibimos de ellos tu nombre, tu correo (si lo comparten) y un número que identifica tu cuenta; no recibimos tu contraseña de Google o Facebook. Guardamos tu nombre, el rol que eliges, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, las fotos que subes (sin ubicación ni datos ocultos), la fecha en que aceptaste esta política y la versión aceptada.</p>
+    <p>Guardamos una huella del celular para reconocer fichas publicadas antes de que existiera tu cuenta. La huella no permite leer tu número. También guardamos la fecha de cada contacto para aplicar el límite diario.</p>
+    <p>Todavía no mandamos SMS, así que tu celular queda <b>sin verificar</b>: crear la cuenta no demuestra que el número sea tuyo. No pedimos correo para entrar. Si olvidas tu contraseña, nos escribes por WhatsApp y te damos una temporal.</p>
 
     <h2 style="font-size:20px">Para qué los usamos</h2>
-    <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, reconocer fichas importadas, frenar abusos con límites de códigos y contactos, y activar los planes que pagas. No vendemos tus datos ni los usamos para publicidad de terceros.</p>
+    <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, reconocer fichas importadas, frenar abusos con límites de intentos y contactos, y activar los planes que pagas. No vendemos tus datos ni los usamos para publicidad de terceros.</p>
 
     <h2 style="font-size:20px">Quién ve tu celular</h2>
     <p>Nunca se publica en la página. Para escribirle a alguien hay que entrar con cuenta; el botón pasa por {{ sitio.nombre_sitio }}, aplica un límite de 40 contactos por día y guarda la fecha del contacto. Mientras la versión sea de prueba, las cuentas no están verificadas: no decimos que la otra persona tiene el celular confirmado.</p>
@@ -31,7 +31,7 @@
     <p>Si es tu taller, sales en una de esas fotos, es tu número o tu nombre de Facebook y no quieres que aparezca, entra a la ficha y toca «Es mi taller: quiero manejarlo» para reclamarla, corregirla u ocultarla, o usa el <a href="{% url 'datos' %}">formulario de datos personales</a> sin crear cuenta: lo quitamos.</p>
 
     <h2 style="font-size:20px">Dónde se guardan y por cuánto tiempo</h2>
-    <p>La base está en Supabase (región de São Paulo, Brasil) y el sitio se sirve desde Vercel (región de São Paulo); ambos pueden tratar datos fuera del Perú. Los códigos vencen a los 10 minutos. Los datos de la cuenta se conservan mientras la tengas activa; al eliminarla se borran y las fichas quedan ocultas. Los respaldos se conservan solo el tiempo necesario y puedes pedir su borrado anticipado.</p>
+    <p>La base está en Supabase (región de São Paulo, Brasil) y el sitio se sirve desde Vercel (región de São Paulo); ambos pueden tratar datos fuera del Perú. Los datos de la cuenta se conservan mientras la tengas activa; al eliminarla se borran y las fichas quedan ocultas. Los respaldos se conservan solo el tiempo necesario y puedes pedir su borrado anticipado.</p>
 
     <h2 style="font-size:20px">Tus derechos</h2>
     <p>Puedes pedir <b>acceso, rectificación, cancelación u oposición</b> de tus datos, y retirar tu consentimiento. Usa el <a href="{% url 'datos' %}">formulario de datos personales</a> (funciona sin cuenta) o, si tienes cuenta, <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>. Te damos un número de solicitud y fecha de recepción. Respondemos la información en hasta 8 días y el fondo de tu solicitud en hasta 20 días hábiles para acceso y 10 días hábiles para rectificación, cancelación u oposición, según la Ley 29733 y su reglamento.</p>

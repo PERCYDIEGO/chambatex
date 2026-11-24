@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load chambatex %}
+{% block titulo %}Crear mi cuenta{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  {% include "cuentas/_entrar_para.html" with paso_registro=True %}
+  <div class="page-head"><h1>Crea tu cuenta</h1><p>Gratis. Solo tu celular y una contraseña. Después nos dices si eres taller, maquinista, proveedor…</p></div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.celular %}
+    {% include "includes/campo.html" with campo=form.clave %}
+    <div class="field">
+      <label class="check-line check-grande">{{ form.acepto|widget }} <span>Acepto la <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">política de privacidad<span class="sr-only"> (se abre en otra pestaña)</span></a> y los <a href="{% url 'terminos' %}" target="_blank" rel="noopener">términos de uso<span class="sr-only"> (se abre en otra pestaña)</span></a> (versión {{ politica_version }})</span></label>
+      {% for e in form.acepto.errors %}<span class="error" id="{{ form.acepto.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">Crear mi cuenta</button>
+  </form>
+  <div class="entrar-alterna">
+    <p><b>¿Ya tienes cuenta?</b></p>
+    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?next={{ next|urlencode }}">Entrar</a>
+  </div>
+  <p class="small muted">Tu celular no se publica: solo lo ven quienes tienen cuenta y abren tu ficha o tu aviso. Todavía no mandamos SMS, así que tu número queda «sin verificar».</p>
+</div>
+{% endblock %}

@@ -976,3 +976,25 @@ body.teclado .bottom{display:none}
 @media(max-width:899px){body:has(.wa-fija) .solo-esc{display:none}}
 /* avisos largos: «Ver más» */
 .ver-mas{min-height:44px;padding:0;font-weight:600}
+.entrar-social{margin:24px 0 16px;padding-top:20px;border-top:1px solid var(--border);display:grid;gap:10px}
+.entrar-social p{margin:0}
+.btn-social{background:var(--surface);border-color:var(--border-strong);color:var(--text);font-weight:700}
+.btn-social:hover{background:var(--surface-2)}
+.btn-social .marca-social{font-size:22px;line-height:1}
+.btn-social .marca-social{flex:none}
+.entrar-social form{margin:0}
+/* ingreso con contraseña (24-11-2026) */
+.entrar-alterna{margin:24px 0 16px;padding-top:20px;border-top:1px solid var(--border);display:grid;gap:10px}
+.link-tocable{display:inline-flex;align-items:center;min-height:44px}
+.entrar-alterna p{margin:0}
+.clave-caja{position:relative}
+.field .clave-caja input{padding-right:96px}
+.ver-clave{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:44px;min-width:88px;padding:0 12px;border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;border-radius:var(--r-sm)}
+.ver-clave:hover{text-decoration:underline}
+.ver-clave:focus-visible{outline-offset:-3px}
+.field:has([aria-invalid="true"]) .hint{display:none}
+.form-page .page-head{padding-top:12px}
+.aviso-clave{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 0;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--accent-soft);color:var(--accent-soft-fg)}
+.aviso-clave p{margin:0;flex:1 1 220px}
+.aviso-clave .ph{font-size:22px}
+.aviso-clave .btn{min-height:44px;border-color:var(--accent)}

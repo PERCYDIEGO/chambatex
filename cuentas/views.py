@@ -1,34 +1,34 @@
 import re
 
-from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from sitio.limites import excede, ip
+from django.utils.http import urlencode
+
+from sitio.limites import bloqueado, excede, ip
 from sitio.models import Configuracion
 from sitio.politica import POLITICA_VERSION
 
-from . import sms
-from .dispositivo import puede_entrar_con_codigo, recordar
-from .forms import BienvenidaForm, CelularForm, CodigoForm
-from .models import CodigoIngreso, Usuario
+from .dispositivo import cuentas_recordadas, recordar
+from .forms import BienvenidaForm, ClaveForm, EntrarForm, RegistroForm
+from .models import Usuario, normalizar_celular
 from directorio.models import Perfil
 
-ESPERA_REENVIO = 60  # segundos
+
+def _soporte() -> str:
+    return Configuracion.actual().whatsapp_soporte
 
 
-def _cuenta_ajena_msg() -> str:
-    """Código en pantalla + número que ya tiene cuenta en otro navegador: no se abre (council 22-11-2026)."""
-    soporte = Configuracion.actual().whatsapp_soporte
-    ayuda = (f"escríbenos al WhatsApp {soporte[:3]} {soporte[3:6]} {soporte[6:]}" if soporte
-             else "pide ayuda en «Mis datos personales», al pie de la página")
-    return ("Este número ya tiene cuenta. Mientras no mandamos SMS, por seguridad solo se entra desde el celular "
-            f"o navegador donde se usó antes. Si cambiaste de celular, {ayuda}.")
+ERROR_INGRESO = "El celular o la contraseña no son correctos."
+
+
+def _con_next(ruta: str, sig: str) -> str:
+    return f"{ruta}?{urlencode({'next': sig})}"
 
 
 def _siguiente(request):
@@ -50,39 +50,121 @@ def _motivo(sig: str) -> str:
         return "Entra para publicar o responder avisos"
     if sig.startswith("/comunidad"):
         return "Entra para participar en la comunidad"
-    return "Entra con tu celular"
-
-
-def _enviar_codigo(request, cel) -> str | None:
-    """Envía un código. Devuelve un texto de error si no se puede."""
-    if excede(f"sms:cel:{cel}", 3, 3600) or excede(f"sms:ip:{ip(request)}", 10, 3600):
-        return "Pediste muchos códigos. Espera una hora e inténtalo otra vez."
-    if excede("sms:global", settings.SMS_TOPE_DIARIO, 86400):
-        return "Estamos recibiendo demasiados pedidos. Inténtalo en un rato."
-    _, codigo = CodigoIngreso.nuevo(cel)
-    sms.enviar(cel, f"Tu código de {Configuracion.actual().nombre_sitio} es {codigo}. No lo compartas.")
-    request.session["ingreso_celular"] = cel
-    request.session["ingreso_enviado"] = timezone.now().timestamp()
-    if settings.OTP_MOSTRAR_EN_PANTALLA:
-        request.session["ingreso_codigo_dev"] = codigo
-    return None
+    return "Entra a tu cuenta"
 
 
 def entrar(request):
+    """Celular + contraseña (24-11-2026, decisión de Percy: sin código en pantalla mientras no haya SMS)."""
     sig = _siguiente(request)
-    form = CelularForm(request.POST or None)
+    if request.user.is_authenticated:
+        return redirect(sig)
+    if request.method == "POST" and not request.POST.get("clave"):
+        # cuenta creada con el código de antes (sin contraseña), en su navegador de siempre: que cree su contraseña
+        antigua = Usuario.objects.filter(celular=normalizar_celular(request.POST.get("celular", "")), is_active=True,
+                                         is_staff=False, is_superuser=False).first()
+        if antigua is not None and not antigua.has_usable_password() and antigua.pk in cuentas_recordadas(request):
+            request.session["clave_antigua"] = antigua.pk
+            return redirect(_con_next("/cuenta/crear-clave/", sig))
+    form = EntrarForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        cel = form.cleaned_data["celular"]
-        if not puede_entrar_con_codigo(request, Usuario.objects.filter(celular=cel).first()):
-            error = _cuenta_ajena_msg()
+        cel, clave = form.cleaned_data["celular"], form.cleaned_data["clave"]
+        usuario = Usuario.objects.filter(celular=cel, is_active=True).first()
+        # Solo cuentan los fallos. Por celular+IP frena al que adivina; por celular solo, un tope alto global
+        # (si no, cualquiera bloquearía a la dueña con 8 intentos a su número). Council 24-11.
+        llaves = [(f"clave:celip:{cel}:{ip(request)}", 8, 900), (f"clave:cel:{cel}", 50, 3600), (f"clave:ip:{ip(request)}", 30, 900)]
+        temporal_vencida = (usuario is not None and usuario.debe_cambiar_clave and usuario.clave_temporal_hasta
+                            and usuario.clave_temporal_hasta < timezone.now())
+        if any(bloqueado(k, m) for k, m, _ in llaves):
+            form.add_error(None, "Hubo muchos intentos. Espera 15 minutos e inténtalo otra vez.")
+        elif (usuario is not None and not usuario.has_usable_password() and not usuario.is_staff
+              and usuario.pk in cuentas_recordadas(request)):
+            request.session["clave_antigua"] = usuario.pk  # escribió algo en contraseña: igual que sin escribir
+            return redirect(_con_next("/cuenta/crear-clave/", sig))
+        elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida
+              or not clave or not usuario.check_password(clave)):
+            # mismo mensaje para todo: no dice si el número existe, si es del equipo ni si no tiene contraseña
+            for k, m, v in llaves:
+                excede(k, m, v)
+            form.add_error(None, ERROR_INGRESO)
         else:
-            error = _enviar_codigo(request, cel)
-        if error:
-            form.add_error("celular", error)
-        else:
-            return redirect(f"/cuenta/codigo/?next={sig}")
+            login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+            if usuario.debe_cambiar_clave:
+                messages.info(request, "Entraste con una contraseña temporal. Crea la tuya para seguir.")
+                destino = _con_next("/cuenta/clave/", sig)
+            else:
+                messages.success(request, f"Hola, {usuario.primer_nombre}.")
+                destino = sig
+            respuesta = redirect(destino)
+            recordar(request, respuesta, usuario)
+            return respuesta
     return render(request, "cuentas/entrar.html", {"form": form, "next": sig, "motivo": _motivo(sig),
                                                    "perfil_contacto": _perfil_contacto(sig)})
+
+
+def registro(request):
+    """Crear cuenta: celular + contraseña + política. Nombre y «qué soy» van después, en Bienvenida (crea la ficha)."""
+    sig = _siguiente(request)
+    if request.user.is_authenticated:
+        return redirect(sig)
+    form = RegistroForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        cel = form.cleaned_data["celular"]
+        if excede(f"registro:ip:{ip(request)}", 10, 3600):
+            form.add_error(None, "Se crearon muchas cuentas desde esta conexión. Espera una hora.")
+        elif Usuario.objects.filter(celular=cel).exists():
+            form.add_error("celular", "Ese celular ya tiene cuenta. Entra con tu contraseña o toca «Olvidé mi contraseña».")
+        else:
+            usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
+                                                  acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION)
+            login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+            messages.success(request, "Tu cuenta está creada. Ahora cuéntanos quién eres.")
+            respuesta = redirect(_con_next("/cuenta/bienvenida/", sig))
+            recordar(request, respuesta, usuario)
+            return respuesta
+    return render(request, "cuentas/registro.html", {"form": form, "next": sig, "motivo": _motivo(sig),
+                                                     "perfil_contacto": _perfil_contacto(sig)})
+
+
+def crear_clave_antigua(request):
+    """Cuenta creada con el código de antes: crea su contraseña, solo desde el navegador donde ya se usó."""
+    sig = _siguiente(request)
+    usuario = Usuario.objects.filter(pk=request.session.get("clave_antigua"), is_active=True,
+                                     is_staff=False, is_superuser=False).first()
+    if usuario is None or usuario.has_usable_password() or usuario.pk not in cuentas_recordadas(request):
+        request.session.pop("clave_antigua", None)
+        return redirect("cuentas:entrar")
+    form = ClaveForm(request.POST or None, usuario=usuario)
+    if request.method == "POST" and form.is_valid():
+        usuario.set_password(form.cleaned_data["nueva"])
+        usuario.save(update_fields=["password"])
+        request.session.pop("clave_antigua", None)
+        login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"Listo, {usuario.primer_nombre}. Desde ahora entras con tu celular y esta contraseña.")
+        respuesta = redirect(sig)
+        recordar(request, respuesta, usuario)
+        return respuesta
+    return render(request, "cuentas/clave.html", {"form": form, "next": sig, "antigua": True, "usuario_clave": usuario})
+
+
+@login_required
+def clave(request):
+    """Crear o cambiar la contraseña (también tras una contraseña temporal del Admin)."""
+    sig = _siguiente(request)
+    form = ClaveForm(request.POST or None, usuario=request.user)
+    if request.method == "POST" and form.is_valid():
+        request.user.set_password(form.cleaned_data["nueva"])
+        request.user.debe_cambiar_clave = False
+        request.user.clave_temporal_hasta = None
+        request.user.save(update_fields=["password", "debe_cambiar_clave", "clave_temporal_hasta"])
+        update_session_auth_hash(request, request.user)
+        messages.success(request, "Tu contraseña quedó guardada.")
+        return redirect(sig)
+    return render(request, "cuentas/clave.html", {"form": form, "next": sig, "usuario_clave": request.user})
+
+
+def olvide(request):
+    """Sin SMS ni correo: la persona escribe al WhatsApp de atención y el equipo le da una contraseña temporal."""
+    return render(request, "cuentas/olvide.html", {"soporte": _soporte()})
 
 
 def _perfil_contacto(sig):
@@ -92,69 +174,6 @@ def _perfil_contacto(sig):
         return None
     from directorio.models import Perfil
     return Perfil.objects.publicos().select_related("zona").filter(pk=m.group(1)).first()
-
-
-@require_POST
-def reenviar(request):
-    cel = request.session.get("ingreso_celular")
-    if not cel:
-        return redirect("cuentas:entrar")
-    falta = ESPERA_REENVIO - (timezone.now().timestamp() - request.session.get("ingreso_enviado", 0))
-    if falta > 0:
-        messages.info(request, f"Espera {int(falta) + 1} segundos para pedir otro código.")
-    else:
-        error = _enviar_codigo(request, cel)
-        if error:
-            messages.warning(request, error)
-        else:
-            messages.success(request, "Hay un código nuevo en esta pantalla." if settings.OTP_MOSTRAR_EN_PANTALLA
-                             else "Te mandamos un código nuevo.")
-    return redirect(f"/cuenta/codigo/?next={_siguiente(request)}")
-
-
-def codigo(request):
-    cel = request.session.get("ingreso_celular")
-    if not cel:
-        return redirect("cuentas:entrar")
-    inicial = {"codigo": request.session.get("ingreso_codigo_dev")} if settings.OTP_MOSTRAR_EN_PANTALLA else None
-    form = CodigoForm(request.POST or None, initial=inicial)
-    if request.method == "POST" and form.is_valid():
-        ultimo = CodigoIngreso.objects.filter(celular=cel).order_by("-creado").first()
-        if excede(f"otp:{cel}", 8, 900) or not ultimo or not ultimo.comprobar(form.cleaned_data["codigo"]):
-            origen = "Revisa el código en pantalla" if settings.OTP_MOSTRAR_EN_PANTALLA else "Revisa el SMS"
-            form.add_error("codigo", f"El código no es correcto o ya venció. {origen} o pide otro.")
-        elif not puede_entrar_con_codigo(request, Usuario.objects.filter(celular=cel).first()):
-            form.add_error(None, _cuenta_ajena_msg())
-        else:
-            usuario = Usuario.objects.filter(celular=cel).first()
-            nuevo_sin_datos = usuario is None and not ((form.cleaned_data["nombre"] or "").strip() and form.cleaned_data["rol"])
-            if usuario is None:
-                nombre = (form.cleaned_data["nombre"] or "").strip() or f"Usuario {cel[-3:]}"
-                usuario = Usuario.objects.create_user(cel, nombre, rol=form.cleaned_data["rol"] or Usuario.Rol.TALLER)
-            if not settings.OTP_MOSTRAR_EN_PANTALLA:
-                usuario.celular_verificado = True
-            usuario.acepto_privacidad = usuario.acepto_privacidad or timezone.now()
-            usuario.privacidad_version = POLITICA_VERSION
-            usuario.save(update_fields=["celular_verificado", "acepto_privacidad", "privacidad_version"])
-            login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
-            for k in ("ingreso_celular", "ingreso_codigo_dev", "ingreso_enviado"):
-                request.session.pop(k, None)
-            if usuario.celular_verificado:
-                aviso = "Tu celular quedó verificado."
-            elif settings.OTP_MOSTRAR_EN_PANTALLA:
-                aviso = "Entraste, pero el código se mostró en pantalla: tu celular no queda verificado."
-            else:
-                aviso = "Entraste con tu celular sin verificar."
-            messages.success(request, f"Hola, {usuario.primer_nombre}. {aviso}")
-            destino = (f"/cuenta/bienvenida/?next={_siguiente(request)}" if nuevo_sin_datos  # cuenta nueva: nombre y rol aparte
-                       else _siguiente(request))
-            respuesta = redirect(destino)
-            recordar(request, respuesta, usuario)
-            return respuesta
-    falta = max(0, int(ESPERA_REENVIO - (timezone.now().timestamp() - request.session.get("ingreso_enviado", 0))))
-    return render(request, "cuentas/codigo.html", {
-        "form": form, "celular": cel, "codigo_dev": request.session.get("ingreso_codigo_dev"),
-        "next": _siguiente(request), "espera": falta})
 
 
 @login_required

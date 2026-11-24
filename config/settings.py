@@ -40,6 +40,7 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+SITE_ID = 1
 if EN_VERCEL:
     # la dirección que Vercel le da a cada versión (producción y desarrollo)
     ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_BRANCH_URL"),
@@ -62,6 +63,12 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "django.contrib.sitemaps",
     "django.contrib.postgres",
+    "django.contrib.sites",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
+    "allauth.socialaccount.providers.facebook",
     # módulos de ChambaTex: cada uno se puede mejorar por separado
     "sitio",
     "cuentas",
@@ -80,9 +87,11 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "sitio.middleware.FrenoLoginAdmin",
     "cuentas.dispositivo.RecordarDispositivo",
+    "cuentas.dispositivo.ObligarCambioClave",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -124,6 +133,10 @@ else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 AUTH_USER_MODEL = "cuentas.Usuario"
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
 LOGIN_URL = "cuentas:entrar"
 LOGIN_REDIRECT_URL = "/"
 AUTH_PASSWORD_VALIDATORS = [
@@ -131,6 +144,40 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 días: la gente entra desde el celular
+
+ACCOUNT_SIGNUP_ENABLED = False
+ACCOUNT_LOGIN_METHODS = {"username"}
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email"]  # el formulario quita el correo: solo se guarda el que confirma Google/Facebook
+ACCOUNT_USER_MODEL_USERNAME_FIELD = "celular"
+ACCOUNT_USER_MODEL_EMAIL_FIELD = "email"
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_PREVENT_ENUMERATION = False
+SOCIALACCOUNT_AUTO_SIGNUP = False  # siempre pedimos celular, rol y aceptar la política
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False  # un correo igual NUNCA abre una cuenta ajena
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_LOGIN_ON_GET = False  # el botón es un formulario POST (protege contra CSRF de inicio de sesión)
+SOCIALACCOUNT_STORE_TOKENS = False  # no guardamos tokens de Google/Facebook: no los usamos
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if DEBUG else "https"
+SOCIALACCOUNT_QUERY_EMAIL = True
+SOCIALACCOUNT_ADAPTER = "cuentas.adapter.AdaptadorSocial"
+SOCIALACCOUNT_FORMS = {"signup": "cuentas.forms.SocialSignupForm"}
+
+
+def _oauth_app(cliente: str, secreto: str, nombre: str) -> dict | None:
+    return {"name": nombre, "client_id": cliente, "secret": secreto} if cliente and secreto else None
+
+
+_oauth_apps = {
+    "google": _oauth_app(os.environ.get("GOOGLE_CLIENT_ID", ""), os.environ.get("GOOGLE_CLIENT_SECRET", ""), "Google"),
+    "facebook": _oauth_app(os.environ.get("FACEBOOK_CLIENT_ID", ""), os.environ.get("FACEBOOK_CLIENT_SECRET", ""), "Facebook"),
+}
+_oauth_extra = {
+    "google": {"SCOPE": ["profile", "email"], "AUTH_PARAMS": {"prompt": "select_account"}},
+    "facebook": {"METHOD": "oauth2", "SCOPE": ["public_profile", "email"], "FIELDS": ["id", "name", "email"]},
+}
+# Un botón solo aparece si su proveedor tiene credenciales en el entorno (.env / Vercel)
+SOCIALACCOUNT_PROVIDERS = {clave: {"APPS": [app], **_oauth_extra[clave]} for clave, app in _oauth_apps.items() if app}
 
 LANGUAGE_CODE = "es-pe"
 TIME_ZONE = "America/Lima"

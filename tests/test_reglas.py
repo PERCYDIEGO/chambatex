@@ -52,6 +52,23 @@ class FormatoTests(TestCase):
         self.assertEqual(soles("0.35"), "S/ 0.35")
 
 
+CLAVE = "Costura2026"
+
+
+def registrar(cliente, cel, rol=None, nombre="Prueba", clave=CLAVE, sig=""):
+    """Crea la cuenta como una persona: celular + contraseña + política y, si se da rol, «¿Quién eres?»."""
+    url = reverse("cuentas:registro") + (f"?next={sig}" if sig else "")
+    r = cliente.post(url, {"celular": cel, "clave": clave, "acepto": "on"})
+    if rol and r.status_code == 302:
+        r = cliente.post(r["Location"], {"nombre": nombre, "rol": rol})
+    return r
+
+
+def entrar_con_clave(cliente, cel, clave=CLAVE, sig=""):
+    url = reverse("cuentas:entrar") + (f"?next={sig}" if sig else "")
+    return cliente.post(url, {"celular": cel, "clave": clave})
+
+
 class IngresoTests(TestCase):
     def test_codigo_correcto_y_un_solo_uso(self):
         c, codigo = CodigoIngreso.nuevo("987654321")
@@ -65,76 +82,79 @@ class IngresoTests(TestCase):
             c.comprobar("999999" if codigo != "999999" else "888888")
         self.assertFalse(c.comprobar(codigo))
 
-    def test_flujo_con_codigo_en_pantalla_no_verifica(self):
-        self.client.post(reverse("cuentas:entrar"), {"celular": "955 111 222"})
-        codigo = self.client.session["ingreso_codigo_dev"]
-        sin_aceptar = self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Nuevo", "rol": "taller"})
+    def test_registro_pide_politica_y_crea_cuenta_sin_verificar(self):
+        sin_aceptar = self.client.post(reverse("cuentas:registro"), {"celular": "955 111 222", "clave": CLAVE})
         self.assertContains(sin_aceptar, "política de privacidad")
-        r = self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Nuevo", "rol": "taller", "acepto": "on"})
-        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Usuario.objects.filter(celular="955111222").exists())
+        r = registrar(self.client, "955 111 222")
+        self.assertTrue(r["Location"].startswith("/cuenta/bienvenida/"))
         u = Usuario.objects.get(celular="955111222")
         self.assertFalse(u.celular_verificado)
+        self.assertTrue(u.check_password(CLAVE))
+        self.assertNotEqual(u.password, CLAVE)  # se guarda cifrada
         self.assertIsNotNone(u.acepto_privacidad)
         self.assertEqual(u.privacidad_version, POLITICA_VERSION)
 
-    @override_settings(MODO_PRUEBA=False, OTP_MOSTRAR_EN_PANTALLA=False)
-    def test_codigo_por_sms_si_verifica(self):
-        with patch("cuentas.views.sms.enviar") as enviar:
-            self.client.post(reverse("cuentas:entrar"), {"celular": "955 111 223"})
-            self.assertTrue(enviar.called)
-            codigo = re.search(r"(\d{6})", enviar.call_args.args[1]).group(1)
-        r = self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Nuevo", "rol": "taller", "acepto": "on"})
-        self.assertEqual(r.status_code, 302)
-        u = Usuario.objects.get(celular="955111223")
-        self.assertTrue(u.celular_verificado)
-        self.assertEqual(u.privacidad_version, POLITICA_VERSION)
+    def test_contrasenas_debiles_no(self):
+        for clave, error in (("corta", "8 o más"), ("password", "muy común"), ("955111222", "celular"),
+                             ("aaaaaaaa", "fácil de adivinar")):
+            r = self.client.post(reverse("cuentas:registro"), {"celular": "955111222", "clave": clave, "acepto": "on"})
+            self.assertContains(r, error, msg_prefix=clave)
+        self.assertFalse(Usuario.objects.filter(celular="955111222").exists())
 
     def test_bienvenida_crea_ficha_segun_rol(self):
         """Todos los roles que tienen ficha crean su ficha al registrarse."""
-        from cuentas.models import Usuario as Usu
-        roles = ["taller", "maquinista", "proveedor", "tienda"]
-        for i, rol in enumerate(roles):
+        for i, rol in enumerate(["taller", "maquinista", "proveedor", "tienda"]):
             cel = "97001%d001" % (i + 1)
-            self.client.post(reverse("cuentas:entrar"), {"celular": cel})
-            codigo = self.client.session["ingreso_codigo_dev"]
-            self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Prueba", "rol": rol, "acepto": "on"})
-            self.client.get(reverse("cuentas:bienvenida"))
-            resp = self.client.post(reverse("cuentas:bienvenida"), {"nombre": "Prueba", "rol": rol})
+            cliente = Client()
+            resp = registrar(cliente, cel, rol)
             self.assertEqual(resp.status_code, 302, rol)
-            u = Usu.objects.get(celular=cel)
+            u = Usuario.objects.get(celular=cel)
             self.assertEqual(u.rol, rol)
             perfil = Perfil.objects.get(dueno=u)
             self.assertEqual(perfil.tipo, rol)
             self.assertTrue(perfil.tiene_dueno)
 
-    def test_marca_no_crea_ficha(self):
-        self._registro_celda("970022001", "Aceros", "marca")
+    def test_marca_y_cliente_no_crean_ficha(self):
+        for cel, rol in (("970022001", "marca"), ("970022002", "cliente")):
+            registrar(Client(), cel, rol)
+            self.assertFalse(Perfil.objects.filter(dueno=Usuario.objects.get(celular=cel)).exists())
 
-    def test_cliente_no_crea_ficha(self):
-        self._registro_celda("970022002", "Cliente X", "cliente")
+    def test_celular_con_cuenta_no_se_registra_otra_vez(self):
+        Usuario.objects.create_user("944000111", "Ya existe", password=CLAVE)
+        r = registrar(self.client, "944000111", clave="OtraClave99")
+        self.assertContains(r, "ya tiene cuenta")
+        self.assertTrue(Usuario.objects.get(celular="944000111").check_password(CLAVE))
 
-    def _registro_celda(self, cel, nombre, rol):
-        from cuentas.models import Usuario as Usu
-        self.client.post(reverse("cuentas:entrar"), {"celular": cel})
-        codigo = self.client.session["ingreso_codigo_dev"]
-        self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": nombre, "rol": rol, "acepto": "on"})
-        self.client.get(reverse("cuentas:bienvenida"))
-        self.client.post(reverse("cuentas:bienvenida"), {"nombre": nombre, "rol": rol})
-        self.assertFalse(Perfil.objects.filter(dueno=Usu.objects.get(celular=cel)).exists())
+    def test_entra_con_su_contrasena_y_vuelve_a_donde_iba(self):
+        Usuario.objects.create_user("944000222", "Rosa", password=CLAVE)
+        r = entrar_con_clave(self.client, "944 000 222", sig="/avisos/")
+        self.assertEqual(r["Location"], "/avisos/")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), Usuario.objects.get(celular="944000222").pk)
 
-    def test_no_delata_si_el_celular_existe(self):
-        Usuario.objects.create_user("944000111", "Ya existe")
-        self.client.post(reverse("cuentas:entrar"), {"celular": "944000111"})
-        existente = self.client.get(reverse("cuentas:codigo")).content.decode()
-        self.client.post(reverse("cuentas:entrar"), {"celular": "944000222"})
-        nuevo = self.client.get(reverse("cuentas:codigo")).content.decode()
-        self.assertEqual(existente.count("name=\"nombre\""), nuevo.count("name=\"nombre\""))
+    def test_mismo_mensaje_si_no_existe_o_clave_mala(self):
+        Usuario.objects.create_user("944000333", "Rosa", password=CLAVE)
+        mala = entrar_con_clave(self.client, "944000333", clave="NoEsEsta1")
+        no_existe = entrar_con_clave(self.client, "944000444")
+        for r in (mala, no_existe):
+            self.assertContains(r, "El celular o la contraseña no son correctos")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_limite_de_intentos_por_celular(self):
+        Usuario.objects.create_user("944000555", "Rosa", password=CLAVE)
+        for i in range(8):
+            entrar_con_clave(self.client, "944000555", clave=f"Mala{i}xyz", )
+        r = entrar_con_clave(self.client, "944000555")  # aunque ahora acierte
+        self.assertContains(r, "muchos intentos")
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_x_forwarded_for_no_salta_el_limite(self):
-        for i in range(10):
-            self.client.post(reverse("cuentas:entrar"), {"celular": f"95000{i:04d}"}, HTTP_X_FORWARDED_FOR=f"1.1.1.{i}")
-        r = self.client.post(reverse("cuentas:entrar"), {"celular": "950009999"}, HTTP_X_FORWARDED_FOR="9.9.9.9")
-        self.assertContains(r, "Pediste muchos códigos")
+        for i in range(30):
+            self.client.post(reverse("cuentas:entrar"), {"celular": f"95000{i:04d}", "clave": "Mala1234x"},
+                             HTTP_X_FORWARDED_FOR=f"1.1.1.{i}")
+        r = self.client.post(reverse("cuentas:entrar"), {"celular": "950009999", "clave": "Mala1234x"},
+                             HTTP_X_FORWARDED_FOR="9.9.9.9")
+        self.assertContains(r, "muchos intentos")
 
 
 class ResenaTests(Base):
@@ -292,9 +312,7 @@ class ModoPruebaTests(TestCase):
     """Lanzamiento sin SMS: el código se ve en pantalla, así que nada puede depender de que el celular sea de esa persona."""
 
     def entrar(self, cel):
-        self.client.post(reverse("cuentas:entrar"), {"celular": cel})
-        codigo = self.client.session["ingreso_codigo_dev"]
-        self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Prueba", "acepto": "on"})
+        registrar(self.client, cel, "taller")
         return Usuario.objects.get(celular=cel)
 
     def test_cuenta_queda_sin_verificar_y_no_reclama_sola(self):
@@ -362,13 +380,8 @@ class PoliticaTests(TestCase):
 class ChambaTexCouncilTests(TestCase):
     """Reglas que salieron del council del 11-11-2026."""
 
-    def _entrar(self, cel, **datos):
-        self.client.post(reverse("cuentas:entrar"), {"celular": cel})
-        codigo = self.client.session["ingreso_codigo_dev"]
-        return self.client.post(reverse("cuentas:codigo") + "?next=/avisos/", {"codigo": codigo, "acepto": "on", **datos})
-
     def test_cuenta_nueva_sin_datos_pasa_por_bienvenida(self):
-        r = self._entrar("955333444")
+        r = registrar(self.client, "955333444", sig="/avisos/")
         self.assertTrue(r["Location"].startswith("/cuenta/bienvenida/"))
         r = self.client.post(r["Location"], {"nombre": "Rosa", "rol": "maquinista"})
         self.assertEqual(r["Location"], "/avisos/")
@@ -376,10 +389,8 @@ class ChambaTexCouncilTests(TestCase):
         self.assertEqual((u.nombre, u.rol), ("Rosa", "maquinista"))
 
     def test_cuenta_existente_no_pasa_por_bienvenida(self):
-        u = Usuario.objects.create_user("955333555", "Ya existe")
-        self.client.force_login(u)  # con código en pantalla solo vuelve a entrar desde un navegador ya usado
-        self.client.post(reverse("cuentas:salir"))
-        self.assertEqual(self._entrar("955333555")["Location"], "/avisos/")
+        Usuario.objects.create_user("955333555", "Ya existe", password=CLAVE)
+        self.assertEqual(entrar_con_clave(self.client, "955333555", sig="/avisos/")["Location"], "/avisos/")
 
     def test_ficha_importada_vacia_no_se_indexa_ni_va_al_sitemap(self):
         vacia = Perfil.objects.create(tipo="taller", nombre="X", origen="importado", zona=Zona.objects.get(slug="ate"))
@@ -971,69 +982,114 @@ class CatalogoTiendaTests(TestCase):
         self.assertNotIn("ChambaTex vende", unquote(self.client.get(url, {"sobre": "ChambaTex vende barato"})["Location"]))
 
 
-@override_settings(MODO_PRUEBA=True, OTP_MOSTRAR_EN_PANTALLA=True)
-class RoboDeCuentaTests(TestCase):
-    """Council 22-11-2026: con el código en pantalla nadie puede abrir la cuenta de otro escribiendo su celular."""
+class ClaveTests(TestCase):
+    """24-11-2026: celular + contraseña. Cuentas de antes (sin contraseña), equipo y contraseña temporal."""
 
-    def pedir(self, cliente, cel):
-        r = cliente.post(reverse("cuentas:entrar"), {"celular": cel})
-        return r, cliente.session.get("ingreso_codigo_dev")
-
-    def entrar(self, cliente, cel):
-        _, codigo = self.pedir(cliente, cel)
-        return cliente.post(reverse("cuentas:codigo"), {"codigo": codigo, "nombre": "Prueba", "rol": "taller", "acepto": "on"})
-
-    def test_otro_navegador_no_abre_cuenta_existente(self):
-        Usuario.objects.create_user("987100100", "Dueña del taller")
-        r, codigo = self.pedir(self.client, "987100100")
-        self.assertEqual(r.status_code, 200)
-        self.assertIsNone(codigo)
-        self.assertContains(r, "Este número ya tiene cuenta")
+    def test_cuenta_de_antes_en_otro_navegador_no_se_abre(self):
+        Usuario.objects.create_user("987100100", "Dueña del taller")  # creada con el código, sin contraseña
+        r = entrar_con_clave(self.client, "987100100", clave="loquesea123")
+        self.assertContains(r, "El celular o la contraseña no son correctos")  # no delata que la cuenta existe
         self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(self.client.get(reverse("cuentas:crear_clave_antigua"))["Location"], reverse("cuentas:entrar"))
 
-    def test_mismo_navegador_vuelve_a_entrar(self):
-        self.entrar(self.client, "987100200")
-        self.client.post(reverse("cuentas:salir"))
-        self.assertNotIn("_auth_user_id", self.client.session)
-        r = self.entrar(self.client, "987100200")
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(int(self.client.session["_auth_user_id"]), Usuario.objects.get(celular="987100200").pk)
-        otro = Client()
-        _, codigo = self.pedir(otro, "987100200")
-        self.assertIsNone(codigo)
-
-    def test_equipo_nunca_entra_con_codigo_en_pantalla(self):
-        admin = Usuario.objects.create_superuser("987100300", password="clave-larga-123")
-        self.client.force_login(admin)
-        self.client.get("/")  # aunque haya usado este navegador
-        self.client.post(reverse("cuentas:salir"))  # Client.logout() borraría también las cookies
-        _, codigo = self.pedir(self.client, "987100300")
-        self.assertIsNone(codigo)
-
-    def test_cuenta_creada_mientras_esperaba_el_codigo_no_se_abre(self):
-        _, codigo = self.pedir(self.client, "987100400")
-        Usuario.objects.create_user("987100400", "Llegó primero")
-        r = self.client.post(reverse("cuentas:codigo"), {"codigo": codigo, "acepto": "on"})
-        self.assertContains(r, "Este número ya tiene cuenta")
-        self.assertNotIn("_auth_user_id", self.client.session)
-
-    def test_sesion_abierta_de_antes_queda_recordada(self):
-        u = Usuario.objects.create_user("987100500", "Ya tenía sesión")
+    def test_cuenta_de_antes_en_su_navegador_crea_su_contrasena(self):
+        u = Usuario.objects.create_user("987100200", "Rosa")
         self.client.force_login(u)
-        self.client.get("/")
+        self.client.get("/")  # su navegador queda recordado (cookie firmada)
         self.client.post(reverse("cuentas:salir"))  # Client.logout() borraría también las cookies
-        self.assertEqual(self.entrar(self.client, "987100500").status_code, 302)
+        r = entrar_con_clave(self.client, "987100200", clave="", sig="/avisos/")  # sin escribir contraseña
+        self.assertTrue(r["Location"].startswith("/cuenta/crear-clave/"))
+        self.assertNotIn("_auth_user_id", self.client.session)  # todavía no entra
+        r = self.client.post(r["Location"], {"nueva": CLAVE})
+        self.assertEqual(r["Location"], "/avisos/")
+        u.refresh_from_db()
+        self.assertTrue(u.check_password(CLAVE))
+        otro = Client()
+        self.assertEqual(entrar_con_clave(otro, "987100200").status_code, 302)  # ya entra desde cualquier lado
+
+    def test_aviso_para_crear_contrasena_con_sesion_abierta(self):
+        u = Usuario.objects.create_user("987100250", "Rosa")
+        self.client.force_login(u)
+        self.assertContains(self.client.get("/"), "Crea tu contraseña")
+        r = self.client.post(reverse("cuentas:clave"), {"nueva": CLAVE})
+        self.assertEqual(r.status_code, 302)
+        u.refresh_from_db()
+        self.assertTrue(u.check_password(CLAVE))
+        self.assertNotContains(self.client.get("/"), "Crea tu contraseña")
+
+    def test_cambiar_contrasena_pide_la_actual(self):
+        u = Usuario.objects.create_user("987100260", "Rosa", password=CLAVE)
+        self.client.force_login(u)
+        r = self.client.post(reverse("cuentas:clave"), {"actual": "NoEsEsta1", "nueva": "Hilo2026xy"})
+        self.assertContains(r, "no es correcta")
+        self.client.post(reverse("cuentas:clave"), {"actual": CLAVE, "nueva": "Hilo2026xy"})
+        u.refresh_from_db()
+        self.assertTrue(u.check_password("Hilo2026xy"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), u.pk)  # sigue con la sesión abierta
+
+    def test_equipo_no_entra_por_la_web(self):
+        Usuario.objects.create_superuser("987100300", password="clave-larga-123")
+        r = entrar_con_clave(self.client, "987100300", clave="clave-larga-123")
+        self.assertContains(r, "El celular o la contraseña no son correctos")  # no confirma la clave del equipo
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_contrasena_temporal_del_admin_obliga_a_cambiarla(self):
+        from django.contrib.admin.sites import site
+        from django.test import RequestFactory
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from cuentas.admin import UsuarioAdmin
+        u = Usuario.objects.create_user("987100400", "Olvidadiza", password=CLAVE)
+        accion = UsuarioAdmin(Usuario, site).clave_temporal
+        qs = Usuario.objects.filter(pk=u.pk)
+
+        def pedir(datos):
+            req = RequestFactory().post("/", datos)
+            req.session, req.user = {}, Usuario.objects.create_superuser(f"90000{Usuario.objects.count():04d}", password="x" * 12)
+            req._messages = FallbackStorage(req)
+            return accion(req, qs)
+
+        mal = pedir({"confirmar": "1", "ultimos4": "1111"})
+        self.assertIn("no son los de esta cuenta", mal.rendered_content)
+        self.assertTrue(Usuario.objects.get(pk=u.pk).check_password(CLAVE))  # sin los dígitos correctos no cambia
+        temporal = pedir({"confirmar": "1", "ultimos4": "0400"}).context_data["temporal"]
+        u.refresh_from_db()
+        self.assertTrue(u.debe_cambiar_clave)
+        self.assertFalse(u.check_password(CLAVE))
+        r = entrar_con_clave(self.client, "987100400", clave=temporal, sig="/avisos/")
+        self.assertTrue(r["Location"].startswith("/cuenta/clave/"))
+        self.assertTrue(self.client.get("/avisos/")["Location"].startswith("/cuenta/clave/"))  # no usa la web antes
+        self.client.post(r["Location"], {"nueva": "MiNueva2026"})  # no le pide la temporal
+        u.refresh_from_db()
+        self.assertFalse(u.debe_cambiar_clave)
+        self.assertTrue(u.check_password("MiNueva2026"))
+
+    def test_contrasena_temporal_vence(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        u = Usuario.objects.create_user("987100450", "Olvidadiza", password="temporal99x", debe_cambiar_clave=True,
+                                        clave_temporal_hasta=timezone.now() - timedelta(minutes=1))
+        r = entrar_con_clave(self.client, "987100450", clave="temporal99x")
+        self.assertContains(r, "no son correctos")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_otro_no_bloquea_a_la_duena(self):
+        Usuario.objects.create_user("987100470", "Rosa", password=CLAVE)
+        for i in range(10):
+            self.client.post(reverse("cuentas:entrar"), {"celular": "987100470", "clave": f"Mala{i}xyz"})
+        r = entrar_con_clave(Client(REMOTE_ADDR="10.0.0.9"), "987100470")
+        self.assertEqual(r.status_code, 302)
+
+    def test_olvide_lleva_al_whatsapp_de_atencion(self):
+        cfg = Configuracion.actual()
+        cfg.whatsapp_soporte = "987654321"
+        cfg.save()
+        html = self.client.get(reverse("cuentas:olvide")).content.decode()
+        self.assertIn("https://wa.me/51987654321?text=", html)
 
     def test_ficha_no_promete_cuidar_de_estafas(self):
         p = Perfil.objects.create(tipo="taller", nombre="Taller Z", dueno=Usuario.objects.create_user("987100600", "Z"))
-        self.assertNotContains(self.client.get(p.get_absolute_url()), "estafas")
-
-    @override_settings(MODO_PRUEBA=False, OTP_MOSTRAR_EN_PANTALLA=False)
-    def test_con_sms_real_entra_desde_cualquier_navegador(self):
-        Usuario.objects.create_user("987100700", "Con SMS")
-        with patch("cuentas.views.sms.enviar") as enviar:
-            self.client.post(reverse("cuentas:entrar"), {"celular": "987100700"})
-            self.assertTrue(enviar.called)
+        with self.settings(OTP_MOSTRAR_EN_PANTALLA=True):
+            self.assertNotContains(self.client.get(p.get_absolute_url()), "estafas")
 
 
 class Council20261122Tests(TestCase):
@@ -1076,3 +1132,130 @@ class Council20261122Tests(TestCase):
         html = self.client.get(reverse("datos")).content.decode()
         self.assertIn('autocomplete="email"', html)
         self.assertIn('inputmode="tel"', html)
+
+
+_OAUTH_PRUEBA = {
+    "google": {"APPS": [{"name": "Google", "client_id": "id-prueba", "secret": "s"}], "SCOPE": ["profile", "email"]},
+    "facebook": {"APPS": [{"name": "Facebook", "client_id": "id-prueba", "secret": "s"}], "METHOD": "oauth2"},
+}
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=_OAUTH_PRUEBA)
+class LoginSocialTests(TestCase):
+    """«Continuar con Google / Facebook» (24-11-2026): fácil, pero sin abrir cuentas ajenas."""
+
+    def _social(self, uid="g-1", email="ana@gmail.com", nombre="Ana Pérez", proveedor="google"):
+        """Simula la vuelta desde Google: deja la sesión del Client como la deja allauth."""
+        from allauth.socialaccount.helpers import complete_social_login
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.contrib.sessions.backends.db import SessionStore
+        from django.test import RequestFactory
+        from django.contrib.auth.models import AnonymousUser
+        from allauth.socialaccount.adapter import get_adapter
+
+        request = RequestFactory().get("/cuenta/google/login/callback/")
+        request.session = SessionStore()
+        request.session.create()
+        request.user = AnonymousUser()
+        request._messages = FallbackStorage(request)
+        provider = get_adapter().get_provider(request, proveedor)
+        nom, _, ape = nombre.partition(" ")
+        datos = {"sub": uid, "id": uid, "name": nombre, "given_name": nom, "family_name": ape,
+                 "first_name": nom, "last_name": ape, "email": email, "email_verified": True}
+        sl = provider.sociallogin_from_response(request, datos)
+        sl.state = {"process": "login", "next": None}
+        from allauth.core import context
+        with context.request_context(request):  # lo que hace AccountMiddleware en una visita real
+            respuesta = complete_social_login(request, sl)
+        request.session.save()
+        self.client.cookies["sessionid"] = request.session.session_key
+        return respuesta
+
+    def test_no_se_publican_las_paginas_de_clave_de_allauth(self):
+        for url in ("/cuenta/login/", "/cuenta/signup/", "/cuenta/password/reset/", "/cuenta/3rdparty/"):
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+
+    def test_botones_solo_con_credenciales_y_por_post(self):
+        html = self.client.get("/cuenta/entrar/").content.decode()
+        self.assertIn("Continuar con Google", html)
+        self.assertIn("Continuar con Facebook", html)
+        self.assertRegex(html, r'<form method="post" action="/cuenta/google/login/')
+        with override_settings(SOCIALACCOUNT_PROVIDERS={}):
+            self.assertNotIn("Continuar con", self.client.get("/cuenta/entrar/").content.decode())
+
+    def test_get_no_salta_a_google_y_post_si(self):
+        self.assertEqual(self.client.get("/cuenta/google/login/").status_code, 200)  # pantalla «Continuar»
+        r = self.client.post("/cuenta/google/login/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("accounts.google.com", r["Location"])
+
+    def test_primera_vez_pide_celular_rol_y_politica_y_crea_ficha(self):
+        r = self._social()
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/cuenta/social/registro/", r["Location"])
+        pagina = self.client.get("/cuenta/social/registro/")
+        self.assertContains(pagina, "Falta un paso")
+        mal = self.client.post("/cuenta/social/registro/", {"nombre": "Ana", "username": "912345678", "rol": "maquinista"})
+        self.assertContains(mal, "aceptar la política")
+        self.assertFalse(Usuario.objects.filter(celular="912345678").exists())
+        ok = self.client.post("/cuenta/social/registro/", {"nombre": "Ana", "username": "912 345 678", "rol": "maquinista",
+                                                            "email": "otro@robado.com", "acepto": "on"})
+        self.assertEqual(ok.status_code, 302, getattr(ok, "context", None) and ok.context.get("form") and ok.context["form"].errors)
+        u = Usuario.objects.get(celular="912345678")
+        self.assertEqual((u.nombre, u.rol, u.email), ("Ana", "maquinista", "ana@gmail.com"))
+        self.assertFalse(u.celular_verificado)
+        self.assertEqual(u.privacidad_version, POLITICA_VERSION)
+        self.assertTrue(Perfil.objects.filter(dueno=u, tipo="maquinista").exists())
+        self.assertEqual(int(self.client.session["_auth_user_id"]), u.pk)
+
+    def test_celular_con_cuenta_no_se_puede_tomar(self):
+        Usuario.objects.create_user("912345678", "Dueño")
+        self._social()
+        r = self.client.post("/cuenta/social/registro/", {"nombre": "Otro", "username": "912345678", "rol": "taller",
+                                                           "acepto": "on"})
+        self.assertContains(r, "ya tiene cuenta")
+        self.assertEqual(Usuario.objects.filter(celular="912345678").count(), 1)
+
+    def test_mismo_correo_no_abre_cuenta_ajena(self):
+        Usuario.objects.create_user("912345678", "Víctima", email="ana@gmail.com")
+        r = self._social(email="ana@gmail.com")
+        self.assertIn("/cuenta/social/registro/", r["Location"])  # no entra: tiene que registrarse
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_segunda_vez_entra_directo(self):
+        from allauth.socialaccount.models import SocialAccount
+        u = Usuario.objects.create_user("912345678", "Ana")
+        SocialAccount.objects.create(user=u, provider="google", uid="g-1")
+        self._social(uid="g-1")
+        self.assertEqual(int(self.client.session["_auth_user_id"]), u.pk)
+
+    def test_staff_no_entra_por_google(self):
+        from allauth.socialaccount.models import SocialAccount
+        jefe = Usuario.objects.create_user("912345678", "Jefe", is_staff=True)
+        SocialAccount.objects.create(user=jefe, provider="google", uid="g-9")
+        r = self._social(uid="g-9")
+        self.assertEqual(r["Location"], reverse("cuentas:entrar"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_no_sirve_para_averiguar_celulares(self):
+        for n in range(7):
+            Usuario.objects.create_user(f"91234567{n}", f"U{n}")
+        self._social()
+        incompleto = self.client.post("/cuenta/social/registro/", {"nombre": "X", "username": "912345670", "rol": "taller"})
+        self.assertNotContains(incompleto, "ya tiene cuenta")  # sin el formulario completo no se revela nada
+        for n in range(7):
+            r = self.client.post("/cuenta/social/registro/", {"nombre": "X", "username": f"91234567{n}", "rol": "taller",
+                                                               "acepto": "on"})
+        self.assertContains(r, "Demasiados intentos")
+
+    def test_trae_el_nombre_de_google(self):
+        self._social(nombre="Ana Pérez")
+        html = self.client.get("/cuenta/social/registro/").content.decode()
+        self.assertIn('value="Ana Pérez"', html, re.findall(r"<input[^>]*nombre[^>]*>", html))
+
+    def test_correo_solo_el_confirmado_y_libre(self):
+        Usuario.objects.create_user("911111111", "Otra", email="ana@gmail.com")
+        self._social(email="ana@gmail.com")
+        self.client.post("/cuenta/social/registro/", {"nombre": "Ana", "username": "912345678", "rol": "cliente",
+                                                       "acepto": "on"})
+        self.assertEqual(Usuario.objects.get(celular="912345678").email, "")  # no se apropia del correo ajeno

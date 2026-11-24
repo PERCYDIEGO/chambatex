@@ -25,6 +25,11 @@ def excede(clave: str, maximo: int, ventana_s: int) -> bool:
     return n > maximo
 
 
+def bloqueado(clave: str, maximo: int) -> bool:
+    """¿Ya se pasó el máximo? Solo consulta, no suma (para contar solo los intentos fallidos)."""
+    return (cache.get(f"lim:{clave}") or 0) >= maximo
+
+
 def ip(request) -> str:
     """IP real del visitante. X-Forwarded-For lo puede escribir cualquiera: solo se usa
     detrás de nuestro propio proxy (PROXY_CONFIABLE=true) y se toma el ÚLTIMO valor,

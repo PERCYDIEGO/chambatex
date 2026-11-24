@@ -5,8 +5,10 @@ from . import views
 app_name = "cuentas"
 urlpatterns = [
     path("entrar/", views.entrar, name="entrar"),
-    path("codigo/", views.codigo, name="codigo"),
-    path("codigo/reenviar/", views.reenviar, name="reenviar"),
+    path("crear-cuenta/", views.registro, name="registro"),
+    path("clave/", views.clave, name="clave"),
+    path("crear-clave/", views.crear_clave_antigua, name="crear_clave_antigua"),
+    path("olvide-mi-clave/", views.olvide, name="olvide"),
     path("bienvenida/", views.bienvenida, name="bienvenida"),
     path("salir/", views.salir, name="salir"),
     path("eliminar/", views.eliminar, name="eliminar"),

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}{% if form.actual %}Cambiar mi contraseña{% else %}Crea tu contraseña{% endif %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head">
+    <h1>{% if form.actual %}Cambiar mi contraseña{% else %}Crea tu contraseña{% endif %}</h1>
+    <p>{% if antigua %}Hola, {{ usuario_clave.primer_nombre }}. Ya no usamos el código en pantalla: desde ahora entras con tu celular <b>{{ usuario_clave.celular|slice:":3" }} ••• •{{ usuario_clave.celular|slice:"7:" }}</b> y esta contraseña.{% elif usuario_clave.debe_cambiar_clave %}Te dimos una contraseña temporal. Crea una tuya que solo tú sepas.{% elif not form.actual %}Así puedes entrar con tu celular y tu contraseña desde cualquier celular.{% else %}Primero escribe la que usas ahora.{% endif %}</p>
+  </div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="text" name="username" autocomplete="username" value="{{ usuario_clave.celular }}" hidden readonly>
+    {% include "includes/errores_form.html" %}
+    {% if form.actual %}{% include "includes/campo.html" with campo=form.actual %}<p class="small" style="margin:-8px 0 0"><a class="link-tocable" href="{% url 'cuentas:olvide' %}">Olvidé mi contraseña</a></p>{% endif %}
+    {% include "includes/campo.html" with campo=form.nueva %}
+    <button class="btn btn-primary btn-block" type="submit">Guardar mi contraseña</button>
+  </form>
+  <p class="small muted">Anótala en un lugar seguro. Si la olvidas, <a href="{% url 'cuentas:olvide' %}">pídenos ayuda</a>.</p>
+</div>
+{% endblock %}

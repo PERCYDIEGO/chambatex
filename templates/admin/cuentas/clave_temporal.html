@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:560px">
+  <h2>{{ usuario.nombre }} · {{ usuario.celular|slice:":3" }} ••• •{{ usuario.celular|slice:"7:" }}</h2>
+  {% if temporal %}
+    <p>Contraseña temporal (se muestra solo esta vez, vence en 24 horas):</p>
+    <p style="font:700 28px/1.2 monospace;letter-spacing:2px">{{ temporal }}</p>
+    <p>Mándasela por WhatsApp <b>al mismo número de la cuenta</b>. Al entrar tendrá que crear su propia contraseña.</p>
+    <p><a href="{% url 'admin:cuentas_usuario_changelist' %}">Volver a usuarios</a></p>
+  {% else %}
+    <p>Antes de darle una contraseña temporal, confirma que quien te escribió por WhatsApp es el dueño:
+       escribe los <b>4 últimos dígitos del número desde el que te escribió</b>.</p>
+    {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="{{ accion }}">
+      <input type="hidden" name="_selected_action" value="{{ usuario.pk }}">
+      <input type="hidden" name="confirmar" value="1">
+      <p><label>4 últimos dígitos: <input name="ultimos4" inputmode="numeric" maxlength="4" autocomplete="off" required autofocus></label></p>
+      <p><input type="submit" class="default" value="Dar contraseña temporal">
+         <a href="{% url 'admin:cuentas_usuario_changelist' %}" style="margin-left:12px">Cancelar</a></p>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

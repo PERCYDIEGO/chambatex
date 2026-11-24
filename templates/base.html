@@ -56,19 +56,23 @@
           <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
           <a href="{% url 'avisos:planes' %}"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
           <a class="only-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+          <a href="{% url 'cuentas:clave' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>{% if user.has_usable_password %}Cambiar mi contraseña{% else %}Crear mi contraseña{% endif %}</a>
           <a href="{% url 'cuentas:eliminar' %}"><i class="ph ph-user-minus" aria-hidden="true"></i>Eliminar mi cuenta</a>
           {% if user.is_staff %}<a href="{% url 'admin:index' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Administración</a>{% endif %}
           <form method="post" action="{% url 'cuentas:salir' %}">{% csrf_token %}<button type="submit"><i class="ph ph-sign-out" aria-hidden="true"></i>Cerrar sesión</button></form>
         </div>
       </details>
       {% elif request.resolver_match.app_name != "cuentas" %}
-      <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>
+      {% block cabecera_cta %}<a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>{% endblock %}
       {% endif %}
     </div>
   </div>
 </header>
 
 <main id="contenido" class="wrap" tabindex="-1">
+{% if user.is_authenticated and not user.has_usable_password and not user.is_staff and request.resolver_match.url_name != "clave" and request.resolver_match.url_name != "bienvenida" %}
+<div class="aviso-clave" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><p>Ya no usamos el código en pantalla. <b>Crea tu contraseña</b> para volver a entrar desde cualquier celular.</p><a class="btn" href="{% url 'cuentas:clave' %}?next={{ request.get_full_path|urlencode }}">Crear contraseña</a></div>
+{% endif %}
 {% block contenido %}{% endblock %}
 </main>
 

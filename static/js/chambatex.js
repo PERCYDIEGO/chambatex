@@ -307,3 +307,34 @@
     p.insertAdjacentElement("afterend", b);
   });
 })();
+
+/* Contraseña: botón «Mostrar / Ocultar» (24-11-2026). En el celular es fácil equivocarse al escribirla. */
+(function () {
+  document.querySelectorAll("input[data-ver-clave]").forEach(function (input) {
+    var caja = document.createElement("div");
+    caja.className = "clave-caja";
+    input.parentNode.insertBefore(caja, input);
+    caja.appendChild(input);
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "ver-clave";
+    boton.textContent = "Mostrar";
+    boton.setAttribute("aria-pressed", "false");
+    boton.setAttribute("aria-label", "Mostrar contraseña");  // nombre fijo: el estado lo dice aria-pressed
+    if (input.id) boton.setAttribute("aria-controls", input.id);
+    boton.addEventListener("click", function () {
+      var ver = input.type === "password";
+      input.type = ver ? "text" : "password";
+      boton.textContent = ver ? "Ocultar" : "Mostrar";
+      boton.setAttribute("aria-pressed", ver ? "true" : "false");
+      input.focus();
+    });
+    caja.appendChild(boton);
+  });
+  /* Tras enviar con errores: el foco va al primer campo con error (lee su mensaje por aria-describedby)
+     o al aviso general, para que se note en el celular y con lector de pantalla. */
+  var conError = document.querySelector('main [aria-invalid="true"]');
+  var general = document.querySelector("main .form-error");
+  if (conError) conError.focus();
+  else if (general) { general.setAttribute("tabindex", "-1"); general.focus(); }
+})();

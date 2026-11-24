@@ -39,6 +39,23 @@ def puede_entrar_con_codigo(request, usuario) -> bool:
     return usuario.pk in cuentas_recordadas(request)
 
 
+class ObligarCambioClave:
+    """Quien entró con una contraseña temporal del equipo no usa la web hasta crear la suya (council 24-11)."""
+    LIBRES = ("/cuenta/clave/", "/cuenta/salir/", "/static/", "/media/", "/salud/", "/privacidad/", "/terminos/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        usuario = getattr(request, "user", None)
+        if (usuario is not None and usuario.is_authenticated and getattr(usuario, "debe_cambiar_clave", False)
+                and not request.path.startswith(self.LIBRES)):
+            from django.shortcuts import redirect
+            from django.utils.http import urlencode
+            return redirect("/cuenta/clave/?" + urlencode({"next": request.get_full_path()}))
+        return self.get_response(request)
+
+
 class RecordarDispositivo:
     """Quien ya tiene sesión abierta (p. ej. desde antes de este cambio) queda recordado en su navegador."""
 

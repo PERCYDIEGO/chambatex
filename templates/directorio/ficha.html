@@ -176,7 +176,7 @@
         {% if perfil.tiene_whatsapp %}
         <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>Escríbele directo</b><div class="small muted">Dejó su WhatsApp en su anuncio</div></div></div>
         <div class="solo-esc">{% include "directorio/_boton_wa.html" with bloque=True %}</div>
-        {% if not user.is_authenticated %}<p class="small muted">Entras con tu celular en 30 segundos, gratis y sin contraseña, y te abrimos su WhatsApp.{% if not codigo_en_pantalla %} Así cuidamos a todos de estafas.{% endif %}</p>{% endif %}
+        {% if not user.is_authenticated %}<p class="small muted">Entras o creas tu cuenta gratis con tu celular, y te abrimos su WhatsApp.{% if not codigo_en_pantalla %} Así cuidamos a todos de estafas.{% endif %}</p>{% endif %}
         <hr class="sep">
         {% elif perfil.tiene_facebook %}
         <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>Escríbele por Facebook</b><div class="small muted">No dejó número; en Facebook aparece como <b class="fb-nombre">{{ perfil.facebook_nombre }}</b></div></div></div>
@@ -208,7 +208,7 @@
         </div>
         {% if perfil.tarifa %}<p class="small muted">{{ perfil.modalidad }} · {{ perfil.tarifa }}</p>{% endif %}
         <div class="solo-esc">{% include "directorio/_boton_wa.html" with bloque=True %}</div>
-        {% if not user.is_authenticated %}<p class="small muted">Con tu celular, sin contraseñas. Luego te abrimos su WhatsApp.{% if not codigo_en_pantalla %} Así cuidamos a todos de estafas.{% endif %}</p>{% endif %}
+        {% if not user.is_authenticated %}<p class="small muted">Entras o creas tu cuenta gratis con tu celular. Luego te abrimos su WhatsApp.{% if not codigo_en_pantalla %} Así cuidamos a todos de estafas.{% endif %}</p>{% endif %}
       {% endif %}
     </div>
   </aside>

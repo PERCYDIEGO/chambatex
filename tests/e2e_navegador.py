@@ -50,24 +50,20 @@ def limpiar():
     return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
 
 
-def entrar(pg, cel, nombre, rol):
-    pg.goto(f"{B}/cuenta/entrar/")
+def entrar(pg, cel, nombre, rol, clave="Costura2026"):
+    """Crea la cuenta (celular + contraseña) o entra si ya existe; luego «¿Quién eres?»."""
+    pg.goto(f"{B}/cuenta/crear-cuenta/")
     pg.fill("input[name=celular]", cel)
-    pg.locator("main form button[type=submit]").first.click()
-    pg.wait_for_url(re.compile(r"/cuenta/codigo/"))
-    codigo = re.search(r"código es\s*(\d{6})", pg.inner_text("main")).group(1)
-    pg.fill("input[name=codigo]", codigo)
-    if pg.locator("input[name=nombre]").count() and not pg.locator("input[name=nombre]").is_visible():
-        pg.get_by_text("¿Es tu primera vez?").click()  # nombre y rol van en un desplegable
-    if pg.locator("input[name=nombre]").count():
-        pg.fill("input[name=nombre]", nombre)
-    if pg.locator("select[name=rol]").count():
-        pg.select_option("select[name=rol]", rol)
-    elif pg.locator(f"input[name=rol][value={rol}]").count():
-        pg.check(f"input[name=rol][value={rol}]", force=True)
+    pg.fill("input[name=clave]", clave)
     pg.check("input[name=acepto]")
     pg.locator("main form button[type=submit]").first.click()
     pg.wait_for_load_state("networkidle")
+    if "ya tiene cuenta" in pg.inner_text("main"):
+        pg.goto(f"{B}/cuenta/entrar/")
+        pg.fill("input[name=celular]", cel)
+        pg.fill("input[name=clave]", clave)
+        pg.locator("main form button[type=submit]").first.click()
+        pg.wait_for_load_state("networkidle")
     if "/cuenta/bienvenida/" in pg.url:
         pg.fill("input[name=nombre]", nombre)
         pg.check(f"input[name=rol][value={rol}]")

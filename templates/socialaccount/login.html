@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Continuar con {{ provider.name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block cabecera_cta %}{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <a class="back" href="{% url 'cuentas:entrar' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Cancelar y entrar con mi celular</a>
+  <div class="page-head" style="padding-top:12px"><h1>Continuar con {{ provider.name }}</h1>
+    <p>Te llevamos a {{ provider.name }} para que confirmes que eres tú. No vemos tu contraseña.</p></div>
+  <form method="post" class="form">{% csrf_token %}
+    {% include "includes/boton_social.html" %}
+  </form>
+</div>
+{% endblock %}

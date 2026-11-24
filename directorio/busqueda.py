@@ -11,6 +11,7 @@ import hashlib
 
 from django.core.cache import cache
 from django.db.models import Case, Count, Exists, F, IntegerField, OuterRef, Q, Value, When
+from django.utils import timezone
 
 from .models import Especialidad, FotoPerfil, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
 
@@ -135,6 +136,8 @@ class Busqueda:
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
         return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
                 .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
+                          # embudo 24-11-2026: el plan pagado (o la prueba gratis) sale primero en su lista
+                          dest=Case(When(destacado_hasta__gt=timezone.now(), then=Value(1)), default=Value(0), output_field=IntegerField()),
                           # Percy 18-11-2026: «información real y fácil de encontrar»: primero las que tienen WhatsApp
                           con_wa=Case(When(whatsapp_anuncio="", then=Value(0)), default=Value(1), output_field=IntegerField()),
                           # council UX 22-11-2026: la ficha con dueño pero sin descripción, foto ni prendas no va primera
@@ -142,7 +145,7 @@ class Busqueda:
                                           & ~Exists(Perfil.prendas.through.objects.filter(perfil_id=OuterRef("pk")))
                                           & ~Exists(Perfil.servicios.through.objects.filter(perfil_id=OuterRef("pk"))), then=Value(1)),
                                      default=Value(0), output_field=IntegerField()))
-                .order_by("es_demo", "vacia", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
+                .order_by("es_demo", "-dest", "vacia", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
 
     def _llave(self, que):
         firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))

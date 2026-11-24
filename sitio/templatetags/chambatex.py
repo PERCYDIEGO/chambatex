@@ -378,3 +378,9 @@ def miles(valor):
         return f"{int(valor):,}"
     except (TypeError, ValueError):
         return valor
+
+
+@register.filter
+def split(valor, sep=","):
+    """"a,b"|split:"," → ["a", "b"] (para listas fijas en plantillas)."""
+    return str(valor).split(sep)

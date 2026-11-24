@@ -78,8 +78,61 @@ def aprobar_pago(pago: Pago, admin=None) -> Suscripcion:
     pago.estado, pago.suscripcion, pago.revisado_por, pago.revisado_en = Pago.Estado.APROBADO, sus, admin, ahora
     pago.save(update_fields=["estado", "suscripcion", "revisado_por", "revisado_en"])
     if plan.dias_destacado:
-        pago.usuario.perfiles.update(destacado_hasta=ahora + timedelta(days=plan.dias_destacado))
+        hasta = ahora + timedelta(days=plan.dias_destacado)
+        # no acorta un destacado más largo (p. ej. el de la prueba gratis o un mes ya pagado)
+        pago.usuario.perfiles.filter(Q(destacado_hasta__isnull=True) | Q(destacado_hasta__lt=hasta)).update(destacado_hasta=hasta)
     return sus
+
+
+# ---------- Embudo 24-11-2026 (docs/PLAN_EMBUDO.md): prueba gratis y estadísticas ----------
+
+def ficha_completa(perfil) -> bool:
+    """Para la prueba gratis: la ficha tiene foto (avatar o fotos) o descripción."""
+    return bool(perfil and (perfil.descripcion.strip() or perfil.avatar or perfil.fotos.exists()))
+
+
+def plan_prueba() -> Plan | None:
+    """La prueba es del plan completo: el ilimitado pagado (sin límite de avisos)."""
+    return Plan.objects.filter(activo=True, precio__gt=0, avisos__isnull=True).order_by("-precio").first()
+
+
+def prueba(usuario) -> Suscripcion | None:
+    """La prueba gratis de esta cuenta (vigente o ya terminada), si la tuvo."""
+    return Suscripcion.objects.filter(usuario=usuario, es_prueba=True).select_related("plan").order_by("-creado").first()
+
+
+@transaction.atomic
+def iniciar_prueba(perfil) -> Suscripcion | None:
+    """Da la prueba gratis si corresponde: ficha con dueño y completa, nunca usada por esa ficha ni por esa cuenta
+    (una cuenta = un celular), y sin plan pagado vigente. Devuelve la suscripción creada o None."""
+    from directorio.models import Perfil
+    from sitio.models import Configuracion
+    dias = Configuracion.actual().dias_prueba
+    usuario = perfil.dueno if perfil else None
+    if not dias or not usuario or usuario.is_staff or not ficha_completa(perfil):
+        return None
+    perfil = Perfil.objects.select_for_update().get(pk=perfil.pk)  # dos guardados a la vez no dan dos pruebas
+    if perfil.prueba_usada or prueba(usuario) or suscripciones_vigentes(usuario).exists():
+        return None
+    plan = plan_prueba()
+    if not plan:
+        return None
+    ahora = timezone.now()
+    sus = Suscripcion.objects.create(usuario=usuario, plan=plan, avisos_restantes=None, es_prueba=True,
+                                     vence=ahora + timedelta(days=dias))
+    hasta = sus.vence
+    Perfil.objects.filter(pk=perfil.pk).update(prueba_usada=ahora)
+    usuario.perfiles.filter(Q(destacado_hasta__isnull=True) | Q(destacado_hasta__lt=hasta)).update(destacado_hasta=hasta)
+    return sus
+
+
+def tiene_estadisticas(usuario) -> bool:
+    """Ve el detalle de sus estadísticas: plan vigente con estadísticas (incluye la prueba gratis)."""
+    return suscripciones_vigentes(usuario).filter(plan__con_estadisticas=True).exists()
+
+
+def plan_pagado_vigente(usuario) -> bool:
+    return suscripciones_vigentes(usuario).filter(es_prueba=False, plan__precio__gt=0).exists()
 
 
 def rechazar_pago(pago: Pago, admin=None, nota="") -> None:

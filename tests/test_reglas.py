@@ -491,7 +491,7 @@ class PublicarAvisoWebTest(TestCase):
         r = self.client.post("/avisos/nuevo/", {"tipo": "personal", "titulo": "Se necesita remalladora",
                                                 "detalle": "Pago semanal, trabajo seguido todo el año.",
                                                 "pago": "S/ 0.35", "zona": Zona.objects.first().pk})
-        self.assertRedirects(r, "/avisos/?mios=1", fetch_redirect_response=False)
+        self.assertRedirects(r, "/avisos/?mios=1&nuevo=1", fetch_redirect_response=False)
         self.assertTrue(Aviso.objects.filter(autor=u, titulo="Se necesita remalladora").exists())
 
 
@@ -1350,3 +1350,121 @@ class EmbudoVerMasTests(TestCase):
 
     def test_reseñas_de_la_ficha_no_se_cortan(self):
         self.assertEqual(self.client.get(self.primero.get_absolute_url() + "?pagina=2").status_code, 200)
+
+
+class EmbudoGanchoTests(TestCase):
+    """Fase 3 del embudo (docs/PLAN_EMBUDO.md): destacado primero, estadísticas, prueba gratis de 7 días y ofertas."""
+
+    def setUp(self):
+        self.ana = Usuario.objects.create_user("987200001", "Ana", password="taller-seguro-1")
+        self.ficha = Perfil.objects.create(tipo="taller", nombre="Taller Ana", dueno=self.ana)
+        self.otros = []
+        for i in range(3):
+            u = Usuario.objects.create_user(f"98720010{i}", f"Otra {i}")
+            self.otros.append(Perfil.objects.create(tipo="taller", nombre=f"Taller Otro {i}", dueno=u, descripcion="Polos"))
+        self.client.force_login(self.ana)
+
+    def _completar(self):
+        Perfil.objects.filter(pk=self.ficha.pk).update(descripcion="Confección de polos y casacas")
+        self.ficha.refresh_from_db()
+
+    def test_planes_quedaron_como_decidio_percy(self):
+        veinte, ilimitado = Plan.objects.get(codigo="20-avisos"), Plan.objects.get(codigo="ilimitado")
+        self.assertEqual((veinte.dias_aviso, veinte.dias_destacado, veinte.con_estadisticas), (30, 7, True))
+        self.assertTrue(ilimitado.con_estadisticas)
+        self.assertEqual((veinte.precio, ilimitado.precio), (Decimal("10.00"), Decimal("30.00")))
+        self.assertFalse(Plan.objects.get(codigo="gratis").con_estadisticas)
+
+    def test_ficha_incompleta_no_recibe_prueba(self):
+        self.assertIsNone(avisos_srv.iniciar_prueba(self.ficha))
+        self.assertContains(self.client.get("/mi-ficha/"), "Te regalamos 7 días del plan completo")
+
+    def test_ficha_completa_recibe_7_dias_una_sola_vez(self):
+        self._completar()
+        r = self.client.get("/mi-ficha/")  # las fichas que ya estaban completas la reciben al entrar
+        sus = avisos_srv.prueba(self.ana)
+        self.assertTrue(sus and sus.es_prueba and sus.avisos_restantes is None)
+        self.assertEqual((sus.vence - sus.creado).days, 7)
+        self.assertContains(r, "Prueba gratis del plan Ilimitado")
+        self.assertContains(r, "Visitas por día")
+        self.ficha.refresh_from_db()
+        self.assertTrue(self.ficha.destacado and self.ficha.prueba_usada)
+        self.assertTrue(avisos_srv.cupo(self.ana).puede and avisos_srv.tiene_estadisticas(self.ana))
+        self.assertIsNone(avisos_srv.iniciar_prueba(self.ficha))  # no se repite
+        self.assertEqual(avisos_srv.Suscripcion.objects.filter(usuario=self.ana).count(), 1)
+
+    def test_prueba_desactivada_desde_el_admin(self):
+        c = Configuracion.actual()
+        c.dias_prueba = 0
+        c.save()
+        cache.clear()
+        self._completar()
+        self.assertIsNone(avisos_srv.iniciar_prueba(self.ficha))
+
+    def test_quien_ya_pago_no_recibe_prueba(self):
+        self._completar()
+        avisos_srv.Suscripcion.objects.create(usuario=self.ana, plan=Plan.objects.get(codigo="20-avisos"), avisos_restantes=20)
+        self.assertIsNone(avisos_srv.iniciar_prueba(self.ficha))
+
+    def test_destacado_sale_primero_en_la_lista(self):
+        self._completar()
+        avisos_srv.iniciar_prueba(self.ficha)
+        self.client.logout()
+        html = self.client.get("/talleres/?orden=nuevos").content.decode()
+        self.assertLess(html.index("Taller Ana"), html.index("Taller Otro 2"))
+
+    def test_al_terminar_la_prueba_ve_sus_numeros_y_la_oferta(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from directorio.models import Contacto
+        self._completar()
+        sus = avisos_srv.iniciar_prueba(self.ficha)
+        ahora = timezone.now()
+        Contacto.objects.create(usuario=self.otros[0].dueno, perfil=self.ficha, creado=ahora - timedelta(days=2))
+        avisos_srv.Suscripcion.objects.filter(pk=sus.pk).update(creado=ahora - timedelta(days=7), vence=ahora - timedelta(minutes=1))
+        Perfil.objects.filter(pk=self.ficha.pk).update(destacado_hasta=timezone.now() - timedelta(minutes=1))
+        r = self.client.get("/mi-ficha/")
+        self.assertContains(r, "En tu prueba gratis te visitaron")
+        self.assertContains(r, "y 1 tocaron WhatsApp")
+        self.assertContains(r, "Mira tus visitas y mensajes día por día")  # detalle bloqueado otra vez
+        self.assertFalse(avisos_srv.tiene_estadisticas(self.ana))
+
+    def test_estadisticas_no_dicen_quien_escribio(self):
+        from directorio.models import Contacto
+        self._completar()
+        avisos_srv.iniciar_prueba(self.ficha)
+        Contacto.objects.create(usuario=self.otros[1].dueno, perfil=self.ficha)
+        r = self.client.get("/mi-ficha/")
+        self.assertContains(r, "Tocaron WhatsApp por día")
+        self.assertNotContains(r, "Otra 1")
+        self.assertNotContains(r, "987200101")
+
+    def test_visitas_se_guardan_solas_y_por_dia(self):
+        from directorio.models import VistaDia
+        self.client.logout()
+        self.client.get(self.ficha.get_absolute_url())  # la 1ª visita vuelca lo pendiente
+        self.ficha.refresh_from_db()
+        self.assertEqual(self.ficha.vistas, 1)
+        self.assertEqual(VistaDia.objects.get(perfil=self.ficha).n, 1)
+
+    def test_aprobar_pago_no_acorta_un_destacado_mas_largo(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        lejos = timezone.now() + timedelta(days=60)
+        Perfil.objects.filter(pk=self.ficha.pk).update(destacado_hasta=lejos)
+        pago = Pago.objects.create(usuario=self.ana, plan=Plan.objects.get(codigo="20-avisos"), monto=10, captura=imagen())
+        avisos_srv.aprobar_pago(pago)
+        self.ficha.refresh_from_db()
+        self.assertEqual(self.ficha.destacado_hasta, lejos)
+
+    def test_oferta_al_publicar_el_aviso_gratis_y_al_vencer(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        aviso = avisos_srv.publicar(self.ana, tipo="personal", titulo="Busco rectista", detalle="Detalle")
+        self.assertContains(self.client.get("/avisos/?mios=1&nuevo=1"), "¿Quieres que más gente lo vea?")
+        Aviso.objects.filter(pk=aviso.pk).update(vence=timezone.now() - timedelta(days=1))
+        self.assertContains(self.client.get("/avisos/?mios=1"), "Se venció tu aviso")
+
+    def test_planes_invita_a_probar_gratis(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("avisos:planes")), "Pruébalo gratis 7 días")

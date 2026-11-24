@@ -1,3 +1,5 @@
+import math
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -10,7 +12,9 @@ from resenas.models import Resena
 from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede, ip
 
-from . import servicios
+from avisos import servicios as avisos_srv
+
+from . import estadisticas, servicios
 from .busqueda import ORDENES, Busqueda
 from .forms import PerfilForm, ReclamoForm
 from .models import RUTA_TIPO, TIPO_RUTA, FotoPerfil, Perfil, Tipo
@@ -114,9 +118,37 @@ def mi_ficha(request):
                 errores += 1
         if errores:
             messages.warning(request, f"{errores} foto(s) no se pudieron leer. Sube JPG, PNG o WEBP.")
-        messages.success(request, "Tu ficha quedó guardada y ya se ve en el directorio.")
+        sus = avisos_srv.iniciar_prueba(nuevo)
+        if sus:  # embudo: la ficha quedó completa → prueba gratis del plan completo
+            dias = (sus.vence - sus.creado).days
+            messages.success(request, f"Tu ficha está completa. Te regalamos {dias} días del plan {sus.plan.nombre}: "
+                                      "sales primero en las búsquedas y ves cuántos te visitan y te escriben cada día. Míralo en «Mi ficha».")
+        else:
+            messages.success(request, "Tu ficha quedó guardada y ya se ve en el directorio.")
         return redirect(nuevo)
-    return render(request, "directorio/mi_ficha.html", {"form": form, "perfil": perfil, "tipo": tipo})
+    if perfil:
+        avisos_srv.iniciar_prueba(perfil)  # fichas que ya estaban completas antes de existir la prueba
+    return render(request, "directorio/mi_ficha.html", {"form": form, "perfil": perfil, "tipo": tipo,
+                                                         **(_panel(usuario, perfil) if perfil else {})})
+
+
+def _panel(usuario, perfil) -> dict:
+    """Números de la ficha y estado del plan para Mi ficha (embudo, docs/PLAN_EMBUDO.md)."""
+    from django.utils import timezone
+    from sitio.models import Configuracion
+    ahora = timezone.now()
+    p = avisos_srv.prueba(usuario)
+    con_detalle = avisos_srv.tiene_estadisticas(usuario)
+    ctx = {"numeros": estadisticas.resumen(perfil), "con_detalle": con_detalle,
+           "detalle": estadisticas.detalle(perfil) if con_detalle else None,
+           "plan_pagado": avisos_srv.plan_pagado_vigente(usuario)}
+    if p and p.vence and p.vence > ahora:
+        ctx["prueba_activa"], ctx["prueba_dias"] = p, math.ceil((p.vence - ahora).total_seconds() / 86400)
+    elif p and not ctx["plan_pagado"]:
+        ctx["prueba_fin"], ctx["prueba_numeros"] = p, estadisticas.en_periodo(perfil, p.creado, p.vence)
+    elif not p and not perfil.prueba_usada and not ctx["plan_pagado"] and Configuracion.actual().dias_prueba:
+        ctx["prueba_disponible"] = Configuracion.actual().dias_prueba  # completa tu ficha y la recibes
+    return ctx
 
 
 @login_required

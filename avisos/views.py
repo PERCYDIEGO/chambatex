@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from directorio.models import Zona
@@ -58,7 +59,22 @@ def lista(request):
         return corte(request, titulo="Avisos", total=avisos.count(), por_pagina=20, que="avisos")
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
-    return render(request, "avisos/lista.html", {"pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo})
+    return render(request, "avisos/lista.html", {"pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
+                                                 "oferta": _oferta(request) if request.GET.get("mios") else None})
+
+
+def _oferta(request):
+    """Embudo (docs/PLAN_EMBUDO.md): en «Mis avisos», ofrecer el plan en el momento justo, sin tapar nada.
+    «nuevo»: acaba de publicar su aviso gratis. «vencido»: se le venció y no tiene otro activo."""
+    u = request.user
+    if not u.is_authenticated or servicios.suscripciones_vigentes(u).exists():  # con plan o en la prueba: nada
+        return None
+    mios = Aviso.objects.filter(autor=u).exclude(estado=Aviso.Estado.OCULTO)
+    if request.GET.get("nuevo") and mios.filter(suscripcion__isnull=True).order_by("-creado").first():
+        return "nuevo"
+    if not Aviso.vigentes().filter(autor=u).exists() and mios.filter(vence__lte=timezone.now()).exists():
+        return "vencido"
+    return None
 
 
 @login_required
@@ -78,7 +94,7 @@ def nuevo(request):
                 messages.warning(request, str(e))
                 return redirect("avisos:planes")
             messages.success(request, "Tu aviso ya está publicado.")
-            return redirect("/avisos/?mios=1")
+            return redirect("/avisos/?mios=1&nuevo=1")
     return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo})
 
 
@@ -100,8 +116,14 @@ def planes(request):
     pendiente = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.PENDIENTE).select_related("plan").first()
     activos = list(servicios.suscripciones_vigentes(request.user)) if request.user.is_authenticated else []
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
+    # embudo: quien todavía no usó su prueba gratis ve que puede probar el plan completo
+    from sitio.models import Configuracion
+    dias = Configuracion.actual().dias_prueba
+    puede_probar = bool(dias and servicios.plan_prueba()) and not activos and (
+        not request.user.is_authenticated or (request.user.tiene_ficha_propia and not servicios.prueba(request.user)))
     return render(request, "avisos/planes.html", {"planes": Plan.objects.filter(activo=True), "pendiente": pendiente,
-                                                  "activos": activos, "cupo": cupo})
+                                                  "activos": activos, "cupo": cupo,
+                                                  "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
 
 
 @login_required

@@ -169,6 +169,8 @@ class Perfil(models.Model):
     promedios_dim = models.JSONField(default=list, blank=True)
     puntaje_orden = models.FloatField(default=0, db_index=True)
     vistas = models.PositiveIntegerField(default=0)
+    # embudo 24-11-2026: la prueba gratis del plan completo se da una sola vez por ficha (y una por cuenta/celular)
+    prueba_usada = models.DateTimeField(null=True, blank=True, editable=False)
     tiene_dueno = models.BooleanField(default=False, editable=False)
     # Percy 19-11-2026: «taller que da servicio» (ficha) ≠ «taller que busca personal» (aviso). Una ficha importada
     # de taller que solo publicó «se necesita costurero» no sale en el listado de talleres: sale en Avisos.
@@ -403,6 +405,18 @@ class Reclamo(models.Model):
         if self.prueba and not self.prueba.name.endswith(".webp"):
             self.prueba = limpiar(self.prueba)
         super().save(*args, **kwargs)
+
+
+class VistaDia(models.Model):
+    """Visitas de una ficha por día (para las estadísticas del dueño). Se llena al volcar las visitas."""
+    perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="vistas_dia")
+    fecha = models.DateField(db_index=True)
+    n = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "visitas por día"
+        verbose_name_plural = "visitas por día"
+        constraints = [models.UniqueConstraint(fields=["perfil", "fecha"], name="vistadia_unica")]
 
 
 class Contacto(models.Model):

@@ -1,0 +1,39 @@
+{% load chambatex %}{# Panel de números de Mi ficha (embudo 24-11-2026, docs/PLAN_EMBUDO.md). Nunca dice QUIÉN escribió. #}
+<section class="numeros-panel" aria-labelledby="t-numeros">
+  <h2 id="t-numeros">Tus números</h2>
+  {% if prueba_activa %}
+  <div class="note ok"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><span><b>Prueba gratis del plan {{ prueba_activa.plan.nombre }}: te {{ prueba_dias|pluralize:"queda,quedan" }} {{ prueba_dias }} día{{ prueba_dias|pluralize }}.</b> Tu ficha sale primero y ves el detalle de abajo. <a href="{% url 'avisos:planes' %}">Seguir después con un plan</a></span></div>
+  {% elif prueba_fin %}
+  <div class="oferta" role="note"><i class="ph-fill ph-trophy" aria-hidden="true"></i><p><b>En tu prueba gratis te visitaron {{ prueba_numeros.vistas|miles }} persona{{ prueba_numeros.vistas|pluralize }} y {{ prueba_numeros.toques|miles }} tocaron WhatsApp.</b> Sigue saliendo primero con un plan.</p><a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver planes</a></div>
+  {% elif prueba_disponible %}
+  <div class="oferta" role="note"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><p><b>Te regalamos {{ prueba_disponible }} días del plan completo.</b> Solo agrega una foto o una descripción a tu ficha: sales primero en las búsquedas y ves cuántos te visitan cada día.</p></div>
+  {% endif %}
+  <div class="numeros">
+    <div class="numero"><b>{{ numeros.vistas|miles }}</b><span>visitas en total</span></div>
+    <div class="numero"><b>{{ numeros.vistas_semana|miles }}</b><span>visitas esta semana</span></div>
+    <div class="numero"><b>{{ numeros.contactos_semana|miles }}</b><span>tocaron WhatsApp esta semana</span></div>
+  </div>
+  {% if con_detalle %}
+  <div class="graficos">
+    {% for serie in "vistas,toques"|split:"," %}
+    <figure class="grafico">
+      <figcaption><b>{% if serie == "vistas" %}Visitas por día{% else %}Tocaron WhatsApp por día{% endif %}</b> <span class="muted small">· últimos 14 días: {% if serie == "vistas" %}{{ detalle.total_vistas|miles }}{% else %}{{ detalle.total_toques|miles }}{% endif %}</span></figcaption>
+      <div class="barras" aria-hidden="true">{% for d in detalle.dias %}<span class="barra" title="{{ d.fecha|date:'D j M' }}: {% if serie == 'vistas' %}{{ d.vistas }}{% else %}{{ d.toques }}{% endif %}"><span class="barra-fill" style="height:{% if serie == 'vistas' %}{{ d.alto_v }}{% else %}{{ d.alto_t }}{% endif %}%"></span><span class="barra-tip">{{ d.fecha|date:"j M" }}: {% if serie == "vistas" %}{{ d.vistas }}{% else %}{{ d.toques }}{% endif %}</span></span>{% endfor %}</div>
+      <div class="barras-eje small muted" aria-hidden="true"><span>{{ detalle.dias.0.fecha|date:"j M" }}</span><span>Hoy</span></div>
+    </figure>
+    {% endfor %}
+  </div>
+  <details class="tabla-datos"><summary>Ver en tabla</summary>
+    <table><thead><tr><th scope="col">Día</th><th scope="col">Visitas</th><th scope="col">Tocaron WhatsApp</th></tr></thead>
+    <tbody>{% for d in detalle.dias reversed %}<tr><th scope="row">{{ d.fecha|date:"D j M" }}</th><td>{{ d.vistas }}</td><td>{{ d.toques }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% if detalle.por_aviso %}<h3 class="small">Tus avisos con más mensajes (30 días)</h3>
+  <ul class="por-aviso" role="list">{% for a in detalle.por_aviso %}<li><span>{{ a.titulo|sin_gritos }}</span><b>{{ a.n }}</b></li>{% endfor %}</ul>{% endif %}
+  {% elif not plan_pagado %}
+  <div class="detalle-bloqueado">
+    <div class="barras barras-demo" aria-hidden="true">{% for h in "30,55,40,70,45,85,60,35,75,50,90,65,40,80"|split:"," %}<span class="barra"><span class="barra-fill" style="height:{{ h }}%"></span></span>{% endfor %}</div>
+    <p><i class="ph ph-chart-bar" aria-hidden="true"></i> <b>Mira tus visitas y mensajes día por día</b> y cuál de tus avisos funciona mejor.</p>
+    <a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver planes</a>
+  </div>
+  {% endif %}
+</section>

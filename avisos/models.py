@@ -19,6 +19,8 @@ class Plan(models.Model):
     dias_destacado = models.PositiveIntegerField(default=0, help_text="Días que la ficha sale destacada al activar el plan")
     periodo = models.CharField(max_length=20, blank=True, help_text="Texto junto al precio: «pago único», «al mes»")
     beneficios = models.TextField(help_text="Un beneficio por línea")
+    con_estadisticas = models.BooleanField("con estadísticas de la ficha", default=False, db_default=False,
+                                           help_text="El dueño ve el detalle: visitas y toques a WhatsApp por día y por aviso")
     recomendado = models.BooleanField(default=False)
     orden = models.PositiveSmallIntegerField(default=0)
     activo = models.BooleanField(default=True)
@@ -45,6 +47,7 @@ class Suscripcion(models.Model):
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT)
     avisos_restantes = models.PositiveIntegerField(null=True, blank=True, help_text="Vacío = sin límite")
     vence = models.DateTimeField(null=True, blank=True)
+    es_prueba = models.BooleanField("prueba gratis", default=False, db_default=False)
     creado = models.DateTimeField(default=timezone.now)
 
     class Meta:

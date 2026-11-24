@@ -20,6 +20,8 @@ class Configuracion(models.Model):
     whatsapp_soporte = models.CharField("WhatsApp de atención", max_length=9, blank=True, validators=[celular_valido])
     horario_activacion = models.CharField(max_length=80, default="8 a. m. a 8 p. m.")
     horas_activacion = models.PositiveSmallIntegerField(default=2)
+    dias_prueba = models.PositiveSmallIntegerField("días de prueba gratis", default=7, db_default=7,
+                                                   help_text="Prueba del plan completo al completar la ficha (foto o descripción). 0 = sin prueba")
     correo_contacto = models.EmailField(blank=True)
     responsable_nombre = models.CharField("Nombre o razón social del responsable", max_length=120, blank=True)
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)

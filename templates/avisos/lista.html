@@ -2,6 +2,8 @@
 {% block titulo %}Avisos: trabajo textil, personal y servicios{% endblock %}
 {% block contenido %}
 <div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% else %}Avisos{% endif %}</h1><p>Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Cada aviso muestra la calificación de quien lo publica.</p></div>
+{% if oferta == "nuevo" %}<div class="oferta" role="note"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><p><b>¿Quieres que más gente lo vea?</b> Con un plan tu ficha sale primero en su lista y ves cuántos te escriben cada día.</p><a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver planes</a></div>
+{% elif oferta == "vencido" %}<div class="oferta" role="note"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i><p><b>Se venció tu aviso.</b> Vuelve a publicarlo gratis, o con un plan publicas varios a la vez y salen 30 días.</p><span class="row"><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}">Publicar gratis</a><a class="btn" href="{% url 'avisos:planes' %}">Ver planes</a></span></div>{% endif %}
 <div class="layout-2">
   <div>
     {% if not request.GET.mios %}

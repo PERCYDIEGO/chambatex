@@ -7,7 +7,7 @@ from .models import Aviso, Pago, Plan, Suscripcion
 
 @admin.register(Plan)
 class PlanAdmin(admin.ModelAdmin):
-    list_display = ["nombre", "precio", "avisos", "dias", "dias_aviso", "recomendado", "orden", "activo"]
+    list_display = ["nombre", "precio", "avisos", "dias", "dias_aviso", "dias_destacado", "con_estadisticas", "recomendado", "orden", "activo"]
     list_editable = ["precio", "orden", "activo"]
     prepopulated_fields = {"codigo": ["nombre"]}
 
@@ -58,8 +58,8 @@ class PagoAdmin(admin.ModelAdmin):
 
 @admin.register(Suscripcion)
 class SuscripcionAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "plan", "avisos_restantes", "vence", "creado"]
-    list_filter = ["plan"]
+    list_display = ["usuario", "plan", "es_prueba", "avisos_restantes", "vence", "creado"]
+    list_filter = ["plan", "es_prueba"]
     search_fields = ["usuario__celular", "usuario__nombre"]
     raw_id_fields = ["usuario"]
 

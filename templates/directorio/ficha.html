@@ -181,7 +181,7 @@
         {% elif perfil.tiene_facebook %}
         <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>Escríbele por Facebook</b><div class="small muted">No dejó número; en Facebook aparece como <b class="fb-nombre">{{ perfil.facebook_nombre }}</b></div></div></div>
         {% include "directorio/_boton_fb.html" with bloque=True %}
-        <p class="small muted">{% if not user.is_authenticated %}Entras con tu celular en 30 segundos, gratis y sin contraseña, y te abrimos su perfil. {% endif %}En su perfil toca <b>Mensaje</b> y cuéntale qué trabajo tienes. Si no son amigos, le llega como solicitud de mensaje y puede tardar en verla.</p>
+        <p class="small muted">{% if not user.is_authenticated %}Entras o creas tu cuenta gratis con tu celular y una contraseña, y te abrimos su perfil.{% endif %}En su perfil toca <b>Mensaje</b> y cuéntale qué trabajo tienes. Si no son amigos, le llega como solicitud de mensaje y puede tardar en verla.</p>
         <p class="small muted">¿No abre o el nombre es otro? <a href="{% url 'privacidad' %}#retirar">Avísanos</a>.</p>
         <hr class="sep">
         {% else %}

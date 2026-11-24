@@ -10,7 +10,7 @@
     {% if pago.estado == "aprobado" %}
       <p class="note ok"><i class="ph ph-check-circle" aria-hidden="true"></i><span>Tu plan ya está activo.</span></p>
     {% else %}
-      <p>Lo revisamos y activamos tu plan antes de las <b>{{ limite|date:"g:i a" }}</b> (dentro del horario {{ sitio.horario_activacion }}). Te avisamos por WhatsApp.</p>
+      <p>Lo revisamos y activamos tu plan antes de las <b>{{ limite|date:"g:i a" }}</b> (dentro del horario {{ sitio.horario_activacion }}). Cuando esté activo lo verás en «Mis avisos».</p>
     {% endif %}
     <div class="row" style="margin-top:8px">
       <a class="btn btn-primary" href="{% url 'avisos:lista' %}?mios=1">Ver mis avisos</a>

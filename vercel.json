@@ -4,8 +4,38 @@
   "buildCommand": "",
   "outputDirectory": "",
   "functions": {
-    "api/index.py": { "maxDuration": 30, "memory": 1024 }
+    "api/index.py": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
-  "regions": ["gru1"]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "regions": [
+    "gru1"
+  ],
+  "headers": [
+    {
+      "source": "/static/(css|js|vendor)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/static/icons/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ]
 }

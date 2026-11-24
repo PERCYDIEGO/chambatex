@@ -26,6 +26,15 @@
 Los días de aviso y de destacado ya son campos del Plan. Las estadísticas y la alerta van como casillas nuevas
 del Plan (`con_estadisticas`, `con_alerta_personal`) para que Percy las mueva entre planes sin tocar código.
 
+## Prueba gratis de 7 días (Percy 24-11: «rentabilizar y darles algo gratis para que vean que es beneficioso»)
+- **Qué incluye:** todo Ilimitado (destacado, estadísticas con detalle, avisos sin límite, alerta a maquinistas).
+- **Cuándo empieza:** sola, cuando la ficha queda completa (foto o descripción). Sin Yape.
+- **Durante:** en Mi ficha «Te quedan N días de prueba · te vieron X personas y Y tocaron WhatsApp».
+- **Al terminar:** resumen con sus números («te vieron 52, te escribieron 9») + Ilimitado S/ 30 y 20 avisos S/ 10.
+  Si no paga vuelve a Gratis sin perder nada (sus avisos siguen hasta su fecha).
+- **Antiabuso** (sin SMS no hay celular verificado): una sola prueba por ficha y por celular; requiere ficha completa.
+- Días editables en Admin → Configuración (`dias_prueba`, 7 por defecto). Métrica: % de pruebas que terminan en pago.
+
 ## Dónde se pide la cuenta (registro en el momento justo)
 - Página 2 en adelante de cualquier lista (talleres, maquinistas, servicios, tiendas, avisos, buscador): en lugar de
   la página se muestra «Crea tu cuenta gratis para ver los N resultados» con el formulario y `next` a esa página.
@@ -51,7 +60,7 @@ del Plan (`con_estadisticas`, `con_alerta_personal`) para que Percy las mueva en
    sitemap intacto.
 3. **El gancho**: destacado ordena primero (hoy solo pone el sello: `directorio/busqueda.py` no lo usa al ordenar);
    casillas nuevas del Plan; panel de estadísticas en Mi ficha con `Contacto` (ya guarda cada toque) y `vistas`;
-   los mensajes 1, 3, 4 y 5.
+   los mensajes 1, 3, 4 y 5; **prueba gratis de 7 días** (inicio automático, contador, resumen final, antiabuso).
 4. **Alerta a maquinistas**: primero dentro de la web («3 talleres de tu zona buscan personal» al entrar);
    por WhatsApp cuando haya proveedor de mensajes.
 

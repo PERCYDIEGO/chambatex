@@ -20,7 +20,7 @@
         </div>
       </article>
     {% empty %}<div class="empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><p>Todavía no hay preguntas. Pregunta lo que quieras o pide precios de confección: la comunidad te ayuda a cotizar.</p><a class="btn btn-primary" href="{% url 'comunidad:nuevo' %}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Hacer la primera pregunta</a></div>{% endfor %}</div>
-    {% include "includes/paginacion.html" %}
+    {% include "includes/paginacion.html" with con_cuenta=True %}
   </div>
   <aside class="panel">
     <h2>Ayúdame a cotizar</h2>

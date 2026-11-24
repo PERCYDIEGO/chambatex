@@ -38,7 +38,7 @@
     {% empty %}
       <div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>
     {% endfor %}</div>
-    {% include "includes/paginacion.html" %}
+    {% include "includes/paginacion.html" with con_cuenta=True %}
   </div>
   <aside class="panel">
     <h2>Publica tu aviso</h2>

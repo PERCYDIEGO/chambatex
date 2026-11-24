@@ -1259,3 +1259,94 @@ class LoginSocialTests(TestCase):
         self.client.post("/cuenta/social/registro/", {"nombre": "Ana", "username": "912345678", "rol": "cliente",
                                                        "acepto": "on"})
         self.assertEqual(Usuario.objects.get(celular="912345678").email, "")  # no se apropia del correo ajeno
+
+
+class EmbudoVerMasTests(TestCase):
+    """Percy 24-11-2026 (docs/PLAN_EMBUDO.md): sin cuenta se ve la 1ª página de cada lista y cualquier ficha;
+    «ver más» (página 2+) pide crear la cuenta gratis. Google sigue entrando a las fichas por sitemap."""
+
+    def setUp(self):
+        for i in range(30):
+            u = Usuario.objects.create_user(f"9871{i:05d}", f"Dueña {i}")
+            Perfil.objects.create(tipo="taller", nombre=f"Taller {i}", dueno=u, descripcion="Confección de polos")
+        self.primero = Perfil.objects.first()
+
+    def test_sin_cuenta_la_primera_pagina_y_la_ficha_estan_abiertas(self):
+        r = self.client.get("/talleres/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Gratis con tu cuenta")
+        self.assertEqual(self.client.get(self.primero.get_absolute_url()).status_code, 200)
+        self.assertEqual(self.client.get("/sitemap.xml").status_code, 200)
+
+    def test_sin_cuenta_la_pagina_2_pide_cuenta(self):
+        r = self.client.get("/talleres/?pagina=2&orden=nuevos")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Te faltan 6 talleres")
+        self.assertContains(r, 'action="/cuenta/crear-cuenta/"')
+        self.assertContains(r, 'value="/talleres/?pagina=2&amp;orden=nuevos"')  # vuelve justo ahí
+        self.assertContains(r, 'href="/talleres/?orden=nuevos"')  # volver a la 1ª página
+        self.assertContains(r, "noindex")
+        self.assertNotContains(r, "Taller 0<")
+
+    def test_con_cuenta_ve_todas_las_paginas(self):
+        self.client.force_login(Usuario.objects.first())
+        r = self.client.get("/talleres/?pagina=2")
+        self.assertNotContains(r, "Crear cuenta y ver más")
+        self.assertContains(r, "Página 2 de 2")
+
+    def test_avisos_y_comunidad_tambien_cortan(self):
+        for i, u in enumerate(Usuario.objects.all()[:22]):  # 1 aviso gratis por cuenta; listas de 20 por página
+            avisos_srv.publicar(u, tipo="personal", titulo=f"Busco rectista {i}", detalle="Detalle")
+            Post.objects.create(autor=u, tipo="pregunta", titulo=f"Pregunta {i}")
+        for ruta in ("/avisos/?pagina=2", "/comunidad/?pagina=2"):
+            self.assertContains(self.client.get(ruta), "Crear cuenta y ver más", msg_prefix=ruta)
+
+    def test_pagina_rara_no_corta(self):
+        self.assertNotContains(self.client.get("/talleres/?pagina=abc"), "Crear cuenta y ver más")
+
+    def test_registro_desde_el_corte_vuelve_directo_a_la_pagina_2(self):
+        r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987654321", "clave": "mi-taller-2026",
+                                                       "acepto": "on", "next": "/talleres/?pagina=2"})
+        self.assertRedirects(r, "/talleres/?pagina=2", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/talleres/?pagina=2"), "Página 2 de 2")
+
+    def test_error_en_el_corte_se_queda_en_el_corte(self):
+        r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987100000", "clave": "mi-taller-2026",
+                                                       "acepto": "on", "next": "/talleres/?pagina=2"})
+        self.assertContains(r, "Crear cuenta y ver más")
+        self.assertContains(r, "Ese celular ya tiene cuenta")
+        self.assertContains(r, 'href="/talleres/"')
+
+    def test_sin_mas_resultados_no_promete_ver_mas(self):
+        r = self.client.get("/talleres/?q=nadaquecoincida&pagina=2")
+        self.assertRedirects(r, "/talleres/?q=nadaquecoincida", fetch_redirect_response=False)
+
+    def test_un_solo_resultado_mas_en_singular(self):
+        Perfil.objects.filter(nombre__in=[f"Taller {i}" for i in range(25, 30)]).delete()
+        self.assertContains(self.client.get("/talleres/?pagina=2"), "Te falta 1 resultado")
+
+    def test_pagina_rara_no_se_copia_al_canonical(self):
+        r = self.client.get("/talleres/?pagina=2.0")
+        self.assertNotContains(r, "?pagina=2.0")
+        self.assertContains(self.client.get("/talleres/?pagina=3"), "Te faltan")
+
+    def test_quien_eres_no_acepta_el_nombre_provisional_ni_duplica_la_ficha(self):
+        u = Usuario.objects.create_user("987654322", "Usuario 322", password="mi-taller-2026")
+        self.client.force_login(u)
+        r = self.client.post("/cuenta/bienvenida/", {"nombre": "Usuario Gamarra", "rol": "taller"})
+        self.assertContains(r, "Escribe tu nombre o el de tu taller")
+        for _ in range(2):
+            self.client.post("/cuenta/bienvenida/", {"nombre": "Taller Rosa", "rol": "taller"})
+        self.assertEqual(Perfil.objects.filter(dueno=u).count(), 1)
+
+    def test_registro_para_contactar_abre_el_whatsapp_sin_quien_eres(self):
+        ruta = f"/contactar/ficha/{self.primero.pk}/"
+        r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987654321", "clave": "mi-taller-2026",
+                                                       "acepto": "on", "next": ruta})
+        self.assertRedirects(r, ruta, fetch_redirect_response=False)
+        self.assertTrue(self.client.get(ruta)["Location"].startswith("https://wa.me/51"))
+        # después se le recuerda completar quién es
+        self.assertContains(self.client.get("/avisos/"), "Cuéntanos quién eres")
+
+    def test_reseñas_de_la_ficha_no_se_cortan(self):
+        self.assertEqual(self.client.get(self.primero.get_absolute_url() + "?pagina=2").status_code, 200)

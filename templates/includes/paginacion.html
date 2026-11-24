@@ -2,5 +2,5 @@
 <nav class="paginacion" aria-label="Páginas">
   {% if pagina.has_previous %}<a class="btn" href="{% url_con pagina=None %}&pagina={{ pagina.previous_page_number }}" rel="prev"><i class="ph ph-caret-left" aria-hidden="true"></i>Anterior</a>{% endif %}
   <span class="muted small">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-  {% if pagina.has_next %}<a class="btn" href="{% url_con pagina=None %}&pagina={{ pagina.next_page_number }}" rel="next">Siguiente<i class="ph ph-caret-right" aria-hidden="true"></i></a>{% endif %}
+  {% if pagina.has_next %}{% if con_cuenta and not user.is_authenticated %}<span class="pag-cuenta"><a class="btn btn-primary btn-grande" href="{% url_con pagina=None %}&pagina={{ pagina.next_page_number }}" rel="next">Ver los {{ pagina.paginator.count|miles }}<i class="ph ph-caret-right" aria-hidden="true"></i><span class="sr-only"> (pide cuenta gratis)</span></a><span class="small muted" aria-hidden="true">Gratis con tu cuenta</span></span>{% else %}<a class="btn" href="{% url_con pagina=None %}&pagina={{ pagina.next_page_number }}" rel="next">Siguiente<i class="ph ph-caret-right" aria-hidden="true"></i></a>{% endif %}{% endif %}
 </nav>{% endif %}

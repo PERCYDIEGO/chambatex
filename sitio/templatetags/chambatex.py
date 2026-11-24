@@ -369,3 +369,12 @@ def foto_anuncio(perfil, sin_foto_ajena=False):
     """Foto del anuncio público de la ficha, salvo en la portada (council marca 22-11-2026: las fotos importadas traen
     marcas de agua de otros; allí va el mosaico de la marca y la foto queda dentro de la ficha, con su fuente)."""
     return "" if sin_foto_ajena else perfil.portada_anuncio
+
+
+@register.filter
+def miles(valor):
+    """Cantidades como los montos: 2,208 (embudo 24-11-2026)."""
+    try:
+        return f"{int(valor):,}"
+    except (TypeError, ValueError):
+        return valor

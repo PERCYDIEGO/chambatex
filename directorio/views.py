@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from resenas.models import Resena
+from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede, ip
 
 from . import servicios
@@ -33,6 +34,8 @@ def explorar(request, ruta="talleres"):
         if excede(f"conteo:{ip(request)}", 120, 60):
             return JsonResponse({"n": None}, status=429)
         return JsonResponse({"n": b.contar()})
+    if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis
+        return corte(request, titulo=TITULOS[tipo], total=b.contar(), por_pagina=POR_PAGINA, que=TITULOS[tipo].lower())
     pagina = Paginator(b.resultados(), POR_PAGINA).get_page(request.GET.get("pagina"))
     grupos = b.grupos()
     return render(request, "directorio/explorar.html", {

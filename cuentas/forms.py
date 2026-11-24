@@ -37,6 +37,12 @@ class BienvenidaForm(forms.Form):
     rol = forms.ChoiceField(label="Soy", choices=Usuario.Rol.choices, widget=forms.RadioSelect,
                             error_messages={"required": "Elige qué eres, así te mostramos los avisos que te sirven."})
 
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if nombre.lower().startswith("usuario "):  # «Usuario 123» es el nombre provisional (aviso «Cuéntanos quién eres»)
+            raise forms.ValidationError("Escribe tu nombre o el de tu taller, como te conocen.")
+        return nombre
+
 
 def _validar_clave(clave: str, celular: str = "") -> None:
     """Contraseña de usuarios del sitio: 8 o más caracteres, no una de las más usadas, no el propio celular.

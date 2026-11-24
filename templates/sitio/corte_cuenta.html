@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ titulo }}: crea tu cuenta para ver más{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,follow">{% endblock %}
+{% block contenido %}
+<div class="form-page corte">
+  <div class="page-head">
+    {% if restantes %}
+    <h1>{% if restantes == 1 %}Te falta 1 resultado{% else %}Te faltan {{ restantes|miles }} {{ que }}{% endif %}</h1>
+    <p>Mostramos los primeros {{ mostrados }} de {{ total|miles }}. Crea tu cuenta gratis y míralos todos.</p>
+    {% else %}
+    <h1>Crea tu cuenta para ver todos</h1>
+    <p>Es gratis y toma un minuto. Después vuelves justo aquí.</p>
+    {% endif %}
+  </div>
+  {% include "cuentas/_gratis.html" %}
+  {% include "cuentas/_form_registro.html" with boton="Crear cuenta y ver más" %}
+  <div class="entrar-alterna">
+    <p><b>¿Ya tienes cuenta?</b></p>
+    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?next={{ next|urlencode }}">Entrar</a>
+  </div>
+  <p class="small"><a href="{{ primera }}">Volver a la primera página</a></p>
+</div>
+{% endblock %}

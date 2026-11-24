@@ -9,7 +9,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111319">
 {% if modo_prueba %}<meta name="robots" content="noindex,nofollow">{% endif %}
-<link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if request.GET.pagina and request.GET.pagina != '1' %}?pagina={{ request.GET.pagina|urlencode }}{% endif %}{% endblock %}">
+<link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if request.GET.pagina.isdigit and request.GET.pagina|add:0 > 1 %}?pagina={{ request.GET.pagina|urlencode }}{% endif %}{% endblock %}">
 {% block meta %}{% endblock %}
 <meta property="og:site_name" content="{{ sitio.nombre_sitio }}">
 <meta property="og:type" content="website">
@@ -72,6 +72,9 @@
 <main id="contenido" class="wrap" tabindex="-1">
 {% if user.is_authenticated and not user.has_usable_password and not user.is_staff and request.resolver_match.url_name != "clave" and request.resolver_match.url_name != "bienvenida" %}
 <div class="aviso-clave" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><p>Ya no usamos el código en pantalla. <b>Crea tu contraseña</b> para volver a entrar desde cualquier celular.</p><a class="btn" href="{% url 'cuentas:clave' %}?next={{ request.get_full_path|urlencode }}">Crear contraseña</a></div>
+{% endif %}
+{% if user.is_authenticated and not user.is_staff and user.has_usable_password and user.nombre|slice:":8" == "Usuario " and request.resolver_match.url_name in "inicio,mi_ficha,lista,planes" %}
+<div class="aviso-clave" role="note"><i class="ph ph-user-circle" aria-hidden="true"></i><p><b>Cuéntanos quién eres</b> para que talleres y clientes sepan con quién hablan.</p><a class="btn" href="{% url 'cuentas:bienvenida' %}?next={{ request.get_full_path|urlencode }}">Poner mi nombre</a></div>
 {% endif %}
 {% block contenido %}{% endblock %}
 </main>

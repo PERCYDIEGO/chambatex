@@ -40,7 +40,7 @@
 {% endif %}
 {% if pagina.object_list %}
 <div class="grid">{% for perfil in pagina %}{% include "includes/tarjeta.html" %}{% if forloop.counter == 12 and not pagina.has_previous %}{% if not user.is_authenticated or not user.perfiles.exists %}{% include "includes/unete.html" with compacto=True %}{% endif %}{% endif %}{% endfor %}</div>
-{% include "includes/paginacion.html" %}
+{% include "includes/paginacion.html" with con_cuenta=True %}
 {% else %}
 {% if "1" in busqueda.valores.personal %}
 <div class="empty"><i class="ph ph-hand-waving" aria-hidden="true"></i><p>Aquí nadie pidió gente en estas 2 semanas. Mira otras zonas o crea tu perfil para que te encuentren.</p><a class="btn" href="/{{ ruta }}/?personal=1">Ver todas las zonas</a><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi perfil gratis</a></div>

@@ -998,3 +998,16 @@ body.teclado .bottom{display:none}
 .aviso-clave p{margin:0;flex:1 1 220px}
 .aviso-clave .ph{font-size:22px}
 .aviso-clave .btn{min-height:44px;border-color:var(--accent)}
+
+/* Embudo 24-11-2026 (docs/PLAN_EMBUDO.md): «ver más» con cuenta gratis y tarjeta de qué es gratis (council UI/marca) */
+.pag-cuenta{display:grid;justify-items:center;gap:4px;flex-basis:100%;order:-1}
+.gratis-card{background:var(--accent-soft);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;margin:8px 0 24px}
+.gratis-titulo{margin:0 0 8px;font-weight:700;display:flex;gap:8px;align-items:center}
+.gratis-titulo i{color:var(--accent);font-size:20px}
+.gratis-lista{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:4px}
+.gratis-lista li{display:flex;gap:8px;align-items:flex-start}
+.gratis-lista i{color:var(--ok);font-size:20px;flex:none;margin-top:1px}
+.gratis-nota{margin:0;font-weight:700}
+.check-legal span{font-weight:400;font-size:15px;color:var(--text-2)}
+.check-legal a{color:var(--text)}
+.corte>.small{margin-top:16px}

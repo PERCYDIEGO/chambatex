@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from django.utils.http import urlencode
 
+from sitio.embudo import corte_con_errores, es_lista
 from sitio.limites import bloqueado, excede, ip
 from sitio.models import Configuracion
 from sitio.politica import POLITICA_VERSION
@@ -46,6 +47,8 @@ def _motivo(sig: str) -> str:
         return "Entra para reclamar tu ficha"
     if "/pagar/" in sig:
         return "Entra para activar tu plan"
+    if es_lista(sig):
+        return "Entra para ver todos los resultados"
     if sig.startswith("/avisos"):
         return "Entra para publicar o responder avisos"
     if sig.startswith("/comunidad"):
@@ -117,10 +120,17 @@ def registro(request):
             usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
                                                   acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION)
             login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
-            messages.success(request, "Tu cuenta está creada. Ahora cuéntanos quién eres.")
-            respuesta = redirect(_con_next("/cuenta/bienvenida/", sig))
+            if sig.startswith("/contactar/") or es_lista(sig):
+                # embudo 24-11-2026: si venía a escribirle a alguien o a «ver más», va directo; «¿Quién eres?» queda
+                # para después (aviso en base.html)
+                respuesta = redirect(sig)
+            else:
+                messages.success(request, "Tu cuenta está creada. Ahora cuéntanos quién eres.")
+                respuesta = redirect(_con_next("/cuenta/bienvenida/", sig))
             recordar(request, respuesta, usuario)
             return respuesta
+    if form.is_bound and es_lista(sig):  # error desde el corte de «ver más»: se queda en el corte
+        return corte_con_errores(request, form, sig)
     return render(request, "cuentas/registro.html", {"form": form, "next": sig, "motivo": _motivo(sig),
                                                      "perfil_contacto": _perfil_contacto(sig)})
 
@@ -189,7 +199,7 @@ def bienvenida(request):
         # Cada "qué soy" se abre su ficha propia (marca y cliente entregan, no publican).
         if request.user.rol in Usuario.ROLES_SIN_FICHA:
             messages.info(request, "Marca o cliente: no abre ficha. Puedes publicar avisos en Comunidad y contactar a talleres/proveedores acá.")
-        else:
+        elif not Perfil.objects.filter(dueno=request.user).exists():  # council QA: volver a Bienvenida no duplica la ficha
             Perfil.objects.create(tipo=request.user.rol, nombre=request.user.nombre, dueno=request.user)
             messages.success(request, f"{request.user.primer_nombre}, tu ficha ya está creada. Llena los datos en Directorio → Tu ficha:")
         messages.success(request, f"Listo, {request.user.primer_nombre}. Ya puedes usar {Configuracion.actual().nombre_sitio}.")

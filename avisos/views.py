@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from directorio.models import Zona
+from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede
 
 from . import servicios
@@ -53,6 +54,8 @@ def lista(request):
     if request.GET.get("mios") and request.user.is_authenticated:
         avisos = (Aviso.objects.filter(Q(autor=request.user) | Q(autor__isnull=True, perfil__dueno=request.user))  # + los importados de su ficha
                   .exclude(estado=Aviso.Estado.OCULTO).select_related("perfil", "zona"))
+    if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis
+        return corte(request, titulo="Avisos", total=avisos.count(), por_pagina=20, que="avisos")
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     return render(request, "avisos/lista.html", {"pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo})

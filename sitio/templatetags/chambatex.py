@@ -187,3 +187,185 @@ def tono_ficha(perfil):
 def icono_prenda(prenda):
     """Ícono Phosphor de una prenda del catálogo (por su slug)."""
     return ICONO_PRENDA.get(getattr(prenda, "slug", ""), "ph-t-shirt")
+
+
+# Ícono de cada punto que se califica en las reseñas (como las categorías de Airbnb)
+ICONO_DIM = {
+    "Calidad": "ph-medal", "Cumple plazos": "ph-calendar-check", "Paga puntual": "ph-money", "Trato": "ph-handshake",
+    "Rapidez": "ph-lightning", "Puntualidad": "ph-clock", "Responsable": "ph-shield-check", "Precio justo": "ph-tag",
+    "Atención": "ph-chats-circle", "Cumple lo ofrecido": "ph-check-circle",
+}
+
+
+@register.filter
+def icono_dim(nombre):
+    return ICONO_DIM.get(str(nombre), "ph-star")
+
+
+# ------------------------------------------------------------------ avatar ilustrado (18-11-2026)
+# Percy: «cada perfil debería tener como un avatar para que sea más amigable». Sin foto, cada ficha tiene un
+# personaje propio (piel, peinado, ropa y fondo salen de su slug, siempre el mismo) con la cinta métrica del rubro.
+# SVG en línea: no pide nada a internet y pesa ~1 KB.
+from functools import lru_cache  # noqa: E402
+import hashlib as _hashlib  # noqa: E402
+
+_FONDOS = ("#E7EAF6", "#FBEBC8", "#DDF0E4", "#F8E0DA", "#E9E2F5", "#D9EEF4", "#F3E6D8")
+_PIEL = ("#F3CDA8", "#E2AE84", "#C98D60", "#A9714A", "#8A5638")
+_PELO = ("#1E1A1A", "#3B2A20", "#5A3B26", "#2B2B3A", "#7A4E2D", "#141414")
+_ROPA = ("#2E3D8F", "#0F7A53", "#A03526", "#6B4FA0", "#1F6F8B", "#C2621A", "#38404F")
+_GORRA = ("#2E3D8F", "#A03526", "#0F7A53", "#F0B34A")
+
+
+def _pelo(estilo, color, extra):
+    """(detrás de la cabeza, encima de la cabeza)."""
+    if estilo == 0:  # corto
+        return "", f'<path d="M19 28c-1-11 6-17 13-17s14 6 13 17c-2-6-6-9-13-9s-11 3-13 9z" fill="{color}"/>'
+    if estilo == 1:  # largo
+        return (f'<path d="M17 30c-1-13 6-19 15-19s16 6 15 19l1 15-8-4H24l-8 4z" fill="{color}"/>',
+                f'<path d="M19 27c0-9 6-14 13-14s13 5 13 14c-4-5-8-7-13-7s-9 2-13 7z" fill="{color}"/>')
+    if estilo == 2:  # moño
+        return "", (f'<circle cx="32" cy="11" r="5" fill="{color}"/>'
+                    f'<path d="M19 28c-1-10 6-15 13-15s14 5 13 15c-3-6-7-8-13-8s-10 2-13 8z" fill="{color}"/>')
+    if estilo == 3:  # gorra
+        return "", (f'<path d="M18 26c0-9 6-14 14-14s14 5 14 14z" fill="{extra}"/>'
+                    f'<path d="M32 24h17a2 2 0 0 1 0 4H32z" fill="{extra}"/><path d="M18 26h28" stroke="rgb(0 0 0/.18)" stroke-width="1.5"/>')
+    if estilo == 4:  # crespo
+        bolas = "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="{color}"/>'
+                        for x, y in ((21, 22), (26, 16), (32, 14), (38, 16), (43, 22), (19, 28), (45, 28)))
+        return "", bolas
+    # pañuelo (muy común en el taller)
+    return "", (f'<path d="M18 28c-1-10 6-16 14-16s15 6 14 16c-4-5-8-7-14-7s-10 2-14 7z" fill="{extra}"/>'
+                f'<circle cx="46" cy="25" r="3" fill="{extra}"/><path d="M47 26l4 5-5-1z" fill="{extra}"/>'
+                f'<path d="M22 20q10-5 20 0" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" fill="none" stroke-dasharray="2 2"/>')
+
+
+@lru_cache(maxsize=4096)
+def _svg_personaje(semilla):
+    h = _hashlib.sha1(semilla.encode()).digest()
+    fondo, piel, pelo = _FONDOS[h[0] % len(_FONDOS)], _PIEL[h[1] % len(_PIEL)], _PELO[h[2] % len(_PELO)]
+    ropa, extra, estilo = _ROPA[h[3] % len(_ROPA)], _GORRA[h[4] % len(_GORRA)], h[5] % 6
+    lentes = h[6] % 5 == 0
+    sonrisa = ("M28 35q4 4 8 0", "M28.5 35q3.5 2.5 7 0", "M29 34.5q3 3.5 6 0")[h[7] % 3]
+    atras, encima = _pelo(estilo, pelo, extra)
+    ojos = ('<g fill="none" stroke="#1B1E29" stroke-width="1.4"><circle cx="27" cy="29.5" r="3.3"/><circle cx="37" cy="29.5" r="3.3"/>'
+            '<path d="M30.3 29.5h3.4"/></g>' if lentes else "")
+    return mark_safe(
+        '<svg class="av-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+        f'<circle cx="32" cy="32" r="32" fill="{fondo}"/>'
+        '<g>'
+        f'{atras}'
+        f'<path d="M8 66c0-14 11-21 24-21s24 7 24 21z" fill="{ropa}"/>'
+        f'<rect x="28" y="38" width="8" height="9" rx="3" fill="{piel}"/>'
+        # cinta métrica al cuello: el guiño al rubro
+        '<path d="M22 47c3 7 7 12 7 19M42 47c-3 7-7 12-7 19" stroke="#F0B34A" stroke-width="3.2" fill="none"/>'
+        '<path d="M22 47c3 7 7 12 7 19M42 47c-3 7-7 12-7 19" stroke="#7A4F00" stroke-width="3.2" fill="none" stroke-dasharray=".8 2.6"/>'
+        f'<circle cx="32" cy="28" r="13" fill="{piel}"/>'
+        f'<circle cx="19.5" cy="29" r="2.5" fill="{piel}"/><circle cx="44.5" cy="29" r="2.5" fill="{piel}"/>'
+        f'{encima}'
+        '<circle cx="27" cy="29.5" r="1.7" fill="#1B1E29"/><circle cx="37" cy="29.5" r="1.7" fill="#1B1E29"/>'
+        f'{ojos}'
+        '<circle cx="24.5" cy="33.5" r="2.2" fill="#E8776B" opacity=".28"/><circle cx="39.5" cy="33.5" r="2.2" fill="#E8776B" opacity=".28"/>'
+        f'<path d="{sonrisa}" stroke="#1B1E29" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+        '</g></svg>')
+
+
+@register.filter
+def personaje(perfil):
+    """Avatar ilustrado y estable de una ficha (o de un texto)."""
+    semilla = getattr(perfil, "slug", None) or str(perfil or "")
+    return _svg_personaje(semilla)
+
+
+@register.filter
+def media_url(ruta):
+    """URL pública de un archivo guardado en el almacén (local o Supabase)."""
+    from django.core.files.storage import default_storage
+    return default_storage.url(ruta) if ruta else ""
+
+
+@register.filter
+def sin_gritos(texto: str) -> str:
+    """Council UX 22-11-2026: un anuncio todo en MAYÚSCULAS cuesta leerlo en el celular; se pasa a tipo oración."""
+    import re
+    texto = str(texto or "")
+    letras = [c for c in texto if c.isalpha()]
+    if len(letras) < 20 or sum(c.isupper() for c in letras) / len(letras) < 0.7:
+        return texto
+    return re.sub(r"(^|[.!?¡¿\n]\s*)([a-záéíóúñü])", lambda m: m.group(1) + m.group(2).upper(), texto.lower())
+
+
+@register.filter
+def texto_anuncio(valor):
+    """Texto de un anuncio importado: escapado, con saltos de línea y «(oculto)» como «dato oculto» atenuado
+    (council UI 19-11-2026: el «(oculto)» crudo parecía un error de datos)."""
+    from django.utils.html import escape
+    html = escape(sin_gritos(str(valor or ""))).replace("\n", "<br>")
+    html = html.replace("(oculto)", '<span class="oculto">dato oculto</span>')
+    return mark_safe(html)
+
+
+# Percy 19-11-2026: en una tienda cada publicación es un producto en venta («Catálogo»): nombre y precio del texto.
+import re as _re
+
+# council 19-11-2026: solo «precio N», «S/ N» o «N soles» (no «motor a 220 voltios», «a 50 metros»), en ese orden
+_RE_PRECIOS = [_re.compile(r"\bprecio[\s.:]*(?:de\s*|es\s*|s/\.?\s*)?(\d{2,5}(?:[.,]\d{3})?)", _re.I),
+               _re.compile(r"s/\.?\s*(\d{2,5}(?:[.,]\d{3})?)", _re.I),
+               _re.compile(r"\b(\d{2,5}(?:[.,]\d{3})?)\s*soles\b", _re.I)]
+_RE_INICIO = _re.compile(r"^\W*(?:(?:por\s+)?ocasi[oó]n\s*)?(?:venta\s+de|vendo(?:\s+mi)?|se\s+vende[n]?|remato|ofrezco)\s+", _re.I)
+_RE_CORTE = _re.compile(r"\s*(?:\bprecio\b|\bse\s+vende\b|\bsi\s+la\s+desea\b|\binformaci[oó]n\b|\binfo\b|\binf\b|\bllamar\b|\bwhats?app\b|\(oculto\)|s/|\d{2,5}\s*soles"
+                        r"|[,.;:!/\n])", _re.I)
+
+
+@register.filter
+def precio_venta(texto):
+    """«precio 1700 soles» → Decimal 1700 (para |soles); None si no dice precio."""
+    m = next((x for x in (r.search(str(texto or "")) for r in _RE_PRECIOS) if x), None)
+    if not m:
+        return None
+    try:
+        valor = Decimal(m.group(1).replace(",", "").replace(".", ""))
+    except InvalidOperation:
+        return None
+    return valor if 20 <= valor <= 200000 else None
+
+
+@register.filter
+def producto_venta(texto):
+    """«VENTA de RECUBRIDORA ZOJE X OCASION con motor… precio» → «Recubridora zoje x ocasion con motor»."""
+    t = _RE_INICIO.sub("", str(texto or "").strip())
+    m = _RE_CORTE.search(t)
+    t = (t[:m.start()] if m and m.start() > 6 else t).strip(" -")
+    if sum(c.isupper() for c in t) > sum(c.islower() for c in t):  # todo en mayúsculas: se baja
+        t = t.lower()
+    t = _re.sub(r"\b[A-ZÁÉÍÓÚÑ]{5,}\b", lambda x: x.group(0).lower(), t)  # «CORTADORA ESDA de 10…» (marcas cortas quedan)
+    t = t[:52].rsplit(" ", 1)[0] if len(t) > 52 else t
+    t = _re.sub(r"(?:\s+(?:y|con|de|del|a|x|en|el|la|para|por|se))+$", "", t, flags=_re.I)
+    return (t[:1].upper() + t[1:]) if len(t) >= 4 else ""
+
+
+class _CapturarNode(template.Node):
+    child_nodelists = ("nodelist",)  # así {% extends %} encuentra los {% block %} de adentro y los reemplaza
+
+    def __init__(self, nodelist, var):
+        self.nodelist, self.var = nodelist, var
+
+    def render(self, context):
+        context[self.var] = " ".join(self.nodelist.render(context).split())
+        return ""
+
+
+@register.tag
+def capturar(parser, token):
+    """{% capturar var %}…{% endcapturar %}: guarda lo que se renderiza (con sus {% block %}) para usarlo varias
+    veces. Council marca 22-11-2026: el og:title y la og:description salen del mismo título y descripción de la página."""
+    _, var = token.split_contents()
+    nodelist = parser.parse(("endcapturar",))
+    parser.delete_first_token()
+    return _CapturarNode(nodelist, var)
+
+
+@register.filter
+def foto_anuncio(perfil, sin_foto_ajena=False):
+    """Foto del anuncio público de la ficha, salvo en la portada (council marca 22-11-2026: las fotos importadas traen
+    marcas de agua de otros; allí va el mosaico de la marca y la foto queda dentro de la ficha, con su fuente)."""
+    return "" if sin_foto_ajena else perfil.portada_anuncio

@@ -48,11 +48,29 @@ def _portada_real():
             "prendas_top": list(Prenda.objects.filter(activo=True)
                                 .annotate(n=Count("perfiles", filter=Q(perfiles__activo=True, perfiles__tipo=Tipo.TALLER)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
+            # 18-11-2026 (Percy: «no llama la atención, todo estático»): anuncios recientes con foto y un muro de avatares
+            "recientes": _recientes(),
+            "n_wa": Perfil.objects.publicos().exclude(whatsapp_anuncio="").count() + Perfil.objects.publicos().filter(dueno__isnull=False).count(),
+            "n_fotos": sum(1 for e in Perfil.objects.publicos().exclude(enlaces=[]).values_list("enlaces", flat=True)
+                           for x in e if x.get("img")),
             "servicios_top": list(Servicio.objects.filter(activo=True)
                                   .annotate(n=Count("proveedores", filter=Q(proveedores__activo=True)))
                                   .filter(n__gt=0).order_by("-n")[:8]),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
+
+
+def _recientes(cuantos=12):
+    """Las fichas que anunciaron más recién y tienen foto del anuncio (para el carrusel y el muro de la portada)."""
+    qs = (Perfil.objects.publicos().filter(ultimo_anuncio__isnull=False).exclude(enlaces=[])
+          .select_related("zona").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
+          .order_by("-ultimo_anuncio", "-id")[:cuantos * 4])
+    salida, vistas = [], set()
+    for p in qs:  # el mismo afiche puede salir en dos fichas: se muestra una vez
+        if p.portada_anuncio and p.portada_anuncio not in vistas:
+            vistas.add(p.portada_anuncio)
+            salida.append(p)
+    return salida[:cuantos]
 
 
 def _cotizaciones(limite=12):

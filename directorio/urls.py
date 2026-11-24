@@ -9,6 +9,7 @@ urlpatterns = [
     path("mi-ficha/", views.mi_ficha, name="mi_ficha"),
     path("contactar/ficha/<int:pk>/", contacto.perfil, name="contactar_perfil"),
     path("contactar/aviso/<int:pk>/", contacto.aviso, name="contactar_aviso"),
+    path("contactar/facebook/<int:pk>/", contacto.facebook, name="contactar_facebook"),
     path("mi-ficha/foto/<int:pk>/borrar/", views.borrar_foto, name="borrar_foto"),
     # rutas de tipos que se quitaron el 17-11-2026: ahora son maquinistas con especialidad
     re_path(r"^(sastres|muestristas)/", RedirectView.as_view(url="/maquinistas/?especialidad=muestrista", permanent=True)),

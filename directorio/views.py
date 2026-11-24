@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.core.cache import cache
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -38,8 +38,8 @@ def explorar(request, ruta="talleres"):
     return render(request, "directorio/explorar.html", {
         "tipo": tipo, "ruta": ruta, "titulo": TITULOS[tipo], "pagina": pagina, "busqueda": b, "grupos": grupos,
         "chips": b.chips(grupos), "ordenes": ORDENES,
-        "pestanas": cache.get_or_set("pestanas", lambda: [(RUTA_TIPO[t], TITULOS[t], Perfil.objects.publicos().filter(tipo=t).count())
-                                                           for t in Tipo.values], 300),
+        "pestanas": cache.get_or_set("pestanas:v2", lambda: [(RUTA_TIPO[t], TITULOS[t], Busqueda(t, QueryDict()).contar())
+                                                              for t in Tipo.values], 300),
     })
 
 
@@ -52,10 +52,19 @@ def ficha(request, ruta, slug):
     pagina = Paginator(resenas, 12).get_page(request.GET.get("pagina"))
     mia = request.user.is_authenticated and Resena.objects.filter(perfil=perfil, autor=request.user).first()
     return render(request, "directorio/ficha.html", {
-        "perfil": perfil, "resenas": pagina, "mi_resena": mia,
+        "perfil": perfil, "resenas": pagina, "mi_resena": mia, "reparto": reparto_estrellas(resenas),
         "es_dueno": request.user.is_authenticated and perfil.dueno_id == request.user.id,
         "reclamo_pendiente": request.user.is_authenticated and perfil.reclamos.filter(usuario=request.user, estado="pendiente").exists(),
     })
+
+
+def reparto_estrellas(resenas):
+    """Cuántas reseñas hay de 5, 4, 3, 2 y 1 estrellas (como las barras de Airbnb)."""
+    cuenta = {n: 0 for n in range(1, 6)}
+    for fila in resenas.values_list("p1", "p2", "p3", "p4"):
+        cuenta[min(5, max(1, int(sum(fila) / 4)))] += 1  # 4.75 cuenta en 4: no infla las barras
+    total = sum(cuenta.values()) or 1
+    return [{"estrellas": n, "cantidad": cuenta[n], "pct": round(cuenta[n] * 100 / total)} for n in range(5, 0, -1)]
 
 
 @login_required
@@ -85,11 +94,14 @@ def mi_ficha(request):
     tipo = perfil.tipo if perfil else usuario.rol
     form = PerfilForm(request.POST or None, request.FILES or None, instance=perfil, tipo=tipo,
                       initial=None if perfil else {"nombre": usuario.nombre})
+    avatar_viejo = perfil.avatar.name if perfil and perfil.avatar else ""
     if request.method == "POST" and form.is_valid():
         nuevo = form.save(commit=False)
         nuevo.tipo, nuevo.dueno, nuevo.verificado = tipo, usuario, usuario.celular_verificado
         nuevo.save()
         form.save_m2m()
+        if avatar_viejo and avatar_viejo != (nuevo.avatar.name or ""):
+            nuevo.avatar.storage.delete(avatar_viejo)  # «Quitar foto» o foto nueva: la anterior deja de estar en línea
         fotos = request.FILES.getlist("fotos")[: max(0, 6 - nuevo.fotos.count())]
         errores = 0
         for i, f in enumerate(fotos):

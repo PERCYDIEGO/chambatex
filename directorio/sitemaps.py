@@ -25,11 +25,13 @@ class PaginasSitemap(Sitemap):
     def items(self):
         listados = [r for r, t in (("talleres", Tipo.TALLER), ("maquinistas", Tipo.MAQUINISTA), ("proveedores", Tipo.PROVEEDOR), ("tiendas", Tipo.TIENDA))
                     if Perfil.objects.publicos().filter(tipo=t).exists()]
-        return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes"]
+        return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes", "terminos"]
 
     def location(self, item):
         if item == "/":
             return "/"
+        if item == "terminos":
+            return reverse("terminos")
         if ":" in item:
             return reverse(item)
         return reverse("directorio:explorar", args=[item])

@@ -79,10 +79,10 @@ def entrar(pg, cel, nombre, rol):
 @prueba("Portada: 4 caminos, directorio, precios y guías")
 def t_portada(pg):
     pg.goto(B + "/")
-    for t in ["Quiero mandar a confeccionar", "Busco chamba", "Tengo un taller", "Vendo o doy servicios",
-              "Directorio", "¿Cuánto se cobra?", "Guías, trámites y ferias"]:
+    # portada rediseñada el 17-11-2026 (las secciones vacías se esconden: solo se exigen las fijas)
+    for t in ["¿Qué estás buscando?", "¿Qué prenda quieres hacer?", "Así de fácil"]:
         assert pg.get_by_text(t, exact=False).first.is_visible(), t
-    return f"{pg.locator('.dir-tile').count()} secciones del directorio"
+    return "portada nueva ok"
 
 
 @prueba("Buscador de la portada lleva a la sección correcta")

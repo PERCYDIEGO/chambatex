@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No encontramos esta página · ChambaTex</title>
+<meta name="description" content="Talleres, maquinistas, servicios, máquinas, telas e insumos de Gamarra y todo el Perú, con reseñas, avisos de chamba, precios y guías.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111319">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://chambatex.vercel.app/NUL">
+
+<meta property="og:site_name" content="ChambaTex">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:title" content="ChambaTex · La chamba textil, al toque">
+<meta property="og:description" content="Encuentra chamba, talleres y servicios textiles en Gamarra y Lima. Gratis.">
+<meta property="og:url" content="https://chambatex.vercel.app/NUL">
+<meta property="og:image" content="https://chambatex.vercel.app/static/icons/og-chambatex.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var t=localStorage.getItem("chambatex-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" href="/static/icons/chambatex.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="manifest" href="/static/site.webmanifest">
+
+<link rel="preload" href="/static/vendor/fuentes/instrument.woff2?v=1b35386e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/vendor/phosphor/Phosphor.woff2?v=098517ee" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/vendor/fuentes/fuentes.css?v=432e2da8">
+<link rel="stylesheet" href="/static/vendor/phosphor/phosphor.css?v=432e2da8">
+<link rel="stylesheet" href="/static/css/chambatex.css?v=432e2da8">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div class="aviso-prueba" role="note"><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: puede tener errores y los datos podrían reiniciarse. Cuéntanos qué mejorar.</div>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label="ChambaTex, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--logo-bg)"/><path d="M22.5 9.6A9 9 0 1 0 22.5 22.4" fill="none" stroke="var(--logo-fg)" stroke-width="4.6" stroke-linecap="round"/><path class="logo-costura" d="M22.5 9.6A9 9 0 1 0 22.5 22.4" fill="none" stroke="var(--logo-bg)" stroke-width="1" stroke-linecap="round" stroke-dasharray="1.5 1.7"/><g class="logo-aguja"><path d="M20 23.6 27 16.6" stroke="var(--brand-2)" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="17.6" r="1" fill="var(--logo-bg)"/></g></svg>ChambaTex</a>
+    
+    <nav class="nav" aria-label="Principal">
+      <a href="/talleres/" >Buscar</a>
+      <a href="/avisos/" >Avisos</a>
+      <a href="/precios/" >Precios</a>
+      <a href="/comunidad/" >Preguntas</a>
+    </nav>
+    
+    <div class="top-actions">
+      <button class="btn btn-ghost btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button>
+      <a class="btn hide-sm" href="/avisos/nuevo/"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+      
+      <a class="btn" href="/cuenta/entrar/?next=/NUL"><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>
+      
+    </div>
+  </div>
+</header>
+
+<main id="contenido" class="wrap" tabindex="-1">
+<div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><h1>No encontramos esta página</h1><p>Puede que la ficha o el aviso ya no exista.</p><a class="btn btn-primary" href="/">Ir al inicio</a></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ChambaTex · La chamba textil, al toque</span>
+    <a href="/precios/">Precios</a>
+    <a href="/guias/">Guías y ferias</a>
+    <a href="/zonas/">Por zonas</a>
+    <a href="/avisos/planes/">Planes</a>
+    <a href="/privacidad/">Privacidad y términos</a>
+    
+  </div>
+</footer>
+
+
+<nav class="bottom" aria-label="Principal en celular">
+  <a href="/" ><i class="ph ph-house" aria-hidden="true"></i>Inicio</a>
+  <a href="/talleres/" ><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</a>
+  <a href="/avisos/" ><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
+  <a href="/precios/" ><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
+  <a href="/comunidad/" ><i class="ph ph-chats-circle" aria-hidden="true"></i>Preguntas</a>
+</nav>
+
+
+
+<script src="/static/js/chambatex.js?v=432e2da8" defer></script>
+</body>
+</html>

@@ -3,13 +3,18 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page">
-  <div class="page-head" style="padding-top:12px"><h1>{{ motivo }}</h1><p>Te mandamos un código por SMS. Sin contraseñas.</p></div>
+  {% if perfil_contacto %}
+  <a class="back" href="{{ perfil_contacto.get_absolute_url }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a la ficha</a>
+  <div class="entrar-para">{% include "includes/avatar.html" with perfil=perfil_contacto tam="md" %}<div><span class="small muted">Vas a escribirle a</span><b>{{ perfil_contacto.titulo_publico }}</b></div></div>
+  <ol class="entrar-pasos small" role="list"><li class="actual"><b>1.</b> Tu celular</li><li><b>2.</b> El código</li><li><b>3.</b> Se abre su WhatsApp</li></ol>
+  {% endif %}
+  <div class="page-head" style="padding-top:12px"><h1>{{ motivo }}</h1><p>{% if codigo_en_pantalla %}Te damos un código de 6 números en esta pantalla. Sin contraseñas y sin SMS.{% else %}Te mandamos un código por SMS. Sin contraseñas.{% endif %}</p></div>
   <form method="post" class="form" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}
     {% include "includes/campo.html" with campo=form.celular %}
-    <button class="btn btn-primary btn-block" type="submit">Enviarme el código</button>
-    <p class="small muted">Tu celular solo lo ven quienes tienen cuenta y abren tu ficha o tu aviso. Nunca lo publicamos en la página.</p>
+    <button class="btn btn-primary btn-block" type="submit">{% if codigo_en_pantalla %}Ver mi código{% else %}Enviarme el código{% endif %}</button>
+    <p class="small muted">{% if perfil_contacto %}Tu número no se publica. Solo lo usamos para darte el código y para escribirte desde {{ sitio.nombre_sitio }}.{% else %}Tu celular solo lo ven quienes tienen cuenta y abren tu ficha o tu aviso. Nunca lo publicamos en la página.{% endif %}</p>
   </form>
 </div>
 {% endblock %}

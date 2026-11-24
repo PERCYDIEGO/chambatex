@@ -1,0 +1,7 @@
+{% load chambatex %}{# Avatar de una ficha: su foto/logo o su personaje ilustrado (18-11-2026). tam: sm | md | lg #}
+<span class="av av-{{ tam|default:'md' }}{% if perfil.muy_recomendado %} av-top{% endif %}{% if not perfil.avatar %} av-ilustrado{% endif %}" aria-hidden="true">
+  {% if perfil.avatar %}<img src="{{ perfil.avatar.url }}" alt="" loading="lazy" decoding="async">
+  {% else %}{{ perfil|personaje }}{% endif %}
+  {% if perfil.verificado %}<span class="av-check"><i class="ph-fill ph-seal-check"></i></span>
+  {% elif tam != "sm" %}<span class="av-oficio"><i class="ph-fill {{ perfil|icono_ficha }}"></i></span>{% endif %}
+</span>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Mis datos personales{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page" style="max-width:680px">
+  <div class="page-head" style="padding-top:12px"><h1>Mis datos personales</h1>
+    <p>Puedes pedir acceso, rectificación, cancelación u oposición sin crear cuenta. Te daremos un número de solicitud y te responderemos en los plazos de la <a href="{% url 'privacidad' %}">política de privacidad</a>.</p>
+    <p class="small muted">Responsable: {{ sitio.responsable_nombre|default:sitio.nombre_sitio }}{% if sitio.responsable_correo %} · {{ sitio.responsable_correo }}{% endif %}</p></div>
+  {% if acuse %}<div class="note" role="status" style="margin-bottom:16px">
+    <b>Recibimos tu solicitud #{{ acuse.numero }} el {{ acuse.fecha }}.</b>
+    <span class="small muted">Guarda ese número. Respondemos en hasta 8 días si pediste información y en hasta 20 días hábiles para acceso o 10 días hábiles para rectificación, cancelación u oposición.</span>
+  </div>{% endif %}
+  <form method="post" class="form stack" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.tipo %}
+    {% include "includes/campo.html" with campo=form.nombre %}
+    {% include "includes/campo.html" with campo=form.celular %}
+    {% include "includes/campo.html" with campo=form.correo %}
+    {% include "includes/campo.html" with campo=form.detalle %}
+    <button class="btn btn-primary btn-block" type="submit">Enviar solicitud</button>
+  </form>
+  <p class="small muted" style="margin-top:12px">Si tienes cuenta, también puedes <a href="{% url 'cuentas:eliminar' %}">eliminarla</a>. Para retirar una ficha importada, revisa la <a href="{% url 'privacidad' %}#retirar">sección de retiro</a>.</p>
+</div>
+{% endblock %}

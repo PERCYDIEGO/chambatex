@@ -82,6 +82,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "sitio.middleware.FrenoLoginAdmin",
+    "cuentas.dispositivo.RecordarDispositivo",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -169,7 +170,7 @@ if EN_VERCEL:
     # sin «collectstatic»: WhiteNoise sirve los estáticos directo desde las carpetas del código
     WHITENOISE_USE_FINDERS = True
     STATIC_ROOT = None  # no hay carpeta de collectstatic en Vercel
-    WHITENOISE_MAX_AGE = 60 * 60
+    WHITENOISE_MAX_AGE = 7 * 24 * 60 * 60  # los enlaces llevan ?v= con el contenido (sitio/context.py)
     STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
 DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024

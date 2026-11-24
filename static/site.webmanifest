@@ -1,12 +1,12 @@
 {
   "name": "ChambaTex",
   "short_name": "ChambaTex",
-  "description": "Encuentra chamba, talleres y servicios textiles en Gamarra y Lima. Gratis.",
+  "description": "Talleres, maquinistas, servicios y tiendas textiles de Gamarra y Lima, con reseñas, avisos de chamba y precios. Gratis.",
   "lang": "es-PE",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F6F4EF",
-  "theme_color": "#2E3D8F",
+  "theme_color": "#F6F4EF",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

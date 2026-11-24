@@ -28,7 +28,7 @@ def puede_resenar(usuario, perfil) -> str | None:
     """Devuelve el motivo si no puede, o None si puede."""
     if not usuario.is_authenticated:
         return "Entra con tu celular para escribir una reseña."
-    if not usuario.celular_verificado and not settings.MODO_PRUEBA:
+    if not usuario.celular_verificado and not settings.OTP_MOSTRAR_EN_PANTALLA:
         return "Verifica tu celular para escribir reseñas."
     if perfil.dueno_id == usuario.id:
         return "No puedes calificar tu propia ficha."

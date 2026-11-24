@@ -24,6 +24,8 @@ urlpatterns = [
     path("avisos/", include("avisos.urls")),
     path("comunidad/", include("comunidad.urls")),
     path("privacidad/", sitio_views.privacidad, name="privacidad"),
+    path("terminos/", sitio_views.terminos, name="terminos"),
+    path("datos/", sitio_views.datos, name="datos"),
     path("privado/<path:ruta>", sitio_views.privado, name="privado"),
     path("robots.txt", sitio_views.robots),
     path("favicon.ico", RedirectView.as_view(url=static("favicon.ico"), permanent=True)),

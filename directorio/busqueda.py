@@ -10,9 +10,9 @@ from django.conf import settings
 import hashlib
 
 from django.core.cache import cache
-from django.db.models import Case, Count, F, IntegerField, Q, Value, When
+from django.db.models import Case, Count, Exists, F, IntegerField, OuterRef, Q, Value, When
 
-from .models import Especialidad, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
+from .models import Especialidad, FotoPerfil, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
 
 
 @dataclass
@@ -81,7 +81,11 @@ def buscan_personal(qs):
     from django.utils import timezone
     from datetime import timedelta
     reciente = timezone.localdate() - timedelta(days=14)
-    return qs.filter(busca_personal__isnull=False).filter(Q(tiene_dueno=True) | Q(ultimo_anuncio__gte=reciente)).distinct()
+    # 19-11-2026: también el que tiene un aviso «busca personal» vigente (importado o propio), aunque no se sepa el puesto
+    from avisos.models import Aviso
+    puesto = Exists(Perfil.busca_personal.through.objects.filter(perfil_id=OuterRef("pk")))
+    aviso = Exists(Aviso.objects.filter(perfil_id=OuterRef("pk"), tipo="personal", estado="activo", vence__gt=timezone.now()))
+    return qs.filter((puesto & (Q(tiene_dueno=True) | Q(ultimo_anuncio__gte=reciente))) | aviso)  # Exists: sin distinct (council QA)
 
 
 def _texto(qs, q):
@@ -119,6 +123,10 @@ class Busqueda:
         for clave, valores in self.valores.items():
             if clave != excepto:
                 qs = _filtrar(qs, clave, valores)
+        # Percy 19-11-2026: en Talleres salen los que dan servicio; el que solo publicó «se necesita costurero» está en
+        # Avisos y en el filtro «Buscan personal» (su conteo sí lo cuenta: excepto == "personal")
+        if self.tipo == "taller" and not self.valores.get("personal") and excepto != "personal":
+            qs = qs.filter(Q(da_servicio=True) | Q(tiene_dueno=True))  # la reclamada siempre sale (council QA)
         return qs
 
     def resultados(self):
@@ -126,8 +134,15 @@ class Busqueda:
         orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"], "nuevos": ["-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
         return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
-                .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()))
-                .order_by("es_demo", "-tiene_dueno", *orden, F("ultimo_anuncio").desc(nulls_last=True), "id"))
+                .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
+                          # Percy 18-11-2026: «información real y fácil de encontrar»: primero las que tienen WhatsApp
+                          con_wa=Case(When(whatsapp_anuncio="", then=Value(0)), default=Value(1), output_field=IntegerField()),
+                          # council UX 22-11-2026: la ficha con dueño pero sin descripción, foto ni prendas no va primera
+                          vacia=Case(When(Q(tiene_dueno=True, descripcion="", avatar="") & ~Exists(FotoPerfil.objects.filter(perfil_id=OuterRef("pk")))
+                                          & ~Exists(Perfil.prendas.through.objects.filter(perfil_id=OuterRef("pk")))
+                                          & ~Exists(Perfil.servicios.through.objects.filter(perfil_id=OuterRef("pk"))), then=Value(1)),
+                                     default=Value(0), output_field=IntegerField()))
+                .order_by("es_demo", "vacia", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
 
     def _llave(self, que):
         firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))

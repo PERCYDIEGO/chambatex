@@ -117,7 +117,16 @@ class Aviso(models.Model):
     }
     ICONOS = {Tipo.PERSONAL: "ph-users-three", Tipo.TRABAJO: "ph-hand-waving", Tipo.SERVICIO: "ph-wrench", Tipo.TALLER: "ph-storefront"}
 
-    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="avisos")
+    class Origen(models.TextChoices):
+        REGISTRO = "registro", "Publicado en ChambaTex"
+        IMPORTADO = "importado", "Anuncio público importado"
+
+    # autor vacío = aviso importado de un anuncio público (Percy 19-11-2026: «se necesita costurero» = aviso)
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="avisos")
+    origen = models.CharField(max_length=10, choices=Origen.choices, default=Origen.REGISTRO, db_default="registro", db_index=True)
+    origen_ref = models.CharField(max_length=64, blank=True, db_default="", db_index=True, help_text="Huella del anuncio importado")
+    enlace = models.URLField("publicación original", max_length=300, blank=True, db_default="")
+    foto = models.CharField("foto del anuncio", max_length=200, blank=True, db_default="", help_text="Ruta en media (anuncios/…)")
     perfil = models.ForeignKey(Perfil, null=True, blank=True, on_delete=models.SET_NULL, related_name="avisos")
     tipo = models.CharField(max_length=10, choices=Tipo.choices, db_index=True)
     titulo = models.CharField(max_length=90)
@@ -148,7 +157,8 @@ class Aviso(models.Model):
 
     @classmethod
     def vigentes(cls):
-        return cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now())
+        # un aviso importado cuya ficha se borró no tiene a quién escribirle: no se muestra (council 19-11-2026)
+        return cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now()).exclude(autor__isnull=True, perfil__isnull=True)
 
     def save(self, *args, **kwargs):
         if not self.vence:

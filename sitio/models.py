@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 celular_valido = RegexValidator(r"^9\d{8}$", "Escribe un celular de 9 dígitos que empiece con 9.")
 
@@ -9,6 +10,9 @@ class Configuracion(models.Model):
     """Datos del sitio que se editan desde el panel, nunca escritos a mano en el código."""
     nombre_sitio = models.CharField(max_length=60, default="ChambaTex")
     lema = models.CharField(max_length=140, default="La chamba textil, al toque")
+    descripcion = models.CharField("Descripción para Google y WhatsApp", max_length=200,
+                                   default="Talleres, maquinistas, servicios y tiendas textiles de Gamarra y Lima, "
+                                           "con reseñas, avisos de chamba y precios. Gratis.")
     yape_numero = models.CharField("Celular de Yape", max_length=9, blank=True, validators=[celular_valido])
     plin_numero = models.CharField("Celular de Plin", max_length=9, blank=True, validators=[celular_valido])
     pago_titular = models.CharField("Titular que aparece al yapear", max_length=80, blank=True)
@@ -17,6 +21,10 @@ class Configuracion(models.Model):
     horario_activacion = models.CharField(max_length=80, default="8 a. m. a 8 p. m.")
     horas_activacion = models.PositiveSmallIntegerField(default=2)
     correo_contacto = models.EmailField(blank=True)
+    responsable_nombre = models.CharField("Nombre o razón social del responsable", max_length=120, blank=True)
+    responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
+    responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
+    responsable_correo = models.EmailField("Correo del responsable", blank=True)
 
     class Meta:
         verbose_name = "configuración"
@@ -37,3 +45,28 @@ class Configuracion(models.Model):
             conf, _ = cls.objects.get_or_create(pk=1)
             cache.set("sitio:config", conf, 300)
         return conf
+
+
+class SolicitudDatos(models.Model):
+    class Tipo(models.TextChoices):
+        ACCESO = "acceso", "Acceso a mis datos"
+        RECTIFICACION = "rectificacion", "Rectificación"
+        CANCELACION = "cancelacion", "Cancelación"
+        OPOSICION = "oposicion", "Oposición"
+
+    tipo = models.CharField("qué quieres hacer", max_length=20, choices=Tipo.choices)
+    nombre = models.CharField("tu nombre", max_length=80)
+    celular = models.CharField("celular", max_length=9, blank=True, validators=[celular_valido])
+    correo = models.EmailField("correo para responderte", blank=True)
+    detalle = models.TextField("detalle", max_length=1000)
+    creado = models.DateTimeField(default=timezone.now)
+    atendido = models.BooleanField("atendido", default=False)
+    respuesta = models.TextField("respuesta del equipo", blank=True)
+
+    class Meta:
+        verbose_name = "solicitud de datos"
+        verbose_name_plural = "solicitudes de datos"
+        ordering = ["-creado"]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.nombre}"

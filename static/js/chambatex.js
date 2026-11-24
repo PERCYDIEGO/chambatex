@@ -147,3 +147,163 @@
 
   pintarBoton();
 })();
+
+/* Interacciones (Percy 19-11-2026: «agrega más interacciones, se ve más profesional»). Council UI + a11y aplicado.
+   Todo es mejora: sin JS la web sigue funcionando igual. Respeta «reducir movimiento». */
+(function () {
+  "use strict";
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* región viva para avisos: existe desde que carga la página (si aparece ya con texto, el lector no la lee) */
+  var caja = document.querySelector(".toasts");
+  if (!caja) {
+    caja = document.createElement("div");
+    caja.className = "toasts"; caja.setAttribute("role", "status"); caja.setAttribute("aria-live", "polite");
+    document.body.appendChild(caja);
+  }
+  function avisar(texto, error) {
+    var t = document.createElement("div");
+    t.className = "toast toast-js";
+    t.innerHTML = '<i class="ph ' + (error ? "ph-warning-circle" : "ph-check-circle") + '" aria-hidden="true"></i><span></span>';
+    t.querySelector("span").textContent = texto;
+    caja.appendChild(t);
+    setTimeout(function () { t.classList.add("saliendo"); setTimeout(function () { t.remove(); }, 300); }, error ? 7000 : 3200);
+  }
+
+  /* 1. barra de carga arriba al cambiar de página o enviar un formulario (se apaga sola a los 10 s) */
+  var barra = document.createElement("div"), tope;
+  barra.className = "barra-carga"; barra.setAttribute("aria-hidden", "true");
+  document.body.appendChild(barra);
+  function terminar() { clearTimeout(tope); barra.classList.remove("activa"); barra.classList.add("lista"); }
+  function cargando() {
+    barra.classList.remove("lista"); void barra.offsetWidth; barra.classList.add("activa");
+    clearTimeout(tope); tope = setTimeout(terminar, 10000);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target === "_blank" || a.hasAttribute("download") || a.origin !== location.origin) return;
+    if (a.getAttribute("href").charAt(0) === "#" || a.getAttribute("role") === "button") return;
+    if (a.pathname === location.pathname && a.search === location.search && a.hash) return;  // ancla en la misma página
+    cargando();
+  });
+  document.addEventListener("submit", function (e) { if (!e.defaultPrevented && e.target.target !== "_blank") cargando(); });
+  window.addEventListener("pageshow", terminar);
+
+  /* 2. visor de fotos: anuncios y galería de la ficha, con flechas, teclado y deslizar */
+  var grupos = [];
+  document.querySelectorAll(".anuncios-ref .carrusel, .gallery, .list .item").forEach(function (g) {
+    var fotos = [].slice.call(g.querySelectorAll("a.anuncio-foto img, .thumb img"));
+    if (fotos.length) grupos.push(fotos);
+  });
+  if (grupos.length && window.HTMLDialogElement) {
+    var visor = document.createElement("dialog");
+    visor.className = "visor"; visor.setAttribute("aria-label", "Foto ampliada");
+    visor.innerHTML = '<button class="btn btn-icono visor-cerrar" type="button" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>' +
+      '<button class="btn btn-icono visor-ant" type="button" aria-label="Foto anterior"><i class="ph ph-caret-left" aria-hidden="true"></i></button>' +
+      '<figure><img alt=""><figcaption class="small" aria-live="polite"><b class="visor-cuenta"></b><span></span></figcaption></figure>' +
+      '<button class="btn btn-icono visor-sig" type="button" aria-label="Foto siguiente"><i class="ph ph-caret-right" aria-hidden="true"></i></button>';
+    document.body.appendChild(visor);
+    var actual = [], pos = 0, ultimo = null, img = visor.querySelector("img");
+    var cuenta = visor.querySelector(".visor-cuenta"), pie = visor.querySelector("figcaption span");
+    var mostrar = function (i) {
+      pos = (i + actual.length) % actual.length;
+      var f = actual[pos];
+      img.src = f.currentSrc || f.src; img.alt = f.alt;
+      cuenta.textContent = actual.length > 1 ? (pos + 1) + " de " + actual.length : "";
+      pie.textContent = f.alt;
+      visor.classList.toggle("una", actual.length < 2);
+    };
+    grupos.forEach(function (fotos) {
+      fotos.forEach(function (f, i) {
+        var enlace = f.closest("a"), disparador = enlace || f;
+        if (enlace) {  // con JS ya no abre otra pestaña: amplía aquí
+          enlace.removeAttribute("target");
+          var sr = enlace.querySelector(".sr-only"); if (sr) sr.textContent = " (ampliar)";
+        } else {
+          f.setAttribute("tabindex", "0"); f.setAttribute("role", "button"); f.classList.add("ampliable");
+          f.setAttribute("aria-label", f.alt + ", ampliar");
+        }
+        var abrir = function (e) {
+          e.preventDefault(); ultimo = disparador; actual = fotos; mostrar(i);
+          visor.showModal(); visor.querySelector(".visor-cerrar").focus();
+        };
+        disparador.addEventListener("click", abrir);
+        if (!enlace) f.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") abrir(e); });
+      });
+    });
+    visor.addEventListener("close", function () { if (ultimo) ultimo.focus(); });  // Safari no lo devuelve solo
+    visor.addEventListener("click", function (e) {
+      if (e.target.closest(".visor-cerrar") || e.target === visor) visor.close();
+      else if (e.target.closest(".visor-ant")) mostrar(pos - 1);
+      else if (e.target.closest(".visor-sig")) mostrar(pos + 1);
+    });
+    visor.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") mostrar(pos - 1);
+      if (e.key === "ArrowRight") mostrar(pos + 1);
+    });
+    var x0 = null;
+    visor.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    visor.addEventListener("touchend", function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) mostrar(pos + (dx < 0 ? 1 : -1));
+    });
+  }
+
+  /* 3. compartir: menú del celular (WhatsApp, etc.), o copiar el enlace; si nada funciona, se dice */
+  function copiarViejo(texto) {
+    var c = document.createElement("textarea");
+    c.value = texto; c.setAttribute("readonly", ""); c.style.position = "fixed"; c.style.opacity = "0";
+    document.body.appendChild(c); c.select();
+    var ok = false; try { ok = document.execCommand("copy"); } catch (err) {}
+    c.remove(); return ok;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-compartir]");
+    if (!b) return;
+    var url = b.getAttribute("data-compartir") || location.href;
+    var listo = function () { avisar("Enlace copiado: pégalo en WhatsApp"); };
+    var plan_b = function () {
+      if (copiarViejo(url)) listo(); else avisar("No se pudo copiar. Copia el enlace de la barra de direcciones.", true);
+    };
+    if (navigator.share) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(listo, plan_b);
+    else plan_b();
+  });
+
+  /* 4. secciones que aparecen al bajar (mismo ritmo que la portada; las tarjetas no, para no pisar su hover) */
+  if (!quieto && window.IntersectionObserver) {
+    var pendientes = [];
+    var ver = function (el) { el.classList.add("visto"); setTimeout(function () { el.style.transitionDelay = ""; }, 700); };
+    var io = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) { if (en.isIntersecting) { ver(en.target); io.unobserve(en.target); } });
+    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
+    var alto = window.innerHeight, n = 0;
+    // council UI 22-11-2026: los títulos (.hub-head) no se animan; antes el contenido aparecía sin su título
+    document.querySelectorAll("main .sect, main .anuncio-ref").forEach(function (el) {
+      if (el.classList.contains("reveal") || el.closest(".reveal, .por-revelar, .carrusel, dialog")) return;
+      if (el.getBoundingClientRect().top < alto) return;
+      el.classList.add("aparece");
+      el.style.transitionDelay = (n++ % 3) * 70 + "ms";
+      pendientes.push(el); io.observe(el);
+    });
+    // red de seguridad: si el observador no avisa (navegador raro), nada se queda invisible
+    setTimeout(function () { pendientes.forEach(function (el) { if (!el.classList.contains("visto") && el.getBoundingClientRect().top < window.innerHeight) ver(el); }); }, 4000);
+  }
+})();
+/* Avisos importados largos: 3 líneas y «Ver más» (council UX 22-11-2026: muros de texto en el celular) */
+(function () {
+  document.querySelectorAll("[data-plegable]").forEach(function (p) {
+    if (p.scrollHeight <= p.clientHeight + 2) { p.classList.remove("anuncio-texto-corto"); return; }
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn-link ver-mas"; b.textContent = "Ver más";
+    b.setAttribute("aria-expanded", "false"); if (p.id) b.setAttribute("aria-controls", p.id);
+    b.addEventListener("click", function () {
+      var abierto = p.classList.toggle("anuncio-texto-corto") === false;
+      b.textContent = abierto ? "Ver menos" : "Ver más";
+      b.setAttribute("aria-expanded", String(abierto));
+    });
+    p.insertAdjacentElement("afterend", b);
+  });
+})();

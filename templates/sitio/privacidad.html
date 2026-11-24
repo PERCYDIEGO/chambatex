@@ -1,22 +1,46 @@
 {% extends "base.html" %}
-{% block titulo %}Política de privacidad y términos{% endblock %}
+{% block titulo %}Política de privacidad{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page" style="max-width:760px">
-  <div class="page-head" style="padding-top:12px"><h1>Política de privacidad y términos de uso</h1>
-    <p class="note" style="margin-top:12px"><i class="ph ph-warning" aria-hidden="true"></i><span>Borrador para revisar con un abogado antes de lanzar (Ley 29733 y su reglamento).</span></p></div>
+  <div class="page-head" style="padding-top:12px"><h1>Política de privacidad</h1>
+    <p class="small muted">Versión {{ politica_version }}. Vigente desde el 21 de noviembre de 2026.</p></div>
   <div class="stack" style="gap:16px">
+    <h2 style="font-size:20px">Quién es el responsable</h2>
+    <p><b>{{ sitio.responsable_nombre|default:sitio.nombre_sitio }}</b> es el responsable del tratamiento de tus datos. Las solicitudes se atienden por el <a href="{% url 'datos' %}">formulario de datos personales</a>{% if sitio.responsable_correo %} o en {{ sitio.responsable_correo }}{% elif sitio.correo_contacto %} o en {{ sitio.correo_contacto }}{% endif %}.</p>
+    {% if sitio.responsable_nombre and sitio.responsable_ruc and sitio.responsable_domicilio and sitio.responsable_correo %}
+    <p><b>RUC:</b> {{ sitio.responsable_ruc }} · <b>Domicilio:</b> {{ sitio.responsable_domicilio }} · <b>Correo del responsable:</b> <a href="mailto:{{ sitio.responsable_correo }}">{{ sitio.responsable_correo }}</a></p>
+    {% else %}
+    <p class="small muted">Los datos de identificación completos del responsable se publican aquí en cuanto se carguen en el panel del sitio; mientras tanto puedes pedirlos por el formulario indicado.</p>
+    {% endif %}
+
     <h2 style="font-size:20px">Qué datos guardamos</h2>
-    <p>Tu celular (para entrar con código SMS y para que te contacten quienes tienen cuenta), tu nombre, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, y las fotos que subes (sin ubicación ni datos ocultos).</p>
-    <h2 style="font-size:20px">Para qué</h2>
-    <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, evitar estafas y cuentas falsas, y activar los planes que pagas.</p>
+    <p> Para entrar usamos tu <b>celular</b> y un código de 6 números. Guardamos tu nombre, el rol que eliges, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, las fotos que subes (sin ubicación ni datos ocultos), la fecha en que aceptaste esta política y la versión aceptada.</p>
+    <p>Guardamos una huella del código y una huella del celular para reconocer fichas publicadas antes de que existiera tu cuenta. La huella no permite leer tu número. También guardamos la fecha de cada contacto para aplicar el límite diario.</p>
+    <p>Cuando el código se muestra en pantalla porque el sitio está en versión de prueba, tu celular queda <b>sin verificar</b>: el código no demuestra que el número sea tuyo. No pedimos correo para entrar.</p>
+
+    <h2 style="font-size:20px">Para qué los usamos</h2>
+    <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, reconocer fichas importadas, frenar abusos con límites de códigos y contactos, y activar los planes que pagas. No vendemos tus datos ni los usamos para publicidad de terceros.</p>
+
     <h2 style="font-size:20px">Quién ve tu celular</h2>
-    <p>Nunca se publica en la página. Solo se abre en WhatsApp cuando una persona con cuenta verificada toca «Contactar» en tu ficha o tu aviso, con un límite diario por persona.</p>
-    <h2 style="font-size:20px">Fichas armadas con anuncios públicos</h2>
-    <p>Algunas fichas se armaron con anuncios que los talleres publicaron en redes sociales. No mostramos el nombre de la persona ni su celular. Si es tu taller, puedes reclamarla, corregirla u ocultarla escribiéndonos.</p>
+    <p>Nunca se publica en la página. Para escribirle a alguien hay que entrar con cuenta; el botón pasa por {{ sitio.nombre_sitio }}, aplica un límite de 40 contactos por día y guarda la fecha del contacto. Mientras la versión sea de prueba, las cuentas no están verificadas: no decimos que la otra persona tiene el celular confirmado.</p>
+
+    <h2 style="font-size:20px" id="retirar">Fichas armadas con anuncios públicos</h2>
+    <p>Algunas fichas se armaron con anuncios que sus autores publicaron en grupos de Facebook, TikTok o WhatsApp. De cada anuncio mostramos la foto (recortada para quitar nombres y comentarios), su texto, la fecha y hora de publicación y el enlace a la publicación original, donde se ve lo que su autor publicó. En nuestra página tapamos celulares, correos y nombres de otras personas del texto; el WhatsApp que pusieron solo se abre a personas con cuenta. Revisamos las fotos, pero el recorte puede no ser perfecto.</p>
+    <p>Si un maquinista ofreció su trabajo en Facebook sin dejar número, mostramos el nombre con el que aparece allí y, a quien entra con su cuenta, le abrimos su perfil para que le escriba; registramos quién lo contactó. Dejamos de mostrarlo si no vuelve a anunciar en 60 días.</p>
+    <p>Si es tu taller, sales en una de esas fotos, es tu número o tu nombre de Facebook y no quieres que aparezca, entra a la ficha y toca «Es mi taller: quiero manejarlo» para reclamarla, corregirla u ocultarla, o usa el <a href="{% url 'datos' %}">formulario de datos personales</a> sin crear cuenta: lo quitamos.</p>
+
+    <h2 style="font-size:20px">Dónde se guardan y por cuánto tiempo</h2>
+    <p>La base está en Supabase (región de São Paulo, Brasil) y el sitio se sirve desde Vercel (región de São Paulo); ambos pueden tratar datos fuera del Perú. Los códigos vencen a los 10 minutos. Los datos de la cuenta se conservan mientras la tengas activa; al eliminarla se borran y las fichas quedan ocultas. Los respaldos se conservan solo el tiempo necesario y puedes pedir su borrado anticipado.</p>
+
     <h2 style="font-size:20px">Tus derechos</h2>
-    <p>Puedes ver, corregir o borrar tus datos. Para borrar todo, entra a <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>.{% if sitio.correo_contacto %} También puedes escribir a {{ sitio.correo_contacto }}.{% endif %}</p>
+    <p>Puedes pedir <b>acceso, rectificación, cancelación u oposición</b> de tus datos, y retirar tu consentimiento. Usa el <a href="{% url 'datos' %}">formulario de datos personales</a> (funciona sin cuenta) o, si tienes cuenta, <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>. Te damos un número de solicitud y fecha de recepción. Respondemos la información en hasta 8 días y el fondo de tu solicitud en hasta 20 días hábiles para acceso y 10 días hábiles para rectificación, cancelación u oposición, según la Ley 29733 y su reglamento.</p>
+
     <h2 style="font-size:20px">Reseñas</h2>
     <p>Deben contar experiencias reales, sin insultos ni datos personales. Las reportadas se revisan y se ocultan si no cumplen. Los planes pagados no cambian la calificación.</p>
+
+    <h2 style="font-size:20px">Cambios</h2>
+    <p>Si cambia esta política, publicaremos la nueva versión con su fecha. La versión que aceptaste al entrar queda guardada en tu cuenta.</p>
   </div>
 </div>
 {% endblock %}

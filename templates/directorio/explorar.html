@@ -8,7 +8,7 @@
   <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} de Gamarra y Lima{% endif %}</h1>
   <p>{% if tipo == "tienda" %}Máquinas de coser, repuestos, telas, hilos, avíos y etiquetas en Gamarra y Lima. Compara tiendas por zona y por lo que dicen sus clientes.{% elif tipo == "proveedor" %}Bordado, estampado, corte, ojal y botón, moldes y más servicios para tu producción, con reseñas de quienes ya los contrataron.{% elif tipo == "maquinista" %}Rectistas, remalladoras, recubridoras y más personal de taller, con su especialidad, disponibilidad y reseñas de talleres.{% elif "1" in busqueda.valores.personal %}Talleres de Gamarra y Lima que pidieron costureras, maquinistas y ayudantes. Mira qué buscan y en qué zona están.{% else %}Talleres de confección de Gamarra y todo Lima. Mira qué prendas hacen, dónde están y cómo los califican antes de dejarles tu pedido.{% endif %}</p>
   <form class="search" role="search" action="/{{ ruta }}/" method="get">
-    <label><span>Qué buscas</span><input name="q" value="{{ busqueda.q }}" placeholder="{% if tipo == 'maquinista' %}Rectista, recubierto, remalladora…{% elif tipo == 'proveedor' %}Bordado, ojal y botón, estampado…{% elif tipo == 'tienda' %}Remalladora, tela jersey, hilos, etiquetas…{% else %}Polos, jeans, Gamarra, SJL…{% endif %}" autocomplete="off" aria-label="Qué buscas"></label>
+    <label><span>Qué buscas</span><input type="search" enterkeyhint="search" name="q" value="{{ busqueda.q }}" placeholder="{% if tipo == 'maquinista' %}Rectista, recubierto, remalladora…{% elif tipo == 'proveedor' %}Bordado, ojal y botón, estampado…{% elif tipo == 'tienda' %}Remalladora, tela jersey, hilos, etiquetas…{% else %}Polos, jeans, Gamarra, SJL…{% endif %}" autocomplete="off" aria-label="Qué buscas"></label>
     {% for clave, valores in busqueda.valores.items %}{% for v in valores %}<input type="hidden" name="{{ clave }}" value="{{ v }}">{% endfor %}{% endfor %}
     <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
   </form>
@@ -16,8 +16,8 @@
 
 <nav class="tabs" aria-label="Qué quieres ver">
   {% for r, t, n in pestanas %}
-  <a class="tab" href="/{{ r }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}" {% if r == ruta %}aria-current="page"{% endif %}>
-    <i class="ph {% if r == 'talleres' %}ph-storefront{% elif r == 'maquinistas' %}ph-user{% elif r == 'tiendas' %}ph-package{% else %}ph-wrench{% endif %}" aria-hidden="true"></i>{{ t }} <span class="count">{{ n }}</span></a>
+  <a class="tab{% if not n %} tab-vacia{% endif %}" href="/{{ r }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}" {% if r == ruta %}aria-current="page"{% endif %}>
+    <i class="ph {% if r == 'talleres' %}ph-storefront{% elif r == 'maquinistas' %}ph-user{% elif r == 'tiendas' %}ph-package{% else %}ph-wrench{% endif %}" aria-hidden="true"></i>{{ t }} {% if n %}<span class="count">{{ n }}</span>{% endif %}</a>
   {% endfor %}
 </nav>
 
@@ -36,10 +36,10 @@
 {% endif %}
 
 {% if pagina.object_list and "1" in busqueda.valores.personal %}
-<div class="note info nota-chamba"><i class="ph ph-info" aria-hidden="true"></i><span>Estos talleres pidieron gente en Facebook, WhatsApp o TikTok, pero todavía no dejaron su número aquí. Crea tu perfil gratis y que te encuentren. <a href="{% url 'directorio:mi_ficha' %}">Crear mi perfil</a></span></div>
+<div class="note info nota-chamba"><i class="ph ph-info" aria-hidden="true"></i><span>Estos talleres pidieron gente en anuncios públicos. Los que dicen <b>WhatsApp</b> van primero: entra a su ficha y postula directo. ¿Prefieres que te encuentren? <a href="{% url 'directorio:mi_ficha' %}">Crea tu perfil gratis</a></span></div>
 {% endif %}
 {% if pagina.object_list %}
-<div class="grid">{% for perfil in pagina %}{% include "includes/tarjeta.html" %}{% endfor %}</div>
+<div class="grid">{% for perfil in pagina %}{% include "includes/tarjeta.html" %}{% if forloop.counter == 12 and not pagina.has_previous %}{% if not user.is_authenticated or not user.perfiles.exists %}{% include "includes/unete.html" with compacto=True %}{% endif %}{% endif %}{% endfor %}</div>
 {% include "includes/paginacion.html" %}
 {% else %}
 {% if "1" in busqueda.valores.personal %}

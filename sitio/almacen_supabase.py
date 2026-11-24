@@ -8,6 +8,8 @@ Usa la API REST de Supabase con la clave de servicio (SUPABASE_SERVICE_KEY), sin
 """
 import json
 import mimetypes
+
+mimetypes.add_type("image/webp", ".webp")  # 19-11-2026: en Windows guess_type(".webp") da None → Supabase responde 415
 import urllib.error
 import urllib.parse
 import urllib.request

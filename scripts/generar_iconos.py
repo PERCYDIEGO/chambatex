@@ -1,19 +1,28 @@
-"""Genera todos los íconos de ChambaTex desde un solo dibujo (3 puntadas gruesas + punto ámbar)."""
+"""Genera todos los íconos de ChambaTex desde un solo dibujo: «C cosida» (C con costura punteada + aguja ámbar).
+Percy eligió la opción B el 19-11-2026 (antes: 3 puntadas + punto ámbar, del 17-11)."""
 import pathlib
 from PIL import Image
 from playwright.sync_api import sync_playwright
 IC = pathlib.Path(r"D:\proyectos\chambatex\static\icons")
 AZUL, AMBAR, BLANCO = "#2E3D8F", "#F0B34A", "#FFFFFF"
-GLIFO = (f'<path d="M6.5 19.5 9.5 15.5M13.5 16.5 17 21.5M21 21.5 25.5 17.5" fill="none" stroke="{BLANCO}" '
-         f'stroke-width="3.6" stroke-linecap="round"/><circle cx="16" cy="9" r="3.2" fill="{AMBAR}"/>')
-def redondo():
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="{AZUL}"/>{GLIFO}</svg>'
+# Council 19-11-2026: puntadas sueltas en círculo = ícono de «cargando». Ahora la C es un trazo continuo (una cinta)
+# con la costura marcada encima, y la aguja ámbar. En 16 px va sin costura (si no, es una mancha).
+_C = "M22.5 9.6A9 9 0 1 0 22.5 22.4"
+_AGUJA = (f'<path d="M20 23.6 27 16.6" stroke="{AMBAR}" stroke-width="2.6" stroke-linecap="round"/>'
+          f'<circle cx="26" cy="17.6" r="1" fill="{AZUL}"/>')
+GLIFO = (f'<path d="{_C}" fill="none" stroke="{BLANCO}" stroke-width="4.6" stroke-linecap="round"/>'
+         f'<path d="{_C}" fill="none" stroke="{AZUL}" stroke-width="1" stroke-linecap="round" stroke-dasharray="1.5 1.7"/>' + _AGUJA)
+GLIFO_16 = (f'<path d="{_C}" fill="none" stroke="{BLANCO}" stroke-width="5" stroke-linecap="round"/>'
+            f'<path d="M19.5 24 27.5 16" stroke="{AMBAR}" stroke-width="3.4" stroke-linecap="round"/>')
+def redondo(glifo=None):
+    # nombre histórico: ahora es un cuadrado redondeado (rx 9), igual que el logo de la cabecera
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="{AZUL}"/>{glifo or GLIFO}</svg>'
 def cuadrado(escala):
     # fondo a sangre; el glifo (que ocupa ~6..26 de 32) se escala desde el centro
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="{AZUL}"/>'
             f'<g transform="translate(16 16) scale({escala}) translate(-16 -16)">{GLIFO}</g></svg>')
 (IC / "chambatex.svg").write_text(redondo() + "\n", encoding="utf-8")
-salidas = [("favicon-32.png", redondo(), 32), ("favicon-16.png", redondo(), 16), ("apple-touch-icon.png", cuadrado(.82), 180),
+salidas = [("favicon-32.png", redondo(), 32), ("favicon-16.png", redondo(GLIFO_16), 16), ("apple-touch-icon.png", cuadrado(.82), 180),
            ("icon-192.png", cuadrado(.82), 192), ("icon-512.png", cuadrado(.82), 512), ("icon-maskable-512.png", cuadrado(.62), 512)]
 og = f'''<html><head><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>body{{margin:0;width:1200px;height:630px;background:#F6F4EF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:"Instrument Sans",sans-serif;color:#1B1E29;border-bottom:10px solid {AMBAR};box-sizing:border-box}}

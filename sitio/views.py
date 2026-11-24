@@ -6,7 +6,9 @@ from django.core.cache import cache
 from django.core.files.storage import storages
 from django.db import connection
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+
+from .forms import SolicitudDatosForm
 
 
 def robots(request):
@@ -27,6 +29,21 @@ def salud(request):
 
 def privacidad(request):
     return render(request, "sitio/privacidad.html")
+
+
+def terminos(request):
+    return render(request, "sitio/terminos.html")
+
+
+def datos(request):
+    form = SolicitudDatosForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        solicitud = form.save()
+        request.session["datos_solicitud"] = {"numero": solicitud.pk,
+                                              "fecha": solicitud.creado.strftime("%d/%m/%Y")}
+        return redirect("datos")
+    return render(request, "sitio/datos.html", {"form": form,
+                                                "acuse": request.session.pop("datos_solicitud", None)})
 
 
 @staff_member_required

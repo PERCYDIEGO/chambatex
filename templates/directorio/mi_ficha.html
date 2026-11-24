@@ -7,13 +7,35 @@
   {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
   <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
     {% include "includes/errores_form.html" %}
-    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
-    <div class="field">
-      <label for="fotos">Fotos del taller o de tu trabajo <span class="muted small">(hasta 6)</span></label>
-      <input type="file" id="fotos" name="fotos" accept="image/*" multiple>
-      <span class="hint">Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</span>
-    </div>
-    <button class="btn btn-primary btn-block" type="submit">Guardar ficha</button>
+    {% if form.avatar %}{% with campo=form.avatar %}
+    <div class="field avatar-field">
+      <span class="field-label" id="avatar-titulo">Tu foto o logo <span class="muted small">(opcional)</span></span>
+      <div class="avatar-pick">
+        {% if perfil %}{% include "includes/avatar.html" with tam="lg" %}{% else %}<span class="av av-lg" style="--h:230" aria-hidden="true"><i class="ph ph-user"></i></span>{% endif %}
+        <div class="avatar-acciones">
+          <input class="sr-only" type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/*" aria-describedby="avatar-hint{% if campo.errors %} {{ campo.auto_id }}-error{% endif %}" {% if campo.errors %}aria-invalid="true"{% endif %}>
+          <label class="btn" for="{{ campo.id_for_label }}"><i class="ph ph-camera" aria-hidden="true"></i>{% if perfil.avatar %}Cambiar foto{% else %}Subir foto{% endif %}</label>
+          {% if perfil.avatar %}<label class="check-line small quitar-foto"><input type="checkbox" name="{{ campo.html_name }}-clear" id="{{ campo.html_name }}-clear_id"> Quitar foto</label>{% endif %}
+          <span class="hint" id="avatar-hint">Las fichas con foto inspiran más confianza. Se recorta en círculo.</span>
+          <span class="sr-only" aria-live="polite" id="avatar-estado"></span>
+        </div>
+      </div>
+      {% if campo.errors %}<span class="error" id="{{ campo.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ campo.errors|join:" " }}</span>{% endif %}
+    </div>{% endwith %}{% endif %}
+    {% for campo in form.basicos %}{% include "includes/campo.html" %}{% endfor %}
+    <details class="mas-datos" {% if perfil or form.errors %}open{% endif %}>
+      <summary class="btn btn-block"><i class="ph ph-plus-circle" aria-hidden="true"></i>Completa tu ficha (opcional)</summary>
+      <p class="hint" style="margin:8px 0 4px">Mientras más datos, más te escriben. Puedes llenarlo después.</p>
+      {% for campo in form.extras %}{% include "includes/campo.html" %}{% endfor %}
+      <div class="field">
+        <span class="field-label">Fotos del taller o de tu trabajo <span class="muted small">(hasta 6)</span></span>
+        <input class="sr-only" type="file" id="fotos" name="fotos" accept="image/*" multiple aria-describedby="fotos-hint">
+        <label class="btn" for="fotos"><i class="ph ph-images" aria-hidden="true"></i>Subir fotos</label>
+        <span class="hint" id="fotos-hint">Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</span>
+        <span class="small" aria-live="polite" id="fotos-estado"></span>
+      </div>
+    </details>
+    <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-check" aria-hidden="true"></i>{% if perfil %}Guardar cambios{% else %}Guardar y publicar mi ficha{% endif %}</button>
   </form>
   {% if perfil and perfil.fotos.all %}
   <h2 style="font-size:20px;margin:28px 0 12px">Tus fotos</h2>

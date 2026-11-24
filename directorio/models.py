@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
@@ -5,6 +7,9 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from sitio.imagenes import almacen_privado, limpiar
+
+# perfil de persona en Facebook (maquinistas sin número, 19-11-2026); nunca grupos, posts, login.php ni sharer.php
+PERFIL_FB = re.compile(r"^https://www\.facebook\.com/(\d{5,20}|profile\.php\?id=\d{5,20}|(?![\w.]*\.php$)[A-Za-z0-9.]{5,50})$")
 
 
 class Catalogo(models.Model):
@@ -115,6 +120,8 @@ class Perfil(models.Model):
     dueno = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="perfiles")
     zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL, related_name="perfiles")
     descripcion = models.TextField(blank=True, max_length=1500)
+    avatar = models.ImageField("foto de perfil o logo", upload_to="avatares/", blank=True,
+                               help_text="Cuadrada. Sin foto se muestran tus iniciales en un círculo de color.")
     prendas = models.ManyToManyField(Prenda, blank=True, related_name="perfiles")
     # taller
     capacidad_semana = models.PositiveIntegerField("prendas por semana", null=True, blank=True)
@@ -144,7 +151,15 @@ class Perfil(models.Model):
     ultimo_anuncio = models.DateField("último anuncio", null=True, blank=True)
     redes = models.CharField("redes donde anuncia", max_length=40, blank=True, help_text="facebook, tiktok, whatsapp")
     enlaces = models.JSONField("anuncios públicos", default=list, blank=True,
-                               help_text="Hasta 3 posts de grupos de Facebook o videos de TikTok: [{url, red, fecha}]")
+                               help_text="Hasta 4 anuncios de referencia: [{url, red, fecha, img}] (img = foto guardada en media)")
+    # Percy 18-11-2026: si el anuncio público traía WhatsApp, se puede escribir desde la ficha. Nunca va en el HTML:
+    # el botón pasa por /contactar/ (pide cuenta, frena a quien recolecta números y lo registra).
+    whatsapp_anuncio = models.CharField("WhatsApp del anuncio", max_length=9, blank=True,
+                                        help_text="Celular que la persona puso en su anuncio público")
+    # Percy 19-11-2026: maquinistas de Facebook que no ponen número: se les escribe por DM. El nombre se muestra;
+    # el enlace al perfil no va en el HTML (pasa por /contactar/facebook/, que pide cuenta y lo registra).
+    facebook_nombre = models.CharField("nombre en Facebook", max_length=80, blank=True, db_default="")
+    facebook_perfil = models.CharField("perfil de Facebook", max_length=200, blank=True, db_default="")
     # por qué está oculta: la sincronización solo vuelve a mostrar lo que ella misma ocultó, nunca lo del equipo
     oculto_por = models.CharField(max_length=10, blank=True, editable=False,
                                   choices=[("", "Equipo o visible"), ("sync", "Ya no sale en el buscador"), ("sin_datos", "Sin datos")])
@@ -155,6 +170,10 @@ class Perfil(models.Model):
     puntaje_orden = models.FloatField(default=0, db_index=True)
     vistas = models.PositiveIntegerField(default=0)
     tiene_dueno = models.BooleanField(default=False, editable=False)
+    # Percy 19-11-2026: «taller que da servicio» (ficha) ≠ «taller que busca personal» (aviso). Una ficha importada
+    # de taller que solo publicó «se necesita costurero» no sale en el listado de talleres: sale en Avisos.
+    da_servicio = models.BooleanField("da servicio", default=True, db_default=True, db_index=True,
+                                      help_text="Falso: taller importado que solo publicó avisos de personal")
     creado = models.DateTimeField(default=timezone.now)
     actualizado = models.DateTimeField(auto_now=True)
 
@@ -191,19 +210,74 @@ class Perfil(models.Model):
 
     @property
     def enlaces_vista(self):
-        """Los anuncios públicos para la ficha, con la fecha corta en español («21 oct»)."""
-        from datetime import date
+        """Los anuncios públicos para la ficha, con la fecha corta en español («21 oct») y, si se sabe, la hora
+        («3:42 p. m.»). Percy 19-11-2026: fecha y hora de publicación + la descripción del anuncio. El enlace lo ve
+        todo el mundo; la red de origen (Facebook/TikTok/WhatsApp) solo el admin (plantilla, user.is_staff)."""
+        from datetime import date, datetime
         salida = []
+        meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
         for e in self.enlaces or []:
+            crudo = str(e.get("fecha") or "")
+            fecha, hora = None, ""
             try:
-                fecha = date.fromisoformat(e.get("fecha") or "")
+                if len(crudo) >= 16:
+                    momento = datetime.strptime(crudo[:16], "%Y-%m-%d %H:%M")
+                    fecha = momento.date()
+                    h12 = momento.hour % 12 or 12
+                    hora = f"{h12}:{momento.minute:02d} {'a. m.' if momento.hour < 12 else 'p. m.'}"
+                else:
+                    fecha = date.fromisoformat(crudo[:10])
             except ValueError:
                 fecha = None
-            meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
-            salida.append({"url": e["url"], "red": self.REDES.get(e.get("red"), "la red"),
-                           "fecha": f"{fecha.day} {meses[fecha.month - 1]}" if fecha else "",
-                           "icono": "ph-tiktok-logo" if e.get("red") == "tiktok" else "ph-facebook-logo"})
+            corta = f"{fecha.day} {meses[fecha.month - 1]}" if fecha else ""
+            larga = f"{corta} {fecha.year}" if fecha and fecha.year != timezone.localdate().year else corta
+            salida.append({"url": e.get("url") or "", "img": e.get("img") or "", "red_slug": e.get("red") or "",
+                           "red": self.REDES.get(e.get("red"), "la red"),
+                           "fecha": corta, "hora": hora, "fecha_hora": f"{larga}, {hora}" if hora else larga,
+                           "iso": crudo[:16].replace(" ", "T") if fecha else "",
+                           "texto": e.get("texto") or "",
+                           "icono": {"tiktok": "ph-tiktok-logo", "whatsapp": "ph-whatsapp-logo"}.get(e.get("red"), "ph-facebook-logo")})
         return salida
+
+    @property
+    def fotos_anuncio(self):
+        """Fotos de sus anuncios (referencia), de la más nueva a la más vieja."""
+        return [e for e in self.enlaces_vista if e["img"]]
+
+    @property
+    def avisos_personal(self):
+        """Sus avisos «busca personal» vigentes (propios o importados de sus anuncios públicos), del más nuevo."""
+        from avisos.models import Aviso
+        return list(self.avisos.filter(tipo=Aviso.Tipo.PERSONAL, estado=Aviso.Estado.ACTIVO,
+                                       vence__gt=timezone.now()).order_by("-creado")[:6])
+
+    @property
+    def primer_enlace(self):
+        """El anuncio más reciente que tiene enlace (el primero puede ser solo un afiche de WhatsApp)."""
+        return next((e for e in self.enlaces_vista if e["url"]), None)
+
+    @property
+    def ultimo_anuncio_texto(self):
+        """El anuncio más reciente que trae descripción (para «Acerca de» cuando el dueño no escribió nada)."""
+        return next((e for e in self.enlaces_vista if e["texto"]), None)
+
+    @property
+    def portada_anuncio(self):
+        f = next((e["img"] for e in (self.enlaces or []) if e.get("img")), "")
+        return f
+
+    @property
+    def tiene_whatsapp(self):
+        return bool(self.dueno_id or len(self.whatsapp_anuncio) == 9)
+
+    @property
+    def tiene_facebook(self):
+        """Sin WhatsApp pero con perfil de Facebook del anuncio: se le escribe por mensaje en Facebook.
+        Council 19-11-2026: solo si anunció en los últimos 60 días (el perfil o el nombre pueden cambiar; dato mínimo)."""
+        from datetime import date, timedelta
+        reciente = bool(self.ultimo_anuncio and self.ultimo_anuncio >= date.today() - timedelta(days=60))
+        return bool(not self.reclamado and not self.tiene_whatsapp and self.facebook_nombre and reciente
+                    and PERFIL_FB.match(self.facebook_perfil or ""))
 
     @property
     def redes_texto(self):
@@ -237,10 +311,20 @@ class Perfil(models.Model):
         donde = f" en {self.zona.nombre}" if self.zona else " en Lima"
         if self.tipo == Tipo.TIENDA:
             rubro = next(iter(self.rubros.all()), None)
+            maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
+            if rubro and rubro.slug == "maquinas-de-coser" and maquinas:  # council 19-11: que se distingan entre sí
+                return f"Venta de {maquinas}{donde}"
             return f"{rubro.nombre} en {self.zona.nombre if self.zona else 'Lima'}" if rubro else f"Tienda textil{donde}"
         if self.tipo == Tipo.PROVEEDOR:
             servicio = next(iter(self.servicios.all()), None)
             return f"{servicio.nombre}{donde}" if servicio else f"Proveedor textil{donde}"
+        if self.tipo == Tipo.MAQUINISTA:  # persona: su oficio, nunca su nombre (19-11-2026)
+            if self.especialidad and self.especialidad.slug in ("cortador", "planchador", "bordador"):
+                return f"{self.especialidad.nombre}{donde}"
+            # en palabras del taller: «maquinista de recta y remalle» (council 19-11-2026)
+            oficio = {"remalladora": "remalle", "recubridora": "recubierto", "tapetera": "tapete", "collaretera": "collareta"}
+            maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas.all())[:2])
+            return f"Maquinista de {maquinas}{donde}" if maquinas else f"{self.especialidad.nombre if self.especialidad else 'Maquinista'}{donde}"
         prendas = ", ".join(p.nombre.lower() for p in list(self.prendas.all())[:2])
         if prendas:
             return f"Taller de {prendas}{donde}"
@@ -255,6 +339,11 @@ class Perfil(models.Model):
     @property
     def dims_con_promedio(self):
         return list(zip(self.dimensiones, self.promedios_dim or [0] * len(self.dimensiones)))
+
+    @property
+    def muy_recomendado(self):
+        """Como el «favorito» de Airbnb: al menos 3 reseñas y promedio de 4.7 o más."""
+        return self.num_resenas >= 3 and float(self.promedio) >= 4.7
 
     @property
     def destacado(self):

@@ -58,6 +58,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField("equipo", default=False)
     creado = models.DateTimeField(default=timezone.now)
     acepto_privacidad = models.DateTimeField("aceptó la política de privacidad", null=True, blank=True)
+    privacidad_version = models.CharField("versión aceptada", max_length=16, blank=True)
 
     objects = UsuarioManager()
     USERNAME_FIELD = "celular"

@@ -1,0 +1,31 @@
+{% load chambatex %}{# Invitación a registrarse: ficha con foto, reseñas que dan confianza y avisos. compacto=True en listados #}
+{# council a11y 22-11-2026: dentro de un listado va como <aside> y sin <h2>, para no cortar el orden de encabezados #}
+<{% if compacto %}aside{% else %}section{% endif %} class="unete{% if compacto %} unete-compacto{% endif %}" aria-labelledby="t-unete{{ compacto|yesno:'-c,' }}">
+  <div class="unete-txt">
+    <span class="unete-kicker"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Gratis para todo el rubro</span>
+    {% if compacto %}<p class="unete-h" id="t-unete-c">Que te encuentren y confíen en tu trabajo</p>{% else %}<h2 class="unete-h" id="t-unete">Que te encuentren y confíen en tu trabajo</h2>{% endif %}
+    <ul class="unete-lista" role="list">
+      <li><i class="ph-fill ph-user-circle" aria-hidden="true"></i><div><b>Tu ficha con foto</b><span>Talleres, maquinistas y clientes ven qué haces y en qué zona estás.</span></div></li>
+      <li><i class="ph-fill ph-star" aria-hidden="true"></i><div><b>Reseñas que dan confianza</b><span>Quien trabajó contigo te califica. Con 3 reseñas o más y nota de 4.7 ganas «Muy recomendado» y sales más arriba en las búsquedas.</span></div></li>
+      <li><i class="ph-fill ph-megaphone" aria-hidden="true"></i><div><b>Publica tus avisos</b><span>Busca personal, ofrece tu servicio o vende. El primero es gratis.</span></div></li>
+    </ul>
+    <div class="unete-btns">
+      <a class="btn btn-primary btn-grande" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-user-plus" aria-hidden="true"></i>Registrar mi negocio gratis</a>
+      <a class="btn btn-grande" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar un aviso</a>
+    </div>
+    <p class="small muted">Solo necesitas tu celular. Tu número no se publica: te escriben por WhatsApp desde tu ficha.</p>
+  </div>
+  {% if not compacto %}
+  <div class="unete-demo" aria-hidden="true">
+    <span class="unete-demo-tag">Así se verá tu ficha</span>
+    <div class="unete-ficha">
+      <span class="av av-lg av-top" style="--h:230"><span class="av-txt">TÚ</span><span class="av-check"><i class="ph-fill ph-seal-check"></i></span></span>
+      <b class="unete-nombre">Tu taller o tu nombre</b>
+      <span class="small muted">Tu zona · lo que haces</span>
+      <span class="badge badge-top"><i class="ph-fill ph-trophy"></i>Muy recomendado</span>
+      <span class="unete-laurel">{% include "includes/laurel.html" %}<span class="stars stars-lg"><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i><i class="ph-fill ph-star"></i></span>{% include "includes/laurel.html" with lado="der" %}</span>
+      <div class="unete-dims"><span><i class="ph ph-medal"></i>Calidad</span><span><i class="ph ph-calendar-check"></i>Cumple plazos</span><span><i class="ph ph-handshake"></i>Trato</span></div>
+    </div>
+  </div>
+  {% endif %}
+</{% if compacto %}aside{% else %}section{% endif %}>

@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -21,7 +22,8 @@ class AvisoForm(forms.ModelForm):
         labels = {"tipo": "Tipo de aviso", "titulo": "Título", "detalle": "Detalle", "zona": "Zona"}
         widgets = {"titulo": forms.TextInput(attrs={"placeholder": "Ej.: Se necesita remalladora para polos"}),
                    "detalle": forms.Textarea(attrs={"rows": 4, "placeholder": "Qué prenda, horario, cuánto tiempo…"}),
-                   "pago": forms.TextInput(attrs={"placeholder": "Ej.: S/ 0.35 por prenda"})}
+                   "pago": forms.TextInput(attrs={"placeholder": "Ej.: S/ 0.35 por prenda"}),
+                   "tipo": forms.RadioSelect}
 
     def __init__(self, *args, rol, **kwargs):
         super().__init__(*args, **kwargs)
@@ -29,6 +31,7 @@ class AvisoForm(forms.ModelForm):
         self.fields["tipo"].choices = [(t.value, t.label) for t in permitidos]
         self.fields["zona"].queryset = Zona.objects.filter(activo=True)
         self.fields["zona"].required = True
+        self.fields["zona"].empty_label = "Elige el distrito"
 
 
 class PagoForm(forms.ModelForm):
@@ -48,7 +51,8 @@ def lista(request):
     if tipo in Aviso.Tipo.values:
         avisos = avisos.filter(tipo=tipo)
     if request.GET.get("mios") and request.user.is_authenticated:
-        avisos = Aviso.objects.filter(autor=request.user).exclude(estado=Aviso.Estado.OCULTO).select_related("perfil", "zona")
+        avisos = (Aviso.objects.filter(Q(autor=request.user) | Q(autor__isnull=True, perfil__dueno=request.user))  # + los importados de su ficha
+                  .exclude(estado=Aviso.Estado.OCULTO).select_related("perfil", "zona"))
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     return render(request, "avisos/lista.html", {"pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo})
@@ -78,7 +82,7 @@ def nuevo(request):
 @login_required
 @require_POST
 def pausar(request, pk):
-    aviso = get_object_or_404(Aviso, pk=pk, autor=request.user)
+    aviso = get_object_or_404(Aviso.objects.filter(Q(autor=request.user) | Q(autor__isnull=True, perfil__dueno=request.user)), pk=pk)
     if aviso.estado == Aviso.Estado.ACTIVO:
         aviso.estado = Aviso.Estado.PAUSADO
         messages.success(request, "Aviso pausado. Ya no se muestra.", extra_tags=f"deshacer:/avisos/{aviso.pk}/pausar/")

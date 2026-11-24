@@ -66,8 +66,8 @@ class SuscripcionAdmin(admin.ModelAdmin):
 
 @admin.register(Aviso)
 class AvisoAdmin(admin.ModelAdmin):
-    list_display = ["titulo", "tipo", "autor", "zona", "estado", "creado", "vence"]
-    list_filter = ["tipo", "estado", "zona"]
+    list_display = ["titulo", "tipo", "origen", "autor", "perfil", "zona", "estado", "creado", "vence"]
+    list_filter = ["tipo", "origen", "estado", "zona"]
     search_fields = ["titulo", "detalle", "autor__celular", "autor__nombre"]
     raw_id_fields = ["autor", "perfil", "suscripcion"]
     actions = ["ocultar"]

@@ -10,9 +10,11 @@ El archivo de salida (datos/hipertex.json) tiene celulares: se queda en la PC
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 CENTRAL = Path(r"D:\proyectos\hipertex\hipertex-central")
+MINIATURAS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\miniaturas")
 SALIDA = Path(__file__).resolve().parent.parent / "datos" / "hipertex.json"
 
 sys.path.insert(0, str(CENTRAL))
@@ -23,29 +25,145 @@ import directorio  # noqa: E402  (módulo de hipertex-central)
 # Nunca invitaciones a grupos de WhatsApp (son privados) ni chats.
 ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
 
+AVISOS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl")
+# Percy 19-11-2026: «yo maquinista sé recta o remalle o alguna máquina». Persona que ofrece su mano de obra
+# (no un taller): dice que sabe/maneja/busca trabajo y nombra la máquina. Quien CONTRATA no entra.
+RE_MAQUINISTA = re.compile(r"\b(busco (trabajo|chamba|empleo)|buscó trabajo|me ofrezco|soy (costurer|operari|rectist|remallador|recubridor|tapeter|maquinist)\w*"
+                           r"|se manejar|s[eé] manejar|manejo (de )?(recta|remall|recubr|tapet|plana|maquinas|varias)|tengo experiencia (en|base en) (recta|remall|recubr|tapet|plana|costura))", re.I)
+RE_CONTRATA = re.compile(r"\b(se necesita|se requiere|se rekiere|necesito|requiero|busco (costurer|remallador|operari|personal|maquinist|ayudante|cuellero)\w*"
+                         r"|buscamos|contratamos|se busca|vacantes?)\b", re.I)
+# Percy 19-11-2026: «un maquinista busca dar su servicio de saber usar recta, remalle; no tiene máquinas pero sí el
+# conocimiento». Quien TIENE máquinas, local (Gamarra, galería) o «brinda servicio» es TALLER («cuento con recta,
+# remalle… hacemos polos» = taller; «se brinda servicio… nos encontramos en Gamarra» = taller). Corte, ojal y botón,
+# bordado, atraque y planchado = siempre taller. Si habla como taller y como persona a la vez → las dos fichas.
+RE_ES_TALLER = re.compile(r"\b(taller\w*|empresa|somos|contamos con|tenemos|hacemos|asemos|realizamos|brindamos|ofrecemos|atendemos"
+                          r"|nuestr[oa]s?|personal calificado|por mayor|\d+ (maquinas|makinas)|galeria|stand|puesto|local"
+                          r"|nos encontramos|estamos en|gamarra|servicios?|se brinda|se hace|se realiza"
+                          r"|cuento con|tengo (mi |una |mis )?(maquina\w*|recta|remall\w*|recubr\w*|tapeter\w*))\b")
+RE_ES_PERSONA = re.compile(r"\b(soy|me ofrezco|se manejar|manejo|busco (trabajo|chamba|empleo)|estoy libre|voy de apoyo"
+                           r"|desemplead\w*|destajo|destajer\w*|por operaciones|a domicilio|mi nombre es"
+                           r"|experiencia (en|base en) (recta|remall\w*|recubr\w*|tapet\w*|costura))\b")
+# Solo estos servicios los puede dar una persona que sabe la máquina (sin tenerla)
+SERVICIO_A_MAQUINA = {"Remalle": "Remalladora", "Recubierto": "Recubridora", "Tapetera / collareta": "Tapetera"}
+
+
+def _plano(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", (t or "").lower()) if unicodedata.category(c) != "Mn")
+
+
+def quien_ofrece(textos: list[str]) -> str:
+    """«taller», «persona» o «ambiguo» (las dos fichas) según cómo habla en sus anuncios de servicio."""
+    textos = [_plano(t) for t in textos]
+    taller = any(RE_ES_TALLER.search(t) for t in textos)
+    persona = any(RE_ES_PERSONA.search(t) for t in textos)
+    return "persona" if persona and not taller else "ambiguo" if persona else "taller"
+
+
 CLIENTES = "Buscan taller (clientes)"
 BUSCA_PERSONAL = "Buscan personal (posibles clientes)"
 
 
 def _actividad(c):
-    """Cuántos anuncios distintos, el último (solo fecha), en qué redes y los enlaces públicos: sin textos ni nombres."""
+    """Cuántos anuncios distintos, el último (solo fecha), en qué redes y los enlaces públicos (con su texto)."""
     redes = sorted({a.get("red") for a in c.get("avisos", []) if a.get("red")})
     return {"anuncios": len(c.get("avisos", [])), "ultimo": (c.get("ultima") or "")[:10], "redes": redes,
             "enlaces": _enlaces(c)}
 
 
-def _enlaces(c, maximo=3):
-    """Los anuncios públicos más recientes (para que cualquiera pueda comprobar de dónde sale la ficha)."""
+def _img(a):
+    """Archivo de la foto del anuncio que guardó el buscador (datos/miniaturas), o ''."""
+    im = (a.get("imagen") or "").split("?")[0]
+    if not im.startswith("/avisos/miniaturas/"):
+        return ""
+    nombre = im.rsplit("/", 1)[-1]
+    return nombre if (MINIATURAS / nombre).is_file() else ""
+
+
+def _enlaces(c, maximo=4):
+    """Los anuncios más recientes, como referencia: enlace público (FB/TikTok) y/o la foto del anuncio.
+    Percy 18-11-2026: «coloca el link de la publicación e imagen como referencia». De grupos de WhatsApp solo
+    va la foto (el afiche), nunca un enlace al grupo."""
     vistos, salida = set(), []
     for a in sorted(c.get("avisos", []), key=lambda a: a.get("fecha") or "", reverse=True):
         url = (a.get("url") or "").split("?")[0]
-        if url in vistos or not ENLACE_OK.match(url):
+        url = url if ENLACE_OK.match(url) else ""
+        img = _img(a)
+        clave = url or img
+        if not clave or clave in vistos:
             continue
-        vistos.add(url)
-        salida.append({"url": url, "red": a.get("red") or "", "fecha": (a.get("fecha") or "")[:10]})
+        vistos.add(clave)
+        # Percy 19-11-2026: fecha con hora y la descripción del post (ChambaTex oculta celulares y enlaces al importar)
+        salida.append({"url": url, "red": a.get("red") or "", "fecha": (a.get("fecha") or "")[:16], "img": img,
+                       "texto": (a.get("texto") or "")[:1500]})
         if len(salida) >= maximo:
             break
     return salida
+
+
+def _publicaciones_personal(avisos, maximo=6):
+    """Cada «se necesita costurero…» por separado (ChambaTex lo vuelve un aviso que vence a los 14 días)."""
+    vistos, salida = set(), []
+    for a in sorted(avisos, key=lambda a: a.get("fecha") or "", reverse=True):
+        texto = (a.get("texto") or "").strip()
+        firma = _plano(texto)[:90]
+        if not texto or firma in vistos:
+            continue
+        vistos.add(firma)
+        url = (a.get("url") or "").split("?")[0]
+        salida.append({"url": url if ENLACE_OK.match(url) else "", "red": a.get("red") or "",
+                       "fecha": (a.get("fecha") or "")[:16], "img": _img(a), "texto": texto[:1500],
+                       "id": a.get("id") or ""})
+        if len(salida) >= maximo:
+            break
+    return salida
+
+
+def _facebook_autor(a) -> dict:
+    """Nombre y perfil de Facebook del autor del post, para escribirle por DM (Percy 19-11-2026). {} si no sirve."""
+    perfil, nombre = (a.get("perfil") or "").split("?")[0].rstrip("/"), " ".join((a.get("autor") or "").split())
+    if a.get("red") != "facebook" or not PERFIL_FB.match(perfil) or not nombre or RE_ANONIMO.search(nombre):
+        return {}
+    return {"perfil": perfil, "nombre": nombre[:80]}
+
+
+# perfil de persona (id numérico o usuario); nunca grupos, páginas de posts ni enlaces raros
+PERFIL_FB = re.compile(r"^https://www\.facebook\.com/(\d{5,20}|profile\.php\?id=\d{5,20}|(?![\w.]*\.php$)[A-Za-z0-9.]{5,50})$")  # igual que directorio/models.py
+RE_ANONIMO = re.compile(r"an[oó]nim|participante|facebook user|usuario de facebook", re.I)
+
+
+def _maquinistas(ya: set) -> list[dict]:
+    """Personas que ofrecen su mano de obra en recta, remalle, recubierto… con celular para escribirles.
+    Percy 19-11-2026: en Facebook casi nadie pone su número → sin celular también entran si se sabe su perfil de
+    Facebook: la ficha muestra su nombre allí para que le manden un mensaje (DM)."""
+    personas = {}
+    for linea in AVISOS.read_text(encoding="utf-8").splitlines():
+        try:
+            a = json.loads(linea)
+        except ValueError:
+            continue
+        texto = a.get("texto") or ""
+        tel = re.sub(r"\D", "", a.get("contacto") or "")[-9:]
+        tel = tel if len(tel) == 9 and tel.startswith("9") else ""
+        fb = _facebook_autor(a)
+        maquinas = [m.strip() for m in (a.get("maquinas") or "").split(",") if m.strip()]
+        if a.get("tipo") != "trabajador" or not (tel or fb) or not maquinas:
+            continue
+        if not RE_MAQUINISTA.search(texto) or RE_CONTRATA.search(texto) or a.get("fuera_de_peru"):
+            continue
+        clave = f"tel:{tel}" if tel else "fb:" + fb["perfil"].rsplit("/", 1)[-1].replace("profile.php?id=", "")
+        if clave in ya:  # ya tiene ficha de taller o servicio
+            continue
+        p = personas.setdefault(clave, {"clave": clave, "tel": tel, "zona": "", "maquinas": [], "avisos": [], "ultima": "",
+                                        "facebook": {}})
+        p["facebook"] = p["facebook"] or fb
+        p["zona"] = p["zona"] or a.get("distrito") or ""
+        p["maquinas"] += [m for m in maquinas if m not in p["maquinas"]]
+        fecha = (a.get("fecha_publicacion") or a.get("capturado") or "").replace("T", " ")
+        p["avisos"].append({"url": a.get("url") or "", "red": a.get("red") or "", "fecha": fecha, "imagen": "", "texto": texto})
+        p["ultima"] = max(p["ultima"], fecha)
+    return [{"tipo": "maquinista", "clave": p["clave"], "tel": p["tel"], "zona": p["zona"], "prendas": [],
+             "maquinas": p["maquinas"], "servicios": [], "busca_personal": False, "facebook": p["facebook"],
+             **_actividad(p)} for p in personas.values()]
 
 
 def main():
@@ -56,13 +174,49 @@ def main():
         if cats and all(c == CLIENTES for c in cats):
             clientes += 1  # piden taller: son clientes, no tienen ficha
             continue
+        # Percy 19-11-2026: «taller que da servicio» (ficha) ≠ «taller que busca personal» (aviso aparte).
+        # La Central ya etiqueta cada publicación; antes se mezclaban todas en la ficha.
+        de_servicio = [a for a in t.get("avisos", []) if a.get("categoria") not in (BUSCA_PERSONAL, CLIENTES)]
+        de_personal = [a for a in t.get("avisos", []) if a.get("categoria") == BUSCA_PERSONAL]
         filas.append({"tipo": "taller", "clave": t.get("clave"), "tel": t.get("tel") or "", "zona": t.get("zona") or "",
                       "prendas": t.get("prendas") or [], "maquinas": t.get("maquinas") or [], "servicios": [],
-                      "busca_personal": BUSCA_PERSONAL in cats, **_actividad(t)})
+                      "busca_personal": BUSCA_PERSONAL in cats, **_actividad(t),
+                      "enlaces": _enlaces({"avisos": de_servicio}), "da_servicio": bool(de_servicio),
+                      "personal": _publicaciones_personal(de_personal)})
     for s in d.get("servicios", []):
+        textos = [a.get("texto") or "" for a in s.get("avisos", []) if a.get("tipo") == "servicio"]
+        maq_persona = [SERVICIO_A_MAQUINA[x] for x in s.get("servicios") or [] if x in SERVICIO_A_MAQUINA]
+        quien = quien_ofrece(textos) if textos and maq_persona else "taller"
+        if quien != "taller":  # persona (o ambiguo): también es maquinista
+            filas.append({"tipo": "maquinista", "clave": s.get("clave"), "tel": s.get("tel") or "", "zona": s.get("zona") or "",
+                          "prendas": [], "maquinas": maq_persona + [m for m in s.get("maquinas") or [] if m not in maq_persona],
+                          "servicios": [], "busca_personal": False, **_actividad(s)})
+        if quien == "persona":
+            continue
         filas.append({"tipo": "proveedor", "clave": s.get("clave"), "tel": s.get("tel") or "", "zona": s.get("zona") or "",
                       "prendas": [], "maquinas": s.get("maquinas") or [], "servicios": s.get("servicios") or [],
                       "busca_personal": False, **_actividad(s)})
+    filas += _maquinistas({f["clave"] for f in filas if f.get("clave")})
+    # Percy 19-11-2026: quien SOLO vende máquinas (sección Máquinas de la central) es una tienda de «Máquinas de coser».
+    # Un taller o proveedor de servicios que vende una máquina suelta sigue con su ficha de siempre.
+    ya = {f["clave"] for f in filas if f.get("clave")}
+    tiendas = {}
+    for m in d.get("maquinas", []):
+        clave = m.get("clave")
+        if not clave or clave in ya:
+            continue
+        if re.search(r"costurer|busco trabajo|se necesita|operari|me ofrezco", _plano(m.get("texto"))):
+            continue  # persona que ofrece costura o aviso de empleo, no una tienda (council 19-11-2026)
+        t = tiendas.setdefault(clave, {"clave": clave, "tel": m.get("tel") or "", "zona": m.get("zona") or "",
+                                       "maquinas": [], "avisos": [], "ultima": ""})
+        t["zona"] = t["zona"] or m.get("zona") or ""
+        t["maquinas"] += [x for x in m.get("maquinas") or [] if x not in t["maquinas"]]
+        t["avisos"].append(m)
+        t["ultima"] = max(t["ultima"], m.get("fecha") or "")
+    for t in tiendas.values():
+        filas.append({"tipo": "tienda", "clave": t["clave"], "tel": t["tel"], "zona": t["zona"], "prendas": [],
+                      "maquinas": t["maquinas"], "servicios": [], "rubros": ["Máquinas de coser"],
+                      "busca_personal": False, **_actividad(t)})
     SALIDA.parent.mkdir(exist_ok=True)
     SALIDA.write_text(json.dumps(filas, ensure_ascii=False), encoding="utf-8")
     print(f"{len(filas)} fichas exportadas a {SALIDA} ({clientes} clientes omitidos)")

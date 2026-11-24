@@ -9,10 +9,10 @@
   <p>Rangos de lo que se cobra en el rubro, en soles. Sirven para cotizar y negociar: el precio final depende de la tela, los acabados y la cantidad.</p>
 </div>
 
-<nav class="pills fade-x" aria-label="Tipo de precio">
+{% if total %}<nav class="pills fade-x" aria-label="Tipo de precio">
   <a class="pill" href="{% url 'guia:precios' %}" {% if not cat %}aria-current="page"{% endif %}>Todos <span class="muted">{{ total }}</span></a>
   {% for v, e, n in categorias %}{% if n %}<a class="pill" href="?cat={{ v }}" {% if cat == v %}aria-current="page"{% endif %}>{{ e }} <span class="muted">{{ n }}</span></a>{% endif %}{% endfor %}
-</nav>
+</nav>{% endif %}
 
 {% if hay_demo %}<div class="note" role="note"><i class="ph ph-info" aria-hidden="true"></i><span>Los precios marcados «Ejemplo» son datos de prueba para ver la página. Los reales se cargan desde la administración.</span></div>{% endif %}
 
@@ -40,7 +40,7 @@
       </ul>
     </section>
     {% empty %}
-    <div class="empty"><i class="ph ph-tag" aria-hidden="true"></i><p>Todavía no hay precios cargados en esta sección. Pide precios a la comunidad y te responden talleres y maquinistas.</p><a class="btn btn-primary" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion">Pedir precios</a></div>
+    <div class="empty"><i class="ph ph-tag" aria-hidden="true"></i><p>Todavía no hay precios cargados en esta sección. Pide precios a la comunidad y te responden talleres y maquinistas.</p><a class="btn" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion">Pedir precios</a></div>
     {% endfor %}
 
     {% if cotizaciones %}

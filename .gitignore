@@ -12,3 +12,80 @@ herramientas/
 
 .vercel
 .env*
+
+# ==== GitHub (claude 2026-11-23): fuera secretos, sesiones, datos con PII, respaldos y media ====
+# entornos y dependencias
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+staticfiles/
+# secretos
+.env
+.env.*
+!.env.example
+config_seguro.json
+config_alertas.json
+clave_ia.txt
+*.pem
+*.key
+credentials*.json
+.vercel/
+# sesiones de navegador (cookies de Facebook/WhatsApp/TikTok)
+perfiles/
+perfil_*/
+*_profile*/
+*session*/
+*sesion*/
+# datos con PII, estado de ejecución y logs
+datos/
+logs/
+log_debug/
+*.log
+log_*.txt
+log_*.json
+*.db
+*.sqlite*
+*.jsonl
+estado*.json
+cache_voz/
+analisis/
+salida/
+# respaldos
+*.bak
+*.bak.*
+*.bak_*
+*.bak[0-9]*
+*.antes_*
+*.respaldo_*
+_respaldo_*/
+_viejos/
+*.tmp
+nul
+Thumbs.db
+# media (respaldar en Drive, no en GitHub)
+*.mp3
+*.wav
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.rar
+*.7z
+musica/
+efectos/
+efectos_virales/
+Material/
+Tomas/
+Entregas/
+*_screen.png
+# perfiles de Chromium con cookies (cualquier nombre)
+perfil/
+profile/
+user_data*/
+*/Default/
+Cookies
+Cookies-journal

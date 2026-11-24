@@ -1,19 +1,20 @@
-{% load chambatex %}{% with f=perfil.fotos.all|first h=perfil|tono_ficha %}
-<div class="thumb {% if not f %}sin-foto{% endif %}" {% if not f %}style="--h:{{ h }}"{% endif %}>
+{% load chambatex %}{% firstof sin_foto_ajena "" as ajena %}{% with f=perfil.fotos.all|first anuncio=perfil|foto_anuncio:ajena %}
+{# Portada de la tarjeta: foto del dueño > foto de su anuncio (referencia, 18-11-2026) > mosaico de color con su prenda #}
+<div class="thumb{% if not f and not anuncio %} sin-foto{% elif not f %} thumb-anuncio{% endif %}" {% if not f and not anuncio %}style="--h:{{ perfil|tono_ficha }}"{% elif not f %}style="--img:url('{{ anuncio|media_url }}')"{% endif %}>
   {% if f %}<img src="{{ f.imagen.url }}" alt="" loading="lazy" decoding="async">
+  {% elif anuncio %}<img src="{{ anuncio|media_url }}" alt="" loading="lazy" decoding="async"><span class="thumb-fuente">Foto de su anuncio</span>
   {% else %}
-    <span class="sin-foto-txt" aria-hidden="true">
-      {% if perfil.reclamado %}<span class="mono">{{ perfil.nombre|iniciales }}</span>
-      {% else %}<i class="ph {{ perfil|icono_ficha }} icono"></i>
-        {% if perfil.tipo == "tienda" and perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>
-        {% elif perfil.tipo == "proveedor" and perfil.servicios.all %}<span class="rotulo">{{ perfil.servicios.all.0.nombre }}</span>
-        {% elif perfil.tipo == "taller" and perfil.prendas.all %}<span class="rotulo">{{ perfil.prendas.all.0.nombre }}</span>{% elif perfil.tipo == "taller" %}<span class="rotulo">Taller</span>{% endif %}{% endif %}
+    <span class="sin-foto-txt" aria-hidden="true"><i class="ph {{ perfil|icono_ficha }} icono"></i>
+      {% if perfil.tipo == "tienda" and perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>
+      {% elif perfil.tipo == "proveedor" and perfil.servicios.all %}<span class="rotulo">{{ perfil.servicios.all.0.nombre }}</span>
+      {% elif perfil.tipo == "taller" and perfil.prendas.all %}<span class="rotulo">{{ perfil.prendas.all.0.nombre }}</span>{% endif %}
     </span>
   {% endif %}
   {% if con_sello %}
     {% if perfil.destacado %}<span class="badge badge-brand"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>
+    {% elif perfil.muy_recomendado %}<span class="badge badge-top"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Muy recomendado</span>
     {% elif perfil.tipo == "taller" and perfil.busca_personal.all and perfil.busca_personal_vigente %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca personal</span>
-    {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Verificado</span>
-    {% elif perfil.disponibilidad == "ya" and perfil.reclamado %}<span class="badge"><i class="ph-fill ph-circle" style="color:var(--ok)" aria-hidden="true"></i>Disponible</span>{% endif %}
+    {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Verificado</span>{% endif %}
   {% endif %}
+  <span class="thumb-av">{% include "includes/avatar.html" with tam="md" %}</span>
 </div>{% endwith %}

@@ -1264,3 +1264,11 @@ body.teclado .bottom{display:none}
 @media(max-width:420px){.bi-pasos small{display:none}.bi-pasos b{font-size:12px}.bi-pasos{gap:4px}.bi-num{width:24px;height:24px}}
 @media (prefers-reduced-motion: reduce){.bi-pasos .actual .bi-num,.bi-vista.actualiza{animation:none}}
 @media (forced-colors:active){.bi-pasos .actual .bi-num{outline:2px solid Highlight}.tour-foco{border-color:Highlight}}
+
+/* Contador de mensajes nuevos (Percy 25-11-2026: el chat tiene que verse) */
+.btn-contador{position:relative}
+.btn-contador .contador{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+.bottom .btn-contador .contador{right:calc(50% - 24px)}
+.top-actions .btn-contador[aria-current="page"]{color:var(--accent)}
+.btn-contador-txt{display:none}
+@media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}

@@ -34,3 +34,22 @@ class SuperusuarioSinLimitesTests(TestCase):
         self.assertTrue(servicios.tiene_estadisticas(self.admin))
         self.assertTrue(servicios.plan_pagado_vigente(self.admin))
         self.assertFalse(servicios.plan_pagado_vigente(self.ana))
+
+
+class PestanaClientesTests(TestCase):
+    """Percy 25-11-2026: «Clientes» en Buscar = avisos «Busca taller» con cuenta; los importados no cuentan."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_cuenta_solo_avisos_busca_taller_con_autor(self):
+        marca = Usuario.objects.create_user("955000161", "Marca Uno", rol="cliente", celular_verificado=True)
+        servicios.publicar(marca, tipo=Aviso.Tipo.TALLER, titulo="Busco taller para 300 polos", detalle="Algodón jersey.")
+        r = self.client.get("/talleres/")
+        self.assertEqual(r.context["clientes_n"], 1)
+        html = r.content.decode()
+        self.assertIn('href="/avisos/?tipo=taller"', html)
+        self.assertIn("Clientes", html)
+        lista = self.client.get("/avisos/?tipo=taller").content.decode()
+        self.assertIn("Clientes que buscan taller", lista)
+        self.assertIn("Busco taller para 300 polos", lista)

@@ -26,7 +26,7 @@
   </div>
   {% if not perfil.reclamado and perfil.anuncios %}<p class="ficha-actividad"><i class="ph ph-megaphone" aria-hidden="true"></i> Publicó {{ perfil.anuncios_texto }}{% if perfil.redes and user.is_staff %} en {{ perfil.redes_texto }} <span class="badge badge-solo-admin">Solo admin</span>{% endif %}{% if perfil.ultimo_anuncio %} · el último, {{ perfil.actividad_tramo }}{% endif %}</p>{% endif %}
   <div class="ficha-acciones-rapidas">
-    {% if not perfil.reclamado %}{% if perfil.tiene_whatsapp %}{% include "directorio/_boton_wa.html" %}{% endif %}{% if perfil.dueno and not es_dueno %}<form method="post" action="{% url 'chat:iniciar_perfil' perfil.pk %}" style="display:inline">{% csrf_token %}<button class="btn" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje en ChambaTex</button></form>{% endif %}
+    {% if not perfil.reclamado %}{% if perfil.tiene_whatsapp %}{% include "directorio/_boton_wa.html" %}{% endif %}
     {% with e=perfil.primer_enlace %}{% if e %}<a class="btn" href="{{ e.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph {% if user.is_staff %}{{ e.icono }}{% else %}ph-arrow-square-out{% endif %}" aria-hidden="true"></i>Ver publicación<span class="sr-only">{% if user.is_staff %} en {{ e.red }}{% endif %} (se abre aparte)</span></a>{% endif %}{% endwith %}{% endif %}
     <button class="btn" type="button" data-compartir="{{ request.build_absolute_uri }}"><i class="ph ph-share-network" aria-hidden="true"></i>Compartir</button>
   </div>
@@ -127,7 +127,7 @@
       <div class="reviews">{% for r in resenas %}
         <article class="review" id="r{{ r.pk }}">
           <div class="who"><span class="avatar" style="background:hsl({{ r.autor.nombre|tono }} 42% 40%)" dir="auto" lang="es" aria-hidden="true">{{ r.autor.nombre|iniciales }}</span>
-            <div><b>{{ r.autor.nombre }}</b><div class="small muted">{{ r.relacion }} · {{ r.creado|date:"M Y" }}{% if r.editado %} · editada{% endif %}{% if r.autor.celular_verificado %} · <span class="verif-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% else %} · Celular sin verificar{% endif %}</div></div></div>
+            <div><b>{{ r.autor.nombre }}</b><div class="small muted">{{ r.relacion }} · {{ r.creado|date:"M Y" }}{% if r.editado %} · editada{% endif %}{% if r.con_trato %} · <span class="verif-ok"><i class="ph ph-handshake" aria-hidden="true"></i>Trato en ChambaTex</span>{% endif %}{% if r.autor.celular_verificado %} · <span class="verif-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% else %} · Celular sin verificar{% endif %}</div></div></div>
           <span class="stars" role="img" aria-label="{{ r.promedio|puntaje }} de 5">{{ r.promedio|estrellas_html }}</span>
           <p>{{ r.texto|linebreaksbr }}</p>
           {% if r.respuesta %}<div class="reply"><b>Respuesta {% if perfil.tipo == "maquinista" %}de {{ perfil.nombre }}{% else %}del dueño{% endif %}:</b> {{ r.respuesta }}</div>{% endif %}
@@ -207,6 +207,9 @@
           <div><b>{{ perfil.num_resenas }}</b><span class="small muted">Reseña{{ perfil.num_resenas|pluralize }}</span></div>
         </div>
         {% if perfil.tarifa %}<p class="small muted">{{ perfil.modalidad }} · {{ perfil.tarifa }}</p>{% endif %}
+        {% if user.is_authenticated %}<form method="post" action="{% url 'chat:iniciar_perfil' perfil.pk %}">{% csrf_token %}<button class="btn btn-primary btn-block" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje en ChambaTex</button></form>
+        {% else %}<a class="btn btn-primary btn-block" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje en ChambaTex</a>{% endif %}
+        <p class="small muted">Cotiza, manda fotos y cierra el trato con una propuesta, sin dar tu número.</p>
         <div class="solo-esc">{% include "directorio/_boton_wa.html" with bloque=True %}</div>
         {% if not user.is_authenticated %}<p class="small muted">Entras o creas tu cuenta gratis con tu celular. Luego te abrimos su WhatsApp.{% if not codigo_en_pantalla %} Así cuidamos a todos de estafas.{% endif %}</p>{% endif %}
       {% endif %}

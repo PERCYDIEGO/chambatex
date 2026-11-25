@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 
 from . import servicios
-from .models import Aviso, Pago, Plan, Suscripcion
+from .models import Aviso, Pago, PedidoVisto, Plan, Suscripcion
 
 
 @admin.register(Plan)
@@ -75,3 +75,22 @@ class AvisoAdmin(admin.ModelAdmin):
     @admin.action(description="Ocultar por moderación")
     def ocultar(self, request, qs):
         qs.update(estado=Aviso.Estado.OCULTO)
+
+
+@admin.register(PedidoVisto)
+class PedidoVistoAdmin(admin.ModelAdmin):
+    """Solo lectura (council 25-11-2026): nadie crea ni edita pedidos a mano, y sin la hora exacta."""
+    list_display = ("prendas", "cantidad", "zona", "dia")
+    list_filter = ("zona",)
+    fields = ("prendas", "cantidad", "zona", "dia")
+    readonly_fields = fields
+
+    @admin.display(description="día", ordering="publicado")
+    def dia(self, obj):
+        return f"{obj.publicado:%d/%m/%Y}"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

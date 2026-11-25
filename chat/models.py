@@ -30,7 +30,8 @@ class Conversacion(models.Model):
         if self.tipo == self.Tipo.GRUPO:
             return self.titulo or "Grupo"
         otro = self.participantes.exclude(usuario=usuario).select_related("usuario").first()
-        return otro.usuario.primer_nombre if otro else "Conversación"
+        from .servicios import nombre_de
+        return nombre_de(otro.usuario) if otro else "Conversación"
 
 
 class Participante(models.Model):
@@ -43,6 +44,8 @@ class Participante(models.Model):
     rol = models.CharField(max_length=10, choices=Rol.choices, default=Rol.MIEMBRO)
     ultimo_leido = models.DateTimeField(null=True, blank=True)
     silenciado = models.BooleanField(default=False)
+    comparte_whatsapp = models.BooleanField(default=False, db_default=False,
+                                            help_text="Aceptó mostrar su WhatsApp en esta conversación (se abre solo si los dos aceptan)")
     creado = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -53,9 +56,53 @@ class Participante(models.Model):
         return f"{self.usuario_id} en {self.conversacion_id}"
 
 
+class Propuesta(models.Model):
+    """Percy 25-11-2026 (chat Fase B): propuesta con precio y fecha para cerrar el trato dentro del chat.
+    Aceptada = «trato cerrado» (sale en Mis tratos y marca la reseña como «con trato»). El pago va fuera de ChambaTex."""
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Esperando respuesta"
+        ACEPTADA = "aceptada", "Trato cerrado"
+        CAMBIO = "cambio", "Pidió cambios"
+        RECHAZADA = "rechazada", "No aceptada"
+        RETIRADA = "retirada", "Reemplazada"
+
+    conversacion = models.ForeignKey(Conversacion, on_delete=models.CASCADE, related_name="propuestas")
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="chat_propuestas")
+    que = models.CharField("qué se hará o venderá", max_length=120)
+    cantidad = models.PositiveIntegerField(null=True, blank=True)
+    precio_unitario = models.DecimalField("precio por unidad (S/)", max_digits=9, decimal_places=2, null=True, blank=True)
+    total = models.DecimalField("total (S/)", max_digits=11, decimal_places=2, null=True, blank=True)
+    fecha_entrega = models.DateField("entrega", null=True, blank=True)
+    adelanto = models.DecimalField("adelanto (S/)", max_digits=11, decimal_places=2, null=True, blank=True)
+    nota = models.CharField(max_length=300, blank=True)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE, db_index=True)
+    respondida_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    respondida = models.DateTimeField(null=True, blank=True)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        constraints = [models.UniqueConstraint(fields=["conversacion"], condition=models.Q(estado="pendiente"),
+                                               name="chat_prop_una_pendiente")]
+
+    def __str__(self):
+        return f"{self.que} ({self.get_estado_display()})"
+
+    @property
+    def cerrada(self):
+        return self.estado != self.Estado.PENDIENTE
+
+
 class Mensaje(models.Model):
+    class Tipo(models.TextChoices):
+        TEXTO = "texto", "Mensaje"
+        PROPUESTA = "propuesta", "Propuesta"
+        SISTEMA = "sistema", "Aviso del chat"
+
     conversacion = models.ForeignKey(Conversacion, on_delete=models.CASCADE, related_name="mensajes")
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="chat_mensajes")
+    tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.TEXTO, db_default="texto")
+    propuesta = models.ForeignKey(Propuesta, null=True, blank=True, on_delete=models.SET_NULL, related_name="mensajes")
     texto = models.TextField(max_length=4000, blank=True)
     adjunto = models.FileField(upload_to="chat/%Y/%m/", blank=True, storage=almacen_privado)  # privado: solo lo abren los participantes
     adjunto_nombre = models.CharField(max_length=180, blank=True)

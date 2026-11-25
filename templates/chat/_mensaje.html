@@ -1,0 +1,45 @@
+{% load chambatex chat_extras %}{% if m.tipo == "sistema" %}
+<div id="msg-{{ m.id }}" class="chat-sistema{% if m.propuesta.estado == 'aceptada' and 'aceptó' in m.texto %} ok{% endif %}" role="note"><i class="ph {% if m.propuesta.estado == 'aceptada' %}ph-handshake{% elif 'WhatsApp' in m.texto %}ph-whatsapp-logo{% else %}ph-info{% endif %}" aria-hidden="true"></i><span>{{ m.texto }}</span> <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"d/m H:i" }}</time></div>
+{% elif m.tipo == "propuesta" and m.propuesta %}{% with p=m.propuesta %}
+<div id="msg-{{ m.id }}" class="chat-msg chat-prop{% if m.autor_id == user.id %} propio{% endif %} prop-{{ p.estado }}">
+  <div class="chat-meta">{% if m.autor_id == user.id %}Tú{% else %}{{ m.autor|nombre_chat }}{% endif %} · {{ m.creado|date:"d/m H:i" }}</div>
+  <p class="prop-titulo"><i class="ph ph-handshake" aria-hidden="true"></i>Propuesta <span class="badge {% if p.estado == 'aceptada' %}badge-ok{% elif p.estado == 'pendiente' %}badge-warn{% endif %}">{{ p.get_estado_display }}</span></p>
+  <p class="prop-que">{{ p.que }}</p>
+  <dl class="prop-datos">
+    {% if p.cantidad %}<div><dt>Cantidad</dt><dd>{{ p.cantidad|miles }}</dd></div>{% endif %}
+    {% if p.precio_unitario is not None %}<div><dt>Por unidad</dt><dd>{{ p.precio_unitario|soles }}</dd></div>{% endif %}
+    {% if p.total is not None %}<div class="prop-total"><dt>Total</dt><dd><b>{{ p.total|soles }}</b></dd></div>{% endif %}
+    {% if p.adelanto is not None %}<div><dt>Adelanto</dt><dd>{{ p.adelanto|soles }}</dd></div>{% endif %}
+    {% if p.fecha_entrega %}<div><dt>Entrega</dt><dd><time datetime="{{ p.fecha_entrega|date:'Y-m-d' }}">{{ p.fecha_entrega|date:"D j M Y" }}</time></dd></div>{% endif %}
+  </dl>
+  {% if p.nota %}<p class="prop-nota">{{ p.nota }}</p>{% endif %}
+  {% if p.estado == "pendiente" %}
+    {% if m.autor_id != user.id %}
+    <div class="prop-acciones">
+      <form method="post" action="{% url 'chat:responder' p.id %}" data-confirmar="¿Aceptas {{ p.que }}{% if p.total is not None %} por {{ p.total|soles }}{% endif %}{% if p.fecha_entrega %}, entrega el {{ p.fecha_entrega|date:'j \d\e F' }}{% endif %}? Quedará como trato cerrado en «Mis tratos».">{% csrf_token %}
+        <button class="btn btn-primary" type="submit" name="accion" value="aceptar"><i class="ph ph-check-circle" aria-hidden="true"></i>Acepto</button></form>
+      <details class="prop-cambio">
+        <summary class="btn"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Pido cambios</summary>
+        <form method="post" action="{% url 'chat:responder' p.id %}" class="field">{% csrf_token %}
+          <label for="motivo-{{ p.id }}">¿Qué quieres cambiar?</label>
+          <input type="text" name="motivo" id="motivo-{{ p.id }}" maxlength="200" required placeholder="Ej.: S/ 7.50 por polo y entrega el 10 de diciembre">
+          <button class="btn btn-primary" type="submit" name="accion" value="cambio">Enviar mi pedido de cambio</button>
+        </form>
+      </details>
+      <form method="post" action="{% url 'chat:responder' p.id %}" data-confirmar="¿No te interesa esta propuesta? {{ m.autor|nombre_chat }} verá que no la aceptaste.">{% csrf_token %}
+        <button class="btn-link" type="submit" name="accion" value="rechazar">No me interesa</button></form>
+    </div>
+    {% else %}<p class="prop-espera small">Esperando su respuesta. Si envías otra propuesta, esta queda reemplazada.</p>{% endif %}
+  {% elif p.estado == "aceptada" %}<p class="prop-espera small"><a href="{% url 'chat:tratos' %}">Ver en Mis tratos</a></p>
+  {% elif p.estado == "cambio" and m.autor_id == user.id %}<p class="prop-espera small"><a class="btn" href="?proponer=1#panel-propuesta" data-abrir-propuesta><i class="ph ph-handshake" aria-hidden="true"></i>Enviar nueva propuesta</a></p>{% endif %}
+</div>{% endwith %}
+{% else %}
+<div id="msg-{{ m.id }}" class="chat-msg{% if m.autor_id == user.id %} propio{% endif %}">
+  <div class="chat-meta">{% if m.autor_id == user.id %}Tú{% else %}{{ m.autor|nombre_chat }}{% endif %} · {{ m.creado|date:"d/m H:i" }}</div>
+  {% if m.texto %}<div class="chat-texto">{{ m.texto }}</div>{% endif %}
+  {% if m.tiene_adjunto %}<div class="chat-adj"><a href="{% url 'chat:adjunto' m.id %}" target="_blank" rel="noopener"><i class="ph ph-paperclip" aria-hidden="true"></i>{{ m.adjunto_nombre|default:"Archivo" }}</a></div>{% endif %}
+  {% if m.autor_id != user.id %}
+  <form method="post" action="{% url 'chat:reportar' m.id %}" class="chat-form-reporte" data-confirmar="¿Reportar este mensaje? Lo revisará el equipo de ChambaTex.">{% csrf_token %}<input type="hidden" name="motivo" value="Contenido inapropiado"><button class="btn-link chat-reportar" type="submit" aria-label="Reportar mensaje de {{ m.autor|nombre_chat }} del {{ m.creado|date:'d/m H:i' }}">Reportar</button></form>
+  {% endif %}
+</div>
+{% endif %}

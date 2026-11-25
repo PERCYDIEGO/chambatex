@@ -1,7 +1,11 @@
-from django.db.models import Count, Max, Q
+from datetime import datetime, timezone as dt_timezone
+
+from django.db import transaction
+from django.db.models import Count, Exists, Max, OuterRef, Q, Value
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from .models import Bloqueo, Conversacion, Participante
+from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 
 
 def conversaciones_de(usuario):
@@ -38,3 +42,129 @@ def hay_bloqueo(conv, usuario):
 
 def marcar_leido(conv, usuario):
     Participante.objects.filter(conversacion=conv, usuario=usuario).update(ultimo_leido=timezone.now())
+
+
+def nombre_de(usuario) -> str:
+    """Nombre corto para el chat. `primer_nombre` devuelve «Tú» si no hay nombre: en un chat eso confunde quién habla.
+    Orden: su nombre real → el de su ficha → su rol («Taller», «Marca»…)."""
+    if usuario is None:
+        return "Cuenta eliminada"
+    nombre = (usuario.nombre or "").strip()
+    if nombre and not nombre.startswith("Usuario "):
+        return nombre.split(" ")[0]
+    ficha = usuario.perfiles.filter(activo=True).only("nombre").first() if usuario.pk else None
+    if ficha and ficha.nombre:
+        return ficha.nombre
+    return usuario.get_rol_display() if getattr(usuario, "rol", "") else "Usuario"
+
+
+def sin_leer_total(usuario) -> int:
+    """Conversaciones con mensajes de otros que el usuario aún no vio (para el contador de «Mensajes»)."""
+    if not getattr(usuario, "is_authenticated", False):
+        return 0
+    nuevos = (Mensaje.objects.filter(conversacion=OuterRef("conversacion_id"), oculto=False)
+              .exclude(autor=usuario)
+              .filter(creado__gt=Coalesce(OuterRef("ultimo_leido"), Value(datetime(2000, 1, 1, tzinfo=dt_timezone.utc)))))
+    return Participante.objects.filter(usuario=usuario, conversacion__activa=True).filter(Exists(nuevos)).count()
+
+
+def _sistema(conv, texto, propuesta=None, autor=None):
+    m = Mensaje.objects.create(conversacion=conv, autor=autor, tipo=Mensaje.Tipo.SISTEMA, texto=texto, propuesta=propuesta)
+    conv.save(update_fields=["actualizado"])
+    return m
+
+
+@transaction.atomic
+def proponer(conv, usuario, **datos) -> Propuesta:
+    """Nueva propuesta: la que seguía pendiente en esta conversación queda «Reemplazada» (y su tarjeta se actualiza)."""
+    Conversacion.objects.select_for_update().filter(pk=conv.pk).first()  # dos envíos a la vez no dejan dos pendientes
+    for vieja in conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE):
+        vieja.estado, vieja.respondida = Propuesta.Estado.RETIRADA, timezone.now()
+        vieja.save(update_fields=["estado", "respondida"])
+        _sistema(conv, f"{nombre_de(usuario)} envió una nueva propuesta; la anterior quedó reemplazada.", propuesta=vieja, autor=usuario)
+    if datos.get("total") is None and datos.get("cantidad") and datos.get("precio_unitario") is not None:
+        datos["total"] = datos["cantidad"] * datos["precio_unitario"]
+    prop = Propuesta.objects.create(conversacion=conv, autor=usuario, **datos)
+    Mensaje.objects.create(conversacion=conv, autor=usuario, tipo=Mensaje.Tipo.PROPUESTA, propuesta=prop)
+    conv.save(update_fields=["actualizado"])
+    return prop
+
+
+RESPUESTAS = {
+    "aceptar": (Propuesta.Estado.ACEPTADA, "{n} aceptó la propuesta. ¡Trato cerrado! Queda en «Mis tratos»."),
+    "cambio": (Propuesta.Estado.CAMBIO, "{n} pidió cambios a la propuesta."),
+    "rechazar": (Propuesta.Estado.RECHAZADA, "{n} no aceptó la propuesta."),
+}
+
+
+@transaction.atomic
+def responder(prop: Propuesta, usuario, accion: str, motivo: str = "") -> str | None:
+    """Solo responde la otra persona y solo si sigue pendiente. Devuelve un error o None."""
+    if accion not in RESPUESTAS:
+        return "Respuesta no válida."
+    prop = Propuesta.objects.select_for_update().get(pk=prop.pk)
+    if prop.autor_id == usuario.id:
+        return "No puedes responder tu propia propuesta."
+    if prop.estado != Propuesta.Estado.PENDIENTE:
+        return "Esta propuesta ya fue respondida o reemplazada."
+    estado, texto = RESPUESTAS[accion]
+    prop.estado, prop.respondida_por, prop.respondida = estado, usuario, timezone.now()
+    prop.save(update_fields=["estado", "respondida_por", "respondida"])
+    texto = texto.format(n=nombre_de(usuario))
+    if motivo:
+        texto += f" Motivo: {motivo[:200]}"
+    _sistema(prop.conversacion, texto, propuesta=prop, autor=usuario)
+    return None
+
+
+def compartir_whatsapp(conv, usuario) -> bool:
+    """Marca que el usuario acepta mostrar su WhatsApp. Devuelve True si ya aceptaron los dos."""
+    hecho = Participante.objects.filter(conversacion=conv, usuario=usuario, comparte_whatsapp=False).update(comparte_whatsapp=True)
+    ambos = not conv.participantes.filter(comparte_whatsapp=False).exists()
+    if hecho:
+        _sistema(conv, f"{nombre_de(usuario)} quiere seguir por WhatsApp."
+                       + (" Ya pueden abrirlo los dos." if ambos else " Se abre cuando la otra persona también acepte."), autor=usuario)
+    return ambos
+
+
+def hubo_trato(usuario, otro) -> bool:
+    """¿Cerraron al menos un trato (propuesta aceptada) entre estos dos usuarios?"""
+    if not usuario or not otro or usuario.pk == otro.pk:
+        return False
+    return (Propuesta.objects.filter(estado=Propuesta.Estado.ACEPTADA, conversacion__participantes__usuario=usuario)
+            .filter(conversacion__participantes__usuario=otro).exists())
+
+
+def tratos_de(usuario):
+    return (Propuesta.objects.filter(estado=Propuesta.Estado.ACEPTADA, conversacion__participantes__usuario=usuario)
+            .select_related("conversacion__perfil", "conversacion__aviso", "autor", "respondida_por")
+            .prefetch_related("conversacion__participantes__usuario").distinct().order_by("-respondida", "-id"))
+
+
+def preguntas_rapidas(conv, usuario) -> list[str]:
+    """Frases para empezar según de qué trata el chat y quién escribe (se pegan en el campo, no se envían solas)."""
+    aviso, perfil = conv.aviso, conv.perfil
+    es_dueno_aviso = bool(aviso and aviso.autor_id == usuario.id)
+    es_dueno_ficha = bool(perfil and perfil.dueno_id == usuario.id)
+    if aviso and aviso.tipo == "taller":
+        if es_dueno_aviso:
+            return ["¿Cuánto me cobrarías por prenda?", "¿Para qué fecha podrías entregar?", "¿Tienes fotos de trabajos parecidos?"]
+        return ["Hola, puedo hacer tu pedido. ¿Qué prenda y cuántas son?", "¿Para qué fecha lo necesitas?",
+                "¿Tienes muestra o ficha técnica?", "¿La tela la pones tú o la consigo yo?"]
+    if aviso and aviso.tipo == "personal":
+        if es_dueno_aviso:
+            return ["¿Qué máquinas manejas?", "¿Cuándo podrías empezar?", "¿Tienes experiencia en esta prenda?"]
+        return ["Hola, me interesa el puesto. ¿Cuánto es el pago?", "¿Cuál es el horario?", "¿Dónde queda el taller?",
+                "¿Es por destajo o sueldo fijo?"]
+    if aviso and aviso.tipo in ("servicio", "trabajo"):
+        return ["Hola, ¿sigues disponible?", "¿Cuánto cobras?", "¿Cuándo podrías empezar?"]
+    if perfil and not es_dueno_ficha:
+        if perfil.tipo == "tienda":
+            return ["Hola, ¿sigue disponible?", "¿Cuál es el precio final?", "¿Hacen envío o entrega en Gamarra?"]
+        if perfil.tipo == "maquinista":
+            return ["Hola, tengo trabajo para ti. ¿Estás disponible?", "¿Qué máquinas manejas?", "¿Cuánto cobras por día o por prenda?"]
+        if perfil.tipo == "proveedor":
+            return ["Hola, ¿cuánto cobras por este servicio?", "¿Cuál es tu pedido mínimo?", "¿En cuántos días entregas?"]
+        return ["Hola, quiero cotizar un pedido. ¿Qué prendas trabajas?", "¿Cuál es tu pedido mínimo?",
+                "¿En cuánto tiempo entregas?", "¿Puedo ver fotos de tus trabajos?"]
+    return ["Hola, ¿cómo estás?", "¿Podemos coordinar los detalles?"]

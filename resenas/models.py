@@ -35,6 +35,7 @@ class Resena(models.Model):
     p4 = models.PositiveSmallIntegerField(validators=punto)
     texto = models.TextField(max_length=1200)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PUBLICADA, db_index=True)
+    con_trato = models.BooleanField("cerraron un trato en ChambaTex", default=False, db_default=False)
     respuesta = models.TextField("respuesta del dueño", max_length=800, blank=True)
     respuesta_en = models.DateTimeField(null=True, blank=True)
     creado = models.DateTimeField(default=timezone.now)

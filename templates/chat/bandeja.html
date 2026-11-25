@@ -12,20 +12,21 @@
 .chat-item.nuevo h2,.chat-item.nuevo .previa{font-weight:700;color:var(--text)}
 .chat-nuevos{grid-row:2;grid-column:2;justify-self:end;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 </style>
-<section class="page-head"><h1>Mensajes</h1><p class="lead">Conversaciones privadas dentro de ChambaTex.</p></section>
+<section class="page-head"><h1>Mensajes</h1><p class="lead">Conversaciones privadas dentro de ChambaTex. Cierra el trato con una propuesta y queda en <a href="{% url 'chat:tratos' %}">Mis tratos</a>.</p></section>
 {% if conversaciones %}
 <ul class="chat-lista">
   {% for c in conversaciones %}
   <li><a class="chat-item{% if c.sin_leer %} nuevo{% endif %}" href="{% url 'chat:detalle' c.pk %}">
     <h2>{{ c.nombre_ui }}</h2>
     <span class="cuando">{% if c.ultimo %}{% if c.ultimo.creado|date:"Ymd" == hoy %}{{ c.ultimo.creado|date:"H:i" }}{% else %}{{ c.ultimo.creado|date:"d/m" }}{% endif %}{% endif %}</span>
-    <p class="previa">{% if c.ultimo %}{% if c.ultimo.autor_id == user.id %}Tú: {% endif %}{% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}{% else %}📎 {{ c.ultimo.adjunto_nombre|default:"Archivo" }}{% endif %}{% else %}Sin mensajes todavía{% endif %}</p>
+    <p class="previa">{% if c.ultimo %}{% if c.ultimo.tipo == "propuesta" %}{% if c.ultimo.autor_id == user.id %}Tú: {% endif %}Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}{% elif c.ultimo.tipo == "sistema" %}{{ c.ultimo.texto|truncatechars:80 }}{% else %}{% if c.ultimo.autor_id == user.id %}Tú: {% endif %}{% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}{% else %}📎 {{ c.ultimo.adjunto_nombre|default:"Archivo" }}{% endif %}{% endif %}{% else %}Sin mensajes todavía{% endif %}</p>
     {% if c.sin_leer %}<span class="chat-nuevos" aria-label="{{ c.sin_leer }} sin leer">{{ c.sin_leer }}</span>{% endif %}
     {% if c.aviso or c.perfil %}<p class="sobre">{% if c.aviso %}Aviso: {{ c.aviso.titulo|truncatechars:60 }}{% else %}Ficha: {{ c.perfil.nombre|truncatechars:60 }}{% endif %}</p>{% endif %}
   </a></li>
   {% endfor %}
 </ul>
 {% else %}
-<div class="card" style="padding:16px"><p class="muted">Aún no tienes conversaciones. Entra a un aviso o una ficha y toca «Mensaje».</p></div>
+<div class="empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><p>Aún no tienes conversaciones. Entra a un aviso o a la ficha de alguien con cuenta en ChambaTex y toca «Mensaje».</p>
+  <span class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver clientes que buscan taller</a><a class="btn" href="{% url 'avisos:lista' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver todos los avisos</a></span></div>
 {% endif %}
 {% endblock %}

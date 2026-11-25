@@ -28,7 +28,11 @@ def sitio(request):
     global _VERSIONES
     if _VERSIONES is None or settings.DEBUG:
         _VERSIONES = _versiones()
+    from django.utils.functional import SimpleLazyObject
+
+    from chat.servicios import sin_leer_total
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
+            "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES}
 

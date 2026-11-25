@@ -1,0 +1,26 @@
+/* Pedidos de clientes vistos en grupos (resumen anónimo, 25-11-2026). Solo tokens: vale en claro, oscuro y rosado.
+   Aquí no se puede tocar nada salvo los .btn: por eso las prendas no son .chip y los pedidos son filas, no tarjetas. */
+.pedidos{border:1px solid var(--border);background:var(--surface);border-radius:var(--r-lg);padding:16px;margin:16px 0;display:grid;gap:12px}
+.pedidos-head{display:flex;gap:12px;align-items:flex-start}
+.pedidos-head>i{font-size:28px;color:var(--accent);flex:none}
+.pedidos-head h2{margin:0 0 4px;font-size:18px;line-height:1.3}
+.pedidos-head p{margin:0}
+.pedidos-num{font-variant-numeric:tabular-nums}
+.pedidos-prendas{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pedidos-prenda{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);font-weight:500}
+.pedidos-prenda b{font-variant-numeric:tabular-nums;color:var(--text-2)}
+.pedidos-lista{list-style:none;margin:0;padding:0;display:grid;gap:0 24px;align-items:start;border-top:1px solid var(--border)}
+.pedido{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--border)}
+.pedido-prenda{font-weight:600;display:flex;gap:8px;align-items:center}
+.pedido-prenda i{color:var(--text-2)}
+.pedido-datos{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--text-2)}
+.pedido-datos span{display:inline-flex;gap:4px;align-items:center}
+.pedidos-cta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.pedidos-cta p{margin:0;flex:1 1 260px}
+.pedidos-cta .row{display:flex;flex-wrap:wrap;gap:8px}
+@media (min-width:900px){.pedidos-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* En Talleres (lo usan sobre todo clientes que buscan taller): versión corta para no empujar la lista */
+.pedidos-compacto{gap:8px;padding:12px 16px}
+.pedidos-compacto .pedidos-bajada{display:none}
+.pedidos-compacto .pedidos-head h2{font-size:16px;margin:0}
+.pedidos-compacto .pedidos-head>i{font-size:24px}

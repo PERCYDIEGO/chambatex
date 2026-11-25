@@ -3,7 +3,9 @@ import os
 from django import forms
 from sitio.imagenes import limpiar
 
-from .models import Mensaje
+from django.utils import timezone
+
+from .models import Mensaje, Propuesta
 
 
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
@@ -41,3 +43,37 @@ class MensajeForm(forms.ModelForm):
                 except forms.ValidationError as e:
                     self.add_error("adjunto", e)
         return data
+
+
+class PropuestaForm(forms.ModelForm):
+    """Propuesta para cerrar el trato. Precio por unidad o total: con uno basta (el otro se calcula)."""
+    class Meta:
+        model = Propuesta
+        fields = ["que", "cantidad", "precio_unitario", "total", "fecha_entrega", "adelanto", "nota"]
+        labels = {"que": "¿Qué se hará o venderá?", "cantidad": "Cantidad", "precio_unitario": "Precio por unidad (S/)",
+                  "total": "Total (S/)", "fecha_entrega": "Fecha de entrega", "adelanto": "Adelanto (S/)",
+                  "nota": "Nota (opcional)"}
+        widgets = {
+            "que": forms.TextInput(attrs={"placeholder": "Ej.: 300 polos jersey, cuello redondo", "maxlength": 120}),
+            "cantidad": forms.NumberInput(attrs={"inputmode": "numeric", "min": 1}),
+            "precio_unitario": forms.NumberInput(attrs={"inputmode": "decimal", "min": 0, "step": "0.01"}),
+            "total": forms.NumberInput(attrs={"inputmode": "decimal", "min": 0, "step": "0.01"}),
+            "fecha_entrega": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "adelanto": forms.NumberInput(attrs={"inputmode": "decimal", "min": 0, "step": "0.01"}),
+            "nota": forms.TextInput(attrs={"placeholder": "Ej.: tela la pone el cliente, entrega en Gamarra", "maxlength": 300}),
+        }
+
+    def clean(self):
+        d = super().clean()
+        cant, pu, total, adelanto, fecha = (d.get(k) for k in ("cantidad", "precio_unitario", "total", "adelanto", "fecha_entrega"))
+        if cant is not None and cant < 1:
+            self.add_error("cantidad", "La cantidad debe ser 1 o más.")
+        if pu is None and total is None:
+            self.add_error("precio_unitario", "Pon el precio por unidad o el total.")
+        if total is None and pu is not None and cant:
+            d["total"] = total = pu * cant
+        if adelanto is not None and total is not None and adelanto > total:
+            self.add_error("adelanto", "El adelanto no puede ser mayor que el total.")
+        if fecha and fecha < timezone.localdate():
+            self.add_error("fecha_entrega", "La fecha de entrega ya pasó.")
+        return d

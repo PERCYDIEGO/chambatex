@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Bloqueo, Conversacion, Mensaje, Participante, Reporte
+from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta, Reporte
 
 
 @admin.register(Conversacion)
@@ -24,3 +24,11 @@ class ReporteAdmin(admin.ModelAdmin):
 
 admin.site.register(Participante)
 admin.site.register(Bloqueo)
+
+
+@admin.register(Propuesta)
+class PropuestaAdmin(admin.ModelAdmin):
+    list_display = ("id", "que", "autor", "total", "fecha_entrega", "estado", "creado")
+    list_filter = ("estado",)
+    search_fields = ("que", "autor__nombre")
+    raw_id_fields = ("conversacion", "autor", "respondida_por")

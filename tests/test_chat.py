@@ -37,7 +37,8 @@ class ChatTests(TestCase):
         self.assertTrue(r.json()["ok"])
         self.client.force_login(self.beto)
         d = self.client.get(reverse("chat:detalle", args=[self.conv.pk]) + "?desde=0", **FETCH).json()
-        self.assertEqual([m["texto"] for m in d["mensajes"]], ["Hola Beto"])
+        self.assertEqual(len(d["mensajes"]), 1)
+        self.assertIn("Hola Beto", d["mensajes"][0]["html"])
         self.assertFalse(d["mensajes"][0]["propio"])
 
     def test_mensaje_vacio_da_error_por_fetch(self):

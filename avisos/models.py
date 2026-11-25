@@ -171,3 +171,51 @@ class Aviso(models.Model):
         if not self.vence:
             self.vence = timezone.now() + timedelta(days=15)
         super().save(*args, **kwargs)
+
+
+class PedidoVisto(models.Model):
+    """Pedido de un cliente que busca taller, visto en un grupo de confección (Percy 25-11-2026: «serían todos los
+    leads de clientes»; idea: monetizar y generar necesidad). Council UX/UI/negocio/privacidad del mismo día: solo un
+    RESUMEN anónimo para que el taller vea que hay demanda. Nunca el texto, nombre, celular, foto ni enlace del cliente
+    (son datos de personas sacados de grupos cerrados, Ley 29733), y por eso no se puede responder desde aquí."""
+    ref = models.CharField(max_length=64, unique=True, help_text="Huella del anuncio (no se guarda el anuncio)")
+    prendas = models.CharField(max_length=120, help_text="Separadas por coma, en minúscula: «polos, shorts»")
+    cantidad = models.PositiveIntegerField(null=True, blank=True)
+    zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL)
+    publicado = models.DateTimeField(db_index=True)
+
+    class Meta:
+        verbose_name = "pedido visto (resumen anónimo)"
+        verbose_name_plural = "pedidos vistos (resúmenes anónimos)"
+        ordering = ["-publicado"]
+
+    def __str__(self):
+        return f"{self.prendas} · {self.publicado:%d/%m}"
+
+    @property
+    def prenda_principal(self):
+        return self.prendas.split(",")[0].strip()
+
+    @property
+    def lista_prendas(self):
+        return [p.strip() for p in self.prendas.split(",") if p.strip()]
+
+    @classmethod
+    def recientes(cls):
+        """Los de los últimos 7 días (misma regla que todo lo traído del buscador)."""
+        from directorio.models import DIAS_RECIENTES
+        return cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_RECIENTES)).select_related("zona")
+
+    @classmethod
+    def resumen(cls):
+        """{"total": N, "prendas": [(prenda, n), …]} de la semana; se guarda 10 min en caché."""
+        from collections import Counter
+        from django.core.cache import cache
+
+        def calcular():
+            cuenta, total = Counter(), 0
+            for prendas in cls.recientes().values_list("prendas", flat=True):
+                total += 1
+                cuenta.update({p.strip() for p in prendas.split(",") if p.strip()})
+            return {"total": total, "prendas": cuenta.most_common(6)}
+        return cache.get_or_set("pedidos_vistos:resumen", calcular, 600)

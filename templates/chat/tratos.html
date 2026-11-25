@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load chambatex chat_extras %}
+{% block titulo %}Mis tratos{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block contenido %}
+<style>
+.tratos{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.card.trato{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.trato-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.trato h2{font-size:18px;margin:0;overflow-wrap:anywhere}
+.trato .con{margin:0;color:var(--text-2)}
+.trato .prop-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0}
+.trato .prop-datos div{padding:6px 8px;border-radius:var(--r-sm);background:var(--surface-2)}
+.trato .prop-datos dt{font-size:12px;color:var(--text-2)}
+.trato .prop-datos dd{margin:0;font-variant-numeric:tabular-nums}
+.trato .prop-datos .prop-total{background:var(--accent-soft);color:var(--accent-soft-fg)} .trato .prop-datos .prop-total dt{color:inherit}
+.trato .acciones{display:flex;flex-wrap:wrap;gap:8px}
+.trato .acciones .btn{min-height:44px}
+</style>
+<section class="page-head"><h1>Mis tratos</h1><p class="lead">Las propuestas que aceptaron en el chat. Sirven de constancia de lo que acordaron: precio, cantidad y fecha.</p></section>
+{% if tratos %}
+<ul class="tratos">
+  {% for t in tratos %}
+  <li class="card trato">
+    <div class="trato-top"><h2>{{ t.que }}</h2><span class="badge badge-ok"><i class="ph ph-handshake" aria-hidden="true"></i>Trato cerrado</span></div>
+    <p class="con">Con <b>{{ t.otro|nombre_chat }}</b>{% if t.respondida %} · <time datetime="{{ t.respondida|date:'c' }}">{{ t.respondida|date:"d M Y" }}</time>{% endif %}{% if t.autor_id == user.id %} · tú propusiste{% else %} · tú aceptaste{% endif %}</p>
+    <dl class="prop-datos">
+      {% if t.cantidad %}<div><dt>Cantidad</dt><dd>{{ t.cantidad|miles }}</dd></div>{% endif %}
+      {% if t.precio_unitario is not None %}<div><dt>Por unidad</dt><dd>{{ t.precio_unitario|soles }}</dd></div>{% endif %}
+      {% if t.total is not None %}<div class="prop-total"><dt>Total</dt><dd><b>{{ t.total|soles }}</b></dd></div>{% endif %}
+      {% if t.adelanto is not None %}<div><dt>Adelanto</dt><dd>{{ t.adelanto|soles }}</dd></div>{% endif %}
+      {% if t.fecha_entrega %}<div><dt>Entrega</dt><dd><time datetime="{{ t.fecha_entrega|date:'Y-m-d' }}">{{ t.fecha_entrega|date:"D j M Y" }}</time></dd></div>{% endif %}
+    </dl>
+    {% if t.nota %}<p class="small muted" style="margin:0">{{ t.nota }}</p>{% endif %}
+    <div class="acciones">
+      <a class="btn" href="{% url 'chat:detalle' t.conversacion_id %}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Ver la conversación</a>
+      {% if t.ficha_otro %}<a class="btn" href="{{ t.ficha_otro.get_absolute_url }}resena/"><i class="ph ph-star" aria-hidden="true"></i>Dejar una reseña</a>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><i class="ph ph-handshake" aria-hidden="true"></i><p>Todavía no cerraste tratos. En una conversación toca «Enviar propuesta» con precio, cantidad y fecha; cuando la otra persona la acepta, aparece aquí.</p><a class="btn btn-primary" href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Ir a Mensajes</a></div>
+{% endif %}
+{% endblock %}

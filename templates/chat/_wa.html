@@ -1,0 +1,13 @@
+{% load chambatex chat_extras %}{% if yo_comparto and otro_comparte %}
+      <p><b>Los dos aceptaron seguir por WhatsApp.</b></p>
+      <a class="btn btn-wa" href="{% url 'chat:abrir_whatsapp' conv.pk %}" target="_blank" rel="noopener">{% icono_whatsapp %}Abrir WhatsApp de {{ otro|nombre_chat }}<span class="sr-only"> (se abre aparte)</span></a>
+    {% elif yo_comparto %}
+      <p><b>Aceptaste compartir tu WhatsApp.</b></p><p class="small muted">Se abre cuando {{ otro|nombre_chat }} también acepte. Mientras, sigan por aquí.</p>
+    {% else %}
+      <p><b>¿Prefieren seguir por WhatsApp?</b></p>
+      <p class="small muted">Tu número no se muestra. Solo se abre el chat si los dos aceptan.{% if otro_comparte %} <b>{{ otro|nombre_chat }} ya aceptó.</b>{% endif %}</p>
+      <form method="post" action="{% url 'chat:compartir_whatsapp' conv.pk %}">{% csrf_token %}<button class="btn btn-block" type="submit">{% icono_whatsapp %}Compartir mi WhatsApp</button></form>
+    {% endif %}
+    {% if hubo_trato and ficha_otro %}<hr class="sep"><p><b>¿Cómo te fue con {{ otro|nombre_chat }}?</b></p>
+      <a class="btn btn-block" href="{{ ficha_otro.get_absolute_url }}resena/"><i class="ph ph-star" aria-hidden="true"></i>Dejar una reseña</a>
+      <p class="small muted">Tu reseña saldrá con la marca «Trato en ChambaTex».</p>{% endif %}

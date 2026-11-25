@@ -36,11 +36,18 @@ def puede_resenar(usuario, perfil) -> str | None:
 
 
 @transaction.atomic
+def _hubo_trato(autor, perfil) -> bool:
+    """Percy 25-11-2026: la reseña sale «Trato en ChambaTex» si cerraron una propuesta en el chat con el dueño."""
+    from chat.servicios import hubo_trato
+    return bool(perfil.dueno_id) and hubo_trato(autor, perfil.dueno)
+
+
 def guardar(perfil, autor, relacion, puntos, texto) -> tuple[Resena, bool]:
     """Crea la reseña o actualiza la que ya tenía esa persona (una por ficha)."""
     resena, nueva = Resena.objects.update_or_create(
         perfil=perfil, autor=autor,
-        defaults=dict(relacion=relacion, p1=puntos[0], p2=puntos[1], p3=puntos[2], p4=puntos[3], texto=texto.strip()))
+        defaults=dict(relacion=relacion, p1=puntos[0], p2=puntos[1], p3=puntos[2], p4=puntos[3], texto=texto.strip(),
+                      con_trato=_hubo_trato(autor, perfil)))
     if not nueva:
         from django.utils import timezone
         resena.editado = timezone.now()

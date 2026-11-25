@@ -14,6 +14,8 @@ from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede, ip
 
 from avisos import servicios as avisos_srv
+from avisos import views as avisos_views
+from avisos.models import Aviso, PedidoVisto
 
 from . import estadisticas, servicios
 from .busqueda import ORDENES, Busqueda
@@ -54,7 +56,16 @@ def explorar(request, ruta="talleres"):
         "tipo": tipo, "ruta": ruta, "titulo": TITULOS[tipo], "pagina": pagina, "busqueda": b, "grupos": grupos,
         "chips": b.chips(grupos), "frecuentes": b.frecuentes(grupos, request.GET), "ordenes": ORDENES,
         "pestanas": cache.get_or_set("pestanas:v4", lambda: [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values], 300),
+        "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300),
+        "pedidos_n": PedidoVisto.resumen()["total"],  # pedidos vistos en grupos: también salen en «Clientes»
+        **(avisos_views.contexto_pedidos(request, "banner") if tipo == Tipo.TALLER else {}),
     })
+
+
+def contar_clientes():
+    """Percy 25-11-2026: pestaña «Clientes» = avisos «Busca taller» vigentes publicados con cuenta de ChambaTex.
+    Los leads de clientes de Hipertex NO se importan (son de Hipertex)."""
+    return Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
 
 
 def contar_pestana(t):

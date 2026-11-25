@@ -102,9 +102,30 @@ def lista(request):
         return corte(request, titulo="Avisos", total=avisos.count(), por_pagina=20, que="avisos")
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
-    return render(request, "avisos/lista.html", {"pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
+    pedidos = contexto_pedidos(request, "lista") if tipo == Aviso.Tipo.TALLER and not request.GET.get("mios") else {}
+    return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "ordenes": ORDENES_AVISOS, "orden": orden,
                                                  "oferta": _oferta(request) if request.GET.get("mios") else None})
+
+
+def contexto_pedidos(request, modo):
+    """Pedidos de clientes vistos en grupos (resumen anónimo, Percy 25-11-2026) para includes/pedidos_vistos.html.
+    Council de privacidad: la zona solo se muestra si esa prenda se pidió 3+ veces ahí en la semana (si no, prenda +
+    distrito + día bastaban para hallar el post)."""
+    from collections import Counter
+
+    from .models import PedidoVisto
+    u = request.user
+    pedidos = []
+    if modo == "lista":
+        todos = list(PedidoVisto.recientes())
+        veces = Counter((p.prenda_principal, p.zona_id) for p in todos if p.zona_id)
+        for p in todos[:30]:
+            p.zona_visible = p.zona if p.zona_id and veces[(p.prenda_principal, p.zona_id)] >= 3 else None
+            pedidos.append(p)
+    rol = getattr(u, "rol", "") if u.is_authenticated else ""
+    return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos,
+            "es_taller": rol in ("taller", "proveedor"), "es_visitante": not u.is_authenticated}
 
 
 def _oferta(request):

@@ -294,6 +294,45 @@ class Perfil(models.Model):
         return next((e for e in self.enlaces_vista if e["texto"]), None)
 
     @property
+    def ultimo_anuncio_momento(self):
+        """Fecha y hora de la publicación más reciente: servicio o «busca personal» de Hipertex."""
+        from avisos.models import Aviso
+
+        meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+        anio = timezone.localdate().year
+
+        def armado(momento, etiqueta):
+            h12 = momento.hour % 12 or 12
+            hora = f"{h12}:{momento.minute:02d} {'a. m.' if momento.hour < 12 else 'p. m.'}"
+            corta = f"{momento.day} {meses[momento.month - 1]}"
+            larga = f"{corta} {momento.year}" if momento.year != anio else corta
+            return {"fecha": corta, "hora": hora, "texto": f"{larga}, {hora}",
+                    "iso": momento.strftime("%Y-%m-%dT%H:%M"), "etiqueta": etiqueta}
+
+        mejor = None
+        for e in self.enlaces_vista:
+            if e["iso"] and (mejor is None or e["iso"] > mejor["iso"]):
+                mejor = {"fecha": e["fecha"], "hora": e["hora"], "texto": e["fecha_hora"],
+                         "iso": e["iso"], "etiqueta": "Último anuncio"}
+        a = (self.avisos.filter(tipo=Aviso.Tipo.PERSONAL, estado=Aviso.Estado.ACTIVO)
+             .order_by("-creado").first())
+        if a and (mejor is None or a.creado.strftime("%Y-%m-%dT%H:%M") > mejor["iso"]):
+            mejor = armado(timezone.localtime(a.creado), "Busca personal")
+        if mejor:
+            return mejor
+        if not self.ultimo_anuncio:
+            return None
+        corta = f"{self.ultimo_anuncio.day} {meses[self.ultimo_anuncio.month - 1]}"
+        larga = f"{corta} {self.ultimo_anuncio.year}" if self.ultimo_anuncio.year != anio else corta
+        return {"fecha": corta, "hora": "", "texto": larga, "iso": self.ultimo_anuncio.isoformat(),
+                "etiqueta": "Último anuncio"}
+
+    @property
+    def busca_personal_visible(self):
+        return bool(self.tipo == "taller" and self.busca_personal_vigente
+                    and (self.busca_personal.all() or self.avisos_personal))
+
+    @property
     def portada_anuncio(self):
         f = next((e["img"] for e in (self.enlaces or []) if e.get("img")), "")
         return f

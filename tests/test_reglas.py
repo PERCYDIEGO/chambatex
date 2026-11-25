@@ -555,6 +555,18 @@ class TipoFichaMiFichaTests(TestCase):
         self.assertContains(r, "¿Buscas personal ahora?")
         self.assertNotContains(r, "Elige lo que haces")
 
+    def test_selector_solo_tres_opciones_y_se_aplica_solo(self):
+        u = Usuario.objects.create_user("955111004", "Proveedor Fijo", rol="proveedor", celular_verificado=True)
+        Perfil.objects.create(tipo="proveedor", nombre="Proveedor Fijo", dueno=u)
+        self.client.force_login(u)
+
+        r = self.client.get(self.url)
+        self.assertContains(r, "data-tipo-ficha")
+        self.assertContains(r, "Al elegir, se aplica al instante.")
+        self.assertNotContains(r, "Mantener mi ficha")
+        self.assertContains(r, "data-avatar-azar")
+        self.assertContains(r, "Otro diseño")
+
 
 class CotizacionFormTest(TestCase):
     def test_cotizar_marca_prenda_y_cantidad_como_obligatorias(self):

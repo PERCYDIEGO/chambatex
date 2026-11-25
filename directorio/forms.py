@@ -40,10 +40,6 @@ class TipoFichaForm(forms.Form):
     def __init__(self, *args, actual="no", **kwargs):
         super().__init__(*args, **kwargs)
         self._opciones = list(TIPO_FICHA_OPCIONES)
-        if actual in (Tipo.PROVEEDOR, Tipo.TIENDA):
-            etiqueta = dict(Tipo.choices)[actual].lower()
-            icono = "ph-wrench" if actual == Tipo.PROVEEDOR else "ph-storefront"
-            self._opciones.insert(2, (actual, f"Mantener mi ficha de {etiqueta}", icono, "Sigo como hasta ahora"))
         self.fields["tipo"].choices = [(valor, titulo) for valor, titulo, _, _ in self._opciones]
         if not self.is_bound and any(valor == actual for valor, *_ in self._opciones):
             self.initial["tipo"] = actual

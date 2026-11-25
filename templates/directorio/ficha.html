@@ -15,7 +15,7 @@
       <h1>{{ perfil.titulo_publico }}</h1>
       {% if perfil.muy_recomendado %}<span class="badge badge-top"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Muy recomendado</span>{% endif %}
       <div class="ficha-sub">
-        {% if not perfil.reclamado and not perfil.num_resenas and perfil.tipo == "taller" and perfil.busca_personal.all and perfil.busca_personal_vigente %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca: {% for e in perfil.busca_personal.all %}{{ e.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        {% if not perfil.reclamado and not perfil.num_resenas and perfil.busca_personal_visible %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca: {% if perfil.busca_personal.all %}{% for e in perfil.busca_personal.all %}{{ e.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}personal{% endif %}</span>
         {% else %}{% include "includes/rating.html" %}{% endif %}
         <span aria-hidden="true">·</span><span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}</span>
         <span class="chip-tipo {{ perfil|clase_tipo }}"><i class="ph-fill {{ perfil|icono_tipo }}" aria-hidden="true"></i>{{ perfil|nombre_tipo }}</span>

@@ -346,15 +346,15 @@
   if (!editor || !window.fetch) return;
   var lienzo = document.getElementById("avatar-vista-previa");
   var estado = document.getElementById("avatar-estado") || document.getElementById("avatar-vista-estado");
-  var azar = document.getElementById("avatar-azar");
-  var volver = document.getElementById("avatar-volver");
+  var azar = document.querySelector("[data-avatar-azar]") || document.getElementById("avatar-azar");
+  var volver = document.querySelector("[data-avatar-volver]") || document.getElementById("avatar-volver");
   var archivo = document.querySelector('.avatar-field input[type="file"]');
   var control = new AbortController();
   var temporizador;
   var ultimoCambio = "";
   var historial = [];
   var pendiente = false;  // hay una vista previa en camino: el dibujo de la pantalla aún no es el de las opciones
-  if (azar) azar.hidden = false;
+  document.querySelectorAll("[data-avatar-azar]").forEach(function (b) { b.hidden = false; });
 
   function decir(texto) {
     if (!estado) return;
@@ -421,7 +421,7 @@
     programar();
   }
 
-  if (azar) azar.addEventListener("click", function () {
+  function sortear() {
     historial.push({ opciones: foto(), dibujo: lienzo && !pendiente ? lienzo.innerHTML : "" });
     if (historial.length > 10) historial.shift();
     var nueva = {};
@@ -432,10 +432,10 @@
     });
     ultimoCambio = (editor.dataset.tipo ? "Diseño nuevo." : "Personaje nuevo.") + " Se guarda al tocar Guardar.";
     aplicar(nueva);
-    if (volver) volver.hidden = false;
-  });
+    document.querySelectorAll("[data-avatar-volver]").forEach(function (b) { b.hidden = false; });
+  }
 
-  if (volver) volver.addEventListener("click", function () {
+  function deshacer() {
     if (!historial.length) return;
     var anterior = historial.pop();
     radios().forEach(function (i) { i.checked = anterior.opciones[i.name] === i.value; });
@@ -447,9 +447,12 @@
       lienzo.innerHTML = anterior.dibujo;
     } else programar();  // se tocó dos veces muy rápido: se vuelve a dibujar con esas opciones
     decir(editor.dataset.tipo ? "Volviste al diseño anterior." : "Volviste al personaje anterior.");
-    volver.hidden = !historial.length;
-    if (volver.hidden && azar) azar.focus();
-  });
+    document.querySelectorAll("[data-avatar-volver]").forEach(function (b) { b.hidden = !historial.length; });
+    if (!historial.length && azar) azar.focus();
+  }
+
+  document.querySelectorAll("[data-avatar-azar]").forEach(function (b) { b.addEventListener("click", sortear); });
+  document.querySelectorAll("[data-avatar-volver]").forEach(function (b) { b.addEventListener("click", deshacer); });
 
   // Negocio: el letrero lleva las iniciales del nombre; se actualiza mientras lo escribe
   var campoNombre = document.querySelector('form input[name="nombre"]');
@@ -480,10 +483,22 @@
     img.src = URL.createObjectURL(f);
     circulo.appendChild(img);
     circulo.closest(".av").classList.remove("av-ilustrado");
-    if (azar && circulo.id === "avatar-vista-previa") { azar.hidden = true; if (volver) volver.hidden = true; circulo.removeAttribute("id"); lienzo = null; }
+    if (azar && circulo.id === "avatar-vista-previa") {
+      document.querySelectorAll("[data-avatar-azar], [data-avatar-volver]").forEach(function (b) { b.hidden = true; });
+      circulo.removeAttribute("id"); lienzo = null;
+    }
     var ayuda = document.getElementById("avatar-hint");
     if (ayuda) ayuda.textContent = "Tu foto se recorta en círculo. Se guarda al tocar Guardar.";
     ultimoCambio = "";
     decir("Foto lista. Se guarda al tocar Guardar.");
+  });
+})();
+
+(function () {
+  var form = document.querySelector("[data-tipo-ficha]");
+  if (!form) return;
+  form.addEventListener("change", function () {
+    if (form.requestSubmit) form.requestSubmit();
+    else form.submit();
   });
 })();

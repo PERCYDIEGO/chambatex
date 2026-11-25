@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
@@ -7,6 +7,7 @@ from django.utils import timezone
 from avisos.models import Aviso
 from comunidad.models import Post
 from cuentas.models import Usuario
+from directorio.busqueda import buscan_personal
 from directorio.models import Perfil, Zona
 
 
@@ -90,3 +91,35 @@ class FechasEnTarjetasTests(TestCase):
         # Percy 25-11-2026: la tarjeta ya no muestra «Datos actualizados» (era la fecha de nuestra sincronización)
         self.assertNotContains(r, "Datos actualizados")
         self.assertContains(r, '<time datetime="2026-11-20"')
+
+    def test_tarjeta_muestra_fecha_y_hora_del_ultimo_anuncio(self):
+        u = Usuario.objects.create_user("984444445", "Con hora")
+        zona = Zona.objects.get(slug="gamarra")
+        Perfil.objects.create(tipo="taller", nombre="Con hora", dueno=u, zona=zona,
+                              ultimo_anuncio=date(2026, 11, 25),
+                              enlaces=[{"fecha": "2026-11-25 09:42", "url": "https://ejemplo.test/anuncio"}])
+
+        r = self.client.get(reverse("directorio:explorar", args=["talleres"]))
+        self.assertContains(r, '<time datetime="2026-11-25T09:42"')
+        self.assertContains(r, "25 nov, 9:42 a. m.")
+
+    def test_tarjeta_muestra_busca_personal_con_hora_y_badge(self):
+        u = Usuario.objects.create_user("984444446", "Busca personal")
+        zona = Zona.objects.get(slug="gamarra")
+        perfil = Perfil.objects.create(tipo="taller", nombre="Busca personal", dueno=u, zona=zona,
+                                       ultimo_anuncio=date(2026, 11, 22))
+        Aviso.objects.create(perfil=perfil, autor=None, tipo=Aviso.Tipo.PERSONAL,
+                             origen=Aviso.Origen.IMPORTADO, titulo="Necesito costureros",
+                             detalle="Necesito costureros para polos", zona=zona,
+                             creado=timezone.make_aware(datetime(2026, 11, 22, 13, 17)),
+                             vence=timezone.now() + timedelta(days=10),
+                             estado=Aviso.Estado.ACTIVO)
+        momento = perfil.ultimo_anuncio_momento
+        self.assertEqual(momento["etiqueta"], "Busca personal")
+        self.assertEqual(momento["iso"], "2026-11-22T13:17")
+        self.assertTrue(buscan_personal(Perfil.objects.all()).filter(pk=perfil.pk).exists())
+        r = self.client.get(reverse("directorio:explorar", args=["talleres"]))
+        self.assertContains(r, '<time datetime="2026-11-22T13:17"')
+        self.assertContains(r, "Busca personal:")
+        self.assertContains(r, "22 nov, 1:17 p. m.")
+        self.assertContains(r, "Busca: personal")

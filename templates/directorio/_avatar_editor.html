@@ -4,8 +4,8 @@
   {% if con_foto %}
   <div class="avatar-mini">
     <span class="av av-md av-ilustrado" aria-hidden="true"><span class="avatar-lienzo" id="avatar-vista-previa">{{ perfil|personaje }}</span></span>
-    <button type="button" class="btn" id="avatar-azar" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
-    <button type="button" class="btn btn-ghost" id="avatar-volver" hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
+    <button type="button" class="btn" id="avatar-azar" data-avatar-azar hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
+    <button type="button" class="btn btn-ghost" id="avatar-volver" data-avatar-volver hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
   </div>
   {% endif %}
   <div class="avatar-opciones">

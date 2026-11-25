@@ -4,10 +4,10 @@
 {% block contenido %}
 <div class="form-page">
   <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p></div>
-  <form method="post" class="form" style="margin-bottom:16px">{% csrf_token %}
+  <form method="post" class="form" style="margin-bottom:16px" data-tipo-ficha>{% csrf_token %}
     <input type="hidden" name="tipo_ficha" value="1">
     <fieldset class="que-haces{% if tipo_form.tipo.errors %} con-error{% endif %}"{% if tipo_form.tipo.errors %} aria-describedby="tipo-ficha-error"{% endif %}>
-      <legend class="field-label">Primero, ¿qué eres?</legend>
+      <legend class="field-label">Primero, ¿qué eres?</legend><span class="small muted">Al elegir, se aplica al instante.</span>
       <div class="que-haces-opciones">
         {% for op in tipo_form.opciones %}
         <label class="que-haces-op" for="tipo-{{ op.valor }}">
@@ -19,7 +19,7 @@
       </div>
       {% if tipo_form.tipo.errors %}<span class="error" id="tipo-ficha-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ tipo_form.tipo.errors|join:" " }}</span>{% endif %}
     </fieldset>
-    <button class="btn" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Aplicar tipo de ficha</button>
+    <noscript><button class="btn" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Aplicar tipo de ficha</button></noscript>
   </form>
   {% if not form %}<p class="hint" style="margin-bottom:16px">Elige una opción y te armamos el formulario para crear tu ficha. Si eliges «No, solo busco», no tendrás ficha y podrás publicar avisos.</p>{% endif %}
   {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
@@ -39,8 +39,8 @@
         </span>
         <div class="avatar-acciones">
           {% if not perfil.avatar %}
-          <button type="button" class="btn" id="avatar-azar" aria-describedby="avatar-hint" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if form.es_negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
-          <button type="button" class="btn btn-ghost" id="avatar-volver" hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
+          <button type="button" class="btn" id="avatar-azar" data-avatar-azar aria-describedby="avatar-hint" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if form.es_negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
+          <button type="button" class="btn btn-ghost" id="avatar-volver" data-avatar-volver hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
           {% endif %}
           <input class="sr-only" type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/*" aria-describedby="avatar-hint{% if campo.errors %} {{ campo.auto_id }}-error{% endif %}" {% if campo.errors %}aria-invalid="true"{% endif %}>
           <label class="btn" for="{{ campo.id_for_label }}"><i class="ph ph-camera" aria-hidden="true"></i>{% if perfil.avatar %}Cambiar foto{% else %}Subir foto o logo{% endif %}</label>

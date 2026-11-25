@@ -194,22 +194,36 @@ def _perfil_contacto(sig):
 def bienvenida(request):
     """Primera vez: nombre y «Soy taller / maquinista / proveedor / marca». Así un maquinista no queda como taller
     ni con el nombre «Usuario 123». Va después del código, para que la pantalla del código siga igual para todos."""
+    from avisos.models import Aviso
+    rol_inicial = None if request.user.nombre.startswith("Usuario ") else request.user.rol  # cuenta nueva: que elija
+    if rol_inicial == "taller" and Aviso.objects.filter(autor=request.user, tipo="personal").exists():
+        rol_inicial = "taller_personal"  # vuelve a marcar «Tengo un taller y busco personal» (council UX 25-11)
     form = BienvenidaForm(request.POST or None, initial={"nombre": "" if request.user.nombre.startswith("Usuario ") else request.user.nombre,
-                                                          "rol": request.user.rol})
+                                                          "rol": rol_inicial})
     if request.method == "POST" and form.is_valid():
         request.user.nombre, request.user.rol = form.cleaned_data["nombre"].strip(), form.cleaned_data["rol"]
         request.user.save(update_fields=["nombre", "rol"])
 
-        # Cada "qué soy" se abre su ficha propia (marca y cliente entregan, no publican).
+        # Cada "qué hago" tiene su ficha (el cliente no: publica avisos). Un solo mensaje por camino (council UX 25-11).
+        nombre = request.user.primer_nombre
         if request.user.rol in Usuario.ROLES_SIN_FICHA:
-            messages.info(request, "Marca o cliente: no abre ficha. Puedes publicar avisos en Comunidad y contactar a talleres/proveedores acá.")
-        elif not Perfil.objects.filter(dueno=request.user).exists():  # council QA: volver a Bienvenida no duplica la ficha
+            messages.success(request, f"Listo, {nombre}. Publica lo que necesitas en Avisos y los talleres te escriben.")
+            return redirect(f"{reverse('avisos:nuevo')}")
+        perfiles = Perfil.objects.filter(dueno=request.user)
+        if not perfiles.exists():  # council QA: volver a Bienvenida no duplica la ficha
             Perfil.objects.create(tipo=request.user.rol, nombre=request.user.nombre, dueno=request.user)
-            messages.success(request, f"{request.user.primer_nombre}, tu ficha ya está creada. Llena los datos en Directorio → Tu ficha:")
+            creada = True
+        else:
+            creada = False
+            # cambió lo que hace (p. ej. de maquinista a taller): su única ficha cambia de tipo y de avatar
+            if perfiles.count() == 1 and perfiles[0].tipo != request.user.rol:
+                perfiles.update(tipo=request.user.rol)
+                messages.info(request, f"Tu ficha ahora es de {dict(Usuario.Rol.choices).get(request.user.rol, request.user.rol).split(':')[0].lower()}.")
         if getattr(form, "busca_personal", False):  # «Tengo un taller y busco personal»: directo a publicar el aviso
-            messages.success(request, f"Listo, {request.user.primer_nombre}. Cuéntanos a quién buscas y lo publicamos.")
+            messages.success(request, ("Tu ficha de taller ya está creada. " if creada else "") + "Ahora cuéntanos a quién buscas.")
             return redirect(f"{reverse('avisos:nuevo')}?tipo=personal")
-        messages.success(request, f"Listo, {request.user.primer_nombre}. Ya puedes usar {Configuracion.actual().nombre_sitio}.")
+        messages.success(request, f"Listo, {nombre}. Tu ficha ya está creada: complétala en Mi ficha." if creada
+                         else f"Listo, {nombre}. Ya puedes usar {Configuracion.actual().nombre_sitio}.")
         return redirect(_siguiente(request))
     return render(request, "cuentas/bienvenida.html", {"form": form, "next": _siguiente(request)})
 

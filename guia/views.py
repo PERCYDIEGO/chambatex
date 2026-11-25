@@ -61,7 +61,7 @@ def _portada_real():
 def _recientes(cuantos=12):
     """Las fichas que anunciaron más recién y tienen foto del anuncio (para el carrusel y el muro de la portada)."""
     qs = (Perfil.objects.recientes().filter(ultimo_anuncio__isnull=False).exclude(enlaces=[])
-          .select_related("zona").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
+          .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
           .order_by("-ultimo_anuncio", "-id")[:cuantos * 4])
     salida, vistas = [], set()
     for p in qs:  # el mismo afiche puede salir en dos fichas: se muestra una vez

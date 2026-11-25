@@ -31,7 +31,7 @@ TIPO_FICHA_OPCIONES = (  # mismos tipos e íconos que «¿Qué haces en el rubro
     ("taller", "Taller", "ph-factory", "Confecciones para marcas y emprendedores"),
     ("proveedor", "Doy un servicio", "ph-scissors", "Bordado, estampado, corte, ojal y botón…"),
     ("tienda", "Vendo máquinas, telas o insumos", "ph-storefront", "Tienda o vendedor"),
-    ("no", "Cliente o marca", "ph-t-shirt", "Busco taller para mi ropa: sin ficha, publico lo que necesito"),
+    ("no", "Cliente o marca", "ph-t-shirt", "Publico un aviso con lo que necesito y los talleres me escriben"),
 )
 
 

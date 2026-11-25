@@ -55,7 +55,7 @@ class BienvenidaForm(forms.Form):
     def __init__(self, *args, **kwargs):
         inicial = (kwargs.get("initial") or {}).get("rol")
         if inicial in ROL_A_QUE_HACES:
-            kwargs["initial"]["rol"] = ROL_A_QUE_HACES[inicial]
+            kwargs["initial"] = {**kwargs["initial"], "rol": ROL_A_QUE_HACES[inicial]}
         super().__init__(*args, **kwargs)
         # las cuentas de antes mandan el rol tal cual («maquinista», «proveedor», «marca»): se aceptan
         self.fields["rol"].choices += [(r, r) for r in ROL_A_QUE_HACES if r not in QUE_HACES]

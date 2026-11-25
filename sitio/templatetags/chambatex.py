@@ -348,15 +348,25 @@ def iniciales_filtro(texto):
 
 def _glifo_rubro(tipo):
     """Dibujo chico en la vidriera: máquina de coser (taller), tijera (servicio), rollo de tela (tienda)."""
-    trazo = 'stroke="#1B1E29" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"'
+    trazo = 'stroke="#1B1E29" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"'
     if tipo == "proveedor":
         return (f'<g {trazo}><circle cx="20.5" cy="49" r="1.8"/><circle cx="26" cy="49" r="1.8"/>'
                 '<path d="M21.8 47.6 27.8 41.8M24.7 47.6 18.7 41.8"/></g>')
     if tipo == "tienda":
         return (f'<g {trazo}><path d="M19.3 44.6h9.4l-.9 6.4h-7.6z" fill="#FFFFFF"/>'
-                '<path d="M21.8 44.6v-1.3a2.2 2.2 0 0 1 4.4 0v1.3"/></g>')  # bolsa de compras
+                '<path d="M21.4 44.6v-1.1a2.6 2.6 0 0 1 5.2 0v1.1"/></g>')  # bolsa de compras
     return (f'<g {trazo}><path d="M18 50.3h12M19.6 50.3v-7.3h8.6v3.4M26.9 46.4v2.6"/></g>'
             '<circle cx="21.6" cy="45.8" r="1" fill="#1B1E29"/>')
+
+
+def _contraste(a, b):
+    """Contraste WCAG entre dos colores #RRGGBB."""
+    def lum(c):
+        canales = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        r, g, b_ = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in canales]
+        return .2126 * r + .7152 * g + .0722 * b_
+    claro, oscuro = sorted((lum(a), lum(b)), reverse=True)
+    return (claro + .05) / (oscuro + .05)
 
 
 def _svg_local(semilla, tipo="taller", ini="C", piel="", ropa="", fondo="", accesorio="", sonrisa="", **_):
@@ -376,7 +386,11 @@ def _svg_local(semilla, tipo="taller", ini="C", piel="", ropa="", fondo="", acce
     pared = FACHADA[_elegir(piel, h[1] % len(FACHADA), len(FACHADA))]
     toldo = _ROPA[_elegir(ropa, h[3] % len(_ROPA), len(_ROPA))]
     i_letrero = _elegir(accesorio, h[4] % len(_GORRA), len(_GORRA))
+    if _GORRA[i_letrero] == toldo:  # council UI: letrero y toldo del mismo color se funden
+        i_letrero = (i_letrero + 1) % len(_GORRA)
     letrero = _GORRA[i_letrero]
+    if _contraste(pared, fondo_c) < 1.25:  # fachada pastel sobre fondo pastel: se usa el siguiente fondo
+        fondo_c = next((f for f in _FONDOS if _contraste(pared, f) >= 1.25), fondo_c)
     letra = "#1B1E29" if i_letrero == 3 else "#FFFFFF"  # mostaza: letra oscura para que se lea
     forma = _elegir(sonrisa, h[7] % 3, 3)
     ini = escape(str(ini or "C")[:2])
@@ -391,16 +405,18 @@ def _svg_local(semilla, tipo="taller", ini="C", piel="", ropa="", fondo="", acce
         toldo_svg = (f'<path d="M11 29h42v7.5c-3.5 2-7 2-10.5 0s-7-2-10.5 0-7 2-10.5 0-7-2-10.5 0z" fill="{toldo}"/>'
                      '<rect x="11" y="31" width="42" height="1.6" fill="#FFFFFF" opacity=".55"/>')
     fuente = "'Space Grotesk',system-ui,sans-serif"
+    ajuste = ' textLength="30" lengthAdjust="spacingAndGlyphs"' if len(str(ini)) == 2 and str(ini)[0] in "MW" else ""
     return mark_safe(
         '<svg class="av-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
         f'<circle cx="32" cy="32" r="32" fill="{fondo_c}"/>'
-        '<rect x="4" y="57" width="56" height="8" fill="#000000" opacity=".08"/>'
-        f'<rect x="12" y="24" width="40" height="34" fill="{pared}" stroke="#1B1E29" stroke-opacity=".12"/>'
-        f'<rect x="15" y="16" width="34" height="11" rx="2" fill="{letrero}"/>'
-        f'<text x="32" y="24.4" text-anchor="middle" font-family="{fuente}" font-size="8.5" font-weight="700" fill="{letra}">{ini}</text>'
+        '<ellipse cx="32" cy="58" rx="19" ry="2.2" fill="#000000" opacity=".10"/>'
+        f'<rect x="12" y="24" width="40" height="33" fill="{pared}" stroke="#1B1E29" stroke-opacity=".22"/>'
+        f'<rect x="12" y="10" width="40" height="16" rx="2.5" fill="{letrero}"/>'
+        f'<text x="32" y="22.3" text-anchor="middle" font-family="{fuente}" font-size="12.5" font-weight="700" letter-spacing="-.3"'
+        f'{ajuste} fill="{letra}">{ini}</text>'
         f'{toldo_svg}'
         '<rect x="16" y="40" width="16" height="12.5" rx="1" fill="#E3F1F8" stroke="#1B1E29" stroke-opacity=".25"/>'
-        f'{_glifo_rubro(tipo)}'
+        f'<g class="av-glifo">{_glifo_rubro(tipo)}</g>'
         '<rect x="36" y="40.5" width="11" height="17.5" rx="1" fill="#1B1E29" opacity=".78"/>'
         '<circle cx="44.5" cy="49.5" r=".9" fill="#F0B34A"/>'
         '</svg>')

@@ -40,7 +40,7 @@
         <div class="avatar-acciones">
           {% if not perfil.avatar %}
           <button type="button" class="btn" id="avatar-azar" data-avatar-azar aria-describedby="avatar-hint" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if form.es_negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
-          <button type="button" class="btn btn-ghost" id="avatar-volver" data-avatar-volver hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
+          <button type="button" class="btn btn-ghost" id="avatar-volver" data-avatar-volver hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Deshacer</button>
           {% endif %}
           <input class="sr-only" type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/*" aria-describedby="avatar-hint{% if campo.errors %} {{ campo.auto_id }}-error{% endif %}" {% if campo.errors %}aria-invalid="true"{% endif %}>
           <label class="btn" for="{{ campo.id_for_label }}"><i class="ph ph-camera" aria-hidden="true"></i>{% if perfil.avatar %}Cambiar foto{% else %}Subir foto o logo{% endif %}</label>

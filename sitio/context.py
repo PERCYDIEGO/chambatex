@@ -1,11 +1,11 @@
-﻿from django.conf import settings
+from django.conf import settings
 
 from .models import Configuracion
 from .politica import POLITICA_VERSION
 
 
 def _versiones():
-    """?v= de los estÃ¡ticos: cambia cuando cambia el archivo, asÃ­ el celular los guarda 7 dÃ­as sin quedar viejo."""
+    """?v= de los estáticos: cambia cuando cambia el archivo, así el celular los guarda 7 días sin quedar viejo."""
     import hashlib
     base = settings.BASE_DIR / "static"
 
@@ -30,6 +30,5 @@ def sitio(request):
         _VERSIONES = _versiones()
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
-            "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
-            "supabase_url": settings.SUPABASE_URL, "supabase_anon_key": settings.SUPABASE_ANON_KEY}
+            "politica_version": POLITICA_VERSION, "static_v": _VERSIONES}
 

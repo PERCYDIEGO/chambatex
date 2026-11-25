@@ -103,7 +103,7 @@
     </section>
     {% endif %}
     {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
-      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} Ã— {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
+      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
     {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente %}<section class="sect"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
 

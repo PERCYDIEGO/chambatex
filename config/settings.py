@@ -1,8 +1,8 @@
-"""ConfiguraciÃ³n de ChambaTex.
+"""Configuración de ChambaTex.
 
 Todo lo que cambia entre la PC y el servidor se lee de variables de entorno
-(ver .env.example). AsÃ­ el mismo cÃ³digo corre en desarrollo (SQLite) y en
-producciÃ³n (PostgreSQL, HTTPS) sin tocar nada.
+(ver .env.example). Así el mismo código corre en desarrollo (SQLite) y en
+producción (PostgreSQL, HTTPS) sin tocar nada.
 """
 import os
 import sys
@@ -14,7 +14,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def _cargar_env(ruta: Path) -> None:
-    """Lee un .env simple (CLAVE=valor) sin depender de librerÃ­as extra."""
+    """Lee un .env simple (CLAVE=valor) sin depender de librerías extra."""
     if not ruta.exists():
         return
     for linea in ruta.read_text(encoding="utf-8").splitlines():
@@ -28,11 +28,11 @@ _cargar_env(BASE_DIR / ".env")
 
 
 def env_bool(nombre: str, defecto: bool = False) -> bool:
-    return os.environ.get(nombre, str(defecto)).lower() in {"1", "true", "si", "sÃ­", "yes"}
+    return os.environ.get(nombre, str(defecto)).lower() in {"1", "true", "si", "sí", "yes"}
 
 
 DEBUG = env_bool("DEBUG", False)
-# Vercel (nube): cada visita la atiende una funciÃ³n que nace y muere; no hay disco propio ni procesos fijos
+# Vercel (nube): cada visita la atiende una función que nace y muere; no hay disco propio ni procesos fijos
 EN_VERCEL = bool(os.environ.get("VERCEL"))
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("solo-desarrollo-no-usar-en-produccion" if DEBUG else "")
 if not SECRET_KEY:
@@ -42,14 +42,14 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,l
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 SITE_ID = 1
 if EN_VERCEL:
-    # la direcciÃ³n que Vercel le da a cada versiÃ³n (producciÃ³n y desarrollo)
+    # la dirección que Vercel le da a cada versión (producción y desarrollo)
     ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_BRANCH_URL"),
                                   os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")) if h]
     CSRF_TRUSTED_ORIGINS += [f"https://{h}" for h in ALLOWED_HOSTS if "." in h and not h.startswith(".")]
 SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8100")
-PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrÃ¡s de nuestro Nginx/balanceador
-ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producciÃ³n, una ruta difÃ­cil de adivinar
-# Clave propia para las huellas de celular: asÃ­ cambiar SECRET_KEY no invalida los reclamos de fichas
+PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrás de nuestro Nginx/balanceador
+ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción, una ruta difícil de adivinar
+# Clave propia para las huellas de celular: así cambiar SECRET_KEY no invalida los reclamos de fichas
 HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
 SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
 
@@ -69,7 +69,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount",
     "allauth.socialaccount.providers.google",
     "allauth.socialaccount.providers.facebook",
-    # mÃ³dulos de ChambaTex: cada uno se puede mejorar por separado
+    # módulos de ChambaTex: cada uno se puede mejorar por separado
     "sitio",
     "cuentas",
     "directorio",
@@ -111,24 +111,24 @@ TEMPLATES = [{
 }]
 
 # Base de datos: SQLite en la PC; en el servidor DATABASE_URL=postgres://...
-# En Vercel + Supabase se usa el Â«poolerÂ» de Supabase: la conexiÃ³n se cierra al terminar cada visita.
+# En Vercel + Supabase se usa el «pooler» de Supabase: la conexión se cierra al terminar cada visita.
 DATABASES = {"default": dj_database_url.config(
     default=f"sqlite:///{BASE_DIR / 'datos' / 'chambatex.sqlite3'}",
     conn_max_age=int(os.environ.get("DB_CONN_MAX_AGE", "0" if EN_VERCEL else "600")), conn_health_checks=True)}
 ES_POSTGRES = DATABASES["default"]["ENGINE"].endswith("postgresql")
 if ES_POSTGRES and env_bool("DB_POOLER", EN_VERCEL):
-    # el pooler de Supabase (modo transacciÃ³n) no admite cursores del lado del servidor
+    # el pooler de Supabase (modo transacción) no admite cursores del lado del servidor
     DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 # Desarrollo en la nube: mismo proyecto de Supabase, tablas aparte en otro esquema (DB_SCHEMA=dev)
 DB_SCHEMA = os.environ.get("DB_SCHEMA", "")
 if ES_POSTGRES and DB_SCHEMA:
     DATABASES["default"].setdefault("OPTIONS", {})["options"] = f"-c search_path={DB_SCHEMA}"
 
-# CachÃ©: memoria en la PC; en el servidor REDIS_URL para compartirla entre procesos
+# Caché: memoria en la PC; en el servidor REDIS_URL para compartirla entre procesos
 if os.environ.get("REDIS_URL"):
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}}
 elif EN_VERCEL:
-    # sin Redis: la cachÃ© y los lÃ­mites de intentos van a una tabla (manage.py createcachetable)
+    # sin Redis: la caché y los límites de intentos van a una tabla (manage.py createcachetable)
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "chambatex_cache"}}
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
@@ -144,7 +144,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 dÃ­as: la gente entra desde el celular
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 60  # 60 días: la gente entra desde el celular
 
 ACCOUNT_SIGNUP_ENABLED = False
 ACCOUNT_LOGIN_METHODS = {"username"}
@@ -154,10 +154,10 @@ ACCOUNT_USER_MODEL_EMAIL_FIELD = "email"
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_EMAIL_VERIFICATION = "none"
 ACCOUNT_PREVENT_ENUMERATION = False
-SOCIALACCOUNT_AUTO_SIGNUP = False  # siempre pedimos celular, rol y aceptar la polÃ­tica
+SOCIALACCOUNT_AUTO_SIGNUP = False  # siempre pedimos celular, rol y aceptar la política
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False  # un correo igual NUNCA abre una cuenta ajena
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
-SOCIALACCOUNT_LOGIN_ON_GET = False  # el botÃ³n es un formulario POST (protege contra CSRF de inicio de sesiÃ³n)
+SOCIALACCOUNT_LOGIN_ON_GET = False  # el botón es un formulario POST (protege contra CSRF de inicio de sesión)
 SOCIALACCOUNT_STORE_TOKENS = False  # no guardamos tokens de Google/Facebook: no los usamos
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http" if DEBUG else "https"
 SOCIALACCOUNT_QUERY_EMAIL = True
@@ -177,7 +177,7 @@ _oauth_extra = {
     "google": {"SCOPE": ["profile", "email"], "AUTH_PARAMS": {"prompt": "select_account"}},
     "facebook": {"METHOD": "oauth2", "SCOPE": ["public_profile", "email"], "FIELDS": ["id", "name", "email"]},
 }
-# Un botÃ³n solo aparece si su proveedor tiene credenciales en el entorno (.env / Vercel)
+# Un botón solo aparece si su proveedor tiene credenciales en el entorno (.env / Vercel)
 SOCIALACCOUNT_PROVIDERS = {clave: {"APPS": [app], **_oauth_extra[clave]} for clave, app in _oauth_apps.items() if app}
 
 LANGUAGE_CODE = "es-pe"
@@ -198,7 +198,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
     import tempfile
     _tmp = Path(tempfile.mkdtemp(prefix="chambatex-test-"))
     MEDIA_ROOT, PRIVADO_ROOT = _tmp / "media", _tmp / "privado"
-# En producciÃ³n con Nginx: PRIVADO_X_ACCEL=/_privado/ (location interna) para no servirlos con Python
+# En producción con Nginx: PRIVADO_X_ACCEL=/_privado/ (location interna) para no servirlos con Python
 PRIVADO_X_ACCEL = os.environ.get("PRIVADO_X_ACCEL", "")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
@@ -207,16 +207,16 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not DEBUG
                     else "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
-# Supabase Storage: fotos pÃºblicas en el bucket Â«mediaÂ»; capturas de Yape y reclamos en Â«privadoÂ»
+# Supabase Storage: fotos públicas en el bucket «media»; capturas de Yape y reclamos en «privado»
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")  # https://<ref>.supabase.co
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")  # clave de servicio: solo en el servidor
-SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # clave publica: segura con RLS, usada por Realtime en navegador
-
+SUPABASE_BUCKET_PREFIJO = os.environ.get("SUPABASE_BUCKET_PREFIJO", "")  # «dev-» en el ambiente de desarrollo
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # clave pública: el navegador la usa para Realtime (Broadcast)
 if SUPABASE_URL and SUPABASE_SERVICE_KEY:
     STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "media", "publico": True}}
     STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "privado", "publico": False}}
 if EN_VERCEL:
-    # sin Â«collectstaticÂ»: WhiteNoise sirve los estÃ¡ticos directo desde las carpetas del cÃ³digo
+    # sin «collectstatic»: WhiteNoise sirve los estáticos directo desde las carpetas del código
     WHITENOISE_USE_FINDERS = True
     STATIC_ROOT = None  # no hay carpeta de collectstatic en Vercel
     WHITENOISE_MAX_AGE = 7 * 24 * 60 * 60  # los enlaces llevan ?v= con el contenido (sitio/context.py)
@@ -225,16 +225,16 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# SMS para el cÃ³digo de ingreso: en la PC se muestra en consola/pantalla
+# SMS para el código de ingreso: en la PC se muestra en consola/pantalla
 SMS_BACKEND = os.environ.get("SMS_BACKEND", "cuentas.sms.ConsolaSMS")
-# MODO_PRUEBA: lanzamiento de prueba sin proveedor de SMS. El cÃ³digo se muestra en pantalla,
-# pero esas cuentas quedan "sin verificar": no reclaman fichas solas y sus reseÃ±as lo dicen.
+# MODO_PRUEBA: lanzamiento de prueba sin proveedor de SMS. El código se muestra en pantalla,
+# pero esas cuentas quedan "sin verificar": no reclaman fichas solas y sus reseñas lo dicen.
 MODO_PRUEBA = env_bool("MODO_PRUEBA", False)
 OTP_MOSTRAR_EN_PANTALLA = (DEBUG and env_bool("OTP_MOSTRAR_EN_PANTALLA", True)) or MODO_PRUEBA
-# En la PC sin Nginx, Django sirve las fotos subidas (solo las pÃºblicas; las privadas van por /privado/)
+# En la PC sin Nginx, Django sirve las fotos subidas (solo las públicas; las privadas van por /privado/)
 SERVIR_MEDIA = DEBUG or env_bool("SERVIR_MEDIA", False)
 
-# Seguridad en producciÃ³n
+# Seguridad en producción
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
@@ -251,4 +251,3 @@ LOGGING = {
     "handlers": {"consola": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["consola"], "level": "INFO"},
 }
-

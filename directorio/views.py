@@ -8,6 +8,7 @@ from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from cuentas.models import Usuario
 from resenas.models import Resena
 from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede, ip
@@ -16,7 +17,7 @@ from avisos import servicios as avisos_srv
 
 from . import estadisticas, servicios
 from .busqueda import ORDENES, Busqueda
-from .forms import PerfilForm, ReclamoForm
+from .forms import PerfilForm, ReclamoForm, TipoFichaForm
 from .models import RUTA_TIPO, TIPO_RUTA, FotoPerfil, Perfil, Tipo
 from .vistas import sumar_vista
 from sitio.templatetags.chambatex import precio_venta, producto_venta
@@ -156,18 +157,54 @@ def reclamar(request, ruta, slug):
     return render(request, "directorio/reclamar.html", {"perfil": perfil, "form": form})
 
 
+TIPOS_CON_FICHA = (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)
+
+
+def _tipo_de_ficha(usuario, perfil):
+    if perfil and perfil.activo and perfil.tipo in TIPOS_CON_FICHA:
+        return perfil.tipo
+    if usuario.tiene_ficha_propia and usuario.rol in TIPOS_CON_FICHA:
+        return usuario.rol
+    return "no"
+
+
 @login_required
 def mi_ficha(request):
     usuario = request.user
-    if not usuario.tiene_ficha_propia:
-        messages.info(request, "Si buscas quién te confeccione no necesitas ficha: publica un aviso «Busco taller» o pide precios en Comunidad.")
-        return redirect("avisos:lista")
     perfil = usuario.perfiles.first()
-    tipo = perfil.tipo if perfil else usuario.rol
-    form = PerfilForm(request.POST or None, request.FILES or None, instance=perfil, tipo=tipo,
-                      initial=None if perfil else {"nombre": usuario.nombre})
+    tipo = _tipo_de_ficha(usuario, perfil)
+    tipo_form = TipoFichaForm(request.POST or None, actual=tipo)
+    cambio_tipo = request.method == "POST" and "tipo_ficha" in request.POST
+
+    if cambio_tipo and tipo_form.is_valid():
+        elegido = tipo_form.cleaned_data["tipo"]
+        if elegido == "no":
+            if perfil:
+                Perfil.objects.filter(pk=perfil.pk).update(activo=False)
+            if usuario.rol != Usuario.Rol.CLIENTE:
+                Usuario.objects.filter(pk=usuario.pk).update(rol=Usuario.Rol.CLIENTE)
+            messages.info(request, "Listo: ya no tienes ficha. Puedes publicar avisos y buscar talleres.")
+            return redirect("avisos:lista")
+        if perfil:
+            Perfil.objects.filter(pk=perfil.pk).update(tipo=elegido, activo=True)
+            perfil.refresh_from_db()
+        else:
+            perfil = Perfil.objects.create(tipo=elegido, nombre=usuario.nombre, dueno=usuario,
+                                           verificado=usuario.celular_verificado)
+        if usuario.rol != elegido:
+            Usuario.objects.filter(pk=usuario.pk).update(rol=elegido)
+        messages.success(request, f"Listo: tu ficha ahora es de {dict(Tipo.choices)[elegido].lower()}. Revisa sus datos abajo.")
+        return redirect("directorio:mi_ficha")
+
+    if tipo == "no":
+        form = None
+    else:
+        datos = None if cambio_tipo else (request.POST or None)
+        archivos = None if cambio_tipo else (request.FILES or None)
+        form = PerfilForm(datos, archivos, instance=perfil, tipo=tipo,
+                          initial=None if perfil else {"nombre": usuario.nombre})
     avatar_viejo = perfil.avatar.name if perfil and perfil.avatar else ""
-    if request.method == "POST" and form.is_valid():
+    if form and not cambio_tipo and request.method == "POST" and form.is_valid():
         nuevo = form.save(commit=False)
         nuevo.tipo, nuevo.dueno, nuevo.verificado = tipo, usuario, usuario.celular_verificado
         nuevo.save()
@@ -184,17 +221,18 @@ def mi_ficha(request):
         if errores:
             messages.warning(request, f"{errores} foto(s) no se pudieron leer. Sube JPG, PNG o WEBP.")
         sus = avisos_srv.iniciar_prueba(nuevo)
-        if sus:  # embudo: la ficha quedó completa → prueba gratis del plan completo
+        if sus:
             dias = (sus.vence - sus.creado).days
             messages.success(request, f"Tu ficha está completa. Te regalamos {dias} días del plan {sus.plan.nombre}: "
                                       "sales primero en las búsquedas y ves cuántos te visitan y te escriben cada día. Míralo en «Mi ficha».")
         else:
             messages.success(request, "Tu ficha quedó guardada y ya se ve en el directorio.")
         return redirect(nuevo)
-    if perfil:
-        avisos_srv.iniciar_prueba(perfil)  # fichas que ya estaban completas antes de existir la prueba
-    return render(request, "directorio/mi_ficha.html", {"form": form, "perfil": perfil, "tipo": tipo,
-                                                         **(_panel(usuario, perfil) if perfil else {})})
+    if form and perfil:
+        avisos_srv.iniciar_prueba(perfil)
+    return render(request, "directorio/mi_ficha.html",
+                  {"form": form, "perfil": perfil if form else None, "tipo": tipo, "tipo_form": tipo_form,
+                   **(_panel(usuario, perfil) if form else {})})
 
 
 def _panel(usuario, perfil) -> dict:

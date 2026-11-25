@@ -481,12 +481,79 @@ class PortadaEInformacionTest(TestCase):
         r = self.client.get("/zonas/")
         self.assertContains(r, "/talleres/?zona=gamarra")
 
-    def test_cliente_no_tiene_ficha(self):
+    def test_cliente_ve_el_primer_paso_en_mi_ficha(self):
         u = Usuario.objects.create_user("955555555", "Clara Cliente", rol="cliente", celular_verificado=True)
         self.assertFalse(u.tiene_ficha_propia)
         self.client.force_login(u)
-        self.assertRedirects(self.client.get(reverse("directorio:mi_ficha")), reverse("avisos:lista"), fetch_redirect_response=False)
+        r = self.client.get(reverse("directorio:mi_ficha"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Primero, ¿qué eres?")
+        self.assertContains(r, "Maquinista u oficio")
+        self.assertContains(r, "No, solo busco")
+        self.assertNotContains(r, "avatar-field")
         self.assertEqual(Aviso.TIPOS_POR_ROL["cliente"], [Aviso.Tipo.TALLER])
+
+
+class TipoFichaMiFichaTests(TestCase):
+    url = reverse("directorio:mi_ficha")
+
+    def test_cliente_elige_maquinista_y_se_le_crea_ficha(self):
+        u = Usuario.objects.create_user("955111001", "Nuevo Oficio", rol="cliente", celular_verificado=True)
+        self.client.force_login(u)
+        r = self.client.get(self.url)
+        self.assertContains(r, "Primero, ¿qué eres?")
+        self.assertNotContains(r, "avatar-field")
+
+        r = self.client.post(self.url, {"tipo_ficha": "1", "tipo": "maquinista"})
+        self.assertRedirects(r, self.url, fetch_redirect_response=False)
+        u.refresh_from_db()
+        self.assertEqual(u.rol, "maquinista")
+        perfil = Perfil.objects.get(dueno=u)
+        self.assertEqual((perfil.tipo, perfil.activo, perfil.nombre), ("maquinista", True, "Nuevo Oficio"))
+
+        r = self.client.get(self.url)
+        self.assertContains(r, "avatar-field")
+        self.assertContains(r, "Elige lo que haces")
+
+    def test_elegir_no_oculta_la_ficha_y_se_puede_recuperar(self):
+        u = Usuario.objects.create_user("955111002", "Taller Oculto", rol="taller", celular_verificado=True)
+        perfil = Perfil.objects.create(tipo="taller", nombre="Taller Oculto", dueno=u)
+        self.client.force_login(u)
+
+        r = self.client.post(self.url, {"tipo_ficha": "1", "tipo": "no"})
+        self.assertRedirects(r, reverse("avisos:lista"), fetch_redirect_response=False)
+        u.refresh_from_db()
+        perfil.refresh_from_db()
+        self.assertEqual(u.rol, "cliente")
+        self.assertFalse(perfil.activo)
+        self.assertFalse(Perfil.objects.publicos().filter(pk=perfil.pk).exists())
+
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "No, solo busco")
+        self.assertNotContains(r, "avatar-field")
+
+        r = self.client.post(self.url, {"tipo_ficha": "1", "tipo": "taller"})
+        self.assertRedirects(r, self.url, fetch_redirect_response=False)
+        u.refresh_from_db()
+        perfil.refresh_from_db()
+        self.assertEqual((u.rol, perfil.tipo, perfil.activo), ("taller", "taller", True))
+        self.assertEqual(Perfil.objects.filter(dueno=u).count(), 1)
+
+    def test_cambiar_de_oficio_a_taller_actualiza_el_formulario(self):
+        u = Usuario.objects.create_user("955111003", "Cambio", rol="maquinista", celular_verificado=True)
+        Perfil.objects.create(tipo="maquinista", nombre="Cambio", dueno=u)
+        self.client.force_login(u)
+
+        r = self.client.post(self.url, {"tipo_ficha": "1", "tipo": "taller"})
+        self.assertRedirects(r, self.url, fetch_redirect_response=False)
+        u.refresh_from_db()
+        self.assertEqual(u.rol, "taller")
+        self.assertEqual(Perfil.objects.get(dueno=u).tipo, "taller")
+
+        r = self.client.get(self.url)
+        self.assertContains(r, "¿Buscas personal ahora?")
+        self.assertNotContains(r, "Elige lo que haces")
 
 
 class CotizacionFormTest(TestCase):

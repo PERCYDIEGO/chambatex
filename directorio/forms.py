@@ -26,6 +26,33 @@ CAMPOS_POR_TIPO = {
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia", *AVATAR_FIELDS],
 }
 
+TIPO_FICHA_OPCIONES = (
+    ("maquinista", "Maquinista u oficio", "ph-needle", "Recta, remalle, corte, muestras…"),
+    ("taller", "Taller", "ph-factory", "Confecciones para marcas y emprendedores"),
+    ("no", "No, solo busco", "ph-x", "Sin ficha: publico avisos y contacto a talleres"),
+)
+
+
+class TipoFichaForm(forms.Form):
+    tipo = forms.ChoiceField(label="¿Qué eres?", choices=(), widget=forms.RadioSelect,
+                             error_messages={"required": "Elige una opción: maquinista/oficio, taller o no tener ficha."})
+
+    def __init__(self, *args, actual="no", **kwargs):
+        super().__init__(*args, **kwargs)
+        self._opciones = list(TIPO_FICHA_OPCIONES)
+        if actual in (Tipo.PROVEEDOR, Tipo.TIENDA):
+            etiqueta = dict(Tipo.choices)[actual].lower()
+            icono = "ph-wrench" if actual == Tipo.PROVEEDOR else "ph-storefront"
+            self._opciones.insert(2, (actual, f"Mantener mi ficha de {etiqueta}", icono, "Sigo como hasta ahora"))
+        self.fields["tipo"].choices = [(valor, titulo) for valor, titulo, _, _ in self._opciones]
+        if not self.is_bound and any(valor == actual for valor, *_ in self._opciones):
+            self.initial["tipo"] = actual
+
+    def opciones(self):
+        actual = str(self["tipo"].value() or "")
+        return [{"valor": valor, "titulo": titulo, "ejemplo": ejemplo, "icono": icono, "marcado": actual == valor}
+                for valor, titulo, icono, ejemplo in self._opciones]
+
 
 class PerfilForm(forms.ModelForm):
     class Meta:

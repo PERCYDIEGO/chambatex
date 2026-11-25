@@ -4,6 +4,24 @@
 {% block contenido %}
 <div class="form-page">
   <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p></div>
+  <form method="post" class="form" style="margin-bottom:16px">{% csrf_token %}
+    <input type="hidden" name="tipo_ficha" value="1">
+    <fieldset class="que-haces{% if tipo_form.tipo.errors %} con-error{% endif %}"{% if tipo_form.tipo.errors %} aria-describedby="tipo-ficha-error"{% endif %}>
+      <legend class="field-label">Primero, ¿qué eres?</legend>
+      <div class="que-haces-opciones">
+        {% for op in tipo_form.opciones %}
+        <label class="que-haces-op" for="tipo-{{ op.valor }}">
+          <input type="radio" name="tipo" id="tipo-{{ op.valor }}" value="{{ op.valor }}"{% if op.marcado %} checked{% endif %} required>
+          <i class="ph-fill {{ op.icono }}" aria-hidden="true"></i>
+          <span><b>{{ op.titulo }}</b><span class="small muted">{{ op.ejemplo }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if tipo_form.tipo.errors %}<span class="error" id="tipo-ficha-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ tipo_form.tipo.errors|join:" " }}</span>{% endif %}
+    </fieldset>
+    <button class="btn" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Aplicar tipo de ficha</button>
+  </form>
+  {% if not form %}<p class="hint" style="margin-bottom:16px">Elige una opción y te armamos el formulario para crear tu ficha. Si eliges «No, solo busco», no tendrás ficha y podrás publicar avisos.</p>{% endif %}
   {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
   {% if perfil %}{% include "directorio/_numeros.html" %}{% endif %}
   <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}

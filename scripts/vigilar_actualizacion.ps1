@@ -38,6 +38,9 @@ $estado = "error"
 try {
     $proc = Start-Process powershell.exe -PassThru -NoNewWindow -ArgumentList @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot 'sincronizar_hipertex.ps1')`"")
+    # 25-11-2026: sin leer Handle antes de esperar, PowerShell 5.1 deja ExitCode vacío y TODA corrida
+    # quedaba «Con error» (nunca 100 %) aunque terminara bien. Probado: sin Handle → vacío; con Handle → 0.
+    $null = $proc.Handle
     if ($proc.WaitForExit($MAX_MINUTOS * 60 * 1000)) {
         if ($proc.ExitCode -eq 0) { $estado = "ok" }
     }

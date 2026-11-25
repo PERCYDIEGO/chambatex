@@ -27,6 +27,9 @@ class Configuracion(models.Model):
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
     responsable_correo = models.EmailField("Correo del responsable", blank=True)
+    # Percy 24-11-2026: la PC que trae los leads del buscador avisa que está prendida cada 10 min (se escribe con
+    # .update(), nunca con save(), para no pisar lo que el equipo edite aquí al mismo tiempo)
+    pc_latido = models.DateTimeField("la PC respondió por última vez", null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "configuración"
@@ -72,3 +75,45 @@ class SolicitudDatos(models.Model):
 
     def __str__(self):
         return f"{self.get_tipo_display()} · {self.nombre}"
+
+
+class Actualizacion(models.Model):
+    """Percy 24-11-2026: cada carga de leads del buscador de Hipertex a la web. El admin pide una con el botón
+    «Actualizar ahora» (queda «pedida»); la PC la toma en su próxima vuelta (cada 10 min) y anota el resultado.
+    Sin pedido, la PC actualiza sola cada 3 horas."""
+    class Estado(models.TextChoices):
+        PEDIDA = "pedida", "Pedida: la PC la toma en unos minutos"
+        CORRIENDO = "corriendo", "Actualizando…"
+        OK = "ok", "Lista"
+        ERROR = "error", "Con error"
+
+    class Origen(models.TextChoices):
+        AUTO = "auto", "Automática"
+        BOTON = "boton", "Botón del admin"
+
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PEDIDA, db_index=True)
+    origen = models.CharField(max_length=6, choices=Origen.choices, default=Origen.BOTON)
+    pedida_por = models.ForeignKey("cuentas.Usuario", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    pedida = models.DateTimeField(default=timezone.now)
+    inicio = models.DateTimeField(null=True, blank=True)
+    fin = models.DateTimeField(null=True, blank=True)
+    resumen = models.CharField(max_length=300, blank=True)
+    detalle = models.TextField(blank=True, max_length=4000, help_text="Últimas líneas del registro de la PC (sin celulares)")
+    progreso = models.PositiveSmallIntegerField(default=0, editable=False)
+    etapa = models.CharField(max_length=120, blank=True, editable=False)
+    progreso_actualizado = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "actualización de leads"
+        verbose_name_plural = "actualizaciones de leads"
+        ordering = ["-pedida"]
+
+    def __str__(self):
+        return f"{self.get_origen_display()} {self.pedida:%d/%m %H:%M} · {self.get_estado_display()}"
+
+    @property
+    def duracion(self):
+        if self.inicio and self.fin:
+            m = int((self.fin - self.inicio).total_seconds() // 60)
+            return f"{m} min" if m else "menos de 1 min"
+        return ""

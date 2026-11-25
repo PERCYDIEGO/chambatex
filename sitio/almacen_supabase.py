@@ -64,6 +64,18 @@ class AlmacenSupabase(Storage):
         except urllib.error.HTTPError:
             return False
 
+    def listar(self, carpeta):
+        """Nombres de los archivos de una carpeta, de 1,000 en 1,000 (25-11-2026: una consulta en vez de una por foto)."""
+        nombres, desde = [], 0
+        while True:
+            datos = json.dumps({"prefix": carpeta.strip("/"), "limit": 1000, "offset": desde}).encode()
+            with self._pedir("POST", f"/object/list/{self.bucket}", datos, "application/json") as r:
+                lote = json.load(r)
+            nombres += [x["name"] for x in lote if x.get("id")]  # sin id = subcarpeta
+            if len(lote) < 1000:
+                return nombres
+            desde += 1000
+
     def delete(self, name):
         try:
             datos = json.dumps({"prefixes": [name]}).encode()

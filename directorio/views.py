@@ -19,11 +19,12 @@ from .busqueda import ORDENES, Busqueda
 from .forms import PerfilForm, ReclamoForm
 from .models import RUTA_TIPO, TIPO_RUTA, FotoPerfil, Perfil, Tipo
 from .vistas import sumar_vista
+from sitio.templatetags.chambatex import precio_venta, producto_venta
 
 POR_PAGINA = 24
 TITULOS = {
     Tipo.TALLER: "Talleres",
-    Tipo.MAQUINISTA: "Maquinistas",
+    Tipo.MAQUINISTA: "Personal",  # Percy 25-11-2026: maquinistas, muestristas, cortadores… (la ruta sigue /maquinistas/)
     Tipo.PROVEEDOR: "Servicios",
     Tipo.TIENDA: "Máquinas, telas e insumos",
 }
@@ -37,17 +38,81 @@ def explorar(request, ruta="talleres"):
     if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo
         if excede(f"conteo:{ip(request)}", 120, 60):
             return JsonResponse({"n": None}, status=429)
-        return JsonResponse({"n": b.contar()})
+        return JsonResponse({"n": len(productos_tienda(b)) if tipo == Tipo.TIENDA else b.contar()})
+    productos = tipo == Tipo.TIENDA
+    if productos:  # Percy 24-11-2026: en Tiendas cada publicación en venta es su propia card (son máquinas distintas)
+        lista = productos_tienda(b)
     if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis
-        return corte(request, titulo=TITULOS[tipo], total=b.contar(), por_pagina=POR_PAGINA, que=TITULOS[tipo].lower())
-    pagina = Paginator(b.resultados(), POR_PAGINA).get_page(request.GET.get("pagina"))
+        return corte(request, titulo=TITULOS[tipo], total=len(lista) if productos else b.contar(),
+                     por_pagina=POR_PAGINA, que=TITULOS[tipo].lower())
+    pagina = Paginator(lista if productos else b.resultados(), POR_PAGINA).get_page(request.GET.get("pagina"))
+    if productos:
+        pagina.object_list = armar_productos(pagina.object_list)
     grupos = b.grupos()
     return render(request, "directorio/explorar.html", {
         "tipo": tipo, "ruta": ruta, "titulo": TITULOS[tipo], "pagina": pagina, "busqueda": b, "grupos": grupos,
-        "chips": b.chips(grupos), "ordenes": ORDENES,
-        "pestanas": cache.get_or_set("pestanas:v2", lambda: [(RUTA_TIPO[t], TITULOS[t], Busqueda(t, QueryDict()).contar())
-                                                              for t in Tipo.values], 300),
+        "chips": b.chips(grupos), "frecuentes": b.frecuentes(grupos, request.GET), "ordenes": ORDENES,
+        "pestanas": cache.get_or_set("pestanas:v4", lambda: [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values], 300),
     })
+
+
+def contar_pestana(t):
+    """Tiendas cuenta publicaciones en venta (council UX 24-11-2026: el mismo número en pestaña, barra y botón)."""
+    b = Busqueda(t, QueryDict())
+    return len(productos_tienda(b)) if t == Tipo.TIENDA else b.contar()
+
+
+def productos_tienda(b):
+    """Lista liviana (pk, n.º de anuncio) para paginar: un renglón por publicación en venta de cada tienda importada.
+    La tienda con dueño (o sin anuncios) sale una vez, como ficha. Con búsqueda, de una tienda solo salen las
+    publicaciones que la mencionan (si ninguna lo hace, coincidió por rubro o zona: salen todas).
+    Council UX 24-11-2026: se intercalan por vendedor (1.ª de cada tienda, luego la 2.ª…) para que uno solo no llene
+    la pantalla; el orden de las tiendas (destacada, con WhatsApp, reciente…) se respeta en cada vuelta.
+    Cada renglón: (pk, n.º de anuncio, cuántas tiene en venta)."""
+    import unicodedata
+
+    def plano(t):
+        return "".join(c for c in unicodedata.normalize("NFD", str(t or "").lower()) if unicodedata.category(c) != "Mn")
+    palabras = [p for p in plano(b.q).split() if len(p) >= 3]
+    tiendas, datos = [], {}
+    for pk, dueno, enlaces in b.resultados().values_list("pk", "dueno_id", "enlaces"):
+        idx = [i for i, e in enumerate(enlaces or []) if e.get("texto") or e.get("img")] if not dueno else []
+        if palabras:
+            con = [i for i in idx if any(p in plano(enlaces[i].get("texto")) for p in palabras)]
+            idx = con or idx
+        # council UI 24-11-2026: la misma máquina publicada dos veces (mismo nombre y precio) sale una sola vez
+        vistos, unicos = set(), []
+        for i in idx:
+            texto = enlaces[i].get("texto") or ""
+            llave = ((producto_venta(texto) or texto).lower(), precio_venta(texto)) if texto else ("img", enlaces[i].get("img"))
+            if llave not in vistos:
+                vistos.add(llave)
+                unicos.append(i)
+        datos.update({(pk, i): bool(producto_venta(enlaces[i].get("texto")) or precio_venta(enlaces[i].get("texto")))
+                      for i in unicos})
+        tiendas.append([(pk, i, len(unicos)) for i in unicos] or [(pk, None, 0)])
+    lista, vuelta = [], 0
+    while True:
+        fila = [t[vuelta] for t in tiendas if vuelta < len(t)]
+        if not fila:  # sin nombre ni precio no dice nada: van al final (council UI)
+            return sorted(lista, key=lambda r: r[1] is not None and not datos.get((r[0], r[1])))
+        lista.extend(fila)
+        vuelta += 1
+
+
+def armar_productos(filas):
+    """De (pk, n.º) a {perfil, e (anuncio para la vista), n}: trae solo las fichas de esta página."""
+    pks = {pk for pk, _, _ in filas}
+    perfiles = {p.pk: p for p in Perfil.objects.filter(pk__in=pks).select_related("zona", "dueno")
+                .prefetch_related("rubros", "fotos")}
+    salida = []
+    for pk, i, total in filas:
+        p = perfiles.get(pk)
+        if p is None:
+            continue
+        vista = p.enlaces_vista
+        salida.append({"perfil": p, "e": vista[i] if i is not None and i < len(vista) else None, "n": i, "total": total})
+    return salida
 
 
 def ficha(request, ruta, slug):

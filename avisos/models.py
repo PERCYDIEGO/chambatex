@@ -161,7 +161,11 @@ class Aviso(models.Model):
     @classmethod
     def vigentes(cls):
         # un aviso importado cuya ficha se borró no tiene a quién escribirle: no se muestra (council 19-11-2026)
-        return cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now()).exclude(autor__isnull=True, perfil__isnull=True)
+        # Percy 25-11-2026: los avisos traídos del buscador (sin autor) solo salen 7 días desde que se publicaron
+        from directorio.models import DIAS_RECIENTES
+        return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now())
+                .exclude(autor__isnull=True, perfil__isnull=True)
+                .exclude(autor__isnull=True, creado__lt=timezone.now() - timedelta(days=DIAS_RECIENTES)))
 
     def save(self, *args, **kwargs):
         if not self.vence:

@@ -18,7 +18,7 @@
         {% if not perfil.reclamado and not perfil.num_resenas and perfil.tipo == "taller" and perfil.busca_personal.all and perfil.busca_personal_vigente %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca: {% for e in perfil.busca_personal.all %}{{ e.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
         {% else %}{% include "includes/rating.html" %}{% endif %}
         <span aria-hidden="true">·</span><span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}</span>
-        <span aria-hidden="true">·</span><span>{{ perfil.get_tipo_display }}</span>
+        <span class="chip-tipo {{ perfil|clase_tipo }}"><i class="ph-fill {{ perfil|icono_tipo }}" aria-hidden="true"></i>{{ perfil|nombre_tipo }}</span>
         {% if perfil.origen == "demo" %}<span class="badge badge-warn"><i class="ph ph-flask" aria-hidden="true"></i>Ficha de ejemplo</span>
         {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
       </div>
@@ -49,7 +49,7 @@
   {% with ua=perfil.ultimo_anuncio_texto vista=perfil.enlaces_vista %}
   <div class="carrusel{% if vista|length == 1 %} carrusel-uno{% endif %}" role="region" tabindex="0" aria-label="Anuncios de esta ficha">
     {% for e in vista %}
-    <figure class="anuncio-ref">
+    <figure class="anuncio-ref" id="producto-{{ forloop.counter }}" tabindex="-1">
       {% if e.img %}<a class="anuncio-foto" href="{{ e.img|media_url }}" target="_blank" rel="noopener"><img src="{{ e.img|media_url }}" alt="{% if e.texto %}Afiche del anuncio {{ forloop.counter }}{% if e.fecha %} del {{ e.fecha }}{% endif %}{% else %}Foto del anuncio {{ forloop.counter }}{% if e.fecha %} del {{ e.fecha }}{% endif %}{% endif %}" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>
       {% else %}<div class="anuncio-foto anuncio-sin-foto" aria-hidden="true"><i class="ph {% if user.is_staff %}{{ e.icono }}{% else %}ph-megaphone{% endif %}"></i></div>{% endif %}
       <figcaption>
@@ -59,7 +59,7 @@
         {% if perfil.tiene_whatsapp %}{% url 'directorio:contactar_perfil' perfil.pk as ruta_wa %}<a class="btn btn-wa producto-wa" href="{% if user.is_authenticated %}{{ ruta_wa }}{% if nombre %}?sobre={{ nombre|urlencode }}{% endif %}{% else %}{% url 'cuentas:entrar' %}?next={{ ruta_wa|urlencode }}{% if nombre %}%3Fsobre%3D{{ nombre|urlencode|urlencode }}{% endif %}{% endif %}"{% if user.is_authenticated %} target="_blank" rel="noopener nofollow"{% endif %}>{% icono_whatsapp %}Preguntar por esta máquina<span class="sr-only">: {{ nombre|default:"máquina en venta" }}{% if precio %}, {{ precio|soles }}{% endif %}{% if user.is_authenticated %} (se abre WhatsApp aparte){% endif %}</span></a>{% endif %}
         {% endwith %}{% endif %}
         {% if e.fecha %}<span class="anuncio-fecha small"><i class="ph ph-calendar-blank" aria-hidden="true"></i><span>Publicado el <time datetime="{{ e.iso }}">{{ e.fecha_hora }}</time></span></span>{% endif %}
-        {% if e.texto and perfil.tipo == "tienda" %}<details class="producto-detalle"><summary>Ver anuncio completo</summary><p class="anuncio-texto small">{{ e.texto|texto_anuncio }}</p></details>{% elif e.texto %}{% if not perfil.descripcion and ua and e.texto == ua.texto %}<p class="anuncio-texto anuncio-texto-corto small">{{ e.texto|texto_anuncio }}</p><a class="anuncio-leer" href="#acerca">Leer todo el anuncio <i class="ph ph-arrow-down" aria-hidden="true"></i></a>{% else %}<p class="anuncio-texto small">{{ e.texto|texto_anuncio }}</p>{% endif %}{% endif %}
+        {% if e.texto and perfil.tipo == "tienda" %}<details class="producto-detalle"><summary>Ver anuncio completo</summary><p class="anuncio-texto small">{{ e.texto|texto_anuncio }}</p></details>{% elif e.texto %}{% if not perfil.descripcion and ua and e.texto == ua.texto and e.texto|length > 140 %}<p class="anuncio-texto anuncio-texto-corto small">{{ e.texto|texto_anuncio }}</p><a class="anuncio-leer" href="#acerca">Leer todo el anuncio <i class="ph ph-arrow-down" aria-hidden="true"></i></a>{% else %}<p class="anuncio-texto small">{{ e.texto|texto_anuncio }}</p>{% endif %}{% endif %}
         {% if user.is_staff %}<span class="small muted"><i class="ph {{ e.icono }}" aria-hidden="true"></i> {% if e.red_slug == "whatsapp" %}Afiche en un grupo de WhatsApp{% else %}En {{ e.red }}{% endif %} <span class="badge badge-solo-admin">Solo admin</span></span>{% endif %}
         {% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener nofollow ugc external">Ver publicación <i class="ph ph-arrow-square-out" aria-hidden="true"></i><span class="sr-only">{% if e.fecha_hora %} del {{ e.fecha_hora }}{% endif %} (se abre aparte)</span></a>{% endif %}
       </figcaption>

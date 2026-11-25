@@ -7,15 +7,13 @@ from django.utils import timezone
 from avisos.models import Aviso
 from comunidad.models import Post, Respuesta, rango_precios
 from directorio.busqueda import Busqueda
-from directorio.models import RUTA_TIPO, Perfil, Tipo, Zona
+from directorio.models import RUTA_TIPO, Perfil, Tipo, Zona, q_reciente
 from directorio.views import TITULOS
 
 from .models import Articulo, PrecioReferencia
 
-ICONOS_TIPO = {
-    Tipo.TALLER: "ph-storefront", Tipo.MAQUINISTA: "ph-user",
-    Tipo.PROVEEDOR: "ph-wrench", Tipo.TIENDA: "ph-package",
-}
+from sitio.templatetags.chambatex import INSIGNIA_TIPO  # noqa: E402  (25-11-2026: un ícono por tipo en todo el sitio)
+ICONOS_TIPO = {t: v[0] for t, v in INSIGNIA_TIPO.items()}
 DESC_TIPO = {
     Tipo.TALLER: "Confeccionan tus prendas", Tipo.MAQUINISTA: "Rectistas, remalladoras, recubridoras",
     Tipo.PROVEEDOR: "Bordado, estampado, corte, ojal y botón", Tipo.TIENDA: "Máquinas, repuestos, telas y avíos",
@@ -25,7 +23,7 @@ DESC_TIPO = {
 def _secciones():
     """Las 4 partes del directorio con cuántas fichas tiene cada una (5 min en caché)."""
     def calcular():
-        n = dict(Perfil.objects.publicos().values_list("tipo").annotate(n=Count("id")))
+        n = dict(Perfil.objects.recientes().values_list("tipo").annotate(n=Count("id")))
         cortos = {Tipo.TIENDA: "Tiendas"}
         return [{"ruta": RUTA_TIPO[t], "titulo": cortos.get(t, TITULOS[t]), "icono": ICONOS_TIPO[t],
                  "desc": DESC_TIPO[t], "n": n.get(t, 0)} for t in Tipo]
@@ -39,22 +37,22 @@ def _portada_real():
     from directorio.models import Prenda, Servicio
 
     def calcular():
-        talleres = Perfil.objects.publicos().filter(tipo=Tipo.TALLER)
+        talleres = Perfil.objects.recientes().filter(tipo=Tipo.TALLER)
         chamba_qs = buscan_personal(talleres)
         return {
             "n_chamba": chamba_qs.count(),
             "chamba": list(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
                            .order_by("-ultimo_anuncio", "-id")[:8]),
             "prendas_top": list(Prenda.objects.filter(activo=True)
-                                .annotate(n=Count("perfiles", filter=Q(perfiles__activo=True, perfiles__tipo=Tipo.TALLER)))
+                                .annotate(n=Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=Tipo.TALLER)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
             # 18-11-2026 (Percy: «no llama la atención, todo estático»): anuncios recientes con foto y un muro de avatares
             "recientes": _recientes(),
-            "n_wa": Perfil.objects.publicos().exclude(whatsapp_anuncio="").count() + Perfil.objects.publicos().filter(dueno__isnull=False).count(),
-            "n_fotos": sum(1 for e in Perfil.objects.publicos().exclude(enlaces=[]).values_list("enlaces", flat=True)
+            "n_wa": Perfil.objects.recientes().exclude(whatsapp_anuncio="").count() + Perfil.objects.recientes().filter(dueno__isnull=False).count(),
+            "n_fotos": sum(1 for e in Perfil.objects.recientes().exclude(enlaces=[]).values_list("enlaces", flat=True)
                            for x in e if x.get("img")),
             "servicios_top": list(Servicio.objects.filter(activo=True)
-                                  .annotate(n=Count("proveedores", filter=Q(proveedores__activo=True)))
+                                  .annotate(n=Count("proveedores", filter=q_reciente("proveedores__")))
                                   .filter(n__gt=0).order_by("-n")[:8]),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
@@ -62,7 +60,7 @@ def _portada_real():
 
 def _recientes(cuantos=12):
     """Las fichas que anunciaron más recién y tienen foto del anuncio (para el carrusel y el muro de la portada)."""
-    qs = (Perfil.objects.publicos().filter(ultimo_anuncio__isnull=False).exclude(enlaces=[])
+    qs = (Perfil.objects.recientes().filter(ultimo_anuncio__isnull=False).exclude(enlaces=[])
           .select_related("zona").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
           .order_by("-ultimo_anuncio", "-id")[:cuantos * 4])
     salida, vistas = [], set()
@@ -94,7 +92,7 @@ def inicio(request):
     hoy = timezone.localdate()
     secciones = _secciones()
     zonas = cache.get_or_set("guia:zonas_top", lambda: list(
-        Zona.objects.filter(activo=True).annotate(n=Count("perfiles", filter=Q(perfiles__activo=True)))
+        Zona.objects.filter(activo=True).annotate(n=Count("perfiles", filter=q_reciente("perfiles__")))
         .filter(n__gt=0).order_by("-n")[:10]), 300)
     q_home = (request.GET.get("q") or "").strip()[:80]
     autocomplete = None
@@ -123,7 +121,7 @@ def inicio(request):
         "guias": Articulo.objects.filter(publicado=True).exclude(categoria=Articulo.Categoria.FERIA)[:4],
         "zonas": zonas,
         "hay_demo": PrecioReferencia.objects.filter(origen="demo").exists() or Articulo.objects.filter(origen="demo").exists(),
-        "destacados": list(Perfil.objects.publicos().filter(destacado_hasta__gt=timezone.now())
+        "destacados": list(Perfil.objects.recientes().filter(destacado_hasta__gt=timezone.now())
                            .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
                            .order_by("?")[:3]),
     })
@@ -204,7 +202,7 @@ def zonas(request):
     def calcular():
         filas = []
         for z in (Zona.objects.filter(activo=True)
-                  .annotate(**{f"n_{t}": Count("perfiles", filter=Q(perfiles__activo=True, perfiles__tipo=t)) for t in Tipo.values})):
+                  .annotate(**{f"n_{t}": Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=t)) for t in Tipo.values})):
             cuentas = [{"ruta": RUTA_TIPO[t], "titulo": TITULOS[t], "icono": ICONOS_TIPO[t], "n": getattr(z, f"n_{t}")}
                        for t in Tipo.values]
             filas.append({"zona": z, "cuentas": cuentas, "total": sum(c["n"] for c in cuentas)})

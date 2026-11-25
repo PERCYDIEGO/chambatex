@@ -1,0 +1,174 @@
+{% extends "admin/base_site.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+  .act{max-width:980px;display:grid;gap:24px}
+  .act-caja{border:1px solid var(--hairline-color);border-radius:8px;padding:16px 18px;background:var(--body-bg)}
+  .act-caja h2{margin:0 0 8px;font-size:1.05rem;background:none;color:var(--body-fg);padding:0;text-transform:none;letter-spacing:0}
+  .act-pc{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;font-size:.95rem}
+  .act-punto{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;background:#9aa0a6}
+  .act-punto.ok{background:#1e8e3e}.act-punto.apagada{background:#d93025}
+  .act-fila{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .act button.button,.act input.button{min-height:44px;padding:0 18px;font-size:.95rem}
+  .act table{width:100%;border-collapse:collapse}
+  .act th,.act td{padding:8px 6px;text-align:left;vertical-align:top;border-bottom:1px solid var(--hairline-color)}
+  .act-estado{font-weight:600;white-space:nowrap}.act-estado.error{color:#d93025}.act-estado.ok{color:#1e8e3e}
+  .act details{font-size:.85rem}.act pre{white-space:pre-wrap;font-size:.8rem;margin:6px 0 0}
+  .act-form{display:grid;gap:16px}
+  .act-form label.campo{display:block;font-weight:600;margin-bottom:4px}
+  .act-form textarea,.act-form input[type=text],.act-form input[type=url],.act-form select{width:100%;max-width:640px;box-sizing:border-box;min-height:44px;font-size:1rem}
+  .act-form fieldset > div{display:grid;gap:0}
+  .act-form fieldset label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400;font-size:.95rem}
+  .act-form fieldset input{width:18px;height:18px;margin:0}
+  .act-form .rubros fieldset > div{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .act .help{margin:4px 0 0;color:var(--body-quiet-color);font-size:.85rem}
+  .act-check input{width:18px;height:18px}
+  .act-form .errorlist li{color:#d93025;min-height:0}
+  .act-check{display:flex;align-items:center;gap:8px;min-height:44px}
+  .act-aviso{padding:10px 14px;border-radius:6px;background:var(--message-warning-bg,#fff3cd);color:var(--body-fg)}
+  .act-progreso{max-width:640px;margin:14px 0 2px}
+  .act-progreso-cabecera{display:flex;justify-content:space-between;gap:12px;font-size:.9rem;font-weight:600;margin-bottom:6px}
+  .act-progreso-cabecera output{white-space:nowrap}
+  .act-barra{height:12px;border-radius:99px;background:var(--hairline-color);overflow:hidden}
+  .act-barra > span{display:block;height:100%;background:#1e8e3e;border-radius:99px;transition:width .6s ease}
+  .act-barra.pedida > span{background:#9aa0a6;animation:act-pulso 1.4s infinite alternate}
+  @keyframes act-pulso{from{opacity:.4}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.act-barra > span{transition:none}.act-barra.pedida > span{animation:none}}
+</style>{% endblock %}
+{% block content %}
+<div class="act">
+
+  <section class="act-caja" aria-labelledby="t-buscador">
+    <h2 id="t-buscador">Leads del buscador de Hipertex</h2>
+    <p class="act-pc"><span class="act-punto {{ estado_pc }}" aria-hidden="true"></span><span>{{ texto_pc }}</span></p>
+    <p>La PC sube sola lo nuevo cada 3 horas. {% if ultima_ok %}Última carga lista: <b>{{ ultima_ok.fin|default:ultima_ok.pedida|date:"d/m H:i" }}</b>{% if ultima_ok.resumen %} · {{ ultima_ok.resumen }}{% endif %}.{% else %}Todavía no hay ninguna carga lista.{% endif %}</p>
+    {% if estado_pc != "ok" %}<p class="act-aviso">Con la PC apagada no entran leads del buscador. Préndela{% if atrasada %}: hace más de 6 horas que no entra una carga{% endif %}.</p>
+    {% elif atrasada and not en_camino %}<p class="act-aviso">Hace más de 6 horas que no entra una carga. Pídela con el botón.</p>{% endif %}
+    {% if en_camino %}
+    <form method="post" class="act-fila">{% csrf_token %}<input type="hidden" name="accion" value="cancelar">
+      <span>{% if en_camino.estado == "corriendo" %}Actualizando desde las {{ en_camino.inicio|date:"H:i" }}. Recarga en unos minutos para ver el resultado.{% else %}Pedida hace {{ en_camino.pedida|timesince }}{% if estado_pc != "ok" %}: la PC no responde, se hará cuando la prendas{% else %}: la PC la toma en unos minutos{% endif %}.{% endif %}</span>
+      {% if en_camino.estado == "pedida" %}<button type="submit" class="button">Cancelar pedido</button>{% endif %}
+    </form>
+    {% else %}
+    <form method="post" class="act-fila">{% csrf_token %}<input type="hidden" name="accion" value="actualizar">
+      <button type="submit" class="button default">Actualizar ahora</button>
+    </form>
+    {% endif %}
+    {% if en_camino %}
+    <div class="act-progreso" data-progreso="{{ url_progreso }}" data-estado="{{ en_camino.estado }}">
+      <div class="act-progreso-cabecera">
+        <span id="act-etapa">{% if en_camino.estado == "corriendo" %}{{ en_camino.etapa|default:"Preparando la PC" }}{% else %}Esperando a la PC{% endif %}</span>
+        <output id="act-porcentaje" aria-live="polite">{% if en_camino.estado == "corriendo" %}{{ en_camino.progreso }}{% else %}0{% endif %}%</output>
+      </div>
+      <div class="act-barra{% if en_camino.estado == "pedida" %} pedida{% endif %}" id="act-barra" role="progressbar"
+           aria-labelledby="act-etapa" aria-valuemin="0" aria-valuemax="100"
+           aria-valuenow="{% if en_camino.estado == "corriendo" %}{{ en_camino.progreso }}{% else %}0{% endif %}">
+        <span id="act-relleno" style="width:{% if en_camino.estado == "corriendo" %}{{ en_camino.progreso }}{% else %}0{% endif %}%"></span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if ultimas %}
+    <table style="margin-top:16px">
+      <caption class="sr-only">Últimas actualizaciones</caption>
+      <thead><tr><th scope="col">Pedida</th><th scope="col">Cómo</th><th scope="col">Estado</th><th scope="col">Resultado</th></tr></thead>
+      <tbody>
+      {% for a in ultimas %}
+        <tr>
+          <td>{{ a.pedida|date:"d/m H:i" }}</td>
+          <td>{{ a.get_origen_display }}{% if a.pedida_por %}<br><span class="help">{{ a.pedida_por.nombre|default:"equipo" }}</span>{% endif %}</td>
+          <td><span class="act-estado {{ a.estado }}">{{ a.get_estado_display }}</span>{% if a.duracion %}<br><span class="help">{{ a.duracion }}</span>{% endif %}</td>
+          <td>{{ a.resumen|default:"—" }}{% if a.detalle %}<details><summary>Ver detalle</summary><pre>{{ a.detalle }}</pre></details>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+
+  <section class="act-caja" id="cargar" aria-labelledby="t-cargar">
+    <h2 id="t-cargar">Cargar un lead a mano</h2>
+    <p class="help" style="margin-top:0">Para un anuncio que el buscador no trajo. Queda como las fichas importadas: sin el nombre de la persona y con los números tapados. Si el WhatsApp ya tiene ficha, la publicación se suma a esa ficha.</p>
+    {% if ultimo_lead %}<p class="act-fila"><a class="button" href="{{ ultimo_lead.ver }}" target="_blank" rel="noopener" style="min-height:44px;display:inline-flex;align-items:center">Ver cómo quedó en la web</a><a href="{{ ultimo_lead.editar }}" style="min-height:44px;display:inline-flex;align-items:center">Corregir zona, prendas o rubros</a></p>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="act-form" novalidate>{% csrf_token %}<input type="hidden" name="accion" value="lead">
+      {% if form.non_field_errors %}<div class="errornote" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% for campo in form %}
+      <div class="{% if campo.name == 'rubros' %}rubros{% endif %}" {% if campo.name == 'rubros' %}id="act-rubros"{% endif %}>
+        {% if campo.name == "foto_revisada" %}
+          <label class="act-check">{{ campo }} {{ campo.label }}</label>
+        {% elif campo.name == "tipo" or campo.name == "rubros" %}
+          <fieldset style="border:0;padding:0;margin:0"><legend class="campo" style="font-weight:600;padding:0">{{ campo.label }}</legend>{{ campo }}</fieldset>
+        {% else %}
+          <label class="campo" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}
+        {% endif %}
+        {% if campo.help_text %}<p class="help" id="{{ campo.auto_id }}_ayuda">{{ campo.help_text }}</p>{% endif %}
+        {% if campo.errors %}<ul class="errorlist" role="alert">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <div><input type="submit" class="button default" value="Publicar lead" id="act-publicar"></div>
+    </form>
+  </section>
+</div>
+<script>
+  // «Qué vende» solo aplica a la venta de máquinas, telas o insumos
+  (function () {
+    var caja = document.getElementById("act-rubros");
+    function ver() { var t = document.querySelector("input[name=tipo]:checked"); caja.hidden = !(t && t.value === "tienda"); }
+    document.querySelectorAll("input[name=tipo]").forEach(function (i) { i.addEventListener("change", ver); });
+    ver();
+  })();
+  // council: la foto del celular (3-6 MB) se achica antes de subir (Vercel corta sobre ~4.5 MB) y el botón no se
+  // puede tocar dos veces (duplicaría el lead)
+  (function () {
+    var input = document.getElementById("id_foto"), form = input && input.form, boton = document.getElementById("act-publicar");
+    if (!form) return;
+    function listo() { boton.disabled = false; boton.value = "Publicar lead"; }
+    input.addEventListener("change", function () {
+      var f = input.files && input.files[0];
+      if (!f || f.size <= 1.5 * 1024 * 1024 || !window.DataTransfer || !window.createImageBitmap) return;
+      boton.disabled = true; boton.value = "Preparando la foto…";
+      createImageBitmap(f).then(function (bmp) {
+        var k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        c.toBlob(function (blob) {
+          var dt = new DataTransfer();
+          dt.items.add(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+          input.files = dt.files;
+          listo();
+        }, "image/jpeg", 0.85);
+      }).catch(listo);
+    });
+    form.addEventListener("submit", function (ev) {
+      var f = input.files && input.files[0];
+      if (f && f.size > 4 * 1024 * 1024) { ev.preventDefault(); alert("La foto pesa más de 4 MB. Mándala por WhatsApp a ti mismo y súbela de nuevo (se achica)."); return; }
+      boton.disabled = true; boton.value = "Publicando…"; form.setAttribute("aria-busy", "true");
+    });
+  })();
+  (function () {
+    var caja = document.querySelector("[data-progreso]");
+    if (!caja || !window.fetch) return;
+    var barra = document.getElementById("act-barra"), relleno = document.getElementById("act-relleno");
+    var etapa = document.getElementById("act-etapa"), salida = document.getElementById("act-porcentaje");
+    var ultimo = -1, recargando = false;
+    function pintar(d) {
+      var p = d.estado === "corriendo" ? Math.max(0, Math.min(100, d.porcentaje)) : 0;
+      if (p !== ultimo || d.etapa !== etapa.textContent) {
+        ultimo = p;
+        relleno.style.width = p + "%";
+        etapa.textContent = d.etapa;
+        salida.textContent = p + "%";
+        barra.setAttribute("aria-valuenow", p);
+        barra.setAttribute("aria-valuetext", p + "% · " + d.etapa);
+      }
+      if (d.estado !== "corriendo" && d.estado !== "pedida" && !recargando) { recargando = true; location.reload(); }
+    }
+    function consultar() {
+      fetch(caja.dataset.progreso, {credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest"}})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.hay) pintar(d); })
+        .catch(function () {});
+    }
+    setInterval(consultar, 15000);
+  })();
+</script>
+{% endblock %}

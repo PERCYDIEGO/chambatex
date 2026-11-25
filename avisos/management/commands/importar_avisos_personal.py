@@ -20,8 +20,9 @@ from django.utils import timezone
 
 from avisos.models import Aviso
 from cuentas.models import normalizar_celular
-from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, ref_privada, subir_foto,
-                                                             texto_anuncio)
+from directorio.management.commands import importar_hipertex
+from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_publicada, ref_privada,
+                                                             subir_foto, texto_anuncio)
 from directorio.models import Perfil
 
 DIAS_VIGENCIA = 14
@@ -92,19 +93,31 @@ class Command(BaseCommand):
         parser.add_argument("--miniaturas", default=str(MINIATURAS))
         parser.add_argument("--max-fotos", type=int, default=0,
                             help="OCR de a lo más N fotos por corrida (0 = todas); el resto en la siguiente (memoria, 19-11-2026)")
+        # Percy 25-11-2026: solo lo de los últimos 7 días (la tarea pasa --dias 7)
+        parser.add_argument("--dias", type=int, default=0, help="Solo talleres con anuncio en los últimos N días (0 = todos)")
 
     def handle(self, *args, **o):
+        importar_hipertex._PUBLICADAS = None  # la lista de fotos de la web se pide de nuevo en cada corrida
         filas = [f for f in json.loads(Path(o["archivo"]).read_text(encoding="utf-8")) if f.get("tipo") == "taller"]
         if not any("da_servicio" in f for f in filas):
             self.stdout.write(self.style.WARNING("El archivo no separa servicio y personal (exportación vieja): no se hace nada."))
             return
+        if o["dias"]:
+            desde = (timezone.localdate() - timedelta(days=o["dias"])).isoformat()
+            filas = [f for f in filas if str(f.get("ultimo") or "")[:10] >= desde
+                     or any(str(p.get("fecha") or "")[:10] >= desde for p in f.get("personal") or [])]
         limite = timezone.now() - timedelta(days=DIAS_VIGENCIA)
         carpeta = Path(o["miniaturas"])
         cajas = self._ocr(filas, carpeta, o["max_fotos"])  # fuera de cualquier transacción (council QA)
-        n = {"creados": 0, "actualizados": 0, "solo_personal": 0, "revision": 0, "descartados": 0}
+        n = {"creados": 0, "actualizados": 0, "sin_cambios": 0, "solo_personal": 0, "revision": 0, "descartados": 0}
+        # 25-11-2026: las fichas se leen de 500 en 500, no una consulta por taller (cada una son ~0.1 s en la nube)
+        refs = {id(f): ref_privada(f"hipertex:taller:{f.get('clave') or normalizar_celular(f.get('tel'))}") for f in filas}
+        lista, perfiles = sorted(set(refs.values())), {}
+        for i in range(0, len(lista), 500):
+            for p in Perfil.objects.filter(origen_ref__in=lista[i:i + 500]).select_related("zona").order_by("pk"):
+                perfiles.setdefault(p.origen_ref, p)
         for f in filas:
-            cel = normalizar_celular(f.get("tel"))
-            perfil = Perfil.objects.filter(origen_ref=ref_privada(f"hipertex:taller:{f.get('clave') or cel}")).first()
+            perfil = perfiles.get(refs[id(f)])
             if perfil is None or perfil.reclamado:
                 continue
             # 1) fotos primero (suben al Storage); 2) la BD en una transacción corta por taller
@@ -146,23 +159,27 @@ class Command(BaseCommand):
                                              estado=Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO)
                         n["creados"] += 1
                     else:  # no cambia de ficha ni de estado (si moderación lo ocultó, sigue oculto)
+                        zona = datos.pop("zona")
+                        # 25-11-2026: solo se guarda si algo cambió (en la nube cada guardado son ~0.1 s)
+                        if aviso.zona_id == (zona.pk if zona else None) and all(getattr(aviso, k) == v for k, v in datos.items()):
+                            n["sin_cambios"] += 1
+                            continue
                         for k, v in datos.items():
                             setattr(aviso, k, v)
+                        aviso.zona = zona
                         aviso.save()
                         n["actualizados"] += 1
         self.stdout.write(self.style.SUCCESS(
             f"Avisos de personal: creados {n['creados']} ({n['revision']} para revisar en el admin), actualizados "
-            f"{n['actualizados']}, descartados {n['descartados']} (no son de personal o del rubro); talleres que solo "
+            f"{n['actualizados']} (sin cambios {n['sin_cambios']}), descartados {n['descartados']} (no son de personal o del rubro); talleres que solo "
             f"buscan personal (fuera del listado de talleres): {n['solo_personal']}"))
 
     def _ocr(self, filas, carpeta, maximo=0):
         """OCR en una pasada de las fotos que faltan limpiar (recorta nombres y comentarios; sin OCR no se publica).
         Con `maximo`, solo esa cantidad: la PC se queda sin memoria con cientos de fotos (19-11-2026)."""
-        from django.core.files.storage import default_storage
-
         nombres = {str(p.get("img") or "") for f in filas for p in f.get("personal") or []}
         nombres = {n for n in nombres if FOTO_OK.match(n) and (carpeta / n).is_file()
-                   and not default_storage.exists(f"anuncios/{n.rsplit('.', 1)[0]}.webp")}
+                   and not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp")}
         if not nombres:
             return {}
         from directorio.fotos_anuncio import ocr_cajas

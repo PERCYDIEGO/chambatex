@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load chambatex %}
 {% block titulo %}Mi ficha{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
@@ -9,19 +9,30 @@
   <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
     {% include "includes/errores_form.html" %}
     {% if form.avatar %}{% with campo=form.avatar %}
+    {% firstof perfil.tipo user.rol as tipo_actual %}
     <div class="field avatar-field">
-      <span class="field-label" id="avatar-titulo">Tu foto o logo <span class="muted small">(opcional)</span></span>
+      {% firstof perfil.nombre user.nombre as nombre_actual %}
+      <span class="field-label" id="avatar-titulo">{% if form.es_negocio %}Tu logo o local dibujado{% else %}Tu foto o personaje{% endif %}</span>
       <div class="avatar-pick">
-        {% if perfil %}{% include "includes/avatar.html" with tam="lg" %}{% else %}<span class="av av-lg" style="--h:230" aria-hidden="true"><i class="ph ph-user"></i></span>{% endif %}
+        {# Percy 25-11-2026: un solo avatar grande; sin foto se ve el personaje y se cambia con «Otro personaje» #}
+        <span class="av av-lg avatar-principal {{ tipo_actual|clase_tipo }}{% if not perfil.avatar %} av-ilustrado{% endif %}" aria-hidden="true">
+          <span class="avatar-lienzo"{% if not perfil.avatar %} id="avatar-vista-previa"{% endif %}>{% if perfil.avatar %}<img src="{{ perfil.avatar.url }}" alt="" decoding="async">{% elif perfil %}{{ perfil|personaje }}{% else %}{{ "vista-previa"|personaje }}{% endif %}</span>
+          <span class="av-oficio"><i class="ph-fill {{ tipo_actual|icono_tipo }}"></i></span>
+        </span>
         <div class="avatar-acciones">
+          {% if not perfil.avatar %}
+          <button type="button" class="btn" id="avatar-azar" aria-describedby="avatar-hint" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if form.es_negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
+          <button type="button" class="btn btn-ghost" id="avatar-volver" hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
+          {% endif %}
           <input class="sr-only" type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" accept="image/*" aria-describedby="avatar-hint{% if campo.errors %} {{ campo.auto_id }}-error{% endif %}" {% if campo.errors %}aria-invalid="true"{% endif %}>
-          <label class="btn" for="{{ campo.id_for_label }}"><i class="ph ph-camera" aria-hidden="true"></i>{% if perfil.avatar %}Cambiar foto{% else %}Subir foto{% endif %}</label>
+          <label class="btn" for="{{ campo.id_for_label }}"><i class="ph ph-camera" aria-hidden="true"></i>{% if perfil.avatar %}Cambiar foto{% else %}Subir foto o logo{% endif %}</label>
           {% if perfil.avatar %}<label class="check-line small quitar-foto"><input type="checkbox" name="{{ campo.html_name }}-clear" id="{{ campo.html_name }}-clear_id"> Quitar foto</label>{% endif %}
-          <span class="hint" id="avatar-hint">Las fichas con foto inspiran más confianza. Se recorta en círculo.</span>
+          <span class="hint" id="avatar-hint">{% if perfil.avatar %}Tu foto se recorta en círculo.{% elif form.es_negocio %}Toca «Otro diseño» hasta que te guste, o sube el logo o una foto de tu local: inspiran más confianza.{% else %}Toca «Otro personaje» hasta que te guste, o sube tu foto: las fichas con foto inspiran más confianza.{% endif %}</span>
           <span class="sr-only" aria-live="polite" id="avatar-estado"></span>
         </div>
       </div>
       {% if campo.errors %}<span class="error" id="{{ campo.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ campo.errors|join:" " }}</span>{% endif %}
+      {% include "directorio/_avatar_editor.html" with grupos=form.avatar_grupos con_foto=perfil.avatar negocio=form.es_negocio %}
     </div>{% endwith %}{% endif %}
     {% for campo in form.basicos %}{% include "includes/campo.html" %}{% endfor %}
     <details class="mas-datos" {% if perfil or form.errors %}open{% endif %}>

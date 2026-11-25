@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% if perms.sitio.change_configuracion %}<a href="{% url 'sitio_actualizar' %}" style="color:var(--header-link-color,#fff);display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-right:8px">Actualizar leads</a>{% endif %}{% if perms.sitio.change_solicituddatos %}<a href="{% url 'sitio_recuperaciones' %}" style="color:var(--header-link-color,#fff);display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-right:8px">Pedidos de contraseña</a>{% endif %}{% endblock %}

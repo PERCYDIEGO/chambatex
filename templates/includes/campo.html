@@ -2,9 +2,9 @@
 {% if t == "checkboxselectmultiple" or t == "radioselect" %}
 <fieldset class="field" {% if campo.errors or campo.help_text %}aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}-ayuda {% endif %}{% if campo.errors %}{{ campo.auto_id }}-error{% endif %}"{% endif %}>
   <legend class="field-label">{{ campo.label }}{% if not campo.field.required %} <span class="muted small">(opcional)</span>{% endif %}</legend>
-  <div class="{% if t == 'radioselect' %}radios{% else %}checks{% endif %}" role="group" aria-label="{{ campo.label }}">
+  <div class="{% if t == 'radioselect' %}radios{% else %}checks{% endif %}">
     {% for op in campo %}
-      <label for="{{ op.id_for_label }}">{% if campo.errors %}<input type="{% if t == 'radioselect' %}radio{% else %}checkbox{% endif %}" name="{{ campo.html_name }}" value="{{ op.data.value }}" id="{{ op.id_for_label }}" aria-invalid="true" {% if op.data.selected %}checked{% endif %}>{% else %}{{ op.tag }}{% endif %} {{ op.choice_label }}</label>
+      <label for="{{ op.id_for_label }}">{% if campo.errors %}<input type="{% if t == 'radioselect' %}radio{% else %}checkbox{% endif %}" name="{{ campo.html_name }}" value="{{ op.data.value }}" id="{{ op.id_for_label }}" aria-invalid="true" aria-describedby="{{ campo.auto_id }}-ayuda {% if campo.errors %}{{ campo.auto_id }}-error{% endif %}" {% if campo.field.required %}required{% endif %} {% if op.data.selected %}checked{% endif %}>{% else %}{{ op.tag }}{% endif %} {{ op.choice_label }}</label>
     {% endfor %}
   </div>
   {% if campo.help_text %}<span class="hint" id="{{ campo.auto_id }}-ayuda">{{ campo.help_text }}</span>{% endif %}

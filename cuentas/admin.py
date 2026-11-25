@@ -2,6 +2,9 @@ import secrets
 
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
+from django.core.cache import cache
+
+from sitio.models import SolicitudDatos
 
 from .models import Usuario
 
@@ -41,14 +44,28 @@ class UsuarioAdmin(UserAdmin):
         if request.POST.get("confirmar"):
             if digitos != u.celular[-4:]:
                 ctx["error"] = "Esos 4 dígitos no son los de esta cuenta. Si te escribió desde otro número, no es el dueño."
+            elif request.POST.get("confirmo") is not None and request.POST.get("confirmo") != "1":
+                ctx["error"] = "Confirma que quien te escribió por WhatsApp usa el celular de esta cuenta."
             else:
-                alfabeto = "abcdefghjkmnpqrstuvwxyz23456789"  # sin 0/o ni 1/l, para dictarla sin confusión
-                ctx["temporal"] = "".join(secrets.choice(alfabeto) for _ in range(8))
-                u.set_password(ctx["temporal"])
-                u.debe_cambiar_clave = True
-                u.clave_temporal_hasta = timezone.now() + timedelta(hours=24)
-                u.save(update_fields=["password", "debe_cambiar_clave", "clave_temporal_hasta"])
-        return TemplateResponse(request, "admin/cuentas/clave_temporal.html", ctx)
+                clave_cache = f"clave-temp:{u.pk}:{request.user.pk}"
+                if cache.get(clave_cache):
+                    ctx["error"] = "Ya generaste una clave para esta cuenta en los últimos minutos. Espera antes de generar otra."
+                else:
+                    alfabeto = "abcdefghjkmnpqrstuvwxyz23456789"  # sin 0/o ni 1/l, para dictarla sin confusión
+                    ctx["temporal"] = "".join(secrets.choice(alfabeto) for _ in range(8))
+                    u.set_password(ctx["temporal"])
+                    u.debe_cambiar_clave = True
+                    u.clave_temporal_hasta = timezone.now() + timedelta(hours=24)
+                    u.save(update_fields=["password", "debe_cambiar_clave", "clave_temporal_hasta"])
+                    cache.set(clave_cache, 1, 600)
+                    SolicitudDatos.objects.filter(
+                        detalle__contains=f"Recuperar contraseña de mi cuenta: {u.celular}", atendido=False
+                    ).update(atendido=True, respuesta=f"Clave temporal entregada por {request.user.nombre} "
+                                                        f"el {timezone.now():%d/%m/%Y %H:%M}; confirmado por WhatsApp.")
+        respuesta = TemplateResponse(request, "admin/cuentas/clave_temporal.html", ctx)
+        respuesta["Cache-Control"] = "no-store"
+        respuesta["Pragma"] = "no-cache"
+        return respuesta
 
     @admin.action(description="Marcar celular verificado (lo confirmé por WhatsApp)")
     def marcar_verificado(self, request, queryset):

@@ -3,19 +3,19 @@
 <div style="max-width:560px">
   <h2>{{ usuario.nombre }} · {{ usuario.celular|slice:":3" }} ••• •{{ usuario.celular|slice:"7:" }}</h2>
   {% if temporal %}
-    <p>Contraseña temporal (se muestra solo esta vez, vence en 24 horas):</p>
+    <p>Contraseña temporal (cópiala y cierra esta página; no la dejes en el historial. Vence en 24 horas):</p>
     <p style="font:700 28px/1.2 monospace;letter-spacing:2px">{{ temporal }}</p>
-    <p>Mándasela por WhatsApp <b>al mismo número de la cuenta</b>. Al entrar tendrá que crear su propia contraseña.</p>
+    <p>Mándasela por WhatsApp <b>al mismo número de la cuenta</b>, no al del remitente. Al entrar tendrá que crear su propia contraseña.</p>
     <p><a href="{% url 'admin:cuentas_usuario_changelist' %}">Volver a usuarios</a></p>
   {% else %}
-    <p>Antes de darle una contraseña temporal, confirma que quien te escribió por WhatsApp es el dueño:
-       escribe los <b>4 últimos dígitos del número desde el que te escribió</b>.</p>
-    {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+    <p id="verificar-clave">Confirma por WhatsApp que quien te escribe es el dueño: pide los 4 últimos dígitos y comprueba que el chat salga de ese número. Los 4 dígitos que puso en la web no prueban nada.</p>
+    {% if error %}<p class="errornote" id="ultimos4-error" role="alert">{{ error }}</p>{% endif %}
     <form method="post">{% csrf_token %}
       <input type="hidden" name="action" value="{{ accion }}">
       <input type="hidden" name="_selected_action" value="{{ usuario.pk }}">
       <input type="hidden" name="confirmar" value="1">
-      <p><label>4 últimos dígitos: <input name="ultimos4" inputmode="numeric" maxlength="4" autocomplete="off" required autofocus></label></p>
+      <p><label for="ultimos4">4 últimos dígitos: </label><input id="ultimos4" name="ultimos4" inputmode="numeric" maxlength="4" autocomplete="off" required aria-describedby="verificar-clave{% if error %} ultimos4-error{% endif %}"></p>
+      <p><input type="hidden" name="confirmo" value="0"><label for="confirmo"><input type="checkbox" id="confirmo" name="confirmo" value="1" required> El chat desde el que me escribió es el celular de esta cuenta</label></p>
       <p><input type="submit" class="default" value="Dar contraseña temporal">
          <a href="{% url 'admin:cuentas_usuario_changelist' %}" style="margin-left:12px">Cancelar</a></p>
     </form>

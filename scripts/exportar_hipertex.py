@@ -79,16 +79,39 @@ def _img(a):
     return nombre if (MINIATURAS / nombre).is_file() else ""
 
 
+# Percy 25-11-2026 («esa ficha tiene 2 publicaciones y son distintas»): cuando un taller COMENTA en el post de un
+# cliente («Se busca taller…»), el buscador le guarda el enlace y la foto de ESE post. La misma foto acababa como
+# «su anuncio» en las fichas de todos los que comentaron (hasta 8). Foto o enlace que sale en 2+ fichas no es de
+# nadie: se quita y queda solo su texto (su comentario) con la fecha. Se llena en main() antes de armar las fichas.
+COMPARTIDOS: set[str] = set()
+
+
+def _marcar_compartidos(d) -> int:
+    """Fotos y enlaces que aparecen en 2 o más fichas distintas (posts ajenos donde comentaron varios)."""
+    from collections import defaultdict
+    duenos = defaultdict(set)
+    for seccion in ("talleres", "servicios"):
+        for t in d.get(seccion, []):
+            for a in t.get("avisos", []):
+                for clave in ((a.get("imagen") or "").split("?")[0], (a.get("url") or "").split("?")[0]):
+                    if clave:
+                        duenos[clave].add(t.get("clave"))
+    COMPARTIDOS.clear()
+    COMPARTIDOS.update(k for k, v in duenos.items() if len(v) > 1)
+    return len(COMPARTIDOS)
+
+
 def _enlaces(c, maximo=4):
     """Los anuncios más recientes, como referencia: enlace público (FB/TikTok) y/o la foto del anuncio.
     Percy 18-11-2026: «coloca el link de la publicación e imagen como referencia». De grupos de WhatsApp solo
     va la foto (el afiche), nunca un enlace al grupo."""
     vistos, salida = set(), []
     for a in sorted(c.get("avisos", []), key=lambda a: a.get("fecha") or "", reverse=True):
-        url = (a.get("url") or "").split("?")[0]
-        url = url if ENLACE_OK.match(url) else ""
-        img = _img(a)
-        clave = url or img
+        crudo_url, crudo_img = (a.get("url") or "").split("?")[0], (a.get("imagen") or "").split("?")[0]
+        ajeno = crudo_url in COMPARTIDOS or crudo_img in COMPARTIDOS  # post de otro (comentó ahí)
+        url = crudo_url if ENLACE_OK.match(crudo_url) and not ajeno else ""
+        img = "" if ajeno else _img(a)
+        clave = url or img or (f"texto:{a.get('texto')}" if ajeno and a.get("texto") else "")
         if not clave or clave in vistos:
             continue
         vistos.add(clave)
@@ -168,6 +191,7 @@ def _maquinistas(ya: set) -> list[dict]:
 
 def main():
     d = directorio._armar()
+    print(f"{_marcar_compartidos(d)} fotos/enlaces de posts ajenos (comentarios): no se muestran como anuncio propio")
     filas, clientes = [], 0
     for t in d.get("talleres", []):
         cats = t.get("categorias") or []

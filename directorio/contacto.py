@@ -99,6 +99,10 @@ def aviso(request, pk):
     Contacto.objects.create(usuario=request.user, perfil_id=a.perfil_id, aviso_id=a.pk)
     sitio = Configuracion.actual().nombre_sitio
     if a.autor_id:
-        return _whatsapp(celular, f"Hola, vi tu aviso «{a.titulo}» en {sitio}.")
+        texto = f"Hola, vi tu aviso «{a.titulo}» en {sitio}."
+        if a.tipo == Aviso.Tipo.PERSONAL:
+            texto = (f"Hola, vi tu aviso de {a.titulo.lower()} en {sitio}. "
+                     "Tengo experiencia y estoy disponible. ¿Sigue el puesto?")
+        return _whatsapp(celular, texto)
     return _whatsapp(celular, f"Hola, vi tu anuncio «{a.titulo}». Tengo experiencia y estoy disponible. "
                               f"¿Sigue el puesto? (Te encontré en {sitio})")

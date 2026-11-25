@@ -1,0 +1,17 @@
+{% load chambatex %}{% with perfil=item.perfil e=item.e %}{% if not e %}{% include "includes/tarjeta.html" %}{% else %}{% with nombre=e.texto|producto_venta precio=e.texto|precio_venta %}
+{# Percy 24-11-2026: en Tiendas cada publicación en venta es su propia card; lleva a esa máquina dentro de la ficha. #}
+{# Council a11y: el enlace se nombra por el producto y su precio; lo demás va como descripción. #}
+<a class="card card-producto" href="{{ perfil.get_absolute_url }}#producto-{{ item.n|add:1 }}" aria-labelledby="pn-{{ perfil.pk }}-{{ item.n }} pp-{{ perfil.pk }}-{{ item.n }}">
+  <div class="thumb{% if e.img %} thumb-anuncio{% else %} sin-foto{% endif %}" {% if e.img %}style="--img:url('{{ e.img|media_url }}')"{% else %}style="--h:{{ perfil|tono_ficha }}"{% endif %}>
+    {% if e.img %}<img src="{{ e.img|media_url }}" alt="{% if not nombre %}Afiche de una publicación en venta en {{ perfil.zona.nombre|default:'Lima' }}{% endif %}" loading="lazy" decoding="async"><span class="thumb-fuente" aria-hidden="true">Foto de su anuncio</span>
+    {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph {{ perfil|icono_ficha }} icono"></i>{% if perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>{% endif %}</span>{% endif %}
+  </div>
+  <div class="card-body">
+    <div class="card-row"><h3 class="card-title" id="pn-{{ perfil.pk }}-{{ item.n }}">{{ nombre|default:"Máquina en venta" }}</h3></div>
+    <p class="card-precio" id="pp-{{ perfil.pk }}-{{ item.n }}">{% if precio %}{{ precio|soles }}{% else %}<span class="muted">Precio a consultar</span>{% endif %}</p>
+    <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.rubros.all %} · {{ perfil.rubros.all.0.nombre }}{% endif %}</p>
+    {% if item.total > 1 %}<p class="meta"><i class="ph ph-storefront" aria-hidden="true"></i> Este vendedor tiene {{ item.total }} en venta</p>{% endif %}
+    <p class="meta meta-vivo">{% if perfil.actividad_tramo == "esta semana" %}<span class="punto-vivo" aria-hidden="true"></span>{% endif %}<span class="nw">{% if e.fecha %}Publicado el <time datetime="{{ e.iso }}">{{ e.fecha }}</time>{% elif perfil.ultimo_anuncio %}Publicado el <time datetime="{{ perfil.ultimo_anuncio|date:'Y-m-d' }}" title="{{ perfil.ultimo_anuncio|date:'j M Y' }}">{{ perfil.ultimo_anuncio|date:"j M"|lower }}</time>{% else %}En ChambaTex desde <time datetime="{{ perfil.creado|date:'Y-m-d' }}" title="{{ perfil.creado|date:'j M Y' }}">{{ perfil.creado|date:"j M"|lower }}</time>{% endif %}</span></p>
+    {% if perfil.tiene_whatsapp %}<p class="card-chips"><span class="chip-wa">{% icono_whatsapp %}Tiene WhatsApp</span></p>{% elif perfil.tiene_facebook %}<p class="card-chips"><span class="chip-fb"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Tiene Facebook</span></p>{% endif %}
+  </div>
+</a>{% endwith %}{% endif %}{% endwith %}

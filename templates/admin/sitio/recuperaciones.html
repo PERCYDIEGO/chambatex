@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:1000px">
+  <p class="help">Antes de dar una clave temporal, confirma por WhatsApp que quien te escribe es el dueño del celular. Abre la cuenta y usa la acción «Dar contraseña temporal»; el pedido se marca atendido cuando se entrega la clave.</p>
+  {% if not filas %}
+  <p>No hay pedidos de contraseña todavía.</p>
+  {% else %}
+  <table style="width:100%;border-collapse:collapse">
+    <caption class="sr-only">Pedidos de recuperación de contraseña</caption>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Nombre</th><th scope="col">Celular</th><th scope="col">Detalle</th><th scope="col">Estado</th><th scope="col"></th></tr></thead>
+    <tbody>
+      {% for pedido, usuario in filas %}
+      <tr>
+        <td>{{ pedido.creado|date:"d/m/Y H:i" }}</td>
+        <td>{{ pedido.nombre }}</td>
+        <td>{{ pedido.celular|slice:":3" }}***{{ pedido.celular|slice:"-3:" }}</td>
+        <td>{{ pedido.detalle|truncatechars:70 }}</td>
+        <td>{% if pedido.atendido %}Atendido{% else %}Pendiente{% endif %}</td>
+        <td>{% if usuario %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ pedido.pk }}"><button type="submit" class="button" aria-label="Abrir cuenta de {{ pedido.nombre|default:pedido.celular }}">Abrir cuenta</button></form>{% else %}Sin cuenta{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

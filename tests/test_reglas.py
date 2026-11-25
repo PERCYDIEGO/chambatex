@@ -2,8 +2,9 @@
 Correr: .venv\\Scripts\\python.exe manage.py test
 """
 import re
+from datetime import date
 from decimal import Decimal
-from io import BytesIO
+from io import BytesIO, StringIO
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -17,7 +18,7 @@ from avisos.models import Aviso, Pago, Plan
 from comunidad.models import Post, Respuesta
 from cuentas.models import CodigoIngreso, Usuario, hash_celular
 from directorio import servicios as dir_srv
-from directorio.models import Perfil, Prenda, Zona
+from directorio.models import Perfil, Prenda, Rubro, Zona
 from resenas import servicios as res_srv
 from sitio.models import Configuracion, SolicitudDatos
 from sitio.politica import POLITICA_VERSION
@@ -370,11 +371,25 @@ class PoliticaTests(TestCase):
 
     def test_solicitud_de_datos_da_acuse(self):
         r = self.client.post(reverse("datos"), {"tipo": "acceso", "nombre": "Ana", "celular": "987654321",
-                                                "correo": "", "detalle": "Quiero una copia de mis datos."})
+                                                 "correo": "", "detalle": "Quiero una copia de mis datos."})
         self.assertEqual(r.status_code, 302)
         solicitud = SolicitudDatos.objects.get()
         self.assertEqual(solicitud.tipo, "acceso")
         self.assertContains(self.client.get(reverse("datos")), f"#{solicitud.pk}")
+
+    def test_acuse_de_solicitud_muestra_fecha_de_lima(self):
+        from datetime import datetime, timezone as dt_timezone
+
+        fijo = datetime(2026, 11, 25, 0, 53, tzinfo=dt_timezone.utc)
+        campo_creado = SolicitudDatos._meta.get_field("creado")
+        with patch.object(campo_creado, "_get_default", lambda: fijo):
+            r = self.client.post(reverse("datos"), {"tipo": "acceso", "nombre": "Ana", "celular": "987654321",
+                                                     "correo": "", "detalle": "Quiero una copia de mis datos."})
+        self.assertEqual(r.status_code, 302)
+        acuse = self.client.get(reverse("datos"))
+        self.assertContains(acuse, "24/11/2026")
+        self.assertNotContains(acuse, "25/11/2026")
+
 
 
 class ChambaTexCouncilTests(TestCase):
@@ -396,7 +411,7 @@ class ChambaTexCouncilTests(TestCase):
         vacia = Perfil.objects.create(tipo="taller", nombre="X", origen="importado", zona=Zona.objects.get(slug="ate"))
         vacia.prendas.set(Prenda.objects.filter(slug="polos"))
         con_texto = Perfil.objects.create(tipo="taller", nombre="Y", origen="importado", zona=Zona.objects.get(slug="ate"),
-                                          descripcion="Hacemos polos y poleras.")
+                                          descripcion="Hacemos polos y poleras.", ultimo_anuncio=date.today())  # 25-11: solo recientes en listas
         con_texto.prendas.set(Prenda.objects.filter(slug="polos"))
         self.assertContains(self.client.get(vacia.get_absolute_url()), "noindex")
         self.assertNotContains(self.client.get(con_texto.get_absolute_url()), "noindex")
@@ -489,10 +504,51 @@ class PublicarAvisoWebTest(TestCase):
         u = Usuario.objects.create_user("955000120", "Taller Web", celular_verificado=True)
         self.client.force_login(u)
         r = self.client.post("/avisos/nuevo/", {"tipo": "personal", "titulo": "Se necesita remalladora",
-                                                "detalle": "Pago semanal, trabajo seguido todo el año.",
-                                                "pago": "S/ 0.35", "zona": Zona.objects.first().pk})
+                                                 "detalle": "Pago semanal, trabajo seguido todo el año.",
+                                                 "pago": "S/ 0.35", "zona": Zona.objects.first().pk})
         self.assertRedirects(r, "/avisos/?mios=1&nuevo=1", fetch_redirect_response=False)
         self.assertTrue(Aviso.objects.filter(autor=u, titulo="Se necesita remalladora").exists())
+
+    def test_formulario_aviso_viene_listo_y_pago_es_opcional(self):
+        from directorio.models import Perfil
+
+        zona = Zona.objects.filter(activo=True).first()
+        u = Usuario.objects.create_user("955000121", "Taller Fácil", celular_verificado=True, rol="taller")
+        Perfil.objects.create(tipo="taller", nombre="Taller Fácil", dueno=u, zona=zona)
+        self.client.force_login(u)
+        html = self.client.get("/avisos/nuevo/").content.decode()
+        self.assertRegex(html, r'name="tipo" value="personal"[^>]*checked')
+        self.assertIn(f'value="{zona.pk}" selected', html)
+        self.assertIn("Cuatro datos rápidos", html)
+        self.assertIn("puedes dejarlo vacío", html)
+        self.assertLess(html.index('name="zona"'), html.index('name="detalle"'))
+        self.assertLess(html.index('name="detalle"'), html.index('name="pago"'))
+        r = self.client.post("/avisos/nuevo/", {"tipo": "personal", "titulo": "Busco destajero",
+                                                 "detalle": "Trabajo por destajo o jornal.", "zona": zona.pk})
+        self.assertRedirects(r, "/avisos/?mios=1&nuevo=1", fetch_redirect_response=False)
+        self.assertEqual(Aviso.objects.get(autor=u).pago, "")
+
+    def test_formulario_no_acepta_celular_en_el_texto(self):
+        zona = Zona.objects.filter(activo=True).first()
+        u = Usuario.objects.create_user("955000125", "Taller Sin Celular", celular_verificado=True, rol="taller")
+        self.client.force_login(u)
+        r = self.client.post("/avisos/nuevo/", {"tipo": "personal", "titulo": "Busco costurera 987654321",
+                                                  "detalle": "Llama al 987 654 321", "zona": zona.pk})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Quita el celular del texto")
+        self.assertFalse(Aviso.objects.filter(autor=u).exists())
+
+    def test_responder_aviso_de_personal_abre_una_postulacion(self):
+        from urllib.parse import unquote
+
+        zona = Zona.objects.filter(activo=True).first()
+        autor = Usuario.objects.create_user("955000126", "Taller Personal", celular_verificado=True, rol="taller")
+        avisos_srv.publicar(autor, tipo="personal", titulo="Busco personal destajero o jornalero para polos",
+                            detalle="Trabajo por destajo o jornal en Gamarra.", zona=zona, pago="")
+        self.client.force_login(Usuario.objects.create_user("955000127", "Ana", celular_verificado=True))
+        r = self.client.get(reverse("directorio:contactar_aviso", args=[Aviso.objects.get(autor=autor).pk]))
+        texto = unquote(r["Location"].split("text=", 1)[1])
+        self.assertIn("Tengo experiencia y estoy disponible", texto)
 
 
 class ImportarHipertexTests(TestCase):
@@ -900,7 +956,8 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         from directorio.management.commands.importar_hipertex import ref_privada
         self.zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
         self.p = Perfil.objects.create(tipo="taller", nombre="Taller importado", origen="importado", zona=self.zona,
-                                       origen_ref=ref_privada("hipertex:taller:k1"), whatsapp_anuncio="949282666")
+                                       origen_ref=ref_privada("hipertex:taller:k1"), whatsapp_anuncio="949282666",
+                                       ultimo_anuncio=date.today())  # 25-11-2026: en listas solo importados recientes
         self.p.prendas.add(Prenda.objects.first() or Prenda.objects.create(nombre="Polos", slug="polos"))
 
     def _importar(self, da_servicio, fecha):
@@ -980,6 +1037,24 @@ class CatalogoTiendaTests(TestCase):
         url = reverse("directorio:contactar_perfil", args=[p.pk])
         self.assertIn("anuncio de Recubridora Siruba", unquote(self.client.get(url, {"sobre": "Recubridora Siruba"})["Location"]))
         self.assertNotIn("ChambaTex vende", unquote(self.client.get(url, {"sobre": "ChambaTex vende barato"})["Location"]))
+
+    def test_cada_publicacion_de_tienda_es_su_card(self):
+        """Percy 24-11-2026: 3 máquinas distintas del mismo vendedor = 3 cards en /tiendas/, cada una a su máquina."""
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Santa Anita", slug="santa-anita")
+        textos = ["Venta de recta jack a2c precio 950 soles", "Venta de recubridora zoje precio 1100 soles",
+                  "Venta de cortadora esda precio 750 soles"]
+        p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
+                                  ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
+        html = self.client.get("/tiendas/").content.decode()
+        self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 3)
+        for precio in ("S/ 950.00", "S/ 1,100.00", "S/ 750.00"):
+            self.assertIn(precio, html)
+        self.assertIn("3 publicaciones en venta", html)
+        # con búsqueda solo sale la máquina que la menciona
+        html = self.client.get("/tiendas/", {"q": "recubridora"}).content.decode()
+        self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 1)
+        self.assertIn(f'#producto-2"', html)
+        self.assertIn('id="producto-3"', self.client.get(p.get_absolute_url()).content.decode())
 
 
 class ClaveTests(TestCase):
@@ -1468,3 +1543,204 @@ class EmbudoGanchoTests(TestCase):
     def test_planes_invita_a_probar_gratis(self):
         self.client.logout()
         self.assertContains(self.client.get(reverse("avisos:planes")), "Pruébalo gratis 7 días")
+
+
+@override_settings(MEDIA_ROOT=__import__("tempfile").mkdtemp(), STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+class ActualizarLeadsTests(TestCase):
+    """Percy 24-11-2026: la PC actualiza sola cada 3 h o cuando el admin aprieta «Actualizar ahora»; carga manual."""
+
+    def setUp(self):
+        from django.conf import settings
+        self.url = f"/{settings.ADMIN_RUTA}/actualizar-leads/"
+        self.admin = Usuario.objects.create_superuser("999000111", password="clave-larga-segura-123")
+        self.client.force_login(self.admin)
+        self.zona = Zona.objects.get(slug="gamarra")
+
+    def turno(self):
+        from django.core.management import call_command
+        out = StringIO()
+        try:
+            call_command("actualizacion", "turno", stdout=out)
+        except SystemExit as e:
+            return e.code, out.getvalue().strip()
+        return 0, out.getvalue().strip()
+
+    def test_turnos_boton_y_cada_3_horas(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from sitio.models import Actualizacion
+        codigo, id_ = self.turno()  # nunca se actualizó: toca
+        self.assertEqual(codigo, 0)
+        act = Actualizacion.objects.get(pk=int(id_))
+        self.assertEqual((act.estado, act.origen), ("corriendo", "auto"))
+        self.assertIsNotNone(Configuracion.objects.get(pk=1).pc_latido)
+        self.assertEqual(self.turno()[0], 3)  # ya hay una corriendo
+        act.estado, act.fin = "ok", timezone.now()
+        act.save()
+        self.assertEqual(self.turno()[0], 3)  # no pasaron 3 horas
+        self.client.post(self.url, {"accion": "actualizar"})
+        self.client.post(self.url, {"accion": "actualizar"})  # doble clic: un solo pedido
+        self.assertEqual(Actualizacion.objects.filter(estado="pedida").count(), 1)
+        codigo, id_ = self.turno()
+        self.assertEqual((codigo, Actualizacion.objects.get(pk=int(id_)).origen), (0, "boton"))
+        # una que quedó colgada más de 2 h (PC apagada a la mitad) se cierra con error y se vuelve a intentar
+        Actualizacion.objects.filter(pk=int(id_)).update(inicio=timezone.now() - timedelta(hours=5))
+        codigo, nuevo = self.turno()
+        self.assertEqual(codigo, 0)
+        self.assertEqual(Actualizacion.objects.get(pk=int(id_)).estado, "error")
+
+    def test_terminar_resume_y_tapa_numeros(self):
+        import tempfile
+        from django.core.management import call_command
+        from sitio.models import Actualizacion
+        act = Actualizacion.objects.create(estado="corriendo")
+        reg = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8")
+        reg.write("2026-11-24 22:00 OK | 1800 fichas | Creadas 3, actualizadas 1700, omitidas 0\n"
+                  "2026-11-24 22:20 OK nube | Creadas 12, actualizadas 1791, omitidas 2 | tel 987 654 321\n")
+        reg.close()
+        call_command("actualizacion", "terminar", "--id", str(act.pk), "--archivo", reg.name, stdout=StringIO())
+        act.refresh_from_db()
+        self.assertEqual(act.estado, "ok")
+        self.assertIn("12 nuevas", act.resumen)
+        self.assertNotIn("987", act.detalle)
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("12 nuevas", html)
+        self.assertIn("Actualizar ahora", html)
+
+    def test_avance_en_vivo_de_la_actualizacion(self):
+        from django.core.management import call_command
+        from sitio.models import Actualizacion
+        act = Actualizacion.objects.create(estado="corriendo")
+        call_command("actualizacion", "progreso", "--id", str(act.pk), "--porcentaje", "42",
+                     "--etapa", "Revisando fichas", stdout=StringIO())
+        act.refresh_from_db()
+        self.assertEqual((act.progreso, act.etapa), (42, "Revisando fichas"))
+        self.assertIsNotNone(act.progreso_actualizado)
+        url = self.url + "progreso/"
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["porcentaje"], 42)
+        self.assertIn("Revisando fichas", r.json()["etapa"])
+        html = self.client.get(self.url).content.decode()
+        self.assertIn('role="progressbar"', html)
+        self.assertIn("42%", html)
+        call_command("actualizacion", "terminar", "--id", str(act.pk), "--estado", "ok", stdout=StringIO())
+        act.refresh_from_db()
+        self.assertEqual((act.estado, act.progreso), ("ok", 100))
+        self.assertEqual(self.client.get(url).json(), {"hay": False})
+
+    def test_cargar_lead_a_mano_tapa_celular_y_suma_a_su_ficha(self):
+        datos = {"accion": "lead", "tipo": "tienda", "zona": self.zona.pk, "whatsapp": "987 111 222",
+                 "rubros": [Rubro.objects.filter(activo=True).first().pk],
+                 "texto": "Vendo remalladora siruba precio 1500 soles llamar al 987111222"}
+        r = self.client.post(self.url, datos)
+        self.assertEqual(r.status_code, 302)
+        p = Perfil.objects.get(tipo="tienda", celular_huella=hash_celular("987111222"))
+        self.assertEqual((p.origen, p.whatsapp_anuncio, p.dueno_id, p.activo), ("importado", "987111222", None, True))
+        self.assertNotIn("987111222", p.enlaces[0]["texto"])
+        self.assertNotIn("987111222", self.client.get(p.get_absolute_url()).content.decode())
+        # segunda publicación del mismo celular = otra card en la misma ficha
+        self.client.post(self.url, {**datos, "texto": "Vendo recta jack precio 900 soles", "foto": imagen(),
+                                    "foto_revisada": "on"})
+        p.refresh_from_db()
+        self.assertEqual(len(p.enlaces), 2)
+        self.assertTrue(p.enlaces[0]["img"].endswith(".webp"))
+        self.assertEqual(Perfil.objects.filter(tipo="tienda", celular_huella=hash_celular("987111222")).count(), 1)
+
+    def test_lead_a_mano_no_toca_ficha_con_dueno_y_pide_revisar_foto(self):
+        ana = Usuario.objects.create_user("987222333", "Ana")
+        Perfil.objects.create(tipo="taller", nombre="Taller Ana", dueno=ana, zona=self.zona,
+                              celular_huella=hash_celular("987222333"))
+        r = self.client.post(self.url, {"accion": "lead", "tipo": "taller", "zona": self.zona.pk,
+                                        "whatsapp": "987222333", "texto": "Confeccionamos polos"})
+        self.assertContains(r, "ya tiene una ficha con dueño")
+        r = self.client.post(self.url, {"accion": "lead", "tipo": "taller", "zona": self.zona.pk, "texto": "Polos",
+                                        "foto": imagen()})
+        self.assertContains(r, "Marca esta casilla")
+
+    def test_lead_personal_va_a_avisos(self):
+        self.client.post(self.url, {"accion": "lead", "tipo": "personal", "zona": self.zona.pk,
+                                    "texto": "Se necesita remalladora para polos al destajo"})
+        aviso = Aviso.objects.get(origen_ref__startswith="manual:")
+        self.assertEqual((aviso.tipo, aviso.estado), ("personal", "activo"))
+        self.assertFalse(aviso.perfil.da_servicio)
+
+    def test_solo_el_equipo_entra(self):
+        self.client.force_login(Usuario.objects.create_user("987333444", "Curioso"))
+        self.assertNotEqual(self.client.get(self.url).status_code, 200)
+        self.assertNotEqual(self.client.get(self.url + "progreso/").status_code, 200)
+
+    def test_detalle_conserva_la_hora_y_cancelar_pedido(self):
+        import tempfile
+        from django.core.management import call_command
+        from sitio.models import Actualizacion
+        act = Actualizacion.objects.create(estado="corriendo")
+        reg = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8")
+        reg.write("2026-11-24 21:53 OK nube | Creadas 1, actualizadas 5 | cel +51 987 654 321\n")
+        reg.close()
+        call_command("actualizacion", "terminar", "--id", str(act.pk), "--archivo", reg.name, stdout=StringIO())
+        act.refresh_from_db()
+        self.assertIn("2026-11-24 21:53", act.detalle)
+        self.assertNotIn("654", act.detalle)
+        self.client.post(self.url, {"accion": "actualizar"})
+        self.assertContains(self.client.get(self.url), "Cancelar pedido")
+        self.client.post(self.url, {"accion": "cancelar"})
+        self.assertFalse(Actualizacion.objects.filter(estado="pedida").exists())
+
+    def test_doble_toque_no_duplica(self):
+        datos = {"accion": "lead", "tipo": "taller", "zona": self.zona.pk, "texto": "Confeccionamos polos y buzos"}
+        self.client.post(self.url, datos)
+        r = self.client.post(self.url, datos)
+        self.assertContains(r, "ya está en su ficha")
+        self.assertEqual(Perfil.objects.filter(origen_ref__startswith="hipertex:").count(), 1)
+class AvatarPersonalizadoTests(TestCase):
+    def test_personaje_usa_opciones_elegidas(self):
+        from directorio.models import Perfil
+        from sitio.avatar import PELO, PIEL
+        from sitio.templatetags.chambatex import _svg_personaje, personaje
+
+        perfil = Perfil(nombre="Ana", slug="ana", av_piel="4", av_pelo="5", av_peinado="1",
+                        av_lentes="cuadrados", av_genero="mujer", av_ropa="6", av_fondo="2",
+                        av_accesorio="3", av_sonrisa="2")
+        dibujo = str(personaje(perfil))
+        self.assertIn(PIEL[4], dibujo)
+        self.assertIn(PELO[5], dibujo)
+        self.assertIn('rx="1.6"', dibujo)
+        self.assertIn('cx="19" cy="32"', dibujo)
+        self.assertNotEqual(dibujo, str(personaje(Perfil(nombre="Ana", slug="ana"))))
+
+    def test_sin_opciones_mantiene_el_dibujo_por_slug(self):
+        from directorio.models import Perfil
+        from sitio.templatetags.chambatex import _svg_personaje, personaje
+
+        self.assertEqual(str(personaje(Perfil(nombre="Ana", slug="ana"))), str(_svg_personaje("ana")))
+        self.assertEqual(str(personaje("Ana")), str(_svg_personaje("Ana")))
+
+    def test_vista_previa_no_filtra_y_sanea_opciones(self):
+        from sitio.avatar import PIEL
+
+        r = self.client.get("/avatar/previa/?piel=4&lentes=cuadrados&genero=hombre&fondo=99")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "image/svg+xml")
+        dibujo = r.content.decode()
+        self.assertIn(PIEL[4], dibujo)
+        self.assertIn('rx="1.6"', dibujo)
+        self.assertIn('stroke-opacity=".3"', dibujo)
+        self.assertNotIn("99", dibujo)
+        self.assertEqual(r["Cache-Control"], "no-store")
+
+    def test_formulario_no_duplica_los_controles_del_editor(self):
+        from directorio.forms import PerfilForm
+
+        f = PerfilForm(tipo="taller")
+        self.assertEqual(list(f.fields)[:4], ["avatar", "nombre", "zona", "descripcion"])
+        self.assertNotIn("av_piel", [c.name for c in f.extras()])
+        # Percy 25-11-2026: el taller es negocio → su avatar es un local (toldo, fachada, letrero); la persona, un personaje
+        grupos = f.avatar_grupos()
+        self.assertEqual(grupos[0]["titulo"], "Color del toldo")
+        grupos = PerfilForm(tipo="maquinista").avatar_grupos()
+        self.assertEqual(grupos[0]["titulo"], "Color de piel")
+        self.assertTrue(grupos[0]["color"])
+        self.assertEqual(len(grupos[0]["opciones"]), 6)

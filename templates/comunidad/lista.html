@@ -5,15 +5,19 @@
 <div class="layout-2">
   <div>
     <nav class="pills" aria-label="Tipo de publicación">
-      <a class="pill" href="{% url 'comunidad:lista' %}" {% if not tipo %}aria-current="page"{% endif %}>Todo</a>
-      {% for v, e in tipos %}<a class="pill" href="?tipo={{ v }}" {% if tipo == v %}aria-current="page"{% endif %}>{{ e }}</a>{% endfor %}
+      <a class="pill" href="{% url_con tipo=None %}" {% if not tipo %}aria-current="page"{% endif %}>Todo</a>
+      {% for v, e in tipos %}<a class="pill" href="{% url_con tipo=v %}" {% if tipo == v %}aria-current="page"{% endif %}>{{ e }}</a>{% endfor %}
+    </nav>
+    <nav class="pills pills-wrap" aria-label="Ordenar preguntas">
+      <span class="small muted">Ordenar:</span>
+      {% for v, e in ordenes %}<a class="pill" href="{% url_con orden=v %}" {% if orden == v %}aria-current="page" aria-label="Ordenar por {{ e }}, activo"{% endif %}>{{ e }}</a>{% endfor %}
     </nav>
     <div class="list list-plana">{% for p in pagina %}
       <article class="item post">
         <form class="vote" method="post" action="{% url 'comunidad:votar' p.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}">
           <button type="submit" aria-label="Marcar como útil" aria-pressed="{% if p.yo %}true{% else %}false{% endif %}"><i class="ph{% if p.yo %}-fill{% endif %} ph-arrow-fat-up" aria-hidden="true"></i></button><b>{{ p.votos }}</b></form>
         <div class="stack" style="gap:6px">
-          <div class="item-top"><span class="badge {% if p.tipo == 'alerta' %}badge-warn{% else %}badge-accent{% endif %}">{{ p.get_tipo_display }}</span><span class="small muted">{{ p.nombre_autor }} · hace {{ p.creado|timesince }}</span></div>
+          <div class="item-top"><span class="badge {% if p.tipo == 'alerta' %}badge-warn{% else %}badge-accent{% endif %}">{{ p.get_tipo_display }}</span><span class="small muted">Publicado el <time datetime="{{ p.creado|date:'Y-m-d' }}" title="{{ p.creado|date:'j M Y' }}">{{ p.creado|date:"j M y" }}</time> · {{ p.nombre_autor }}</span></div>
           <h2><a href="{% url 'comunidad:detalle' p.pk %}">{{ p.titulo }}</a></h2>
           {% if p.cuerpo %}<p class="muted">{{ p.cuerpo|truncatechars:180 }}</p>{% endif %}
           <a class="meta-link" href="{% url 'comunidad:detalle' p.pk %}#respuestas"><i class="ph ph-chat-circle" aria-hidden="true"></i>{{ p.num_respuestas }} respuesta{{ p.num_respuestas|pluralize }}</a>

@@ -50,19 +50,25 @@ class RespuestaForm(forms.ModelForm):
         widgets = {"texto": forms.Textarea(attrs={"rows": 3}), "precio_unitario": forms.NumberInput(attrs={"step": "0.01", "min": "0", "placeholder": "0.00"})}
 
 
+ORDENES_COMUNIDAD = [("recientes", "Más recientes"), ("utiles", "Más útiles")]
+
+
 def lista(request):
     posts = Post.objects.filter(estado=Post.Estado.PUBLICADO).select_related("autor", "prenda")
     tipo = request.GET.get("tipo")
     if tipo in Post.Tipo.values:
         posts = posts.filter(tipo=tipo)
-    if request.GET.get("orden") == "utiles":
-        posts = posts.order_by("-votos", "-creado")
+    orden = request.GET.get("orden")
+    if orden not in dict(ORDENES_COMUNIDAD):
+        orden = "recientes"
+    posts = posts.order_by("-votos", "-creado") if orden == "utiles" else posts.order_by("-creado")
     if request.user.is_authenticated:
         posts = posts.annotate(yo=Exists(Voto.objects.filter(post=OuterRef("pk"), usuario=request.user)))
     if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis
         return corte(request, titulo="Comunidad", total=posts.count(), por_pagina=20, que="preguntas y pedidos")
     pagina = Paginator(posts, 20).get_page(request.GET.get("pagina"))
-    return render(request, "comunidad/lista.html", {"pagina": pagina, "tipos": Post.Tipo.choices, "tipo": tipo, "orden": request.GET.get("orden")})
+    return render(request, "comunidad/lista.html", {"pagina": pagina, "tipos": Post.Tipo.choices, "tipo": tipo,
+                                                    "ordenes": ORDENES_COMUNIDAD, "orden": orden})
 
 
 def detalle(request, pk):

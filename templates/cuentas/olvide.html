@@ -5,13 +5,34 @@
 <div class="form-page">
   <a class="back" href="{% url 'cuentas:entrar' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a entrar</a>
   <div class="page-head"><h1>¿Olvidaste tu contraseña?</h1>
-    <p>No pasa nada. {% if soporte %}Escríbenos por WhatsApp desde el celular de tu cuenta{% else %}Pídenos ayuda con el celular de tu cuenta{% endif %}. Revisamos que seas tú y te damos una contraseña temporal; al entrar, creas una nueva.</p></div>
-  {% if soporte %}
-  <a class="btn btn-wa btn-block" href="https://wa.me/51{{ soporte }}?text={{ 'Hola, olvidé mi contraseña de '|add:sitio.nombre_sitio|add:'. Les escribo desde el celular de mi cuenta.'|urlencode }}" rel="noopener"><i class="ph-fill ph-whatsapp-logo" aria-hidden="true"></i>Escribir por WhatsApp</a>
-  <p class="small muted">Atención: {{ soporte|slice:":3" }} {{ soporte|slice:"3:6" }} {{ soporte|slice:"6:" }}. Nunca te vamos a pedir tu contraseña.</p>
-  {% else %}
-  <a class="btn btn-primary btn-block" href="{% url 'datos' %}">Pedir ayuda</a>
-  <p class="small muted">Déjanos tu pedido en «Mis datos personales» y te respondemos.</p>
-  {% endif %}
+    {% if soporte %}<p>No pasa nada. No guardamos tu contraseña, así que no podemos decírtela: te damos una temporal y tú creas la tuya al entrar.</p>
+    {% else %}<p>No pasa nada. Escribe el celular de tu cuenta: te escribimos a ese número para confirmar que eres tú y luego te damos una clave temporal para crear la tuya.</p>{% endif %}</div>
+  <ol class="entrar-pasos small">
+    <li>Escribe el celular de tu cuenta.</li>
+    {% if soporte %}<li>Confirmamos por WhatsApp que eres tú.</li>{% else %}<li>Te escribimos para confirmar que eres tú.</li>{% endif %}
+    <li>Entras con la temporal y creas tu contraseña.</li>
+  </ol>
+  <form method="post" class="form stack" action="{% url 'datos' %}" id="pedir-clave">{% csrf_token %}
+    <input type="hidden" name="inicio" value="1">
+    <input type="hidden" name="motivo" value="clave">
+    <div class="field">
+      <label for="celular-clave">Celular de tu cuenta</label>
+      <input id="celular-clave" name="celular" type="text" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" maxlength="15" required aria-describedby="celular-clave-ayuda">
+      <span class="hint" id="celular-clave-ayuda">Lo usamos solo para confirmar que la cuenta es tuya.</span>
+    </div>
+    {% if soporte %}
+    <a class="btn btn-wa btn-block" id="wa-clave" data-soporte="{{ soporte }}" aria-disabled="true" href="https://wa.me/51{{ soporte }}?text={{ 'Hola, olvidé mi contraseña de '|add:sitio.nombre_sitio|add:'. Les escribo desde el celular de mi cuenta.'|urlencode }}" rel="noopener noreferrer" target="_blank"><i class="ph-fill ph-whatsapp-logo" aria-hidden="true"></i>Enviar pedido por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
+    {% endif %}
+    <button class="btn btn-primary btn-block" type="submit">Pedir una clave nueva</button>
+  </form>
+  <div class="form stack">
+    {% if soporte %}
+    <p class="small muted">Atención: {{ soporte|slice:":3" }} {{ soporte|slice:"3:6" }} {{ soporte|slice:"6:" }}. Si escribes desde otro número, da también los 4 últimos dígitos. Nunca te vamos a pedir tu contraseña. La temporal dura 24 horas desde que te la entregamos.</p>
+    {% else %}
+    <div class="note info" role="note"><i class="ph ph-info" aria-hidden="true"></i><span>Ahora no tenemos WhatsApp de atención cargado. Tu pedido queda registrado y te escribimos al celular de tu cuenta en horario de oficina; solo te daremos la temporal cuando confirmemos que el número es tuyo.</span></div>
+    <p class="small muted">La temporal dura 24 horas desde que te la entregamos y al entrar creas tu contraseña.</p>
+    {% endif %}
+  </div>
+  {% if soporte %}<script>(function(){var b=document.getElementById("wa-clave"),c=document.getElementById("celular-clave");if(!b||!c)return;function d(){var x=c.value.replace(/\D/g,"");if(x.length===11&&x.indexOf("51")===0)x=x.slice(2);return /^9\d{8}$/.test(x)?x:"";}function f(){var x=d();b.setAttribute("aria-disabled",x?"false":"true");if(!x){c.setCustomValidity("Escribe los 9 dígitos de tu celular.");return;}c.setCustomValidity("");var t="Hola, olvidé mi contraseña de {{ sitio.nombre_sitio|escapejs }}. Mi celular es "+x+". Confirmo por este chat que es mi cuenta.";b.href="https://wa.me/51"+b.dataset.soporte+"?text="+encodeURIComponent(t);}b.addEventListener("click",function(e){var x=d();if(!x){e.preventDefault();c.focus();c.reportValidity();}});c.addEventListener("input",f);f();})();</script>{% endif %}
 </div>
 {% endblock %}

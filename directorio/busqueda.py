@@ -5,6 +5,7 @@ Cada grupo de filtros se define una sola vez aquí; la vista, el panel de filtro
 esta definición. Para agregar un filtro nuevo basta con sumar un `Grupo`.
 """
 from dataclasses import dataclass, field
+from urllib.parse import urlencode
 
 from django.conf import settings
 import hashlib
@@ -118,7 +119,7 @@ class Busqueda:
                         for clave, _, multiple, _ in self.grupos_def}
 
     def base(self):
-        return _texto(Perfil.objects.publicos().filter(tipo=self.tipo), self.q)
+        return _texto(Perfil.objects.recientes().filter(tipo=self.tipo), self.q)
 
     def aplicar(self, qs, excepto=None):
         for clave, valores in self.valores.items():
@@ -132,7 +133,8 @@ class Busqueda:
 
     def resultados(self):
         qs = self.aplicar(self.base()).distinct()
-        orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"], "nuevos": ["-creado"]}[self.orden]
+        orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"],
+                 "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
         return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
                 .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
@@ -187,6 +189,54 @@ class Busqueda:
             elif clave == "verif":
                 g.opciones = [Opcion("1", "Solo con celular verificado", qs.filter(verificado=True).distinct().count(), "1" in activos)]
             salida.append(g)
+        return salida
+
+    def frecuentes(self, grupos=None, get=None):
+        """Filtros de uso más frecuente, visibles sin abrir el panel (Percy 24-11-2026).
+
+        Se sacan de los mismos grupos del panel: no hay una segunda lista que se pueda desincronizar.
+        Primero los que ya están activos y luego los que más resultados dejan. La URL conserva la búsqueda y el orden.
+        """
+        grupos = grupos if grupos is not None else self.grupos()
+        get = get if get is not None else {}
+        prioridad = {
+            "taller": (("personal", 1), ("zona", 3), ("prenda", 3), ("min", 1)),
+            "maquinista": (("disp", 1), ("zona", 3), ("especialidad", 3), ("min", 1)),
+            "proveedor": (("zona", 3), ("servicio", 3), ("min", 1)),
+            "tienda": (("zona", 3), ("rubro", 3), ("min", 1)),
+        }.get(self.tipo, ())
+        por_clave = {g.clave: g for g in grupos}
+        salida = []
+        for clave, tope in prioridad:
+            g = por_clave.get(clave)
+            if not g:
+                continue
+            opciones = sorted(g.opciones, key=lambda o: (not o.activa, o.n == 0, -o.n))[:tope]
+            for o in opciones:
+                if not o.n and not o.activa:
+                    continue
+                prefijo = "" if clave in ("personal", "disp", "verif") else f"{g.titulo}: "
+                q = get.copy()
+                q.pop("pagina", None)
+                if o.activa:
+                    if hasattr(q, "getlist"):
+                        resto = [v for v in q.getlist(clave) if v != o.valor]
+                        if resto:
+                            q.setlist(clave, resto)
+                        else:
+                            q.pop(clave, None)
+                    else:
+                        q.pop(clave, None)
+                elif hasattr(q, "appendlist"):
+                    if clave in q:
+                        q.appendlist(clave, o.valor)
+                    else:
+                        q.setlist(clave, [o.valor])
+                else:
+                    q[clave] = o.valor
+                params = q.urlencode() if hasattr(q, "urlencode") else urlencode(q, doseq=True)
+                salida.append({"clave": clave, "valor": o.valor, "etiqueta": f"{prefijo}{o.etiqueta}",
+                               "activa": o.activa, "n": o.n, "url": "?" + params if params else "?"})
         return salida
 
     def chips(self, grupos):

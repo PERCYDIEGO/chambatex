@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 
+from sitio.avatar import ACCESORIOOPC, FONDOOPC, GENEROOPC, LENTESOPC, PEINADOPC, PELOOPC, PIELOPC, ROPAOPC, SONRISAOPC
 from sitio.imagenes import almacen_privado, limpiar
 
 # perfil de persona en Facebook (maquinistas sin número, 19-11-2026); nunca grupos, posts, login.php ni sharer.php
@@ -98,9 +99,29 @@ PRIOR_PROMEDIO = 4.0
 PRIOR_PESO = 5
 
 
+# Percy 25-11-2026: en las listas solo salen las fichas importadas con un anuncio de los últimos 7 días. Las fichas
+# con dueño, las registradas y las de ejemplo salen siempre. Nada se borra: la ficha sigue en su enlace y vuelve a
+# las listas apenas el buscador vea un anuncio nuevo suyo.
+DIAS_RECIENTES = 7
+
+
+def q_reciente(prefijo=""):
+    """Filtro de «se muestra en listas». prefijo: "" para Perfil, "perfiles__" desde Zona/Prenda, etc."""
+    from datetime import timedelta
+    corte = timezone.localdate() - timedelta(days=DIAS_RECIENTES)
+    return (models.Q(**{f"{prefijo}activo": True})
+            & (~models.Q(**{f"{prefijo}origen": "importado"}) | models.Q(**{f"{prefijo}tiene_dueno": True})
+               | models.Q(**{f"{prefijo}ultimo_anuncio__gte": corte})))
+
+
 class PerfilQuerySet(models.QuerySet):
     def publicos(self):
+        """Fichas que se pueden abrir por su enlace (también las importadas viejas)."""
         return self.filter(activo=True)
+
+    def recientes(self):
+        """Fichas que salen en listas, conteos, portada y sitemap (ver DIAS_RECIENTES)."""
+        return self.filter(q_reciente())
 
 
 class Perfil(models.Model):
@@ -121,7 +142,16 @@ class Perfil(models.Model):
     zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL, related_name="perfiles")
     descripcion = models.TextField(blank=True, max_length=1500)
     avatar = models.ImageField("foto de perfil o logo", upload_to="avatares/", blank=True,
-                               help_text="Cuadrada. Sin foto se muestran tus iniciales en un círculo de color.")
+                               help_text="Cuadrada. Sin foto se muestra un personaje que puedes personalizar aquí abajo.")
+    av_piel = models.CharField("piel del dibujo", max_length=12, blank=True, choices=PIELOPC, db_default="")
+    av_genero = models.CharField("género del dibujo", max_length=12, blank=True, choices=GENEROOPC, db_default="")
+    av_lentes = models.CharField("lentes del dibujo", max_length=12, blank=True, choices=LENTESOPC, db_default="")
+    av_pelo = models.CharField("color de cabello", max_length=12, blank=True, choices=PELOOPC, db_default="")
+    av_peinado = models.CharField("peinado", max_length=12, blank=True, choices=PEINADOPC, db_default="")
+    av_accesorio = models.CharField("color de gorra o pañuelo", max_length=12, blank=True, choices=ACCESORIOOPC, db_default="")
+    av_ropa = models.CharField("color de ropa", max_length=12, blank=True, choices=ROPAOPC, db_default="")
+    av_fondo = models.CharField("fondo del dibujo", max_length=12, blank=True, choices=FONDOOPC, db_default="")
+    av_sonrisa = models.CharField("sonrisa", max_length=12, blank=True, choices=SONRISAOPC, db_default="")
     prendas = models.ManyToManyField(Prenda, blank=True, related_name="perfiles")
     # taller
     capacidad_semana = models.PositiveIntegerField("prendas por semana", null=True, blank=True)

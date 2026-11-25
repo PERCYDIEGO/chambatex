@@ -7,8 +7,21 @@ from django.core.files.storage import storages
 from django.db import connection
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
 
-from .forms import SolicitudDatosForm
+from .avatar import ACCESORIOOPC, FONDOOPC, GENEROOPC, LENTESOPC, PEINADOPC, PELOOPC, PIELOPC, ROPAOPC, SONRISAOPC
+from .forms import SolicitudDatosForm, solo_digitos
+from .limites import excede, ip
+from .templatetags.chambatex import _svg_local, _svg_personaje
+
+_AVATAR_PERMITIDOS = {
+    "piel": {opcion for opcion, _ in PIELOPC}, "pelo": {opcion for opcion, _ in PELOOPC},
+    "peinado": {opcion for opcion, _ in PEINADOPC}, "ropa": {opcion for opcion, _ in ROPAOPC},
+    "fondo": {opcion for opcion, _ in FONDOOPC}, "lentes": {opcion for opcion, _ in LENTESOPC},
+    "genero": {opcion for opcion, _ in GENEROOPC}, "sonrisa": {opcion for opcion, _ in SONRISAOPC},
+    "accesorio": {opcion for opcion, _ in ACCESORIOOPC},
+}
 
 
 def robots(request):
@@ -27,6 +40,23 @@ def salud(request):
     return JsonResponse({"ok": cache.get("salud") == 1})
 
 
+def avatar_previa(request):
+    atributos = {campo: valor if valor in _AVATAR_PERMITIDOS[campo] else ""
+                 for campo in _AVATAR_PERMITIDOS for valor in (request.GET.get(campo, ""),)}
+    # Percy 25-11-2026: negocio (taller, servicio, tienda) = local dibujado con sus iniciales; persona = personaje
+    import re
+    from .avatar import NEGOCIOS
+    tipo = request.GET.get("tipo", "")
+    if tipo in NEGOCIOS:
+        ini = re.sub(r"[^A-ZÁÉÍÓÚÑ]", "", request.GET.get("ini", "").upper())[:2] or "C"
+        svg = _svg_local("vista-previa", tipo=tipo, ini=ini, **atributos)
+    else:
+        svg = _svg_personaje("vista-previa", **atributos)
+    respuesta = HttpResponse(svg, content_type="image/svg+xml")
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
+
+
 def privacidad(request):
     return render(request, "sitio/privacidad.html")
 
@@ -36,14 +66,34 @@ def terminos(request):
 
 
 def datos(request):
-    form = SolicitudDatosForm(request.POST or None)
+    para_clave = request.GET.get("motivo") == "clave" or request.POST.get("motivo") == "clave"
+    if request.method == "POST" and request.POST.get("inicio") == "1" and para_clave:
+        from cuentas.models import Usuario
+        celular = request.POST.get("celular", "")
+        usuario = Usuario.objects.filter(celular=solo_digitos(celular)).first()
+        request.session["datos_inicio"] = {"celular": celular, "nombre": usuario.nombre if usuario else ""}
+        return redirect(f"{reverse('datos')}?motivo=clave")
+    inicial = {}
+    if para_clave and request.method == "GET":
+        inicio = request.session.pop("datos_inicio", {})
+        inicial["celular"] = request.GET.get("celular", "") or inicio.get("celular", "")
+        if inicio.get("nombre"):
+            inicial["nombre"] = inicio["nombre"]
+    form = SolicitudDatosForm(request.POST or None, para_clave=para_clave, initial=inicial)
     if request.method == "POST" and form.is_valid():
-        solicitud = form.save()
-        request.session["datos_solicitud"] = {"numero": solicitud.pk,
-                                              "fecha": solicitud.creado.strftime("%d/%m/%Y")}
-        return redirect("datos")
-    return render(request, "sitio/datos.html", {"form": form,
-                                                "acuse": request.session.pop("datos_solicitud", None)})
+        celular = form.cleaned_data.get("celular", "")
+        if (excede(f"datos:ip:{ip(request)}", 10, 3600)
+                or (celular and excede(f"datos:cel:{celular}", 3, 3600))):
+            form.add_error(None, "Enviamos muchas solicitudes desde esta conexión o desde este celular. "
+                                 "Intenta en unos minutos o pide tu clave por WhatsApp al número de atención.")
+        else:
+            solicitud = form.save()
+            request.session["datos_solicitud"] = {"numero": solicitud.pk,
+                                                   "fecha": timezone.localtime(solicitud.creado).strftime("%d/%m/%Y")}
+            return redirect(f"{reverse('datos')}?motivo=clave") if para_clave else redirect("datos")
+    return render(request, "sitio/datos.html", {"form": form, "para_clave": para_clave,
+                                                 "acuse": request.session.pop("datos_solicitud", None)})
+
 
 
 @staff_member_required

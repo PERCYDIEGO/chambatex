@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -77,14 +78,17 @@ def entrar(request):
         llaves = [(f"clave:celip:{cel}:{ip(request)}", 8, 900), (f"clave:cel:{cel}", 50, 3600), (f"clave:ip:{ip(request)}", 30, 900)]
         temporal_vencida = (usuario is not None and usuario.debe_cambiar_clave and usuario.clave_temporal_hasta
                             and usuario.clave_temporal_hasta < timezone.now())
+        clave_correcta = bool(clave and usuario is not None and not usuario.is_staff and not usuario.is_superuser
+                              and usuario.check_password(clave))
         if any(bloqueado(k, m) for k, m, _ in llaves):
             form.add_error(None, "Hubo muchos intentos. Espera 15 minutos e inténtalo otra vez.")
         elif (usuario is not None and not usuario.has_usable_password() and not usuario.is_staff
               and usuario.pk in cuentas_recordadas(request)):
             request.session["clave_antigua"] = usuario.pk  # escribió algo en contraseña: igual que sin escribir
             return redirect(_con_next("/cuenta/crear-clave/", sig))
-        elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida
-              or not clave or not usuario.check_password(clave)):
+        elif temporal_vencida and clave_correcta:
+            form.add_error(None, ERROR_INGRESO + " Tu contraseña temporal venció. Pide una nueva en «Olvidé mi contraseña».")
+        elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida or not clave_correcta):
             # mismo mensaje para todo: no dice si el número existe, si es del equipo ni si no tiene contraseña
             for k, m, v in llaves:
                 excede(k, m, v)
@@ -202,6 +206,9 @@ def bienvenida(request):
         elif not Perfil.objects.filter(dueno=request.user).exists():  # council QA: volver a Bienvenida no duplica la ficha
             Perfil.objects.create(tipo=request.user.rol, nombre=request.user.nombre, dueno=request.user)
             messages.success(request, f"{request.user.primer_nombre}, tu ficha ya está creada. Llena los datos en Directorio → Tu ficha:")
+        if getattr(form, "busca_personal", False):  # «Tengo un taller y busco personal»: directo a publicar el aviso
+            messages.success(request, f"Listo, {request.user.primer_nombre}. Cuéntanos a quién buscas y lo publicamos.")
+            return redirect(f"{reverse('avisos:nuevo')}?tipo=personal")
         messages.success(request, f"Listo, {request.user.primer_nombre}. Ya puedes usar {Configuracion.actual().nombre_sitio}.")
         return redirect(_siguiente(request))
     return render(request, "cuentas/bienvenida.html", {"form": form, "next": _siguiente(request)})

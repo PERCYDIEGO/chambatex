@@ -3,7 +3,31 @@ from django import forms
 from .models import SolicitudDatos
 
 
+def solo_digitos(valor):
+    digitos = "".join(c for c in str(valor or "") if c.isdigit())
+    if digitos.startswith("51") and len(digitos) == 11:
+        digitos = digitos[2:]
+    return digitos
+
+
 class SolicitudDatosForm(forms.ModelForm):
+    def __init__(self, *args, para_clave=False, **kwargs):
+        self.para_clave = para_clave
+        if args and args[0] is not None and hasattr(args[0], "copy"):
+            datos = args[0].copy()
+            if "celular" in datos:
+                datos["celular"] = solo_digitos(datos["celular"])
+            args = (datos, *args[1:])
+        super().__init__(*args, **kwargs)
+        if para_clave:
+            self.fields["celular"].required = True
+            self.fields["celular"].help_text = "El celular de tu cuenta, para confirmar que eres tú."
+            self.fields["detalle"].help_text = "Solo confirma que el celular de arriba es tuyo. Nosotros preparamos el pedido."
+            self.initial["tipo"] = "acceso"
+            self.initial["detalle"] = "Recuperar contraseña de mi cuenta: "
+        else:
+            self.fields["detalle"].help_text = "Cuéntanos qué dato quieres ver, corregir o borrar. No incluyas datos de otras personas."
+
     class Meta:
         model = SolicitudDatos
         fields = ["tipo", "nombre", "celular", "correo", "detalle"]
@@ -16,3 +40,18 @@ class SolicitudDatosForm(forms.ModelForm):
             "correo": "Opcional: úsalo si no quieres dar tu celular.",
             "detalle": "Cuéntanos qué dato quieres ver, corregir o borrar. No incluyas datos de otras personas.",
         }
+
+    def clean_celular(self):
+        return solo_digitos(self.cleaned_data.get("celular", ""))
+
+    def clean_detalle(self):
+        detalle = self.cleaned_data.get("detalle", "").strip()
+        if self.para_clave:
+            return f"Recuperar contraseña de mi cuenta: {self.cleaned_data.get('celular', '')}"
+        return detalle
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("celular") and not cleaned.get("correo"):
+            raise forms.ValidationError("Deja un celular o un correo para poder responderte.")
+        return cleaned

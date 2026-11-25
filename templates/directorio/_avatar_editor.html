@@ -1,0 +1,28 @@
+{% load chambatex %}{# Percy 25-11-2026: lo principal es UN botón «Otro personaje»; los detalles (piel, cabello…) quedan plegados. #}
+<details class="avatar-detalles" data-avatar-editor data-url="{% url 'avatar_previa' %}"{% if negocio %} data-tipo="{{ tipo_actual }}" data-ini="{{ nombre_actual|iniciales }}"{% endif %}>
+  <summary><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>{% if con_foto %}{% if negocio %}Tu local dibujado (se muestra si quitas la foto){% else %}Tu personaje (se muestra si quitas la foto){% endif %}{% elif negocio %}<span>Elegir detalles <span class="hint">toldo, fachada, letrero, fondo</span></span>{% else %}<span>Elegir detalles <span class="hint">piel, cabello, lentes, peinado…</span></span>{% endif %}</summary>
+  {% if con_foto %}
+  <div class="avatar-mini">
+    <span class="av av-md av-ilustrado" aria-hidden="true"><span class="avatar-lienzo" id="avatar-vista-previa">{{ perfil|personaje }}</span></span>
+    <button type="button" class="btn" id="avatar-azar" hidden><i class="ph ph-shuffle" aria-hidden="true"></i>{% if negocio %}Otro diseño{% else %}Otro personaje{% endif %}</button>
+    <button type="button" class="btn btn-ghost" id="avatar-volver" hidden><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Volver al anterior</button>
+  </div>
+  {% endif %}
+  <div class="avatar-opciones">
+    {% for grupo in grupos %}
+    <fieldset class="avatar-opcion{% if grupo.color %} es-color{% endif %}">
+      <legend>{{ grupo.titulo }}</legend>
+      <div class="avatar-muestras">
+        {% for op in grupo.opciones %}
+        <label class="avatar-muestra{% if op.seleccionado %} activa{% endif %}{% if op.valor and not op.muestra %} sin-dibujo{% endif %}" for="{{ op.id }}">
+          {{ op.input }}
+          {% if op.muestra %}<span class="avatar-muestra-dibujo" style="--muestra:{{ op.muestra }}"></span>
+          {% elif not op.valor %}<span class="avatar-muestra-dibujo"><i class="ph ph-shuffle" aria-hidden="true"></i></span>{% endif %}
+          <span class="avatar-muestra-nombre">{{ op.etiqueta }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+  </div>
+</details>

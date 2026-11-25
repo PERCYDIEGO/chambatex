@@ -3,6 +3,8 @@ from decimal import Decimal, InvalidOperation
 from django import template
 from django.utils.safestring import mark_safe
 
+from sitio.avatar import FONDOS as _FONDOS, GORRA as _GORRA, PELO as _PELO, PIEL as _PIEL, ROPA as _ROPA
+
 register = template.Library()
 
 
@@ -154,8 +156,45 @@ ICONO_PRENDA = {
     "chompas-y-tejido": "ph-spiral", "gorras-y-accesorios": "ph-baseball-cap",
 }
 # Color por familia (matiz HSL): así se distingue de un vistazo qué es cada tarjeta, sin fotos inventadas
-MATIZ_TIPO = {"taller": 230, "proveedor": 186, "maquinista": 28, "tienda": 8}
-ICONO_TIPO = {"taller": "ph-t-shirt", "proveedor": "ph-wrench", "maquinista": "ph-user", "tienda": "ph-package"}
+MATIZ_TIPO = {"taller": 230, "proveedor": 178, "maquinista": 30, "tienda": 330}  # = --tipo-h del CSS (25-11-2026)
+
+
+# Percy 25-11-2026: un ícono y un color por TIPO (taller, maquinista, servicio, tienda), el mismo en pestañas,
+# tarjetas y ficha, para distinguirlos de un vistazo. icono_ficha (abajo) sigue diciendo QUÉ hace (su prenda...).
+INSIGNIA_TIPO = {
+    "taller": ("ph-factory", "Taller"),
+    "maquinista": ("ph-needle", "Personal"),
+    "proveedor": ("ph-scissors", "Servicio"),
+    "tienda": ("ph-storefront", "Tienda"),
+}
+ICONO_TIPO = {t: v[0] for t, v in INSIGNIA_TIPO.items()}  # respaldo de icono_ficha: el mismo ícono del tipo
+RUTA_A_TIPO = {"talleres": "taller", "maquinistas": "maquinista", "proveedores": "proveedor", "tiendas": "tienda"}
+
+
+def _tipo(valor):
+    tipo = getattr(valor, "tipo", valor)
+    return RUTA_A_TIPO.get(tipo, tipo) if isinstance(tipo, str) else ""
+
+
+@register.filter
+def icono_tipo(valor):
+    """Ícono del tipo de ficha. Acepta una ficha, un tipo («taller») o una ruta («talleres»)."""
+    return INSIGNIA_TIPO.get(_tipo(valor), INSIGNIA_TIPO["taller"])[0]
+
+
+@register.filter
+def nombre_tipo(valor):
+    """Nombre corto del tipo para la insignia: Taller, Personal, Servicio, Tienda. El personal muestra su oficio
+    («Muestrista», «Rectista») si lo eligió (Percy 25-11-2026)."""
+    if getattr(valor, "tipo", "") == "maquinista" and getattr(valor, "especialidad_id", None):
+        return valor.especialidad.nombre
+    return INSIGNIA_TIPO.get(_tipo(valor), ("", "Ficha"))[1]
+
+
+@register.filter
+def clase_tipo(valor):
+    """Clase CSS con el color del tipo (tipo-taller, tipo-maquinista…)."""
+    return f"tipo-{_tipo(valor) or 'taller'}"
 
 
 @register.filter
@@ -170,7 +209,7 @@ def icono_ficha(perfil):
             return s.icono if s and s.icono else ICONO_TIPO["proveedor"]
         if perfil.tipo == "taller":
             p = next(iter(perfil.prendas.all()), None)
-            return ICONO_PRENDA.get(p.slug, "ph-t-shirt") if p else "ph-t-shirt"
+            return ICONO_PRENDA.get(p.slug, "ph-t-shirt") if p else ICONO_TIPO["taller"]
     except AttributeError:
         pass
     return ICONO_TIPO.get(getattr(perfil, "tipo", ""), "ph-t-shirt")
@@ -209,13 +248,6 @@ def icono_dim(nombre):
 from functools import lru_cache  # noqa: E402
 import hashlib as _hashlib  # noqa: E402
 
-_FONDOS = ("#E7EAF6", "#FBEBC8", "#DDF0E4", "#F8E0DA", "#E9E2F5", "#D9EEF4", "#F3E6D8")
-_PIEL = ("#F3CDA8", "#E2AE84", "#C98D60", "#A9714A", "#8A5638")
-_PELO = ("#1E1A1A", "#3B2A20", "#5A3B26", "#2B2B3A", "#7A4E2D", "#141414")
-_ROPA = ("#2E3D8F", "#0F7A53", "#A03526", "#6B4FA0", "#1F6F8B", "#C2621A", "#38404F")
-_GORRA = ("#2E3D8F", "#A03526", "#0F7A53", "#F0B34A")
-
-
 def _pelo(estilo, color, extra):
     """(detrás de la cabeza, encima de la cabeza)."""
     if estilo == 0:  # corto
@@ -240,40 +272,158 @@ def _pelo(estilo, color, extra):
 
 
 @lru_cache(maxsize=4096)
-def _svg_personaje(semilla):
-    h = _hashlib.sha1(semilla.encode()).digest()
-    fondo, piel, pelo = _FONDOS[h[0] % len(_FONDOS)], _PIEL[h[1] % len(_PIEL)], _PELO[h[2] % len(_PELO)]
-    ropa, extra, estilo = _ROPA[h[3] % len(_ROPA)], _GORRA[h[4] % len(_GORRA)], h[5] % 6
-    lentes = h[6] % 5 == 0
-    sonrisa = ("M28 35q4 4 8 0", "M28.5 35q3.5 2.5 7 0", "M29 34.5q3 3.5 6 0")[h[7] % 3]
-    atras, encima = _pelo(estilo, pelo, extra)
-    ojos = ('<g fill="none" stroke="#1B1E29" stroke-width="1.4"><circle cx="27" cy="29.5" r="3.3"/><circle cx="37" cy="29.5" r="3.3"/>'
-            '<path d="M30.3 29.5h3.4"/></g>' if lentes else "")
+def _svg_personaje(semilla, piel="", pelo="", peinado="", ropa="", fondo="", lentes="", genero="", sonrisa="", accesorio=""):
+    h = _hashlib.sha1((semilla or "perfil").encode()).digest()
+
+    def _elegir(valor, por_defecto, total):
+        try:
+            indice = int(valor)
+        except (TypeError, ValueError):
+            return por_defecto
+        return indice if 0 <= indice < total else por_defecto
+
+    fondo_c = _FONDOS[_elegir(fondo, h[0] % len(_FONDOS), len(_FONDOS))]
+    piel_c = _PIEL[_elegir(piel, h[1] % len(_PIEL), len(_PIEL))]
+    pelo_c = _PELO[_elegir(pelo, h[2] % len(_PELO), len(_PELO))]
+    ropa_c = _ROPA[_elegir(ropa, h[3] % len(_ROPA), len(_ROPA))]
+    extra_c = _GORRA[_elegir(accesorio, h[4] % len(_GORRA), len(_GORRA))]
+    estilo = _elegir(peinado, h[5] % 6, 6)
+    tipo_lentes = lentes or ("redondos" if h[6] % 5 == 0 else "no")
+    if tipo_lentes not in ("no", "redondos", "cuadrados"):
+        tipo_lentes = "no"
+    if genero not in ("mujer", "hombre"):
+        genero = ""
+    indice_sonrisa = _elegir(sonrisa, h[7] % 3, 3)
+    sonrisa_d = ("M28 35q4 4 8 0", "M28.5 35q3.5 2.5 7 0", "M29 34.5q3 3.5 6 0")[indice_sonrisa]
+    atras, encima = _pelo(estilo, pelo_c, extra_c)
+    if tipo_lentes == "cuadrados":
+        ojos = ('<g fill="none" stroke="#1B1E29" stroke-width="1.4">'
+                '<rect x="23.5" y="26.5" width="7" height="6.5" rx="1.6"/>'
+                '<rect x="33.5" y="26.5" width="7" height="6.5" rx="1.6"/>'
+                '<path d="M30.5 29.5h3"/></g>')
+    elif tipo_lentes == "redondos":
+        ojos = ('<g fill="none" stroke="#1B1E29" stroke-width="1.4"><circle cx="27" cy="29.5" r="3.3"/><circle cx="37" cy="29.5" r="3.3"/>'
+                '<path d="M30.3 29.5h3.4"/></g>')
+    else:
+        ojos = ""
+    detalle = ""
+    if genero == "mujer":
+        detalle = ('<circle cx="19" cy="32" r="1.8" fill="#F0B34A"/><circle cx="45" cy="32" r="1.8" fill="#F0B34A"/>')
+    elif genero == "hombre":
+        detalle = (f'<path d="M24 37.5q8 6 16 0" stroke="{pelo_c}" stroke-opacity=".3" '
+                   'stroke-width="2.6" fill="none" stroke-linecap="round"/>')
     return mark_safe(
         '<svg class="av-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
-        f'<circle cx="32" cy="32" r="32" fill="{fondo}"/>'
+        f'<circle cx="32" cy="32" r="32" fill="{fondo_c}"/>'
         '<g>'
         f'{atras}'
-        f'<path d="M8 66c0-14 11-21 24-21s24 7 24 21z" fill="{ropa}"/>'
-        f'<rect x="28" y="38" width="8" height="9" rx="3" fill="{piel}"/>'
-        # cinta métrica al cuello: el guiño al rubro
+        f'<path d="M8 66c0-14 11-21 24-21s24 7 24 21z" fill="{ropa_c}"/>'
+        f'<rect x="28" y="38" width="8" height="9" rx="3" fill="{piel_c}"/>'
         '<path d="M22 47c3 7 7 12 7 19M42 47c-3 7-7 12-7 19" stroke="#F0B34A" stroke-width="3.2" fill="none"/>'
         '<path d="M22 47c3 7 7 12 7 19M42 47c-3 7-7 12-7 19" stroke="#7A4F00" stroke-width="3.2" fill="none" stroke-dasharray=".8 2.6"/>'
-        f'<circle cx="32" cy="28" r="13" fill="{piel}"/>'
-        f'<circle cx="19.5" cy="29" r="2.5" fill="{piel}"/><circle cx="44.5" cy="29" r="2.5" fill="{piel}"/>'
-        f'{encima}'
+        f'<circle cx="32" cy="28" r="13" fill="{piel_c}"/>'
+        f'<circle cx="19.5" cy="29" r="2.5" fill="{piel_c}"/><circle cx="44.5" cy="29" r="2.5" fill="{piel_c}"/>'
+        f'{detalle}{encima}'
         '<circle cx="27" cy="29.5" r="1.7" fill="#1B1E29"/><circle cx="37" cy="29.5" r="1.7" fill="#1B1E29"/>'
         f'{ojos}'
         '<circle cx="24.5" cy="33.5" r="2.2" fill="#E8776B" opacity=".28"/><circle cx="39.5" cy="33.5" r="2.2" fill="#E8776B" opacity=".28"/>'
-        f'<path d="{sonrisa}" stroke="#1B1E29" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+        f'<path d="{sonrisa_d}" stroke="#1B1E29" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
         '</g></svg>')
+
+
+_STOP_INICIALES = {"de", "del", "la", "las", "el", "los", "en", "y", "con", "para", "e", "a"}
+
+
+def iniciales(texto):
+    """«Taller de confección en Carabayllo» -> «TC»; «Confecciones Rosa» -> «CR». Solo letras, máx. 2."""
+    import re
+    palabras = [w for w in re.findall(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]+", str(texto or "")) if w.lower() not in _STOP_INICIALES]
+    return "".join(w[0] for w in palabras[:2]).upper() or "C"
+
+
+@register.filter(name="iniciales")
+def iniciales_filtro(texto):
+    return iniciales(texto)
+
+
+def _glifo_rubro(tipo):
+    """Dibujo chico en la vidriera: máquina de coser (taller), tijera (servicio), rollo de tela (tienda)."""
+    trazo = 'stroke="#1B1E29" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"'
+    if tipo == "proveedor":
+        return (f'<g {trazo}><circle cx="20.5" cy="49" r="1.8"/><circle cx="26" cy="49" r="1.8"/>'
+                '<path d="M21.8 47.6 27.8 41.8M24.7 47.6 18.7 41.8"/></g>')
+    if tipo == "tienda":
+        return (f'<g {trazo}><path d="M19.3 44.6h9.4l-.9 6.4h-7.6z" fill="#FFFFFF"/>'
+                '<path d="M21.8 44.6v-1.3a2.2 2.2 0 0 1 4.4 0v1.3"/></g>')  # bolsa de compras
+    return (f'<g {trazo}><path d="M18 50.3h12M19.6 50.3v-7.3h8.6v3.4M26.9 46.4v2.6"/></g>'
+            '<circle cx="21.6" cy="45.8" r="1" fill="#1B1E29"/>')
+
+
+def _svg_local(semilla, tipo="taller", ini="C", piel="", ropa="", fondo="", accesorio="", sonrisa="", **_):
+    """Avatar de un NEGOCIO (Percy 25-11-2026): fachada con toldo, letrero con sus iniciales y su rubro en la vidriera."""
+    from django.utils.html import escape
+    from sitio.avatar import FACHADA
+    h = _hashlib.sha1((semilla or "negocio").encode()).digest()
+
+    def _elegir(valor, por_defecto, total):
+        try:
+            indice = int(valor)
+        except (TypeError, ValueError):
+            return por_defecto
+        return indice if 0 <= indice < total else por_defecto
+
+    fondo_c = _FONDOS[_elegir(fondo, h[0] % len(_FONDOS), len(_FONDOS))]
+    pared = FACHADA[_elegir(piel, h[1] % len(FACHADA), len(FACHADA))]
+    toldo = _ROPA[_elegir(ropa, h[3] % len(_ROPA), len(_ROPA))]
+    i_letrero = _elegir(accesorio, h[4] % len(_GORRA), len(_GORRA))
+    letrero = _GORRA[i_letrero]
+    letra = "#1B1E29" if i_letrero == 3 else "#FFFFFF"  # mostaza: letra oscura para que se lea
+    forma = _elegir(sonrisa, h[7] % 3, 3)
+    ini = escape(str(ini or "C")[:2])
+    if forma == 0:  # rayas con borde festoneado
+        colores = [toldo if i % 2 == 0 else "#FFFFFF" for i in range(6)]
+        toldo_svg = ("".join(f'<rect x="{11 + i * 7}" y="29" width="7" height="6" fill="{c}"/>' for i, c in enumerate(colores))
+                     + "".join(f'<circle cx="{14.5 + i * 7}" cy="35" r="3.5" fill="{c}"/>' for i, c in enumerate(colores)))
+    elif forma == 1:  # liso festoneado
+        toldo_svg = (f'<rect x="11" y="29" width="42" height="6" fill="{toldo}"/>'
+                     + "".join(f'<circle cx="{14.5 + i * 7}" cy="35" r="3.5" fill="{toldo}"/>' for i in range(6)))
+    else:  # ondas: borde ondulado con franja clara
+        toldo_svg = (f'<path d="M11 29h42v7.5c-3.5 2-7 2-10.5 0s-7-2-10.5 0-7 2-10.5 0-7-2-10.5 0z" fill="{toldo}"/>'
+                     '<rect x="11" y="31" width="42" height="1.6" fill="#FFFFFF" opacity=".55"/>')
+    fuente = "'Space Grotesk',system-ui,sans-serif"
+    return mark_safe(
+        '<svg class="av-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">'
+        f'<circle cx="32" cy="32" r="32" fill="{fondo_c}"/>'
+        '<rect x="4" y="57" width="56" height="8" fill="#000000" opacity=".08"/>'
+        f'<rect x="12" y="24" width="40" height="34" fill="{pared}" stroke="#1B1E29" stroke-opacity=".12"/>'
+        f'<rect x="15" y="16" width="34" height="11" rx="2" fill="{letrero}"/>'
+        f'<text x="32" y="24.4" text-anchor="middle" font-family="{fuente}" font-size="8.5" font-weight="700" fill="{letra}">{ini}</text>'
+        f'{toldo_svg}'
+        '<rect x="16" y="40" width="16" height="12.5" rx="1" fill="#E3F1F8" stroke="#1B1E29" stroke-opacity=".25"/>'
+        f'{_glifo_rubro(tipo)}'
+        '<rect x="36" y="40.5" width="11" height="17.5" rx="1" fill="#1B1E29" opacity=".78"/>'
+        '<circle cx="44.5" cy="49.5" r=".9" fill="#F0B34A"/>'
+        '</svg>')
+
+
+def opciones_personaje(perfil):
+    if not hasattr(perfil, "av_piel"):
+        return {}
+    return {campo[3:]: str(getattr(perfil, campo, "") or "") for campo in (
+        "av_piel", "av_pelo", "av_peinado", "av_ropa", "av_fondo", "av_lentes", "av_genero", "av_sonrisa", "av_accesorio")}
 
 
 @register.filter
 def personaje(perfil):
-    """Avatar ilustrado y estable de una ficha (o de un texto)."""
+    """Avatar ilustrado y estable de una ficha (o de un texto). Negocios (taller, servicio, tienda): un local dibujado;
+    personas (personal): un personaje (Percy 25-11-2026)."""
+    from sitio.avatar import NEGOCIOS
     semilla = getattr(perfil, "slug", None) or str(perfil or "")
-    return _svg_personaje(semilla)
+    tipo = getattr(perfil, "tipo", "")
+    if tipo in NEGOCIOS:
+        nombre = getattr(perfil, "titulo_publico", "") or getattr(perfil, "nombre", "")
+        return _svg_local(semilla, tipo=tipo, ini=iniciales(nombre), **opciones_personaje(perfil))
+    return _svg_personaje(semilla, **opciones_personaje(perfil))
 
 
 @register.filter

@@ -10,8 +10,9 @@
 import hashlib
 import hmac
 import json
+import os
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import unicodedata
 from pathlib import Path
 
@@ -159,6 +160,30 @@ FOTO_OK = re.compile(r"^[0-9a-f]{16}\.(jpe?g|png|webp)$")
 
 
 _REHECHAS = {}
+# 25-11-2026 (Percy: «demora en cargar»): en la nube, preguntar por cada foto tomaba 0.2 s × miles de fotos.
+# Ahora se pide la lista de anuncios/ UNA vez (1.4 s para 1,700 fotos). None = aún no se pidió; False = no se pudo.
+_PUBLICADAS = None
+
+
+def foto_publicada(destino):
+    """¿Ya está publicada? En el disco local se pregunta directo (es instantáneo); en Supabase, con la lista."""
+    global _PUBLICADAS
+    from django.core.files.storage import default_storage
+
+    if not hasattr(default_storage, "listar"):
+        return default_storage.exists(destino)
+    if _PUBLICADAS is None:
+        try:
+            _PUBLICADAS = {f"anuncios/{n}" for n in default_storage.listar("anuncios")}
+        except OSError as e:  # sin la lista se vuelve a preguntar foto por foto (lento, pero no se equivoca)
+            print(f"  no se pudo listar las fotos de la web ({e}): se revisan una por una")
+            _PUBLICADAS = False
+    return destino in _PUBLICADAS if _PUBLICADAS is not False else default_storage.exists(destino)
+
+
+def _anotar_publicada(destino, esta):
+    if _PUBLICADAS:
+        (_PUBLICADAS.add if esta else _PUBLICADAS.discard)(destino)
 
 
 def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
@@ -177,7 +202,7 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
     destino = f"anuncios/{nombre.rsplit('.', 1)[0]}.webp"
     if destino in _REHECHAS:  # la misma foto en varias fichas: se limpia una sola vez por corrida
         return _REHECHAS[destino]
-    if default_storage.exists(destino) and not rehacer:
+    if foto_publicada(destino) and not rehacer:
         return destino
     origen = Path(carpeta) / nombre
     if not origen.is_file() or cajas is None:
@@ -186,8 +211,9 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
         im = limpiar(origen, cajas)
     except (OSError, ValueError):
         return ""
-    if default_storage.exists(destino):
+    if foto_publicada(destino):
         default_storage.delete(destino)
+        _anotar_publicada(destino, False)
     if im is None:
         _REHECHAS[destino] = ""
         return ""
@@ -196,6 +222,7 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
     im.save(buf, "WEBP", quality=72, method=4)
     try:
         _REHECHAS[destino] = default_storage.save(destino, ContentFile(buf.getvalue()))
+        _anotar_publicada(_REHECHAS[destino], True)
     except OSError as e:  # 19-11-2026: un 400 de Supabase con UNA foto tumbaba toda la importación
         detalle = e.read()[:200].decode("utf-8", "replace") if hasattr(e, "read") else str(e)
         print(f"  foto {destino} no se subió: {detalle}")
@@ -205,13 +232,11 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
 
 def ocr_pendientes(filas, carpeta=MINIATURAS, rehacer=False):
     """OCR de una sola pasada para todas las fotos que hay que publicar: {nombre: cajas}."""
-    from django.core.files.storage import default_storage
-
     from directorio.fotos_anuncio import ocr_cajas
 
     nombres = {str((e or {}).get("img") or "") for f in filas for e in (f.get("enlaces") or [])[:4]}
     nombres = {n for n in nombres if FOTO_OK.match(n) and (Path(carpeta) / n).is_file()
-               and (rehacer or not default_storage.exists(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
+               and (rehacer or not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
     if not nombres:
         return {}
     por_ruta = ocr_cajas([str(Path(carpeta) / n) for n in sorted(nombres)])
@@ -228,8 +253,8 @@ def enlaces_validos(lista, carpeta=MINIATURAS, ocr=None, rehacer=False, persona=
         url = url if ENLACE_OK.match(url) else ""
         nombre = str(e.get("img") or "")
         img = subir_foto(nombre, carpeta, (ocr or {}).get(nombre), rehacer)
-        if not url and not img:
-            continue
+        if not url and not img and not str(e.get("texto") or "").strip():
+            continue  # 25-11-2026: un comentario en post ajeno llega sin enlace ni foto, solo con su texto
         red = "tiktok" if "tiktok.com" in url else "facebook" if url else (e.get("red") if e.get("red") in Perfil.REDES else "")
         fecha = str(e.get("fecha") or "")[:16].replace("T", " ")  # «2026-11-18 15:42» (o solo el día)
         try:
@@ -271,6 +296,82 @@ def encontrar(indice, texto):
     return None
 
 
+TANDA = 100  # fichas por transacción: si se corta internet, lo ya guardado se queda y la siguiente corrida sigue
+
+
+def _destino_bd():
+    """Qué base de datos es (PC, web o dev): cada una tiene su propia lista de fichas ya al día."""
+    from django.db import connection
+    s = connection.settings_dict
+    clave = f"{s['ENGINE']}|{s.get('HOST')}|{s.get('PORT')}|{s.get('NAME')}|{(s.get('OPTIONS') or {}).get('options', '')}"
+    return hashlib.sha1(clave.encode()).hexdigest()[:12]
+
+
+def _huella_fila(f):
+    return hashlib.sha1(json.dumps(f, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+# si cambia este archivo (otra regla de limpieza, de títulos…), se vuelven a revisar todas
+VERSION = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]
+
+
+class AlDia:
+    """datos/importar_al_dia_<bd>.json: {huella privada de la ficha: huella de su fila}. Solo huellas, sin celulares."""
+
+    def __init__(self, activo):
+        self.activo = activo
+        self.ruta = Path(settings.BASE_DIR) / "datos" / f"importar_al_dia_{_destino_bd()}.json"
+        self.filas = {}
+        if activo and self.ruta.is_file():
+            try:
+                d = json.loads(self.ruta.read_text(encoding="utf-8"))
+                self.filas = d.get("filas", {}) if d.get("version") == VERSION else {}
+            except ValueError:
+                self.filas = {}
+
+    def igual(self, ref, f):
+        return self.activo and self.filas.get(ref) == _huella_fila(f)
+
+    def anotar(self, ref, f):
+        if self.activo:
+            self.filas[ref] = _huella_fila(f)
+
+    def olvidar(self, refs):
+        for r in refs:
+            self.filas.pop(r, None)
+
+    def guardar(self):
+        if not self.activo:
+            return
+        self.ruta.parent.mkdir(exist_ok=True)
+        tmp = self.ruta.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"version": VERSION, "filas": self.filas}), encoding="utf-8")
+        os.replace(tmp, self.ruta)
+
+
+def _slug_libre(perfil):
+    """Igual que Perfil.save() (nombre → slug, -2, -3…), pero con UNA consulta: el modelo pregunta número por número y
+    con 200 «taller-de-confeccion-en-san-juan-de-lurigancho» eran 200 consultas por ficha nueva (25-11-2026)."""
+    from django.utils.text import slugify
+    base = slugify(perfil.nombre)[:90] or perfil.tipo
+    usados = set(Perfil.objects.filter(slug__startswith=base).exclude(pk=perfil.pk).values_list("slug", flat=True))
+    slug, n = base, 2
+    while slug in usados:
+        slug, n = f"{base}-{n}", n + 1
+    return slug
+
+
+def _poner(perfil, campo, objetos, nuevo):
+    """m2m.set() solo si cambió (con prefetch, comparar no cuesta consultas; set() cuesta 2 o 3)."""
+    objetos = set(objetos)
+    if nuevo:
+        if objetos:
+            getattr(perfil, campo).set(objetos)
+        return
+    if {o.pk for o in getattr(perfil, campo).all()} != {o.pk for o in objetos}:
+        getattr(perfil, campo).set(objetos)
+
+
 class Command(BaseCommand):
     help = "Importa talleres y proveedores del buscador de Hipertex como fichas sin reclamar"
 
@@ -279,17 +380,47 @@ class Command(BaseCommand):
         parser.add_argument("--miniaturas", default=str(MINIATURAS), help="Carpeta de fotos del buscador de Hipertex")
         parser.add_argument("--rehacer-fotos", action="store_true", help="Vuelve a limpiar y subir todas las fotos")
         parser.add_argument("--solo-con-celular", action="store_true", help="Omitir fichas sin celular (no se podrán reclamar)")
+        # Percy 25-11-2026: «no cargues algo tan antiguo, solo de los últimos 7 días siempre» (la tarea pasa --dias 7)
+        parser.add_argument("--dias", type=int, default=0, help="Solo fichas con anuncio en los últimos N días (0 = todas)")
+        parser.add_argument("--saltar-iguales", action="store_true",
+                            help="No vuelve a guardar las fichas que no cambiaron desde la última corrida en esta BD")
 
-    @transaction.atomic
     def handle(self, *args, **o):
+        global _PUBLICADAS
+        _PUBLICADAS = None  # la lista de fotos se pide de nuevo en cada corrida
         filas = json.loads(Path(o["archivo"]).read_text(encoding="utf-8"))
-        ocr = ocr_pendientes(filas, o["miniaturas"], o["rehacer_fotos"])
-        self.stdout.write(f"Fotos para limpiar con OCR: {len(ocr)}")
-        zonas, prendas, servicios, maquinas = buscador(Zona), buscador(Prenda), buscador(Servicio), buscador(TipoMaquina)
-        rubros = buscador(Rubro)
-        especialidades = Especialidad.objects.filter(activo=True)
-        creadas = actualizadas = omitidas = 0
-        vistas = set()
+        avisar = bool(os.environ.get("CHAMBATEX_ACTUALIZACION_ID"))
+        escala = os.environ.get("CHAMBATEX_PROGRESO_NUBE", "")  # «62:34»: esta BD es la de la web, se anota directo
+        ultimo_aviso = [0.0]
+
+        def progreso(porcentaje, etapa):
+            if not avisar:
+                return
+            if not escala:
+                self.stdout.write(f"PROGRESO|{porcentaje}|{etapa}")
+                self.stdout.flush()
+                return
+            import time
+            if time.monotonic() - ultimo_aviso[0] < 10:
+                return
+            ultimo_aviso[0] = time.monotonic()
+            from django.db import DatabaseError
+            from django.utils import timezone
+            from sitio.models import Actualizacion
+            base, ancho = (int(x) for x in escala.split(":"))
+            pct = min(100, base + porcentaje * ancho // 100)
+            try:
+                Actualizacion.objects.filter(pk=int(os.environ["CHAMBATEX_ACTUALIZACION_ID"]), progreso__lte=pct,
+                                             estado=Actualizacion.Estado.CORRIENDO).update(
+                    progreso=pct, etapa=etapa[:120], progreso_actualizado=timezone.now())
+            except (DatabaseError, ValueError):
+                pass  # la barra no debe tumbar la carga
+
+        progreso(8, "Leyendo anuncios del buscador")
+        al_dia = AlDia(o["saltar_iguales"])
+        limite = (date.today() - timedelta(days=o["dias"])).isoformat() if o["dias"] else ""
+        # 1) quiénes siguen en el buscador (todas, aunque sean antiguas: sirve para ocultar las que ya no salen)
+        vistas, candidatas, omitidas, antiguas = set(), [], 0, 0
         for f in filas:
             cel = normalizar_celular(f.get("tel"))
             if o["solo_con_celular"] and len(cel) != 9:
@@ -298,83 +429,149 @@ class Command(BaseCommand):
             clave = f"hipertex:{f['tipo']}:{f.get('clave') or cel}"
             ref = ref_privada(clave)
             vistas.add(ref)
-            perfil = Perfil.objects.filter(origen_ref=ref).first()
-            if perfil is None and len(clave) > 80:  # huellas viejas se sacaban de la clave cortada a 80 letras
-                perfil = Perfil.objects.filter(origen_ref=ref_privada(clave[:80]), origen=Perfil.Origen.IMPORTADO).first()
-                if perfil:
-                    perfil.origen_ref = ref
-            if perfil and perfil.reclamado:
-                omitidas += 1  # ya es de alguien: no se toca lo que el dueño editó
+            if limite and str(f.get("ultimo") or "")[:10] < limite:
+                antiguas += 1
                 continue
-            nuevo = perfil is None
-            perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
-            perfil.zona = encontrar(zonas, f.get("zona"))
-            perfil.nombre = perfil.nombre or {"taller": "Taller importado", "tienda": "Tienda importada", "maquinista": "Maquinista importado"}.get(f["tipo"], "Proveedor importado")
-            perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
-            if nuevo:
-                perfil.slug = ""
-            perfil.anuncios = min(int(f.get("anuncios") or 0), 32000)
-            try:
-                perfil.ultimo_anuncio = date.fromisoformat(f.get("ultimo") or "")
-            except ValueError:
-                perfil.ultimo_anuncio = None
-            perfil.redes = ",".join(r for r in f.get("redes", []) if r in Perfil.REDES)[:40]
-            perfil.enlaces = enlaces_validos(f.get("enlaces"), o["miniaturas"], ocr, o["rehacer_fotos"],
-                                             persona=f["tipo"] == "maquinista")
-            # el celular que la persona puso en su anuncio público (Percy 18-11-2026); nunca va en el HTML
-            perfil.whatsapp_anuncio = cel if len(cel) == 9 and cel.startswith("9") else ""
-            # Percy 19-11-2026: maquinista de Facebook sin número → nombre y perfil para escribirle por DM
-            fb = f.get("facebook") or {}
-            ok = f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
-            perfil.facebook_perfil = str(fb["perfil"])[:200] if ok else ""
-            perfil.facebook_nombre = " ".join(str(fb.get("nombre") or "").split())[:80] if ok else ""
-            perfil.save()
-            perfil.prendas.set({p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p})
-            servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}
-            # Percy 19-11-2026: rubro solo si el nombre coincide EXACTO («Pretina y elástico» no es una tienda de avíos
-            # por decir «elástico»); los vendedores de máquinas llegan como tipo «tienda» con su rubro.
-            vende = {r for r in (rubros.get(plano(x).strip()) for x in f.get("servicios", [])) if r}
-            vende |= {r for r in (encontrar(rubros, x) for x in f.get("rubros", [])) if r}
-            if perfil.tipo == "proveedor" and vende and not servs:  # solo vende máquinas, telas o insumos: es una tienda
-                perfil.tipo = "tienda"
-                perfil.save(update_fields=["tipo"])
-            elif perfil.tipo == "tienda" and f["tipo"] == "proveedor" and servs:  # mal pasada a tienda antes (19-11-2026)
-                perfil.tipo = "proveedor"
-                perfil.save(update_fields=["tipo"])
-            perfil.servicios.set(servs)
-            perfil.rubros.set(vende if perfil.tipo == "tienda" else [])
-            maqs = {m for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m}
-            for m in maqs:
-                MaquinaPerfil.objects.get_or_create(perfil=perfil, tipo=m)
-            perfil.maquinas.exclude(tipo__in=maqs).delete()  # las que ya no salen en sus anuncios
-            esp = {MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None}
-            if perfil.tipo == "maquinista":  # su especialidad = la primera máquina que nombra (19-11-2026)
-                orden = [MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m]
-                perfil.especialidad = especialidades.filter(slug__in=[e for e in orden if e][:1]).first()
-                perfil.save(update_fields=["especialidad"])
-            perfil.busca_personal.set(especialidades.filter(slug__in=esp) if f.get("busca_personal") else [])
-            # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
-            con_datos = bool(perfil.zona_id or perfil.prendas.exists() or perfil.servicios.exists()
-                             or perfil.rubros.exists() or perfil.especialidad_id)
-            if not con_datos:
-                perfil.activo, perfil.oculto_por = False, "sin_datos"
-            elif nuevo or perfil.activo or perfil.oculto_por in ("sync", "sin_datos"):
-                perfil.activo, perfil.oculto_por = True, ""
-            # si no, la ocultó el equipo desde el admin: se respeta
-            # el título se rehace siempre (zona y prendas pueden cambiar); el slug sale de él solo al crear
-            perfil.nombre = perfil.titulo_publico
-            if nuevo:
-                perfil.slug = ""
-            perfil.save()
-            creadas += nuevo
-            actualizadas += not nuevo
+            candidatas.append((f, cel, clave, ref))
+        # 2) las que no cambiaron desde la última corrida (y siguen en la BD, visibles o como las dejó el equipo)
+        sin_cambios = 0
+        if al_dia.activo:
+            iguales = sorted({ref for f, _, _, ref in candidatas if al_dia.igual(ref, f)})
+            en_bd = set()
+            for i in range(0, len(iguales), 500):
+                en_bd |= set(Perfil.objects.filter(origen_ref__in=iguales[i:i + 500]).exclude(activo=False, oculto_por="sync")
+                             .values_list("origen_ref", flat=True))
+            pendientes = [c for c in candidatas if c[3] not in en_bd]
+            sin_cambios = len(candidatas) - len(pendientes)
+            candidatas = pendientes
+        total = max(len(candidatas), 1)
+        progreso(12, f"Revisando fotos de {len(candidatas)} fichas")
+        ocr = ocr_pendientes([c[0] for c in candidatas], o["miniaturas"], o["rehacer_fotos"])
+        self.stdout.write(f"Fotos para limpiar con OCR: {len(ocr)}")
+        progreso(16, "Fotos revisadas")
+        zonas, prendas, servicios, maquinas = buscador(Zona), buscador(Prenda), buscador(Servicio), buscador(TipoMaquina)
+        rubros = buscador(Rubro)
+        esp_slug = {e.slug: e for e in Especialidad.objects.filter(activo=True)}
+        creadas = actualizadas = 0
+        for inicio in range(0, len(candidatas), TANDA):
+            lote = candidatas[inicio:inicio + TANDA]
+            previos = {}
+            for p in (Perfil.objects.filter(origen_ref__in=[c[3] for c in lote]).order_by("pk")
+                      .select_related("zona", "especialidad")
+                      .prefetch_related("prendas", "servicios", "rubros", "busca_personal", "maquinas__tipo")):
+                previos.setdefault(p.origen_ref, p)
+            listas = []
+            with transaction.atomic():
+                for f, cel, clave, ref in lote:
+                    nuevo, completa = self._una(f, cel, clave, ref, previos.get(ref), o, ocr, zonas, prendas, servicios,
+                                                maquinas, rubros, esp_slug)
+                    if nuevo is None:
+                        omitidas += 1
+                        continue
+                    creadas += nuevo
+                    actualizadas += not nuevo
+                    if completa:
+                        listas.append((ref, f))
+            for ref, f in listas:  # recién confirmada la tanda en la BD
+                al_dia.anotar(ref, f)
+            al_dia.guardar()
+            hechas = inicio + len(lote)
+            progreso(20 + int(35 * hechas / total), f"Fichas: {hechas}/{len(candidatas)}")
+        resumen = f"Creadas {creadas}, actualizadas {actualizadas}, sin cambios {sin_cambios}, "
+        resumen += f"de más de {o['dias']} días {antiguas}, " if o["dias"] else ""
+        resumen += f"omitidas {omitidas}"
         # ya no salen en el buscador (p. ej. eran clientes que piden taller): se ocultan, no se borran
         previas = Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:").count()
         if len(vistas) < previas * 0.7:  # exportación vacía o a medias: no se oculta nada (mejor sobrar que borrar)
             self.stdout.write(self.style.WARNING(f"La exportación trae {len(vistas)} de {previas} fichas: no se oculta ninguna."))
-            self.stdout.write(self.style.SUCCESS(f"Creadas {creadas}, actualizadas {actualizadas}, omitidas {omitidas}"))
+            self.stdout.write(self.style.SUCCESS(resumen))
             return
-        ocultas = (Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:", dueno__isnull=True,
-                                         activo=True).exclude(origen_ref__in=vistas).update(activo=False, oculto_por="sync"))
-        self.stdout.write(self.style.SUCCESS(f"Creadas {creadas}, actualizadas {actualizadas}, omitidas {omitidas}, "
-                                             f"ocultas por no estar en el buscador {ocultas}"))
+        a_ocultar = (Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:", dueno__isnull=True,
+                                           activo=True).exclude(origen_ref__in=vistas))
+        refs = list(a_ocultar.values_list("origen_ref", flat=True))
+        ocultas = a_ocultar.update(activo=False, oculto_por="sync")
+        al_dia.olvidar(refs)  # si reaparecen, se vuelven a revisar
+        al_dia.guardar()
+        self.stdout.write(self.style.SUCCESS(f"{resumen}, ocultas por no estar en el buscador {ocultas}"))
+
+    def _una(self, f, cel, clave, ref, perfil, o, ocr, zonas, prendas, servicios, maquinas, rubros, esp_slug):
+        """Crea o actualiza UNA ficha. Devuelve (nuevo, completa) o (None, False) si se omite (tiene dueño).
+        completa = False si alguna foto no se pudo publicar: no se anota como «al día» y se reintenta."""
+        if perfil is None and len(clave) > 80:  # huellas viejas se sacaban de la clave cortada a 80 letras
+            perfil = Perfil.objects.filter(origen_ref=ref_privada(clave[:80]), origen=Perfil.Origen.IMPORTADO).first()
+            if perfil:
+                perfil.origen_ref = ref
+        if perfil and perfil.reclamado:
+            return None, False  # ya es de alguien: no se toca lo que el dueño editó
+        nuevo = perfil is None
+        perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
+        perfil.zona = encontrar(zonas, f.get("zona"))
+        perfil.nombre = perfil.nombre or {"taller": "Taller importado", "tienda": "Tienda importada", "maquinista": "Maquinista importado"}.get(f["tipo"], "Proveedor importado")
+        perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
+        if nuevo:  # dirección provisional única: el modelo no tiene que buscar «taller-importado-N» libre
+            perfil.slug = "nueva-" + ref.rsplit(":", 1)[-1][:30]
+        perfil.anuncios = min(int(f.get("anuncios") or 0), 32000)
+        try:
+            perfil.ultimo_anuncio = date.fromisoformat(f.get("ultimo") or "")
+        except ValueError:
+            perfil.ultimo_anuncio = None
+        perfil.redes = ",".join(r for r in f.get("redes", []) if r in Perfil.REDES)[:40]
+        perfil.enlaces = enlaces_validos(f.get("enlaces"), o["miniaturas"], ocr, o["rehacer_fotos"],
+                                         persona=f["tipo"] == "maquinista")
+        # al día = cada foto quedó publicada o se descartó a propósito (limpiar() no la publica); si falló, se reintenta
+        nombres = [str((e or {}).get("img") or "") for e in (f.get("enlaces") or [])[:4]]
+        completa = all(_REHECHAS.get(d) == "" or foto_publicada(d) for d in
+                       (f"anuncios/{n.rsplit('.', 1)[0]}.webp" for n in nombres
+                        if FOTO_OK.match(n) and (Path(o["miniaturas"]) / n).is_file()))
+        # el celular que la persona puso en su anuncio público (Percy 18-11-2026); nunca va en el HTML
+        perfil.whatsapp_anuncio = cel if len(cel) == 9 and cel.startswith("9") else ""
+        # Percy 19-11-2026: maquinista de Facebook sin número → nombre y perfil para escribirle por DM
+        fb = f.get("facebook") or {}
+        ok = f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
+        perfil.facebook_perfil = str(fb["perfil"])[:200] if ok else ""
+        perfil.facebook_nombre = " ".join(str(fb.get("nombre") or "").split())[:80] if ok else ""
+        if nuevo:
+            perfil.save()  # necesita id para prendas, servicios, máquinas…
+        prendas_f = {p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p}
+        _poner(perfil, "prendas", prendas_f, nuevo)
+        servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}
+        # Percy 19-11-2026: rubro solo si el nombre coincide EXACTO («Pretina y elástico» no es una tienda de avíos
+        # por decir «elástico»); los vendedores de máquinas llegan como tipo «tienda» con su rubro.
+        vende = {r for r in (rubros.get(plano(x).strip()) for x in f.get("servicios", [])) if r}
+        vende |= {r for r in (encontrar(rubros, x) for x in f.get("rubros", [])) if r}
+        if perfil.tipo == "proveedor" and vende and not servs:  # solo vende máquinas, telas o insumos: es una tienda
+            perfil.tipo = "tienda"
+        elif perfil.tipo == "tienda" and f["tipo"] == "proveedor" and servs:  # mal pasada a tienda antes (19-11-2026)
+            perfil.tipo = "proveedor"
+        _poner(perfil, "servicios", servs, nuevo)
+        rubros_f = vende if perfil.tipo == "tienda" else set()
+        _poner(perfil, "rubros", rubros_f, nuevo)
+        maqs = {m for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m}
+        actuales = {} if nuevo else {mp.tipo_id: mp for mp in perfil.maquinas.all()}
+        faltan = [m for m in maqs if m.pk not in actuales]
+        sobran = [mp.pk for tipo_id, mp in actuales.items() if tipo_id not in {m.pk for m in maqs}]
+        for m in faltan:
+            MaquinaPerfil.objects.get_or_create(perfil=perfil, tipo=m)
+        if sobran:  # las que ya no salen en sus anuncios
+            MaquinaPerfil.objects.filter(pk__in=sobran).delete()
+        if faltan or sobran:
+            getattr(perfil, "_prefetched_objects_cache", {}).pop("maquinas", None)
+        esp = {MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None}
+        if perfil.tipo == "maquinista":  # su especialidad = la primera máquina que nombra (19-11-2026)
+            orden = [MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m]
+            orden = [e for e in orden if e and e in esp_slug]
+            perfil.especialidad = esp_slug[orden[0]] if orden else None
+        _poner(perfil, "busca_personal", [esp_slug[s] for s in esp if s in esp_slug] if f.get("busca_personal") else [], nuevo)
+        # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
+        con_datos = bool(perfil.zona_id or prendas_f or servs or rubros_f or perfil.especialidad_id)
+        if not con_datos:
+            perfil.activo, perfil.oculto_por = False, "sin_datos"
+        elif nuevo or perfil.activo or perfil.oculto_por in ("sync", "sin_datos"):
+            perfil.activo, perfil.oculto_por = True, ""
+        # si no, la ocultó el equipo desde el admin: se respeta
+        # el título se rehace siempre (zona y prendas pueden cambiar); el slug sale de él solo al crear
+        perfil.nombre = perfil.titulo_publico
+        if nuevo:
+            perfil.slug = _slug_libre(perfil)
+        perfil.save()
+        return nuevo, completa

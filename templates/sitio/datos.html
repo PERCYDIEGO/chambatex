@@ -2,23 +2,28 @@
 {% block titulo %}Mis datos personales{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
-<div class="form-page" style="max-width:680px">
-  <div class="page-head" style="padding-top:12px"><h1>Mis datos personales</h1>
-    <p>Puedes pedir acceso, rectificación, cancelación u oposición sin crear cuenta. Te daremos un número de solicitud y te responderemos en los plazos de la <a href="{% url 'privacidad' %}">política de privacidad</a>.</p>
+<div class="form-page">
+  <div class="page-head"><h1>Mis datos personales</h1>
+    <p>Puedes pedir acceso, rectificación, cancelación u oposición sin crear cuenta. Te daremos un número de solicitud y te responderemos en los plazos de la <a class="link-tocable" href="{% url 'privacidad' %}">política de privacidad</a>.</p>
     <p class="small muted">Responsable: {{ sitio.responsable_nombre|default:sitio.nombre_sitio }}{% if sitio.responsable_correo %} · {{ sitio.responsable_correo }}{% endif %}</p></div>
-  {% if acuse %}<div class="note" role="status" style="margin-bottom:16px">
+  {% if para_clave %}
+  <div class="note info" role="note"><i class="ph ph-info" aria-hidden="true"></i><span>Estás pidiendo una clave nueva. Confirmamos por WhatsApp en horario de oficina y te la enviamos al celular de tu cuenta; la clave temporal dura 24 horas desde que te la damos. Los demás trámites siguen los plazos de la política.</span></div>
+  {% endif %}
+  {% if acuse %}<div class="note ok" role="status" id="acuse-solicitud" tabindex="-1" style="margin-bottom:16px">
     <b>Recibimos tu solicitud #{{ acuse.numero }} el {{ acuse.fecha }}.</b>
-    <span class="small muted">Guarda ese número. Respondemos en hasta 8 días si pediste información y en hasta 20 días hábiles para acceso o 10 días hábiles para rectificación, cancelación u oposición.</span>
-  </div>{% endif %}
+    {% if para_clave %}<span class="small muted">Te escribimos por WhatsApp en horario de oficina para confirmar; la clave temporal dura 24 horas desde que te la entregamos.</span>
+    {% else %}<span class="small muted">Guarda ese número. Respondemos en hasta 8 días si pediste información y en hasta 20 días hábiles para acceso o 10 días hábiles para rectificación, cancelación u oposición.</span>{% endif %}
+  </div><script>document.getElementById("acuse-solicitud")?.focus();</script>{% endif %}
   <form method="post" class="form stack" novalidate>{% csrf_token %}
+    {% if para_clave %}<input type="hidden" name="motivo" value="clave">{% endif %}
     {% include "includes/errores_form.html" %}
-    {% include "includes/campo.html" with campo=form.tipo %}
+    {% if para_clave %}<input type="hidden" name="tipo" value="acceso">{% else %}{% include "includes/campo.html" with campo=form.tipo %}{% endif %}
     {% include "includes/campo.html" with campo=form.nombre %}
     {% include "includes/campo.html" with campo=form.celular %}
     {% include "includes/campo.html" with campo=form.correo %}
     {% include "includes/campo.html" with campo=form.detalle %}
     <button class="btn btn-primary btn-block" type="submit">Enviar solicitud</button>
   </form>
-  <p class="small muted" style="margin-top:12px">Si tienes cuenta, también puedes <a href="{% url 'cuentas:eliminar' %}">eliminarla</a>. Para retirar una ficha importada, revisa la <a href="{% url 'privacidad' %}#retirar">sección de retiro</a>.</p>
+  <p class="small muted">Si tienes cuenta, también puedes <a class="link-tocable" href="{% url 'cuentas:eliminar' %}">eliminarla</a>. Para retirar una ficha importada, revisa la <a class="link-tocable" href="{% url 'privacidad' %}#retirar">sección de retiro</a>. {% if para_clave %}<a class="link-tocable" href="{% url 'cuentas:olvide' %}">Volver a «Olvidé mi contraseña»</a>{% endif %}</p>
 </div>
 {% endblock %}

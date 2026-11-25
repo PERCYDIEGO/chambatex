@@ -1,14 +1,29 @@
 from django import forms
+from django.utils.safestring import mark_safe
 
+from sitio.avatar import ETIQUETAS_NEGOCIO, GRUPOS_NEGOCIO, MUESTRAS, MUESTRAS_NEGOCIO, NEGOCIOS
 from sitio.imagenes import cuadrar
 
 from .models import Perfil, Tipo
 
+AVATAR_FIELDS = ("av_piel", "av_genero", "av_lentes", "av_pelo", "av_peinado", "av_accesorio", "av_ropa", "av_fondo", "av_sonrisa")
+AVATAR_GRUPOS = (
+    ("av_piel", "Color de piel", "Elige el tono que te representa."),
+    ("av_genero", "Género del dibujo", "Solo cambia un detalle del dibujo. Es opcional."),
+    ("av_lentes", "Lentes", "Puedes dejar que el dibujo decida por ti."),
+    ("av_pelo", "Color de cabello", ""),
+    ("av_peinado", "Peinado", "Gorra y pañuelo usan el color que elijas más abajo."),
+    ("av_accesorio", "Color de gorra o pañuelo", ""),
+    ("av_ropa", "Color de ropa", ""),
+    ("av_fondo", "Fondo", ""),
+    ("av_sonrisa", "Sonrisa", ""),
+)
+
 CAMPOS_POR_TIPO = {
-    Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "prendas", "capacidad_semana", "pedido_minimo", "anios_experiencia", "busca_personal"],
-    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia"],
-    Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "prendas", "pedido_minimo", "entrega", "anios_experiencia"],
-    Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia"],
+    Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "prendas", "capacidad_semana", "pedido_minimo", "anios_experiencia", "busca_personal", *AVATAR_FIELDS],
+    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
+    Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "prendas", "pedido_minimo", "entrega", "anios_experiencia", *AVATAR_FIELDS],
+    Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia", *AVATAR_FIELDS],
 }
 
 
@@ -18,8 +33,9 @@ class PerfilForm(forms.ModelForm):
         fields = sorted({c for campos in CAMPOS_POR_TIPO.values() for c in campos})
         widgets = {"prendas": forms.CheckboxSelectMultiple, "servicios": forms.CheckboxSelectMultiple,
                    "rubros": forms.CheckboxSelectMultiple,
-                   "busca_personal": forms.CheckboxSelectMultiple, "descripcion": forms.Textarea(attrs={"rows": 4}),
-                   "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"})}
+                    "busca_personal": forms.CheckboxSelectMultiple, "descripcion": forms.Textarea(attrs={"rows": 4}),
+                    "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+                    **{campo: forms.RadioSelect for campo in AVATAR_FIELDS}}
         labels = {"nombre": "Nombre que verán los demás", "descripcion": "Cuéntanos de ti",
                   "busca_personal": "¿Buscas personal ahora?"}
 
@@ -28,6 +44,7 @@ class PerfilForm(forms.ModelForm):
 
     def __init__(self, *args, tipo, **kwargs):
         super().__init__(*args, **kwargs)
+        self.tipo = tipo
         for campo in list(self.fields):
             if campo not in CAMPOS_POR_TIPO[tipo]:
                 del self.fields[campo]
@@ -63,8 +80,37 @@ class PerfilForm(forms.ModelForm):
         return [self[c] for c in self.fields if c in self.BASICOS and c != "avatar"]
 
     def extras(self):
-        return [self[c] for c in self.fields if c not in self.BASICOS]
+        return [self[c] for c in self.fields if c not in self.BASICOS and c not in AVATAR_FIELDS]
 
+    @property
+    def es_negocio(self):
+        return self.tipo in NEGOCIOS
+
+    def avatar_grupos(self):
+        """Grupos del editor. Negocio (Percy 25-11-2026): toldo, fachada, letrero y fondo de su local dibujado."""
+        negocio = self.es_negocio
+        definicion = GRUPOS_NEGOCIO if negocio else AVATAR_GRUPOS
+        muestras = MUESTRAS_NEGOCIO if negocio else MUESTRAS
+        grupos = []
+        for campo, titulo, ayuda in definicion:
+            if campo not in self.fields:
+                continue
+            opciones = []
+            for radio in self[campo]:
+                valor = str(radio.data["value"] or "")
+                muestra = muestras[campo][int(valor)] if campo in muestras and valor.isdigit() and int(valor) < len(muestras[campo]) else ""
+                etiqueta = radio.choice_label
+                if negocio and campo in ETIQUETAS_NEGOCIO and valor.isdigit():
+                    nombres = ETIQUETAS_NEGOCIO[campo]
+                    if int(valor) >= len(nombres):
+                        continue  # la fachada tiene 5 colores y el toldo 3 formas: el resto no aplica
+                    etiqueta = nombres[int(valor)]
+                opciones.append({"input": mark_safe(radio.tag()), "id": radio.id_for_label, "valor": valor,
+                                 "etiqueta": etiqueta, "muestra": muestra,
+                                 "seleccionado": bool(radio.data["selected"])})
+            grupos.append({"campo": self[campo], "titulo": titulo, "ayuda": ayuda,
+                           "opciones": opciones, "color": campo in muestras})
+        return grupos
 
     def clean_avatar(self):
         foto = self.cleaned_data.get("avatar")

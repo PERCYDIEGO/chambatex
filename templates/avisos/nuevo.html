@@ -2,12 +2,25 @@
 {% block titulo %}Publicar aviso{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
+<style>
+  @media (max-width: 720px) {
+    .form-page form > button[type="submit"] {
+      position: sticky;
+      bottom: calc(76px + env(safe-area-inset-bottom));
+      z-index: 5;
+    }
+  }
+</style>
 <div class="form-page">
-  <div class="page-head" style="padding-top:12px"><h1>Publicar aviso</h1><p>{{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.</p></div>
+  <div class="page-head" style="padding-top:12px">
+    <h1>Publicar aviso</h1>
+    <p>{{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.</p>
+    <p class="small muted">Cuatro datos rápidos: qué necesitas, título, dónde y un detalle breve. La remuneración es opcional.</p>
+  </div>
   <form method="post" class="form" novalidate>{% csrf_token %}
     {% include "includes/errores_form.html" %}
     {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
-    <button class="btn btn-primary btn-block" type="submit">Publicar aviso</button>
+    <button class="btn btn-primary btn-block" type="submit">Publicar mi aviso</button>
   </form>
 </div>
 {% endblock %}

@@ -1,6 +1,6 @@
 /* Phosphor Icons (MIT) recortado: solo los íconos que usa ChambaTex. Generado por scripts/generar_iconos_subset.py */
-@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=098517ee") format("woff2");font-weight:normal;font-style:normal;font-display:block}
-@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=ac561630") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=934dc27d") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=42248605") format("woff2");font-weight:normal;font-style:normal;font-display:block}
 .ph,.ph-fill{font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;speak:never;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:inline-block}
 .ph{font-family:"Phosphor"!important}
@@ -11,6 +11,7 @@
 .ph.ph-arrow-left:before{content:"\e058"}
 .ph.ph-arrow-right:before{content:"\e06c"}
 .ph.ph-arrow-square-out:before{content:"\e5de"}
+.ph.ph-arrow-u-up-left:before{content:"\e08a"}
 .ph.ph-article:before{content:"\e0a8"}
 .ph.ph-baby:before{content:"\e774"}
 .ph.ph-baseball-cap:before{content:"\ea28"}
@@ -85,6 +86,7 @@
 .ph.ph-shield-check:before{content:"\e40c"}
 .ph.ph-shirt-folded:before{content:"\ea92"}
 .ph.ph-shopping-bag:before{content:"\e416"}
+.ph.ph-shuffle:before{content:"\e422"}
 .ph.ph-sign-in:before{content:"\e428"}
 .ph.ph-sign-out:before{content:"\e42a"}
 .ph.ph-sliders-horizontal:before{content:"\e434"}
@@ -105,7 +107,6 @@
 .ph.ph-user-minus:before{content:"\e4ce"}
 .ph.ph-user-plus:before{content:"\e4d0"}
 .ph.ph-users-three:before{content:"\e68e"}
-.ph.ph-warning:before{content:"\e4e0"}
 .ph.ph-warning-circle:before{content:"\e4e2"}
 .ph.ph-whatsapp-logo:before{content:"\e5d0"}
 .ph.ph-wrench:before{content:"\e5d4"}
@@ -116,6 +117,7 @@
 .ph-fill.ph-arrow-left:before{content:"\e058"}
 .ph-fill.ph-arrow-right:before{content:"\e06c"}
 .ph-fill.ph-arrow-square-out:before{content:"\e5de"}
+.ph-fill.ph-arrow-u-up-left:before{content:"\e08a"}
 .ph-fill.ph-article:before{content:"\e0a8"}
 .ph-fill.ph-baby:before{content:"\e774"}
 .ph-fill.ph-baseball-cap:before{content:"\ea28"}
@@ -190,6 +192,7 @@
 .ph-fill.ph-shield-check:before{content:"\e40c"}
 .ph-fill.ph-shirt-folded:before{content:"\ea92"}
 .ph-fill.ph-shopping-bag:before{content:"\e416"}
+.ph-fill.ph-shuffle:before{content:"\e422"}
 .ph-fill.ph-sign-in:before{content:"\e428"}
 .ph-fill.ph-sign-out:before{content:"\e42a"}
 .ph-fill.ph-sliders-horizontal:before{content:"\e434"}
@@ -210,7 +213,6 @@
 .ph-fill.ph-user-minus:before{content:"\e4ce"}
 .ph-fill.ph-user-plus:before{content:"\e4d0"}
 .ph-fill.ph-users-three:before{content:"\e68e"}
-.ph-fill.ph-warning:before{content:"\e4e0"}
 .ph-fill.ph-warning-circle:before{content:"\e4e2"}
 .ph-fill.ph-whatsapp-logo:before{content:"\e5d0"}
 .ph-fill.ph-wrench:before{content:"\e5d4"}

@@ -8,13 +8,16 @@ from django.views.generic import RedirectView
 from directorio.sitemaps import PaginasSitemap, PerfilSitemap
 from guia.sitemaps import ArticuloSitemap
 from guia import views as guia_views
-from sitio import views as sitio_views
+from sitio import admin_actualizar, admin_vistas, views as sitio_views
 
 admin.site.site_header = "ChambaTex · administración"
 admin.site.site_title = "ChambaTex"
 admin.site.index_title = "Pagos, reseñas, reclamos y contenido"
 
 urlpatterns = [
+    path(f"{settings.ADMIN_RUTA}/actualizar-leads/", admin.site.admin_view(admin_actualizar.actualizar), name="sitio_actualizar"),
+    path(f"{settings.ADMIN_RUTA}/actualizar-leads/progreso/", admin.site.admin_view(admin_actualizar.progreso), name="sitio_actualizar_progreso"),
+    path(f"{settings.ADMIN_RUTA}/recuperaciones/", admin.site.admin_view(admin_vistas.recuperaciones), name="sitio_recuperaciones"),
     path(f"{settings.ADMIN_RUTA}/", admin.site.urls),
     path("", guia_views.inicio, name="inicio"),
     path("", include("guia.urls")),
@@ -31,6 +34,7 @@ urlpatterns = [
     path("robots.txt", sitio_views.robots),
     path("favicon.ico", RedirectView.as_view(url=static("favicon.ico"), permanent=True)),
     path("salud/", sitio_views.salud),
+    path("avatar/previa/", sitio_views.avatar_previa, name="avatar_previa"),
     path("sitemap.xml", sitemap, {"sitemaps": {"perfiles": PerfilSitemap, "paginas": PaginasSitemap, "guias": ArticuloSitemap}},
          name="django.contrib.sitemaps.views.sitemap"),
 ]

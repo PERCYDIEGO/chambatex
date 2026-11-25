@@ -66,7 +66,7 @@
         datos.set("conteo", "1");
         fetch(panel.action + "?" + datos.toString(), { headers: { "Accept": "application/json" } })
           .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (j) { if (j && j.n !== null) boton.textContent = "Ver " + j.n.toLocaleString("es-PE") + " resultado" + (j.n === 1 ? "" : "s"); })
+          .then(function (j) { if (j && j.n !== null) { var u = (boton.dataset.unidad || "resultado,resultados").split(","); boton.textContent = "Ver " + j.n.toLocaleString("es-PE") + " " + (j.n === 1 ? u[0] : u[1]); } })
           .catch(function () {});
       }, 250);
     });
@@ -337,4 +337,153 @@
   var general = document.querySelector("main .form-error");
   if (conError) conError.focus();
   else if (general) { general.setAttribute("tabindex", "-1"); general.focus(); }
+})();
+
+(function () {
+  /* Avatar de Mi ficha (Percy 25-11-2026): «Otro personaje» sortea uno nuevo, «Volver al anterior» deshace,
+     los detalles quedan plegados y al elegir una foto se ve al toque en el círculo grande. */
+  var editor = document.querySelector("[data-avatar-editor]");
+  if (!editor || !window.fetch) return;
+  var lienzo = document.getElementById("avatar-vista-previa");
+  var estado = document.getElementById("avatar-estado") || document.getElementById("avatar-vista-estado");
+  var azar = document.getElementById("avatar-azar");
+  var volver = document.getElementById("avatar-volver");
+  var archivo = document.querySelector('.avatar-field input[type="file"]');
+  var control = new AbortController();
+  var temporizador;
+  var ultimoCambio = "";
+  var historial = [];
+  var pendiente = false;  // hay una vista previa en camino: el dibujo de la pantalla aún no es el de las opciones
+  if (azar) azar.hidden = false;
+
+  function decir(texto) {
+    if (!estado) return;
+    estado.textContent = "";
+    setTimeout(function () { estado.textContent = texto; }, 20);
+  }
+
+  function radios() { return editor.querySelectorAll('input[type="radio"]'); }
+
+  function foto() {  // qué opción está marcada en cada grupo, para poder volver atrás
+    var f = {};
+    radios().forEach(function (i) { if (i.checked) f[i.name] = i.value; });
+    return f;
+  }
+
+  function marcarActivas() {
+    editor.querySelectorAll(".avatar-muestra").forEach(function (l) {
+      var i = l.querySelector("input");
+      l.classList.toggle("activa", !!(i && i.checked));
+    });
+  }
+
+  function actualizar() {
+    if (!lienzo) { ultimoCambio = ""; pendiente = false; return; }
+    var parametros = new URLSearchParams();
+    radios().forEach(function (input) {
+      if (input.checked && input.name.indexOf("av_") === 0 && input.value) parametros.set(input.name.slice(3), input.value);
+    });
+    if (editor.dataset.tipo) { parametros.set("tipo", editor.dataset.tipo); parametros.set("ini", editor.dataset.ini || ""); }
+    control.abort();
+    control = new AbortController();
+    lienzo.setAttribute("aria-busy", "true");
+    fetch(editor.dataset.url + "?" + parametros.toString(), { signal: control.signal, headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { if (!r.ok) throw new Error("fallo"); return r.text(); })
+      .then(function (svg) {
+        lienzo.removeAttribute("aria-busy");
+        pendiente = false;
+        if (!svg) return;
+        lienzo.innerHTML = svg;
+        if (ultimoCambio) decir(ultimoCambio);
+        ultimoCambio = "";
+      })
+      .catch(function (e) {
+        lienzo.removeAttribute("aria-busy");
+        if (e.name !== "AbortError") pendiente = false;
+        if (e.name !== "AbortError") decir("No se pudo mostrar el personaje. Revisa tu internet e intenta de nuevo.");
+      });
+  }
+
+  function programar() { pendiente = true; clearTimeout(temporizador); temporizador = setTimeout(actualizar, 80); }
+
+  editor.addEventListener("change", function (e) {
+    if (!e.target.name || e.target.name.indexOf("av_") !== 0) return;
+    marcarActivas();
+    var etiqueta = e.target.closest("label.avatar-muestra");
+    var nombre = etiqueta && etiqueta.querySelector(".avatar-muestra-nombre");
+    if (nombre && !ultimoCambio) ultimoCambio = nombre.textContent.trim() + " aplicado.";
+    programar();
+  });
+
+  function aplicar(f) {
+    radios().forEach(function (i) { i.checked = f[i.name] === i.value; });
+    marcarActivas();
+    programar();
+  }
+
+  if (azar) azar.addEventListener("click", function () {
+    historial.push({ opciones: foto(), dibujo: lienzo && !pendiente ? lienzo.innerHTML : "" });
+    if (historial.length > 10) historial.shift();
+    var nueva = {};
+    editor.querySelectorAll(".avatar-opcion").forEach(function (grupo) {
+      var opciones = [];
+      grupo.querySelectorAll('input[type="radio"]').forEach(function (input) { if (input.value) opciones.push(input); });
+      if (opciones.length) { var el = opciones[Math.floor(Math.random() * opciones.length)]; nueva[el.name] = el.value; }
+    });
+    ultimoCambio = (editor.dataset.tipo ? "Diseño nuevo." : "Personaje nuevo.") + " Se guarda al tocar Guardar.";
+    aplicar(nueva);
+    if (volver) volver.hidden = false;
+  });
+
+  if (volver) volver.addEventListener("click", function () {
+    if (!historial.length) return;
+    var anterior = historial.pop();
+    radios().forEach(function (i) { i.checked = anterior.opciones[i.name] === i.value; });
+    marcarActivas();
+    ultimoCambio = "";
+    if (lienzo && anterior.dibujo) {  // el mismo dibujo, sin volver a sortear
+      clearTimeout(temporizador); control.abort(); pendiente = false;
+      lienzo.removeAttribute("aria-busy");
+      lienzo.innerHTML = anterior.dibujo;
+    } else programar();  // se tocó dos veces muy rápido: se vuelve a dibujar con esas opciones
+    decir(editor.dataset.tipo ? "Volviste al diseño anterior." : "Volviste al personaje anterior.");
+    volver.hidden = !historial.length;
+    if (volver.hidden && azar) azar.focus();
+  });
+
+  // Negocio: el letrero lleva las iniciales del nombre; se actualiza mientras lo escribe
+  var campoNombre = document.querySelector('form input[name="nombre"]');
+  var PALABRAS_VACIAS = ["de", "del", "la", "las", "el", "los", "en", "y", "con", "para", "e", "a"];
+  function iniciales(texto) {
+    var palabras = (texto.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]+/g) || []).filter(function (w) { return PALABRAS_VACIAS.indexOf(w.toLowerCase()) < 0; });
+    return (palabras.slice(0, 2).map(function (w) { return w[0]; }).join("") || "C").toUpperCase();
+  }
+  if (campoNombre && editor.dataset.tipo) campoNombre.addEventListener("input", function () {
+    var nuevas = iniciales(campoNombre.value);
+    if (nuevas === editor.dataset.ini) return;
+    editor.dataset.ini = nuevas;
+    clearTimeout(temporizador); pendiente = true;
+    temporizador = setTimeout(actualizar, 400);
+  });
+
+  // Foto elegida: se ve al toque en el círculo grande (aún no se sube; se guarda con el botón Guardar)
+  if (archivo) archivo.addEventListener("change", function () {
+    var f = archivo.files && archivo.files[0];
+    var circulo = document.querySelector(".avatar-principal .avatar-lienzo");
+    if (!f || !circulo || !window.URL) return;
+    var vieja = circulo.querySelector("img[data-local]");
+    if (vieja) URL.revokeObjectURL(vieja.src);
+    circulo.innerHTML = "";
+    var img = document.createElement("img");
+    img.setAttribute("data-local", "");
+    img.alt = "";
+    img.src = URL.createObjectURL(f);
+    circulo.appendChild(img);
+    circulo.closest(".av").classList.remove("av-ilustrado");
+    if (azar && circulo.id === "avatar-vista-previa") { azar.hidden = true; if (volver) volver.hidden = true; circulo.removeAttribute("id"); lienzo = null; }
+    var ayuda = document.getElementById("avatar-hint");
+    if (ayuda) ayuda.textContent = "Tu foto se recorta en círculo. Se guarda al tocar Guardar.";
+    ultimoCambio = "";
+    decir("Foto lista. Se guarda al tocar Guardar.");
+  });
 })();

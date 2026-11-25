@@ -1048,3 +1048,132 @@ body.teclado .bottom{display:none}
 .detalle-bloqueado p{margin:0}
 .barras-demo{width:100%;height:64px;filter:blur(3px);opacity:.5}
 @media (forced-colors:active){.barra-fill{background:CanvasText}}
+
+/* Percy 24-11-2026: en Tiendas cada publicación en venta es su propia card, con su precio */
+.card-precio{font-weight:700;font-size:17px;color:var(--text);margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.anuncio-ref{scroll-margin-top:140px;scroll-margin-left:12px}
+/* la que eligió en el listado: borde de marca, distinto del anillo de foco del teclado (council UI/a11y) */
+.anuncio-ref:target{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft);outline:none}
+.anuncio-ref:target:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+/* en la card de una máquina en venta la foto ES el producto: se ve también en celular (no el avatar) */
+@media (max-width:559px){ .card.card-producto .thumb{width:auto;height:100%} .card.card-producto .thumb-anuncio img{display:block;width:100%;height:100%;object-fit:cover} }
+
+.avatar-editor{margin:16px 0;padding:16px;border:1px dashed var(--border-strong);border-radius:var(--r-lg);background:var(--surface)}
+.avatar-editor-titulo{padding:0 6px;font:700 18px/1.2 var(--f-head);color:var(--text)}
+.avatar-editor>.hint{margin:6px 0 0}
+.avatar-editor-cuerpo{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:start}
+@media(min-width:720px){.avatar-editor-cuerpo{grid-template-columns:180px 1fr;gap:22px}}
+.avatar-editor-vista{position:sticky;top:72px;display:grid;justify-items:center;gap:8px;padding:10px;border-radius:var(--r-md);background:var(--surface-2)}
+@media(min-width:720px){.avatar-editor-vista{top:96px;padding:14px;gap:10px}}
+.avatar-editor-lienzo{width:80px;height:80px}
+@media(min-width:720px){.avatar-editor-lienzo{width:120px;height:120px}}
+.avatar-editor-vista .btn{min-height:40px;padding:6px;font-size:12px}
+@media(min-width:720px){.avatar-editor-vista .btn{min-height:44px;width:100%;padding:8px;font-size:14px}}
+.avatar-editor-vista .hint{display:none}
+@media(min-width:720px){.avatar-editor-vista .hint{display:block;margin:0;text-align:center}}
+.avatar-opcion{margin:0;padding:14px 0;border:0;border-bottom:1px solid var(--border)}
+.avatar-opcion:last-child{border-bottom:0}
+.avatar-opcion>legend{padding:0;font-weight:700;font-size:15px}
+.avatar-opcion>.hint{margin:2px 0 8px}
+.avatar-muestras{display:flex;flex-wrap:wrap;gap:8px}
+.avatar-muestra{position:relative;min-width:66px;min-height:68px;display:grid;justify-items:center;align-content:center;gap:3px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);cursor:pointer;color:var(--text-2);font-size:11px;line-height:1.15;text-align:center}
+.avatar-muestra input{position:absolute;opacity:0;width:1px;height:1px}
+.avatar-muestra:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.avatar-muestra.activa{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg);box-shadow:0 0 0 1px var(--accent)}
+.avatar-muestra-dibujo{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);font-size:14px}
+.avatar-muestra-dibujo[style*="--muestra"]{background:var(--muestra);border-color:var(--border-strong)}
+.avatar-muestra-dibujo[style*="--muestra"] .ph-palette{display:none}
+.avatar-muestra-visto{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg);border:1px solid var(--surface);font-size:10px}
+.avatar-muestra-nombre{max-width:72px}
+@media (forced-colors:active){.avatar-muestra.activa{outline:3px solid Highlight}.avatar-muestra-dibujo{border:1px solid CanvasText}.avatar-muestra-visto{background:Highlight;color:HighlightText}}
+
+/* ═══ 25-11-2026 (Percy): un ícono y un color por TIPO de ficha; avatar con «Otro personaje»; fechas y anuncios alineados ═══ */
+.tipo-taller{--tipo-h:230} .tipo-maquinista{--tipo-h:30} .tipo-proveedor{--tipo-h:178} .tipo-tienda{--tipo-h:330}
+:root{--tipo-s:55%;--tipo-l:34%;--tipo-fg:#FFFFFF;--chip-tipo-bg-l:93%;--chip-tipo-fg-l:26%}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tipo-l:72%;--tipo-fg:#111319;--chip-tipo-bg-l:20%;--chip-tipo-fg-l:80%}}
+:root[data-theme="dark"]{--tipo-l:72%;--tipo-fg:#111319;--chip-tipo-bg-l:20%;--chip-tipo-fg-l:80%}
+.av-oficio{background:hsl(var(--tipo-h,230) var(--tipo-s) var(--tipo-l));color:var(--tipo-fg)}
+.av-check{top:-2px;bottom:auto}
+.av-sm .av-oficio{display:none}
+.thumb .thumb-av .av-oficio{display:grid;width:20px;height:20px;min-width:20px;min-height:20px;right:-4px;bottom:-4px}
+.thumb .thumb-av .av-oficio i{font-size:12px}
+.thumb .thumb-av .av-check{display:none}
+.chip-tipo{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;line-height:1;padding:4px 8px 4px 6px;border-radius:999px;
+  vertical-align:middle;white-space:nowrap;background:hsl(var(--tipo-h,230) 60% var(--chip-tipo-bg-l));color:hsl(var(--tipo-h,230) 60% var(--chip-tipo-fg-l))}
+.chip-tipo i{font-size:14px}
+.card .meta .chip-tipo{margin-right:4px}
+.ficha-sub .chip-tipo{font-size:13px}
+@media (forced-colors:active){.chip-tipo,.av-oficio{border:1px solid CanvasText}}
+
+/* fechas de la tarjeta: texto corrido, no columnas */
+.meta-vivo{display:block}
+.meta-vivo .punto-vivo{margin-right:6px;vertical-align:1px}
+
+/* anuncios de la ficha: fecha, texto y enlaces a la misma altura en todas las tarjetas */
+.anuncio-ref figcaption{flex:1;gap:4px}
+.anuncio-ref figcaption > a:last-child{margin-top:auto}
+.anuncio-ref figcaption a.anuncio-leer{min-height:36px}
+
+/* avatar de Mi ficha: un círculo grande + «Otro personaje»; los detalles plegados */
+.avatar-field .avatar-pick{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.avatar-principal.av-lg{--s:96px}
+.avatar-lienzo{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.avatar-lienzo img{width:100%;height:100%;object-fit:cover}
+.avatar-lienzo[aria-busy="true"]{opacity:.6;transition:opacity .15s}
+.avatar-acciones{min-width:0}
+.avatar-acciones .btn{min-height:44px}
+@media(max-width:420px){.avatar-field .avatar-pick{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .avatar-acciones{align-items:stretch;width:100%}.avatar-acciones .btn{justify-content:center}}
+.avatar-detalles{margin-top:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.avatar-detalles > summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--text-2);list-style:none}
+.avatar-detalles > summary::-webkit-details-marker{display:none}
+.avatar-detalles > summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.avatar-detalles[open] > summary::after{transform:rotate(-135deg)}
+.avatar-detalles > summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md)}
+.avatar-detalles .avatar-opciones{padding:0 14px 8px}
+.avatar-mini{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:4px 14px 8px}
+.avatar-muestras{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.avatar-muestra{min-width:0}
+.avatar-muestra-nombre{max-width:100%;overflow-wrap:anywhere}
+.avatar-muestra.activa .avatar-muestra-dibujo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+.avatar-muestra.activa .avatar-muestra-nombre{font-weight:700}
+@media (prefers-reduced-motion:reduce){.avatar-detalles > summary::after,.avatar-lienzo{transition:none}}
+.avatar-acciones [hidden],.avatar-mini [hidden]{display:none!important}
+@media(min-width:421px){.avatar-field .avatar-acciones{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .avatar-field .avatar-acciones .hint{flex-basis:100%}}
+.avatar-muestra.sin-dibujo{min-height:44px;font-size:13px}
+.avatar-opcion:not(.es-color) .avatar-muestra:not(.sin-dibujo){min-height:44px;grid-auto-flow:column;gap:6px}
+.avatar-opcion:not(.es-color) .avatar-muestra:not(.sin-dibujo) .avatar-muestra-dibujo{width:22px;height:22px;font-size:12px}
+/* council 25-11-2026 */
+.avatar-muestra-nombre{overflow-wrap:normal;word-break:normal;hyphens:auto}
+.avatar-muestras:has(.sin-dibujo){grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.avatar-opcion:not(.es-color) .avatar-muestra:not(.sin-dibujo){grid-auto-flow:row}
+.avatar-detalles > summary > span{display:flex;flex-direction:column;gap:2px}
+.avatar-detalles > summary .hint{margin:0;font-weight:400;font-size:13px}
+@media(max-width:420px){.avatar-acciones .hint{text-align:left}}
+.avatar-field .avatar-detalles{margin-top:8px}
+.thumb .thumb-av .av-oficio{display:none}  /* en la tarjeta el tipo lo dice el chip */
+.chip-tipo{background:var(--surface-2);color:var(--text-2);box-shadow:inset 0 0 0 1px var(--border)}
+.chip-tipo i{color:hsl(var(--tipo-h,230) var(--tipo-s) var(--tipo-l))}
+.meta-vivo .nw{white-space:nowrap}
+.meta-vivo .nw + .nw::before{content:"· ";color:var(--text-3,var(--text-2))}
+.anuncio-ref figcaption a.anuncio-leer{min-height:44px}
+@media(max-width:559px){.meta-vivo .nw{display:block}.meta-vivo .nw + .nw::before{content:none}.meta-vivo .punto-vivo{float:left;margin-top:7px}}
+.meta-vivo .nw{display:block}.meta-vivo .nw + .nw::before{content:none}.meta-vivo .punto-vivo{float:left;margin-top:7px}
+
+/* ═══ 25-11-2026: «¿Qué haces en el rubro?» (bienvenida) ═══ */
+.que-haces{margin:0 0 16px;padding:0;border:0;min-width:0}
+.que-haces > legend{margin-bottom:8px}
+.que-haces-opciones{display:grid;gap:8px}
+@media(min-width:640px){.que-haces-opciones{grid-template-columns:1fr 1fr}}
+.que-haces-op{position:relative;display:flex;align-items:flex-start;gap:12px;min-height:56px;padding:12px 14px;border:1px solid var(--border);
+  border-radius:var(--r-md);background:var(--surface);cursor:pointer}
+.que-haces-op input{position:absolute;opacity:0;width:1px;height:1px}
+.que-haces-op > i{font-size:24px;color:var(--accent);flex:none;margin-top:1px}
+.que-haces-op > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.que-haces-op b{font-size:15px;line-height:1.3}
+.que-haces-op:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+.que-haces-op:has(input:checked) b{color:var(--accent-soft-fg)}
+.que-haces-op:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.que-haces.con-error .que-haces-op{border-color:var(--danger,#B3261E)}
+@media (forced-colors:active){.que-haces-op:has(input:checked){outline:3px solid Highlight}}

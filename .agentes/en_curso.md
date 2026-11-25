@@ -1,5 +1,6 @@
 # Quién está trabajando AHORA en este proyecto
 # Una línea por agente: AAAA-MM-DD HH:MM | agente | tarea | archivos o carpetas
 # Agrégala al empezar y bórrala al terminar. Regla: D:\proyectos\COORDINACION_AGENTES.md
-2026-11-24 11:25 | opencode | Servidor local :8100 corriendo (PID 156688, --noreload). Percy quiere registro «de los más fáciles», tipo Gmail/Facebook; evaluando OAuth real (faltan credenciales) sin romper el fix anti-robo por OTP en pantalla | proceso :8100, cuentas\
-2026-11-24 18:03 | opencode | Servidor local :8100 lanzado para Percy (--noreload); no toco :8101 (de otra sesión) ni archivos de código | proceso :8100
+
+2026-11-24 22:13 | opencode | servidor local :8100 abierto para que Percy revise (--noreload); acceso de staff/operación a su cuenta en local y producción | proceso :8100, BD local y Supabase prod, .agentes\en_curso.md, .agentes\bitacora.md
+2026-11-25 08:40 | claude | Percy: «¿Qué haces en el rubro?» al registrarse + avatar según persona/negocio (local dibujado) + tipo Personal (maquinista, muestrista…). SOLO LOCAL | sitio/{avatar.py,views.py,templatetags/chambatex.py}, directorio/{forms,views}.py, cuentas/{forms,views}.py, templates/cuentas/bienvenida.html, templates/directorio/{mi_ficha,_avatar_editor}.html, static/{css,js}

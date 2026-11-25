@@ -2,13 +2,26 @@
 {% block titulo %}Bienvenido{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
+{# Percy 25-11-2026: primero «¿Qué haces en el rubro?»: de eso sale el tipo de ficha y su avatar (persona o local) #}
 <div class="form-page">
-  <div class="page-head" style="padding-top:12px"><h1>¿Quién eres?</h1><p>Así los talleres, maquinistas y clientes saben con quién hablan. Lo puedes cambiar después.</p></div>
+  <div class="page-head" style="padding-top:12px"><h1>¿Qué haces en el rubro?</h1><p>Con esto armamos tu ficha y te mostramos lo que te sirve. Lo puedes cambiar después.</p></div>
   <form method="post" class="form" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}
+    <fieldset class="que-haces{% if form.rol.errors %} con-error{% endif %}"{% if form.rol.errors %} aria-describedby="que-haces-error"{% endif %}>
+      <legend class="field-label">Elige lo que mejor te describe</legend>
+      <div class="que-haces-opciones">
+        {% for op in form.opciones %}
+        <label class="que-haces-op" for="rol-{{ op.valor }}">
+          <input type="radio" name="rol" id="rol-{{ op.valor }}" value="{{ op.valor }}"{% if op.marcado %} checked{% endif %} required>
+          <i class="ph-fill {{ op.icono }}" aria-hidden="true"></i>
+          <span><b>{{ op.titulo }}</b><span class="small muted">{{ op.ejemplo }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if form.rol.errors %}<span class="error" id="que-haces-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ form.rol.errors|join:" " }}</span>{% endif %}
+    </fieldset>
     {% include "includes/campo.html" with campo=form.nombre %}
-    {% include "includes/campo.html" with campo=form.rol %}
     <button class="btn btn-primary btn-block" type="submit">Continuar</button>
   </form>
 </div>

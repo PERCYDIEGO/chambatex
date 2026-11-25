@@ -8,8 +8,12 @@ from cuentas.models import Usuario
 class OnboardingPortadaTests(TestCase):
     def test_portada_ofrece_rutas_y_guia_reusable(self):
         r = self.client.get(reverse("inicio"))
-        self.assertContains(r, "Por dónde empiezo")
-        self.assertContains(r, "Ver la guía")
+        # council UI+UX 25-11-2026: la franja «Por dónde empiezo» pasó a un enlace bajo los atajos
+        self.assertContains(r, "¿Primera vez? Mira cómo funciona")
+        self.assertNotContains(r, "Por dónde empiezo")
+        # cada paso apunta a UNA tarjeta: «Busco trabajo» tiene su propio data-tour
+        self.assertContains(r, 'data-tour="chamba"')
+        self.assertContains(r, 'data-tour="taller"')
         self.assertContains(r, 'id="tour-chambatex"')
         for ruta in ("chamba", "taller", "servicio", "publicar"):
             self.assertContains(r, 'data-ruta="%s"' % ruta)
@@ -37,3 +41,26 @@ class OnboardingBienvenidaTests(TestCase):
         for texto in ("Verás talleres que buscan tu oficio", "Tu ficha aparecerá cuando alguien busque",
                       "Podrás publicar avisos", "Publicarás lo que necesitas"):
             self.assertContains(r, texto)
+
+
+class PizarraPortadaTests(TestCase):
+    """La pizarra de carteles reemplaza al muro que se deslizaba (council UI+UX 25-11-2026)."""
+
+    def test_carteles_con_oficio_y_sin_busca_personal_a_secas(self):
+        from django.core.cache import cache
+        from django.utils import timezone
+        from directorio.models import Especialidad, Perfil, Zona
+        cache.clear()
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Zona Prueba", slug="zona-prueba")
+        remalle = Especialidad.objects.filter(nombre__iexact="Remalladora").first() or Especialidad.objects.create(nombre="Remalladora", slug="remalladora-prueba")
+        hoy = timezone.localdate()
+        for i in range(8):
+            p = Perfil.objects.create(tipo="taller", nombre=f"Taller {i}", origen="importado", zona=zona, ultimo_anuncio=hoy,
+                                      da_servicio=True)
+            p.busca_personal.add(remalle)
+        r = self.client.get(reverse("inicio"))
+        html = r.content.decode()
+        self.assertIn("data-pizarra", html)
+        self.assertIn("Se necesita", html)
+        self.assertIn(remalle.nombre, html)
+        self.assertNotIn('class="muro"', html)

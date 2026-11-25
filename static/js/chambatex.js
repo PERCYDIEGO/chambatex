@@ -540,33 +540,32 @@
   var panelElegir = dialog.querySelector('[data-tour-panel="elegir"]');
   var panelPasos = dialog.querySelector('[data-tour-panel="pasos"]');
   var num = dialog.querySelector("[data-tour-num]");
-  var barra = dialog.querySelector("[data-tour-barra]");
+  var puntos = dialog.querySelectorAll(".tour-puntos i");
   var para = dialog.querySelector("[data-tour-para]");
   var titulo = dialog.querySelector("[data-tour-titulo]");
   var texto = dialog.querySelector("[data-tour-texto]");
   var boton = dialog.querySelector("[data-tour-siguiente]");
   var botonTexto = dialog.querySelector("[data-tour-boton]");
   var atras = dialog.querySelector("[data-tour-atras]");
+  // Council UX 25-11-2026: 2 pasos que bajan a contenido real (una ficha y qué hacer si no hay WhatsApp).
+  // Un solo selector por paso: con varios, querySelectorAll los devuelve en orden de página y marcaba otra tarjeta.
+  var FICHA = "#car-recientes .card";
   var PASOS = {
     chamba: [
-      { para: "Paso 1 de 3 · Tu ruta", titulo: "Mira quién busca personal", texto: "Esto sale de anuncios reales. Abre uno y verás la zona, el oficio y si dejó WhatsApp.", sel: ".en-vivo, .atajo-chamba" },
-      { para: "Paso 2 de 3 · Busca", titulo: "Busca por oficio o zona", texto: "Escribe «remalladora», «corte» o tu distrito. Te llevamos a la sección con más resultados.", sel: '[data-tour="buscar"]' },
-      { para: "Paso 3 de 3 · Contacta", titulo: "Compara y escribe", texto: "Mira la foto, lo que hace y la zona. Si dejó WhatsApp, puedes hablarle al toque; si no, crea tu perfil para que te encuentren.", sel: "#car-recientes, .grid-chamba, .atajos", cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
+      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada cartel dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista", alt: '[data-tour="chamba"]' },
+      { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
-      { para: "Paso 1 de 3 · Busca", titulo: "Empieza por lo que necesitas", texto: "Escribe la prenda o el servicio: polos, casacas, bordado… También puedes filtrar por zona.", sel: '[data-tour="buscar"]' },
-      { para: "Paso 2 de 3 · Elige", titulo: "Aquí están los talleres", texto: "Entra a uno para ver qué máquinas tiene, qué dice la gente y dónde está.", sel: '[data-tour="taller"], .atajo-chamba' },
-      { para: "Paso 3 de 3 · Compara", titulo: "Pide tu cotización", texto: "Abre la ficha que te convenga y escribe por WhatsApp. Si no dejó número, publica lo que buscas y los talleres te escriben.", sel: "#car-recientes, .grid-chamba, .atajos", cta: "Ver talleres", ir: "/talleres/" }
+      { para: "Busco taller", titulo: "Así se ve una ficha", texto: "Ves qué hace, en qué zona está, sus fotos y lo que dice la gente. Entra para ver más y escribirle.", sel: FICHA },
+      { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Ver talleres", ir: "/talleres/" }
     ],
     servicio: [
-      { para: "Paso 1 de 3 · Busca", titulo: "Servicios por especialidad", texto: "Bordado, estampado, corte, ojal y botón. Escríbelo o elige una de las opciones de abajo.", sel: '[data-tour="servicio"], [data-tour="buscar"]' },
-      { para: "Paso 2 de 3 · Mira", titulo: "Cada ficha dice qué hace", texto: "Revisa fotos, zona y reseñas antes de escribir. Así sabes con quién hablas.", sel: "#car-recientes, .grid-chamba, .atajos" },
-      { para: "Paso 3 de 3 · Escribe", titulo: "Cuéntale tu pedido", texto: "Con WhatsApp resuelves al toque. Si prefieres dejar tu pedido, publica un aviso gratis.", sel: ".atajos", cta: "Ver servicios", ir: "/proveedores/" }
+      { para: "Busco servicio", titulo: "Así se ve una ficha", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: FICHA },
+      { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Ver servicios", ir: "/proveedores/" }
     ],
     publicar: [
-      { para: "Paso 1 de 3 · Publica", titulo: "Tu aviso, en un minuto", texto: "Publica 1 aviso gratis; cuando venza puedes publicar otro. Busca personal, clientes o un servicio.", sel: '.top a[href*="/avisos/nuevo/"], [data-tour="publicar"]' },
-      { para: "Paso 2 de 3 · Elige", titulo: "Elige qué vas a publicar", texto: "La web te muestra el ejemplo correcto según lo que necesitas: personal, clientes o servicio.", sel: '[data-tour="publicar"]' },
-      { para: "Paso 3 de 3 · Destaca", titulo: "Después decide si lo destacas", texto: "Publicar es gratis. Si quieres más alcance, hay planes con Yape o Plin que aprueba el administrador.", sel: ".atajos", cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+      { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, clientes o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
+      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Responden en Mensajes, sin mostrar tu número. Ahí cotizas y cierras el trato con una propuesta.", sel: FICHA, cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
     ]
   };
   var ruta = null, paso = 0, ultimo = null;
@@ -600,10 +599,16 @@
     var movil = window.innerWidth < 700;
     caja.classList.toggle("tour-caja-movil", movil);
     if (movil) { caja.style.left = ""; caja.style.top = ""; return; }
-    var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220;
-    var x = Math.max(ancho / 2 + 12, Math.min(window.innerWidth - ancho / 2 - 12, r.left + r.width / 2));
-    var y = r.bottom + alto / 2 + 24;
-    if (y + alto / 2 > window.innerHeight - 12) y = r.top - alto / 2 - 24;
+    var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220, x, y;
+    var derecha = window.innerWidth - r.right, izquierda = r.left;
+    if (derecha >= ancho + 48 || izquierda >= ancho + 48) {  // al costado libre, para no tapar lo que se señala
+      x = derecha >= izquierda ? r.right + 24 + ancho / 2 : r.left - 24 - ancho / 2;
+      y = r.top + r.height / 2;
+    } else {
+      x = Math.max(ancho / 2 + 12, Math.min(window.innerWidth - ancho / 2 - 12, r.left + r.width / 2));
+      y = r.bottom + alto / 2 + 24;
+      if (y + alto / 2 > window.innerHeight - 12) y = r.top - alto / 2 - 24;
+    }
     y = Math.max(alto / 2 + 12, Math.min(window.innerHeight - alto / 2 - 12, y));
     caja.style.left = x + "px"; caja.style.top = y + "px";
   }
@@ -614,12 +619,12 @@
     var p = lista[paso];
     panelElegir.hidden = true; panelPasos.hidden = false;
     dialog.setAttribute("data-paso", String(paso + 1));
-    num.textContent = String(paso + 1);
-    barra.style.width = Math.round((paso + 1) / lista.length * 100) + "%";
+    num.textContent = "Paso " + (paso + 1) + " de " + lista.length;
+    for (var k = 0; k < puntos.length; k++) { puntos[k].classList.toggle("actual", k === paso); puntos[k].hidden = k >= lista.length; }
     para.textContent = p.para; titulo.textContent = p.titulo; texto.textContent = p.texto;
     botonTexto.textContent = paso === lista.length - 1 ? (p.cta || "Empezar") : "Siguiente";
     atras.hidden = paso === 0;
-    var objetivo = visible(p.sel);
+    var objetivo = visible(p.sel) || (p.alt && visible(p.alt));
     if (objetivo) {
       foco.style.opacity = "";
       var movil = window.innerWidth < 700;
@@ -673,14 +678,49 @@
   });
   window.addEventListener("resize", function () {
     if (dialog.open && ruta && panelPasos.hidden === false) {
-      var objetivo = visible(PASOS[ruta][paso].sel);
+      var pp = PASOS[ruta][paso], objetivo = visible(pp.sel) || (pp.alt && visible(pp.alt));
       if (objetivo) colocar(objetivo);
     }
   });
-  if (!leido()) setTimeout(function () {
-    var s = document.querySelector("[data-onboarding]");
-    if (s) s.classList.add("llama");
-  }, 700);
+})();
+
+/* Pizarra de carteles de la portada (council UI+UX 25-11-2026): cambia un cartel cada 7 s, de a uno y con fundido.
+   Quieta si la persona prefiere menos movimiento, con el mouse o el foco encima, con la pestaña oculta o con «Pausar». */
+(function () {
+  "use strict";
+  var pz = document.querySelector("[data-pizarra]");
+  if (!pz) return;
+  var lista = pz.querySelector(".pizarra-lista"), reserva = pz.querySelector("[data-pizarra-reserva]");
+  var boton = pz.querySelector("[data-pizarra-pausa]");
+  if (!lista || !reserva || !reserva.content.children.length) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var pausado = false, encima = false, turno = 0;
+  boton.hidden = false;
+  boton.addEventListener("click", function () {
+    pausado = !pausado;
+    boton.setAttribute("aria-pressed", String(pausado));
+    boton.querySelector("span").textContent = pausado ? "Seguir" : "Pausar";
+  });
+  pz.addEventListener("mouseenter", function () { encima = true; });
+  pz.addEventListener("mouseleave", function () { encima = false; });
+  pz.addEventListener("focusin", function () { encima = true; });
+  pz.addEventListener("focusout", function () { encima = false; });
+  setInterval(function () {
+    if (pausado || encima || document.hidden || !lista.offsetParent) return;
+    var visibles = lista.children, nuevo = reserva.content.firstElementChild;
+    if (!nuevo) return;
+    var viejo = visibles[turno % visibles.length];
+    turno++;
+    viejo.classList.add("cartel-sale");
+    setTimeout(function () {
+      nuevo.style.setProperty("--r", viejo.style.getPropertyValue("--r"));
+      var fuera = viejo.cloneNode(true); fuera.classList.remove("cartel-sale"); fuera.style.removeProperty("--r");
+      reserva.content.appendChild(fuera);
+      nuevo.classList.add("cartel-entra");
+      lista.replaceChild(nuevo, viejo);
+      setTimeout(function () { nuevo.classList.remove("cartel-entra"); }, 320);
+    }, 300);
+  }, 7000);
 })();
 
 /* Bienvenida: el primer paso ya está marcado; al elegir rol avanza la cartilla y dice qué pasa después. */

@@ -1272,3 +1272,43 @@ body.teclado .bottom{display:none}
 .top-actions .btn-contador[aria-current="page"]{color:var(--accent)}
 .btn-contador-txt{display:none}
 @media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
+
+/* Pizarra de carteles de la portada (council UI+UX 25-11-2026; reemplaza al muro que se deslizaba) */
+.pizarra{display:none}
+@media(min-width:1000px){
+  .pizarra{display:grid;grid-template-rows:auto 1fr auto;gap:14px;align-self:center;padding:18px;border-radius:var(--r-lg);
+    background:var(--surface-2);border:1px solid var(--border)}
+}
+.pizarra-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pizarra-cab h2{display:flex;align-items:center;gap:10px;margin:0;font:700 16px var(--f-body);color:var(--text)}
+.pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;font-size:14px;color:var(--text-2)}
+.pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;list-style:none;margin:0;padding:8px 0 0;align-content:start}
+.cartel a{position:relative;display:grid;gap:4px;min-height:44px;padding:16px 14px 12px;border-radius:var(--r-md);background:var(--surface);
+  color:var(--text);text-decoration:none;box-shadow:var(--shadow-sm);transform:rotate(var(--r,0deg));
+  outline:1.5px dashed color-mix(in srgb,var(--brand-2) 60%,transparent);outline-offset:-6px;transition:transform .2s ease,box-shadow .2s ease}
+.cartel a::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:14px;translate:-50% 0;rotate:-3deg;border-radius:2px;
+  background:color-mix(in srgb,var(--brand-2) 40%,transparent)} /* cinta adhesiva */
+.cartel a:hover{transform:rotate(0) translateY(-2px);box-shadow:var(--shadow-md,0 8px 20px rgb(0 0 0/.12))}
+.cartel a:focus-visible{transform:none;outline:3px solid var(--focus);outline-offset:2px}
+.cartel-kicker{font:700 11px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--text-2)}
+.cartel-oficio{font:800 clamp(18px,1.6vw,22px)/1.05 var(--f-head);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.cartel-meta{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--text-2);min-width:0;white-space:nowrap}
+.cartel-meta span{overflow:hidden;text-overflow:ellipsis}
+.cartel-meta i{flex:none}
+.cartel-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-2)}
+.cartel-wa{display:inline-flex;color:var(--wa,#25D366)}
+.cartel-wa svg{width:18px;height:18px}
+.cartel-sale{opacity:0;transition:opacity .3s ease}
+.cartel-entra{animation:cartel-entra .32s ease both}
+@keyframes cartel-entra{from{opacity:0}to{opacity:1}}
+.pizarra-mas{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+@media (prefers-reduced-motion: reduce){.cartel a,.cartel-sale,.cartel-entra{transition:none;animation:none}}
+/* enlace a la guía bajo los atajos (reemplaza la franja «Por dónde empiezo») */
+.guia-link{margin:4px 0 0}
+.guia-link .btn-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+/* guía: «Paso 1 de 2» con puntos; en los pasos oscurece solo la sombra del foco */
+.tour-puntos{display:inline-flex;gap:6px}
+.tour-puntos i{width:8px;height:8px;border-radius:50%;background:var(--border-strong)}
+.tour-puntos i.actual{width:22px;border-radius:99px;background:var(--accent)}
+.tour[data-paso]::backdrop{background:transparent}
+.tour-foco{box-shadow:0 0 0 9999px rgb(10 12 18/.6),0 0 0 6px color-mix(in srgb,var(--brand-2) 22%,transparent),0 12px 34px rgb(0 0 0/.28)}

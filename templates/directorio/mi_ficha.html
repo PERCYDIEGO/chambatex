@@ -21,7 +21,7 @@
     </fieldset>
     <noscript><button class="btn" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Aplicar tipo de ficha</button></noscript>
   </form>
-  {% if not form %}<p class="hint" style="margin-bottom:16px">Elige una opción y te armamos el formulario para crear tu ficha. Si eliges «No, solo busco», no tendrás ficha y podrás publicar avisos.</p>{% endif %}
+  {% if not form %}<p class="hint" style="margin-bottom:16px">Elige una opción y te armamos el formulario para crear tu ficha. Si eres cliente o marca, no necesitas ficha: publica lo que necesitas y los talleres te escriben.</p>{% endif %}
   {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
   {% if perfil %}{% include "directorio/_numeros.html" %}{% endif %}
   <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}

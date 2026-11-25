@@ -26,16 +26,18 @@ CAMPOS_POR_TIPO = {
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia", *AVATAR_FIELDS],
 }
 
-TIPO_FICHA_OPCIONES = (
+TIPO_FICHA_OPCIONES = (  # mismos tipos e íconos que «¿Qué haces en el rubro?» de la bienvenida
     ("maquinista", "Maquinista u oficio", "ph-needle", "Recta, remalle, corte, muestras…"),
     ("taller", "Taller", "ph-factory", "Confecciones para marcas y emprendedores"),
-    ("no", "No, solo busco", "ph-x", "Sin ficha: publico avisos y contacto a talleres"),
+    ("proveedor", "Doy un servicio", "ph-scissors", "Bordado, estampado, corte, ojal y botón…"),
+    ("tienda", "Vendo máquinas, telas o insumos", "ph-storefront", "Tienda o vendedor"),
+    ("no", "Cliente o marca", "ph-t-shirt", "Busco taller para mi ropa: sin ficha, publico lo que necesito"),
 )
 
 
 class TipoFichaForm(forms.Form):
     tipo = forms.ChoiceField(label="¿Qué eres?", choices=(), widget=forms.RadioSelect,
-                             error_messages={"required": "Elige una opción: maquinista/oficio, taller o no tener ficha."})
+                             error_messages={"required": "Elige qué eres para armar tu ficha."})
 
     def __init__(self, *args, actual="no", **kwargs):
         super().__init__(*args, **kwargs)

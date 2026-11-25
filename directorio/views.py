@@ -181,9 +181,9 @@ def mi_ficha(request):
         if elegido == "no":
             if perfil:
                 Perfil.objects.filter(pk=perfil.pk).update(activo=False)
-            if usuario.rol != Usuario.Rol.CLIENTE:
+            if usuario.rol not in Usuario.ROLES_SIN_FICHA:  # una «marca» sigue siendo marca
                 Usuario.objects.filter(pk=usuario.pk).update(rol=Usuario.Rol.CLIENTE)
-            messages.info(request, "Listo: ya no tienes ficha. Puedes publicar avisos y buscar talleres.")
+            messages.info(request, "Listo: quedaste como cliente, sin ficha. Puedes publicar lo que necesitas y buscar talleres.")
             return redirect("avisos:lista")
         if perfil:
             Perfil.objects.filter(pk=perfil.pk).update(tipo=elegido, activo=True)

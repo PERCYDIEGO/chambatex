@@ -489,7 +489,7 @@ class PortadaEInformacionTest(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Primero, ¿qué eres?")
         self.assertContains(r, "Maquinista u oficio")
-        self.assertContains(r, "No, solo busco")
+        self.assertContains(r, "Cliente o marca")
         self.assertNotContains(r, "avatar-field")
         self.assertEqual(Aviso.TIPOS_POR_ROL["cliente"], [Aviso.Tipo.TALLER])
 
@@ -530,7 +530,7 @@ class TipoFichaMiFichaTests(TestCase):
 
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "No, solo busco")
+        self.assertContains(r, "Cliente o marca")
         self.assertNotContains(r, "avatar-field")
 
         r = self.client.post(self.url, {"tipo_ficha": "1", "tipo": "taller"})
@@ -539,6 +539,33 @@ class TipoFichaMiFichaTests(TestCase):
         perfil.refresh_from_db()
         self.assertEqual((u.rol, perfil.tipo, perfil.activo), ("taller", "taller", True))
         self.assertEqual(Perfil.objects.filter(dueno=u).count(), 1)
+
+    def test_estan_todos_los_tipos_de_usuario(self):
+        """Council 25-11: faltaban proveedor de servicios y tienda; cliente/marca debe decirlo."""
+        u = Usuario.objects.create_user("955111003", "Bordados Sol", rol="proveedor", celular_verificado=True)
+        Perfil.objects.create(tipo="proveedor", nombre="Bordados Sol", dueno=u)
+        self.client.force_login(u)
+        r = self.client.get(self.url)
+        for texto in ("Maquinista u oficio", "Taller", "Doy un servicio", "Vendo máquinas, telas o insumos", "Cliente o marca"):
+            self.assertContains(r, texto)
+        # su tipo actual aparece marcado: así no se cambia a taller o maquinista sin querer
+        self.assertContains(r, 'id="tipo-proveedor" value="proveedor" checked')
+
+    def test_proveedor_puede_pasar_a_tienda(self):
+        u = Usuario.objects.create_user("955111004", "Telas Lima", rol="proveedor", celular_verificado=True)
+        perfil = Perfil.objects.create(tipo="proveedor", nombre="Telas Lima", dueno=u)
+        self.client.force_login(u)
+        self.client.post(self.url, {"tipo_ficha": "1", "tipo": "tienda"})
+        u.refresh_from_db(); perfil.refresh_from_db()
+        self.assertEqual((u.rol, perfil.tipo), ("tienda", "tienda"))
+
+    def test_marca_que_elige_cliente_sigue_siendo_marca(self):
+        u = Usuario.objects.create_user("955111005", "Marca Ana", rol="marca", celular_verificado=True)
+        self.client.force_login(u)
+        self.assertContains(self.client.get(self.url), 'id="tipo-no" value="no" checked')
+        self.client.post(self.url, {"tipo_ficha": "1", "tipo": "no"})
+        u.refresh_from_db()
+        self.assertEqual(u.rol, "marca")
 
     def test_cambiar_de_oficio_a_taller_actualiza_el_formulario(self):
         u = Usuario.objects.create_user("955111003", "Cambio", rol="maquinista", celular_verificado=True)

@@ -11,7 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 
 from avisos.models import Aviso
-from sitio.limites import excede
+from sitio.limites import excede_usuario
 from sitio.models import Configuracion
 
 from .models import Contacto, Perfil
@@ -24,7 +24,7 @@ def _whatsapp(celular: str, texto: str):
 
 
 def _freno(request, volver):
-    if excede(f"wa:{request.user.id}", MAX_POR_DIA, 86400):
+    if excede_usuario(request.user, "wa", MAX_POR_DIA, 86400):
         messages.warning(request, "Abriste muchos contactos hoy. Vuelve mañana o escríbenos si es un error.")
         return redirect(volver)
     return None

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 
 from directorio.models import Prenda
 from sitio.embudo import corte, pide_cuenta
-from sitio.limites import excede
+from sitio.limites import excede_usuario
 
 from .models import Post, Respuesta, Voto
 
@@ -78,7 +78,7 @@ def detalle(request, pk):
         if not request.user.is_authenticated:
             return redirect(f"/cuenta/entrar/?next={request.path}")
         if form.is_valid():
-            if excede(f"resp:{request.user.id}", 30, 3600):
+            if excede_usuario(request.user, "resp", 30, 3600):
                 form.add_error(None, "Respondiste muchas veces seguidas. Espera un momento.")
             else:
                 with transaction.atomic():
@@ -97,7 +97,7 @@ def nuevo(request):
     tipo = request.GET.get("tipo") if request.GET.get("tipo") in Post.Tipo.values else Post.Tipo.PREGUNTA
     form = PostForm(request.POST or None, initial={"tipo": tipo, "anonimo": tipo == Post.Tipo.COTIZACION})
     if request.method == "POST" and form.is_valid():
-        if excede(f"post:{request.user.id}", 10, 3600):
+        if excede_usuario(request.user, "post", 10, 3600):
             form.add_error(None, "Publicaste muchas veces seguidas. Espera un momento.")
         else:
             post = form.save(commit=False)

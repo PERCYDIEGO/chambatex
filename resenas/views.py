@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from directorio.models import TIPO_RUTA, Perfil
-from sitio.limites import excede
+from sitio.limites import excede_usuario
 
 from . import servicios
 from .models import Reporte, Resena
@@ -43,7 +43,7 @@ def escribir(request, ruta, slug):
     inicial = previa and {"relacion": previa.relacion, "p1": previa.p1, "p2": previa.p2, "p3": previa.p3, "p4": previa.p4, "texto": previa.texto}
     form = ResenaForm(request.POST or None, perfil=perfil, initial=inicial or None)
     if request.method == "POST" and form.is_valid():
-        if excede(f"resena:{request.user.id}", 10, 86400):
+        if excede_usuario(request.user, "resena", 10, 86400):
             form.add_error(None, "Llegaste al máximo de reseñas por hoy. Vuelve mañana.")
         else:
             d = form.cleaned_data

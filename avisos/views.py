@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from directorio.models import Zona
 from sitio.embudo import corte, pide_cuenta
-from sitio.limites import excede
+from sitio.limites import excede_usuario, sin_limite
 
 from . import servicios
 from .models import Aviso, Pago, Plan
@@ -111,7 +111,7 @@ def _oferta(request):
     """Embudo (docs/PLAN_EMBUDO.md): en «Mis avisos», ofrecer el plan en el momento justo, sin tapar nada.
     «nuevo»: acaba de publicar su aviso gratis. «vencido»: se le venció y no tiene otro activo."""
     u = request.user
-    if not u.is_authenticated or servicios.suscripciones_vigentes(u).exists():  # con plan o en la prueba: nada
+    if not u.is_authenticated or sin_limite(u) or servicios.suscripciones_vigentes(u).exists():  # con plan o en la prueba: nada
         return None
     mios = Aviso.objects.filter(autor=u).exclude(estado=Aviso.Estado.OCULTO)
     if request.GET.get("nuevo") and mios.filter(suscripcion__isnull=True).order_by("-creado").first():
@@ -133,7 +133,7 @@ def nuevo(request):
     if request.method == "GET" and pedido in {v for v, _ in form.fields["tipo"].choices}:
         form.fields["tipo"].initial = pedido
     if request.method == "POST" and form.is_valid():
-        if excede(f"aviso:{request.user.id}", 20, 3600):
+        if excede_usuario(request.user, "aviso", 20, 3600):
             form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
         else:
             try:

@@ -6,6 +6,8 @@ from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
+from sitio.limites import sin_limite
+
 from .models import Aviso, Pago, Plan, Suscripcion
 
 
@@ -30,7 +32,10 @@ def suscripciones_vigentes(usuario):
 
 
 def cupo(usuario) -> Cupo:
-    """Primero usa el plan ilimitado, luego un paquete de avisos y al final el aviso gratis."""
+    """Primero usa el plan ilimitado, luego un paquete de avisos y al final el aviso gratis.
+    El superusuario publica sin límite y sin gastar planes (Percy 25-11-2026)."""
+    if sin_limite(usuario):
+        return Cupo(True, None, "Sin límite: eres administrador", 30)
     vigentes = list(suscripciones_vigentes(usuario))
     ilimitado = next((s for s in vigentes if s.avisos_restantes is None), None)
     if ilimitado:
@@ -128,11 +133,11 @@ def iniciar_prueba(perfil) -> Suscripcion | None:
 
 def tiene_estadisticas(usuario) -> bool:
     """Ve el detalle de sus estadísticas: plan vigente con estadísticas (incluye la prueba gratis)."""
-    return suscripciones_vigentes(usuario).filter(plan__con_estadisticas=True).exists()
+    return sin_limite(usuario) or suscripciones_vigentes(usuario).filter(plan__con_estadisticas=True).exists()
 
 
 def plan_pagado_vigente(usuario) -> bool:
-    return suscripciones_vigentes(usuario).filter(es_prueba=False, plan__precio__gt=0).exists()
+    return sin_limite(usuario) or suscripciones_vigentes(usuario).filter(es_prueba=False, plan__precio__gt=0).exists()
 
 
 def rechazar_pago(pago: Pago, admin=None, nota="") -> None:

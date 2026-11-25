@@ -25,6 +25,16 @@ def excede(clave: str, maximo: int, ventana_s: int) -> bool:
     return n > maximo
 
 
+def sin_limite(usuario) -> bool:
+    """Percy 25-11-2026: el superusuario no tiene límites (publicar, responder, reseñar, contactar…)."""
+    return bool(getattr(usuario, "is_superuser", False))
+
+
+def excede_usuario(usuario, clave: str, maximo: int, ventana_s: int) -> bool:
+    """Freno por usuario (`clave` sin el id: «aviso», «wa»…). Al superusuario nunca lo frena."""
+    return not sin_limite(usuario) and excede(f"{clave}:{usuario.id}", maximo, ventana_s)
+
+
 def bloqueado(clave: str, maximo: int) -> bool:
     """¿Ya se pasó el máximo? Solo consulta, no suma (para contar solo los intentos fallidos)."""
     return (cache.get(f"lim:{clave}") or 0) >= maximo

@@ -340,6 +340,21 @@
 })();
 
 (function () {
+  /* Bienvenida (council UX 25-11-2026): la etiqueta del nombre sigue a la opción y la vista baja al campo */
+  var caja = document.getElementById("campo-nombre");
+  if (!caja) return;
+  var etiqueta = caja.querySelector("label");
+  var personas = ["personal", "cliente"];
+  document.querySelectorAll('.que-haces input[name="rol"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      if (etiqueta) etiqueta.firstChild.textContent = personas.indexOf(r.value) >= 0 ? caja.dataset.persona : caja.dataset.negocio;
+      var reducir = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      caja.scrollIntoView({ block: "center", behavior: reducir ? "auto" : "smooth" });
+    });
+  });
+})();
+
+(function () {
   /* Avatar de Mi ficha (Percy 25-11-2026): «Otro personaje» sortea uno nuevo, «Volver al anterior» deshace,
      los detalles quedan plegados y al elegir una foto se ve al toque en el círculo grande. */
   var editor = document.querySelector("[data-avatar-editor]");
@@ -455,7 +470,8 @@
   document.querySelectorAll("[data-avatar-volver]").forEach(function (b) { b.addEventListener("click", deshacer); });
 
   // Negocio: el letrero lleva las iniciales del nombre; se actualiza mientras lo escribe
-  var campoNombre = document.querySelector('form input[name="nombre"]');
+  var formEditor = editor.closest("form");
+  var campoNombre = formEditor && formEditor.querySelector('input[name="nombre"]');
   var PALABRAS_VACIAS = ["de", "del", "la", "las", "el", "los", "en", "y", "con", "para", "e", "a"];
   function iniciales(texto) {
     var palabras = (texto.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]+/g) || []).filter(function (w) { return PALABRAS_VACIAS.indexOf(w.toLowerCase()) < 0; });
@@ -501,4 +517,190 @@
     if (form.requestSubmit) form.requestSubmit();
     else form.submit();
   });
+})();
+
+/* Onboarding 25-11-2026 (Percy: «que entienda y quiera usarlo»). Una ruta por rol y tres pasos con foco.
+   Mejora progresiva: si no hay JS, la portada sigue teniendo sus atajos y la sección «Así de fácil». */
+(function () {
+  "use strict";
+  var dialog = document.getElementById("tour-chambatex");
+  if (!dialog || !window.HTMLDialogElement) return;
+  var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var CLAVE = "chambatex-onboarding-v1";
+  var caja = dialog.querySelector(".tour-caja");
+  var foco = dialog.querySelector(".tour-foco");
+  var panelElegir = dialog.querySelector('[data-tour-panel="elegir"]');
+  var panelPasos = dialog.querySelector('[data-tour-panel="pasos"]');
+  var num = dialog.querySelector("[data-tour-num]");
+  var barra = dialog.querySelector("[data-tour-barra]");
+  var para = dialog.querySelector("[data-tour-para]");
+  var titulo = dialog.querySelector("[data-tour-titulo]");
+  var texto = dialog.querySelector("[data-tour-texto]");
+  var boton = dialog.querySelector("[data-tour-siguiente]");
+  var botonTexto = dialog.querySelector("[data-tour-boton]");
+  var atras = dialog.querySelector("[data-tour-atras]");
+  var PASOS = {
+    chamba: [
+      { para: "Paso 1 de 3 · Tu ruta", titulo: "Mira quién busca personal", texto: "Esto sale de anuncios reales. Abre uno y verás la zona, el oficio y si dejó WhatsApp.", sel: ".en-vivo, .atajo-chamba" },
+      { para: "Paso 2 de 3 · Busca", titulo: "Busca por oficio o zona", texto: "Escribe «remalladora», «corte» o tu distrito. Te llevamos a la sección con más resultados.", sel: '[data-tour="buscar"]' },
+      { para: "Paso 3 de 3 · Contacta", titulo: "Compara y escribe", texto: "Mira la foto, lo que hace y la zona. Si dejó WhatsApp, puedes hablarle al toque; si no, crea tu perfil para que te encuentren.", sel: "#car-recientes, .grid-chamba, .atajos", cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
+    ],
+    taller: [
+      { para: "Paso 1 de 3 · Busca", titulo: "Empieza por lo que necesitas", texto: "Escribe la prenda o el servicio: polos, casacas, bordado… También puedes filtrar por zona.", sel: '[data-tour="buscar"]' },
+      { para: "Paso 2 de 3 · Elige", titulo: "Aquí están los talleres", texto: "Entra a uno para ver qué máquinas tiene, qué dice la gente y dónde está.", sel: '[data-tour="taller"], .atajo-chamba' },
+      { para: "Paso 3 de 3 · Compara", titulo: "Pide tu cotización", texto: "Abre la ficha que te convenga y escribe por WhatsApp. Si no dejó número, publica lo que buscas y los talleres te escriben.", sel: "#car-recientes, .grid-chamba, .atajos", cta: "Ver talleres", ir: "/talleres/" }
+    ],
+    servicio: [
+      { para: "Paso 1 de 3 · Busca", titulo: "Servicios por especialidad", texto: "Bordado, estampado, corte, ojal y botón. Escríbelo o elige una de las opciones de abajo.", sel: '[data-tour="servicio"], [data-tour="buscar"]' },
+      { para: "Paso 2 de 3 · Mira", titulo: "Cada ficha dice qué hace", texto: "Revisa fotos, zona y reseñas antes de escribir. Así sabes con quién hablas.", sel: "#car-recientes, .grid-chamba, .atajos" },
+      { para: "Paso 3 de 3 · Escribe", titulo: "Cuéntale tu pedido", texto: "Con WhatsApp resuelves al toque. Si prefieres dejar tu pedido, publica un aviso gratis.", sel: ".atajos", cta: "Ver servicios", ir: "/proveedores/" }
+    ],
+    publicar: [
+      { para: "Paso 1 de 3 · Publica", titulo: "Tu aviso, en un minuto", texto: "Publica 1 aviso gratis; cuando venza puedes publicar otro. Busca personal, clientes o un servicio.", sel: '.top a[href*="/avisos/nuevo/"], [data-tour="publicar"]' },
+      { para: "Paso 2 de 3 · Elige", titulo: "Elige qué vas a publicar", texto: "La web te muestra el ejemplo correcto según lo que necesitas: personal, clientes o servicio.", sel: '[data-tour="publicar"]' },
+      { para: "Paso 3 de 3 · Destaca", titulo: "Después decide si lo destacas", texto: "Publicar es gratis. Si quieres más alcance, hay planes con Yape o Plin que aprueba el administrador.", sel: ".atajos", cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+    ]
+  };
+  var ruta = null, paso = 0, ultimo = null;
+
+  function leido() { try { return localStorage.getItem(CLAVE) === "1"; } catch (e) { return false; } }
+  function marcar() { try { localStorage.setItem(CLAVE, "1"); } catch (e) {} }
+  function elegir() {
+    dialog.removeAttribute("data-paso");
+    panelElegir.hidden = false; panelPasos.hidden = true;
+    foco.style.opacity = "";
+    caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+  }
+  function enfocar() {
+    try { titulo.focus({ preventScroll: true }); } catch (e) { titulo.focus(); }
+  }
+  function visible(sel) {
+    var lista = document.querySelectorAll(sel);
+    for (var i = 0; i < lista.length; i++) {
+      var r = lista[i].getBoundingClientRect();
+      if (r.width && r.height) return lista[i];
+    }
+    return null;
+  }
+  function colocar(el) {
+    var r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    foco.style.left = (r.left + r.width / 2) + "px";
+    foco.style.top = (r.top + r.height / 2) + "px";
+    foco.style.width = Math.min(r.width + 16, window.innerWidth - 16) + "px";
+    foco.style.height = Math.min(r.height + 16, window.innerHeight - 16) + "px";
+    var movil = window.innerWidth < 700;
+    caja.classList.toggle("tour-caja-movil", movil);
+    if (movil) { caja.style.left = ""; caja.style.top = ""; return; }
+    var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220;
+    var x = Math.max(ancho / 2 + 12, Math.min(window.innerWidth - ancho / 2 - 12, r.left + r.width / 2));
+    var y = r.bottom + alto / 2 + 24;
+    if (y + alto / 2 > window.innerHeight - 12) y = r.top - alto / 2 - 24;
+    y = Math.max(alto / 2 + 12, Math.min(window.innerHeight - alto / 2 - 12, y));
+    caja.style.left = x + "px"; caja.style.top = y + "px";
+  }
+  function mostrar(i) {
+    var lista = PASOS[ruta];
+    if (!lista) return;
+    paso = Math.max(0, Math.min(lista.length - 1, i));
+    var p = lista[paso];
+    panelElegir.hidden = true; panelPasos.hidden = false;
+    dialog.setAttribute("data-paso", String(paso + 1));
+    num.textContent = String(paso + 1);
+    barra.style.width = Math.round((paso + 1) / lista.length * 100) + "%";
+    para.textContent = p.para; titulo.textContent = p.titulo; texto.textContent = p.texto;
+    botonTexto.textContent = paso === lista.length - 1 ? (p.cta || "Empezar") : "Siguiente";
+    atras.hidden = paso === 0;
+    var objetivo = visible(p.sel);
+    if (objetivo) {
+      foco.style.opacity = "";
+      var movil = window.innerWidth < 700;
+      var r = objetivo.getBoundingClientRect();
+      var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);
+      window.scrollTo({ top: Math.max(0, y), behavior: quieto ? "auto" : "smooth" });
+      setTimeout(function () { colocar(objetivo); enfocar(); }, quieto ? 0 : 380);
+    } else {
+      foco.style.opacity = "0";
+      caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+      enfocar();
+    }
+  }
+  function iniciar(r) {
+    if (!PASOS[r]) return;
+    ruta = r;
+    if (!dialog.open) dialog.showModal();
+    mostrar(0);
+  }
+  function abrir() {
+    if (!dialog.open) dialog.showModal();
+    elegir();
+    var t = dialog.querySelector('.tour-elegir .tour-titulo');
+    if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ruta]");
+    if (b && PASOS[b.getAttribute("data-ruta")] && (dialog.contains(b) || b.closest("[data-onboarding]"))) {
+      if (!ultimo) ultimo = b;
+      iniciar(b.getAttribute("data-ruta"));
+      return;
+    }
+    var a = e.target.closest('[data-abrir="tour-chambatex"]:not([data-ruta])');
+    if (a && !dialog.contains(a)) { if (!ultimo) ultimo = a; abrir(); }
+  });
+  dialog.addEventListener("click", function (e) {
+    if (e.target.closest("[data-tour-saltar]")) { marcar(); dialog.close(); }
+    else if (e.target.closest("[data-tour-atras]")) mostrar(paso - 1);
+    else if (e.target.closest("[data-tour-siguiente]")) {
+      var p = PASOS[ruta] && PASOS[ruta][paso];
+      if (paso === PASOS[ruta].length - 1) {
+        marcar();
+        if (p && p.ir) window.location.href = p.ir; else dialog.close();
+      } else mostrar(paso + 1);
+    }
+  });
+  dialog.addEventListener("close", function () {
+    if (ultimo && document.contains(ultimo)) ultimo.focus();
+    ultimo = null;
+  });
+  window.addEventListener("resize", function () {
+    if (dialog.open && ruta && panelPasos.hidden === false) {
+      var objetivo = visible(PASOS[ruta][paso].sel);
+      if (objetivo) colocar(objetivo);
+    }
+  });
+  if (!leido()) setTimeout(function () {
+    var s = document.querySelector("[data-onboarding]");
+    if (s) s.classList.add("llama");
+  }, 700);
+})();
+
+/* Bienvenida: el primer paso ya está marcado; al elegir rol avanza la cartilla y dice qué pasa después. */
+(function () {
+  "use strict";
+  var pasos = document.querySelector("[data-bi-pasos]");
+  if (!pasos) return;
+  var items = pasos.querySelectorAll("[data-bi-paso]");
+  var vista = document.querySelector("[data-bi-vista]");
+  var mensaje = document.querySelector("[data-bi-mensaje]");
+  function marcar(n) {
+    items.forEach(function (li) {
+      var k = parseInt(li.getAttribute("data-bi-paso"), 10);
+      li.classList.toggle("actual", k === n);
+      li.classList.toggle("hecho", k < n);
+    });
+  }
+  document.querySelectorAll('.que-haces input[name="rol"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      marcar(2);
+      if (mensaje) {
+        var etiqueta = r.closest(".que-haces-op");
+        var texto = etiqueta && etiqueta.getAttribute("data-bi-preview");
+        if (texto) { mensaje.textContent = texto; if (vista) { vista.classList.remove("actualiza"); void vista.offsetWidth; vista.classList.add("actualiza"); } }
+      }
+    });
+  });
+  var form = pasos.parentElement && pasos.parentElement.querySelector("form");
+  if (form) form.addEventListener("submit", function () { marcar(3); });
 })();

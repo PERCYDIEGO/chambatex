@@ -1177,3 +1177,90 @@ body.teclado .bottom{display:none}
 .que-haces-op:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .que-haces.con-error .que-haces-op{border-color:var(--danger,#B3261E)}
 @media (forced-colors:active){.que-haces-op:has(input:checked){outline:3px solid Highlight}}
+/* council 25-11-2026 (2): local dibujado y bienvenida */
+.thumb .thumb-av .av-glifo,.av-sm .av-glifo,.muro-item .av-glifo{display:none}  /* en tamaño chico solo toldo y letrero */
+.thumb .thumb-av .av,.carrusel .card .thumb .thumb-av .av,.card .thumb .thumb-av .av{--s:44px;box-shadow:0 0 0 2px var(--surface)}
+.thumb .thumb-av{left:8px;bottom:8px}
+.thumb.sin-foto .icono{opacity:.45}
+.que-haces-op:focus-within{outline:none}
+.que-haces-op:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+@supports not selector(:has(*)){.que-haces-op:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+  .que-haces-op input:checked ~ span b::after{content:" ✓";color:var(--accent)}}
+
+/* ═══ 25-11-2026: onboarding (Percy: «que entienda y quiera usarlo») ═══
+   Editorial de taller: hilo de costura, números de cartilla y una sola acción por pantalla. */
+.guia-inicio{position:relative;margin:24px 0 8px;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);
+  background:radial-gradient(120% 160% at 100% 0%,var(--hero-b),transparent 60%),var(--surface);box-shadow:var(--shadow-sm);overflow:hidden}
+.guia-inicio-hilo{position:absolute;left:0;right:0;top:0;height:4px;opacity:.75;
+  background:repeating-linear-gradient(90deg,var(--brand-2) 0 10px,transparent 10px 18px);animation:guia-hilo 1.6s linear infinite}
+@keyframes guia-hilo{to{background-position:18px 0}}
+.guia-inicio-cuerpo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.guia-inicio-texto{min-width:0}
+.guia-kicker{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.guia-kicker i{font-size:17px}
+.guia-inicio h2{font-size:clamp(22px,3.4vw,31px)}
+.guia-inicio p{margin-top:8px;color:var(--text-2);font-size:14px;max-width:60ch}
+.guia-inicio-btn{flex:none;min-height:44px}
+.guia-inicio.llama .guia-inicio-btn{animation:guia-llama 1.4s ease-in-out 3}
+@keyframes guia-llama{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--brand-2) 45%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+@keyframes guia-ruta-entra{from{opacity:0;transform:translateY(10px) rotate(-1deg)}to{opacity:1;transform:none}}
+
+/* recorrido: foco con「ventana」y tarjeta que se mueve; el diálogo atrapa el teclado */
+.tour{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;height:100vh;background:transparent;overflow:visible;color:var(--text)}
+.tour:not([open]){display:none}
+.tour::backdrop{background:rgb(10 12 18/.34)}
+.tour-lienzo{position:fixed;inset:0;pointer-events:none}
+.tour-foco{position:fixed;left:50%;top:50%;width:min(80vw,420px);height:120px;transform:translate(-50%,-50%);
+  border:2px solid var(--brand-2);border-radius:var(--r-lg);opacity:0;
+  box-shadow:0 0 0 9999px rgb(10 12 18/.55),0 0 0 6px color-mix(in srgb,var(--brand-2) 22%,transparent),0 12px 34px rgb(0 0 0/.28);
+  transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.tour[data-paso] .tour-foco{opacity:1;animation:foco-entra .35s ease both}
+@keyframes foco-entra{from{scale:.9}to{scale:1}}
+.tour-caja{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:min(92vw,420px);max-height:calc(100vh - 24px);overflow:auto;
+  padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 24px 70px rgb(0 0 0/.35);
+  animation:tour-entra .32s cubic-bezier(.2,.8,.2,1) both;transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes tour-entra{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
+.tour-caja-movil{top:auto!important;bottom:12px;left:50%!important;transform:translateX(-50%);width:calc(100vw - 24px);max-height:56vh}
+.tour-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.tour-marca{font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.tour-cerrar{width:48px;min-height:48px}
+.tour-titulo{font-size:22px;margin:0 0 6px}
+.tour-texto{margin:0;color:var(--text-2);font-size:14px;line-height:1.45}
+.tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--brand-2)}
+.tour-rutas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.tour-ruta{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);text-align:left;cursor:pointer;
+  animation:guia-ruta-entra .45s ease both;animation-delay:calc(var(--i,0) * 60ms)}
+.tour-ruta i{font-size:22px;color:var(--accent);flex:none}
+.tour-ruta:hover,.tour-ruta:focus-visible{background:var(--accent-soft);border-color:var(--accent)}
+.tour-pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.tour-acciones{display:flex;gap:8px}
+.tour-acciones .btn{min-height:44px;padding:0 12px;font-size:14px}
+.tour-nota{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2)}
+.tour-progreso{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:12px;font-weight:700;color:var(--text-2)}
+.tour-progreso b{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:800 13px var(--f-head)}
+.tour-linea{position:relative;flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.tour-linea i{display:block;height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .35s ease}
+.tour [hidden]{display:none!important}
+@media(max-width:599px){.guia-inicio{padding:16px}.guia-inicio-btn{width:100%}}
+@media (prefers-reduced-motion: reduce){.guia-inicio-hilo,.guia-inicio.llama .guia-inicio-btn,.tour-ruta,.tour-caja,.tour-foco,.tour-linea i{animation:none!important;transition:none!important}}
+@media print{.guia-inicio,.tour{display:none!important}}
+
+/* bienvenida: cartilla de 3 pasos y consecuencia de cada opción */
+.bi-pasos{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px;padding:0}
+.bi-pasos li{position:relative;display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-3)}
+.bi-pasos li:not(:last-child)::after{content:"";position:absolute;left:calc(100% + 1px);right:-9px;top:50%;height:2px;background:var(--border)}
+.bi-num{display:grid;place-items:center;width:26px;height:26px;flex:none;border:1px solid var(--border-strong);border-radius:50%;background:var(--surface);font:800 12px var(--f-head)}
+.bi-pasos b{display:block;font-size:13px;line-height:1.2;white-space:nowrap}
+.bi-pasos small{display:block;font-size:12px;color:var(--text-3)}
+.bi-pasos .actual .bi-num{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);animation:bi-pulso 1.6s ease-out 3}
+.bi-pasos .hecho .bi-num{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.bi-pasos .actual b,.bi-pasos .hecho b{color:var(--text)}
+@keyframes bi-pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.bi-vista{display:flex;align-items:flex-start;gap:8px;min-height:44px;margin:12px 0;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:13px}
+.bi-vista i{font-size:18px;color:var(--brand-2);flex:none}
+.bi-vista.actualiza{animation:bi-entra .3s ease}
+@keyframes bi-entra{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.bi-pasos small{display:none}.bi-pasos b{font-size:12px}.bi-pasos{gap:4px}.bi-num{width:24px;height:24px}}
+@media (prefers-reduced-motion: reduce){.bi-pasos .actual .bi-num,.bi-vista.actualiza{animation:none}}
+@media (forced-colors:active){.bi-pasos .actual .bi-num{outline:2px solid Highlight}.tour-foco{border-color:Highlight}}

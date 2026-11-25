@@ -87,6 +87,14 @@
     t.addEventListener("mouseenter", pausar); t.addEventListener("mouseleave", correr);
     t.addEventListener("focusin", pausar); t.addEventListener("focusout", correr);
     correr();
+    /* 25-11-2026: en el celular el aviso tapaba el botón «Publicar»: si la persona ya empezó a usar un
+       formulario de la página (o toca un botón), el aviso ya se leyó y se quita */
+    function alUsar(e) {
+      if (t.contains(e.target) || !e.target.closest("main form, main button, main a.btn")) return;
+      clearTimeout(id); t.remove();
+      document.removeEventListener("focusin", alUsar); document.removeEventListener("pointerdown", alUsar);
+    }
+    document.addEventListener("focusin", alUsar); document.addEventListener("pointerdown", alUsar);
   });
   document.addEventListener("click", function (e) {
     var x = e.target.closest(".toast .cerrar");

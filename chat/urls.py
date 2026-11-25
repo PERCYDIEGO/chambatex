@@ -1,4 +1,4 @@
-﻿from django.urls import path
+from django.urls import path
 from . import views, realtime
 
 app_name = "chat"
@@ -10,6 +10,7 @@ urlpatterns = [
     path("iniciar/perfil/<int:perfil_id>/", views.iniciar_perfil, name="iniciar_perfil"),
     path("reportar/<int:mensaje_id>/", views.reportar, name="reportar"),
     path("bloquear/<int:usuario_id>/", views.bloquear, name="bloquear"),
+    path("adjunto/<int:mensaje_id>/", views.adjunto, name="adjunto"),
     path("realtime/token/", realtime.realtime_token, name="realtime_token"),
 ]
 

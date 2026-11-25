@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from sitio.imagenes import almacen_privado
+
 
 class Conversacion(models.Model):
     class Tipo(models.TextChoices):
@@ -55,7 +57,7 @@ class Mensaje(models.Model):
     conversacion = models.ForeignKey(Conversacion, on_delete=models.CASCADE, related_name="mensajes")
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="chat_mensajes")
     texto = models.TextField(max_length=4000, blank=True)
-    adjunto = models.FileField(upload_to="chat/%Y/%m/", blank=True)
+    adjunto = models.FileField(upload_to="chat/%Y/%m/", blank=True, storage=almacen_privado)  # privado: solo lo abren los participantes
     adjunto_nombre = models.CharField(max_length=180, blank=True)
     creado = models.DateTimeField(default=timezone.now, db_index=True)
     editado = models.DateTimeField(null=True, blank=True)

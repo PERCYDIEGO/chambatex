@@ -1,4 +1,4 @@
-﻿"""ConfiguraciÃ³n de ChambaTex.
+"""ConfiguraciÃ³n de ChambaTex.
 
 Todo lo que cambia entre la PC y el servidor se lee de variables de entorno
 (ver .env.example). AsÃ­ el mismo cÃ³digo corre en desarrollo (SQLite) y en
@@ -211,7 +211,7 @@ STORAGES = {
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")  # https://<ref>.supabase.co
 SUPABASE_SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")  # clave de servicio: solo en el servidor
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # clave publica: segura con RLS, usada por Realtime en navegador
-SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")  # secreto JWT de Supabase: firma tokens para Realtime/RLS
+
 if SUPABASE_URL and SUPABASE_SERVICE_KEY:
     STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "media", "publico": True}}
     STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "privado", "publico": False}}

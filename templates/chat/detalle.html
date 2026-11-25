@@ -1,72 +1,184 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 {% block titulo %}{{ nombre_ui }}{% endblock %}
 {% block contenido %}
-<section class="page-head">
-  <p><a href="{% url 'chat:bandeja' %}">← Mensajes</a></p>
-  <h1>{{ nombre_ui }}</h1>
-  <p class="muted">{% if conv.aviso %}Aviso: {{ conv.aviso.titulo }}{% elif conv.perfil %}Ficha: {{ conv.perfil.nombre }}{% endif %}</p>
+<style>
+.chat-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}
+.chat-head h1{margin:0}
+.chat-head .sobre{margin:4px 0 0}
+.chat-head .sobre a{display:inline-flex;align-items:center;min-height:44px}
+.chat-head .btn-link{min-height:44px}
+.chat-box{padding:16px;height:min(60vh,640px);height:min(60dvh,640px);min-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.chat-msg{max-width:85%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-lg);align-self:flex-start;background:var(--surface-2);color:var(--text)}
+.chat-msg.propio{align-self:flex-end;background:var(--accent-soft);color:var(--accent-soft-fg);border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
+.chat-meta{font-size:13px;color:var(--text-2);margin-bottom:4px}
+.chat-msg.propio .chat-meta{color:inherit;opacity:.85}
+.chat-texto{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-adj{margin-top:4px}.chat-adj a{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.chat-reportar{font-size:13px;min-height:44px;color:var(--text-2)}
+.chat-form{padding:12px;margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.chat-barra>span{display:block;min-width:0}
+[hidden]{display:none!important}
+.chat-barra{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:end}
+.chat-barra textarea{width:100%;min-height:48px;max-height:160px;resize:none;border:1px solid var(--border-input);background:var(--surface);color:var(--text);border-radius:var(--r-md);padding:12px;font:inherit;line-height:1.4}
+.chat-barra textarea[aria-invalid=true]{border-color:var(--danger)}
+.chat-clip{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border:1px solid var(--border-input);border-radius:var(--r-md);background:var(--surface);color:var(--text);cursor:pointer;font-size:22px}
+.chat-clip:hover{border-color:var(--border-strong)}
+.chat-file:focus-visible+.chat-clip{outline:3px solid var(--focus);outline-offset:2px}
+.chat-enviar{min-height:48px;display:inline-flex;align-items:center;gap:8px}
+.chat-archivo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}
+.chat-archivo .btn-link{min-height:44px}
+.chat-ayuda{margin:0;font-size:13px;color:var(--text-3)}
+.chat-error{margin:0;color:var(--danger)}
+.chat-aviso{margin:0;padding:12px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn)}
+@media (pointer:coarse){.chat-solo-teclado{display:none}}
+</style>
+<section class="page-head chat-head">
+  <div>
+    <p style="margin:0"><a href="{% url 'chat:bandeja' %}">← Mensajes</a></p>
+    <h1>{{ nombre_ui }}</h1>
+    {% if conv.perfil %}<p class="sobre muted">Ficha: <a href="{{ conv.perfil.get_absolute_url }}">&nbsp;{{ conv.perfil.nombre }}</a></p>
+    {% elif conv.aviso %}<p class="sobre muted">Aviso: {{ conv.aviso.titulo }}</p>{% endif %}
+  </div>
+  {% if otro and not bloqueado %}
+  <form method="post" action="{% url 'chat:bloquear' otro.id %}" data-confirmar="¿Bloquear a {{ otro.primer_nombre }}? Ya no podrán escribirse.">{% csrf_token %}
+    <button class="btn-link" type="submit"><i class="ph ph-prohibit" aria-hidden="true"></i> Bloquear a {{ otro.primer_nombre }}</button>
+  </form>
+  {% endif %}
 </section>
-<div class="card" id="chat-box" style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:10px">
+<div class="card chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Mensajes de la conversación" tabindex="0">
   {% for m in mensajes %}
-  <div id="msg-{{ m.id }}" style="max-width:85%;padding:10px 12px;border-radius:12px;{% if m.autor_id == user.id %}align-self:flex-end;background:#e8f5ee{% else %}align-self:flex-start;background:#f3f4f6{% endif %}">
-    <div style="font-size:12px;color:#666;margin-bottom:4px">{{ m.autor.primer_nombre|default:"Usuario" }} · {{ m.creado|date:"d/m H:i" }}</div>
-    {% if m.texto %}<div style="white-space:pre-wrap">{{ m.texto }}</div>{% endif %}
-    {% if m.tiene_adjunto %}<div style="margin-top:6px"><a href="{{ m.adjunto.url }}" target="_blank" rel="noopener">📎 {{ m.adjunto_nombre|default:"Archivo" }}</a></div>{% endif %}
+  <div id="msg-{{ m.id }}" class="chat-msg{% if m.autor_id == user.id %} propio{% endif %}">
+    <div class="chat-meta">{% if m.autor_id == user.id %}Tú{% else %}{{ m.autor.primer_nombre|default:"Usuario" }}{% endif %} · {{ m.creado|date:"d/m H:i" }}</div>
+    {% if m.texto %}<div class="chat-texto">{{ m.texto }}</div>{% endif %}
+    {% if m.tiene_adjunto %}<div class="chat-adj"><a href="{% url 'chat:adjunto' m.id %}" target="_blank" rel="noopener"><i class="ph ph-paperclip" aria-hidden="true"></i>{{ m.adjunto_nombre|default:"Archivo" }}</a></div>{% endif %}
     {% if m.autor_id != user.id %}
-    <form method="post" action="{% url 'chat:reportar' m.id %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="motivo" value="Contenido inapropiado"><button class="btn-link" type="submit" style="font-size:12px">Reportar</button></form>
+    <form method="post" action="{% url 'chat:reportar' m.id %}" class="chat-form-reporte" data-confirmar="¿Reportar este mensaje? Lo revisará el equipo de ChambaTex.">{% csrf_token %}<input type="hidden" name="motivo" value="Contenido inapropiado"><button class="btn-link chat-reportar" type="submit" aria-label="Reportar mensaje de {{ m.autor.primer_nombre|default:'Usuario' }} del {{ m.creado|date:'d/m H:i' }}">Reportar</button></form>
     {% endif %}
   </div>
   {% empty %}
   <p class="muted" id="chat-vacio">Aún no hay mensajes. Escribe el primero.</p>
   {% endfor %}
 </div>
-<form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="card" style="margin-top:12px;display:grid;gap:10px">
+<p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
+{% if bloqueado %}
+<p class="chat-aviso" style="margin-top:12px">No pueden escribirse en esta conversación porque hay un bloqueo.</p>
+{% else %}
+<form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="card chat-form" id="chat-form">
   {% csrf_token %}
-  {{ form.texto }}
-  <div><label for="id_adjunto">Adjunto (opcional, máx. 5 MB)</label>{{ form.adjunto }}</div>
-  <div><button class="btn" type="submit">Enviar</button></div>
+  <div class="chat-barra">
+    <span>
+      <input type="file" name="adjunto" id="id_adjunto" class="sr-only chat-file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+      <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 5 MB)"><i class="ph ph-paperclip" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 5 MB</span></label>
+    </span>
+    <span><label for="id_texto" class="sr-only">Mensaje</label>
+      <textarea name="texto" id="id_texto" rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-describedby="chat-error chat-ayuda"></textarea></span>
+    <button class="btn btn-primary chat-enviar" type="submit" id="chat-enviar"><i class="ph ph-paper-plane-right" aria-hidden="true"></i><span>Enviar</span></button>
+  </div>
+  <div class="chat-archivo" id="chat-archivo" hidden><i class="ph ph-file" aria-hidden="true"></i><span id="chat-archivo-nombre"></span><button type="button" class="btn-link" id="chat-quitar">Quitar</button></div>
+  <p class="chat-error" id="chat-error" role="alert" hidden></p>
+  <p class="chat-ayuda chat-solo-teclado" id="chat-ayuda">Enter envía · Shift+Enter nueva línea</p>
 </form>
+{% endif %}
 {{ conv.pk|json_script:"chat-conv-id" }}
-{{ user.id|json_script:"chat-user-id" }}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 <script>
 (function(){
   var box=document.getElementById('chat-box'); if(!box) return; box.scrollTop=box.scrollHeight;
   var last={% with mensajes|last as lm %}{{ lm.id|default:0 }}{% endwith %};
   var convId=JSON.parse(document.getElementById('chat-conv-id').textContent||'0');
-  var userId=JSON.parse(document.getElementById('chat-user-id').textContent||'0');
-  var timer=null;
+  var csrf=(document.querySelector('[name=csrfmiddlewaretoken]')||{}).value||'';
+  var estado=document.getElementById('chat-estado');
+  var timer=null, enCurso=false;
+  function decir(t){ estado.textContent=''; setTimeout(function(){ estado.textContent=t; },50); }
+
+  // Confirmación para Reportar y Bloquear; Reportar va por fetch para no perder lo que se está escribiendo.
+  document.addEventListener('submit', async function(e){
+    var f=e.target; if(!f.dataset || !f.dataset.confirmar) return;
+    if(!confirm(f.dataset.confirmar)){ e.preventDefault(); return; }
+    if(!f.classList.contains('chat-form-reporte')) return;
+    e.preventDefault();
+    try{
+      var r=await fetch(f.action,{method:'POST',body:new FormData(f),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
+      if(r.ok){ var b=f.querySelector('button'); b.textContent='Reportado'; b.disabled=true; decir('Reporte enviado. Gracias por avisarnos.'); }
+    }catch(x){ f.submit(); }
+  });
+
+  function botonReportar(m){
+    var f=document.createElement('form'); f.method='post'; f.action=m.reportar; f.className='chat-form-reporte';
+    f.dataset.confirmar='¿Reportar este mensaje? Lo revisará el equipo de ChambaTex.';
+    f.innerHTML='<input type="hidden" name="csrfmiddlewaretoken"><input type="hidden" name="motivo" value="Contenido inapropiado"><button class="btn-link chat-reportar" type="submit">Reportar</button>';
+    f.querySelector('[name=csrfmiddlewaretoken]').value=csrf;
+    f.querySelector('button').setAttribute('aria-label','Reportar mensaje de '+(m.autor||'Usuario')+' del '+(m.creado||''));
+    return f;
+  }
   function addMsg(m){
     last=Math.max(last,m.id);
     if(document.getElementById('msg-'+m.id)) return;
     var v=document.getElementById('chat-vacio'); if(v) v.remove();
-    var div=document.createElement('div'); div.id='msg-'+m.id;
-    var propio = !!m.propio || m.autor_id===userId;
-    div.style.cssText='max-width:85%;padding:10px 12px;border-radius:12px;'+(propio?'align-self:flex-end;background:#e8f5ee':'align-self:flex-start;background:#f3f4f6');
-    var meta=document.createElement('div'); meta.style.cssText='font-size:12px;color:#666;margin-bottom:4px'; meta.textContent=(m.autor||'Usuario')+' · '+(m.creado||''); div.appendChild(meta);
-    if(m.texto){var t=document.createElement('div'); t.style.whiteSpace='pre-wrap'; t.textContent=m.texto; div.appendChild(t);}
-    if(m.adjunto){var a=document.createElement('div'); a.style.marginTop='6px'; var l=document.createElement('a'); l.href=m.adjunto; l.target='_blank'; l.rel='noopener'; l.textContent='📎 '+(m.adjunto_nombre||'Archivo'); a.appendChild(l); div.appendChild(a);}
-    box.appendChild(div); box.scrollTop=box.scrollHeight;
+    var div=document.createElement('div'); div.id='msg-'+m.id; div.className='chat-msg'+(m.propio?' propio':'');
+    var meta=document.createElement('div'); meta.className='chat-meta'; meta.textContent=(m.propio?'Tú':(m.autor||'Usuario'))+' · '+(m.creado||''); div.appendChild(meta);
+    if(m.texto){var t=document.createElement('div'); t.className='chat-texto'; t.textContent=m.texto; div.appendChild(t);}
+    if(m.adjunto){var a=document.createElement('div'); a.className='chat-adj'; var l=document.createElement('a'); l.href=m.adjunto; l.target='_blank'; l.rel='noopener';
+      var i=document.createElement('i'); i.className='ph ph-paperclip'; i.setAttribute('aria-hidden','true'); l.appendChild(i); l.appendChild(document.createTextNode(m.adjunto_nombre||'Archivo')); a.appendChild(l); div.appendChild(a);}
+    if(!m.propio && m.reportar) div.appendChild(botonReportar(m));
+    var cerca=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+    box.appendChild(div); if(cerca||m.propio) box.scrollTop=box.scrollHeight;
   }
+  // Los datos del mensaje (nombre, hora, adjunto) siempre los da Django; Realtime solo avisa que hay algo nuevo.
   async function poll(){
-    try{ var r=await fetch('?desde='+last,{headers:{'X-Requested-With':'fetch'}}); if(!r.ok) return; var d=await r.json(); (d.mensajes||[]).forEach(addMsg); }catch(e){}
+    if(enCurso) return; enCurso=true;
+    try{ var r=await fetch('?desde='+last,{headers:{'X-Requested-With':'fetch'},credentials:'same-origin'}); if(r.ok){ var d=await r.json(); (d.mensajes||[]).forEach(addMsg); } }catch(e){}
+    enCurso=false;
   }
   function startPoll(){ if(!timer) timer=setInterval(poll,5000); }
+  function stopPoll(){ clearInterval(timer); timer=null; }
   startPoll();
 
+  var form=document.getElementById('chat-form');
+  if(form){
+    var err=document.getElementById('chat-error'), btn=document.getElementById('chat-enviar'), txt=document.getElementById('id_texto');
+    var file=document.getElementById('id_adjunto'), chip=document.getElementById('chat-archivo'), chipNombre=document.getElementById('chat-archivo-nombre');
+    var EXT=/\.(jpe?g|png|webp|pdf)$/i, MAX=5*1024*1024, tecladoFisico=matchMedia('(pointer:fine)').matches;
+    function error(t){ err.textContent=t; err.hidden=!t; if(t){ txt.setAttribute('aria-invalid','true'); } else { txt.removeAttribute('aria-invalid'); } }
+    function crecer(){ txt.style.height='auto'; txt.style.height=Math.min(txt.scrollHeight+2,160)+'px'; }
+    txt.addEventListener('input', function(){ crecer(); if(!err.hidden) error(''); });
+    txt.addEventListener('keydown',function(e){ if(tecladoFisico && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); form.requestSubmit(); } });
+    file.addEventListener('change', function(){
+      var f=file.files[0]; error('');
+      if(!f){ chip.hidden=true; return; }
+      if(!EXT.test(f.name)){ file.value=''; chip.hidden=true; error('Solo fotos (JPG, PNG, WEBP) o PDF.'); return; }
+      if(f.size>MAX){ file.value=''; chip.hidden=true; error('El archivo pesa '+(f.size/1048576).toFixed(1)+' MB. El máximo es 5 MB.'); return; }
+      chipNombre.textContent=f.name; chip.hidden=false;
+    });
+    document.getElementById('chat-quitar').addEventListener('click', function(){ file.value=''; chip.hidden=true; file.focus(); });
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      if(!txt.value.trim() && !file.files.length){ error('Escribe un mensaje o adjunta una foto o PDF.'); txt.focus(); return; }
+      error(''); btn.disabled=true; form.setAttribute('aria-busy','true'); btn.lastElementChild.textContent='Enviando…';
+      try{
+        var r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
+        var d=await r.json();
+        if(d.ok){ form.reset(); chip.hidden=true; crecer(); await poll(); txt.focus(); }
+        else { error((d.errores||['No se pudo enviar. Intenta de nuevo.']).join(' ')); txt.focus(); }
+      }catch(x){ error('No se pudo enviar. Revisa tu conexión e intenta de nuevo.'); }
+      btn.disabled=false; form.removeAttribute('aria-busy'); btn.lastElementChild.textContent='Enviar';
+    });
+  }
+
+  // Realtime (Supabase Broadcast): el aviso no trae texto, solo dispara el sondeo a Django.
   async function startRealtime(){
     if(!window.supabase) return;
     try{
       var tr=await fetch('{% url "chat:realtime_token" %}?conv='+convId,{credentials:'same-origin'});
       if(!tr.ok) return; var td=await tr.json(); if(!td.ok) return;
-      var sb=window.supabase.createClient(td.url, td.anon, {global:{headers:{Authorization:'Bearer '+td.token}}});
-      sb.realtime.setAuth(td.token);
-      sb.channel('chat-'+convId).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_mensaje',filter:'conversacion_id=eq.'+convId}, function(payload){
-        var m=payload.new||{}; if(!m.id) return;
-        addMsg({id:m.id, autor_id:m.autor_id, autor:m.autor_id===userId?'Tú':'Usuario', texto:m.texto||'', adjunto:'', adjunto_nombre:m.adjunto_nombre||'', creado:'ahora', propio:m.autor_id===userId});
-        poll();
-      }).subscribe(function(status){ if(status==='SUBSCRIBED'){ clearInterval(timer); timer=null; } });
-    }catch(e){}
+      var sb=window.supabase.createClient(td.url, td.anon, {auth:{persistSession:false,autoRefreshToken:false}});
+      sb.channel(td.canal).on('broadcast',{event:'nuevo'}, function(){ poll(); })
+        .subscribe(function(status){
+          if(status==='SUBSCRIBED'){ stopPoll(); poll(); }
+          else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ startPoll(); }
+        });
+      setInterval(poll, 60000); // red de seguridad: un aviso perdido se recupera en 1 min
+    }catch(e){ startPoll(); }
   }
   window.addEventListener('load', startRealtime);
 })();

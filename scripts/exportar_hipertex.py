@@ -189,7 +189,53 @@ def _maquinistas(ya: set) -> list[dict]:
              **_actividad(p)} for p in personas.values()]
 
 
+PEDIDOS = SALIDA.parent / "pedidos_clientes.json"
+
+
+def _pedidos_clientes() -> list[dict]:
+    """Percy 25-11-2026: «serían todos los leads de clientes». Solo lo que hace falta para un RESUMEN anónimo
+    (prendas, cantidad, distrito, fecha): sin texto, nombre, celular, foto ni enlace (council del mismo día).
+    `clave` (url o id) solo sirve para no duplicar; ChambaTex guarda su huella HMAC, nunca la clave."""
+    from datetime import datetime, timedelta, timezone as tz
+    desde = (datetime.now(tz.utc) - timedelta(days=14)).isoformat()
+    vistos = {}
+    for linea in AVISOS.read_text(encoding="utf-8").splitlines():
+        try:
+            a = json.loads(linea)
+        except ValueError:
+            continue
+        if a.get("tipo") != "cliente" or a.get("fuera_de_peru"):
+            continue
+        prendas = [p.strip().lower() for p in (a.get("prendas") or "").split(",") if p.strip()]
+        fecha = a.get("fecha_publicacion") or a.get("capturado") or ""
+        if not prendas or not fecha:
+            continue  # sin prenda el resumen no le dice nada al taller
+        try:
+            if datetime.fromisoformat(fecha).astimezone(tz.utc).isoformat() < desde:
+                continue
+        except ValueError:
+            continue
+        clave = (a.get("url") or "").split("?")[0] or a.get("id") or ""
+        if not clave:
+            continue
+        cant = re.search(r"\d[\d.,]*", a.get("cantidad") or "")
+        cantidad = int(re.sub(r"\D", "", cant.group())) if cant else None
+        fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
+                "distrito": a.get("distrito") or "", "fecha": fecha}
+        previo = vistos.get(clave)
+        if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
+            if previo:
+                fila["cantidad"] = fila["cantidad"] or previo["cantidad"]
+                fila["distrito"] = fila["distrito"] or previo["distrito"]
+            vistos[clave] = fila
+    return list(vistos.values())
+
+
 def main():
+    pedidos = _pedidos_clientes()
+    PEDIDOS.parent.mkdir(exist_ok=True)
+    PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False), encoding="utf-8")
+    print(f"{len(pedidos)} pedidos de clientes (resumen anónimo) a {PEDIDOS.name}")
     d = directorio._armar()
     print(f"{_marcar_compartidos(d)} fotos/enlaces de posts ajenos (comentarios): no se muestran como anuncio propio")
     filas, clientes = [], 0

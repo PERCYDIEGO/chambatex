@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 
 from . import servicios
-from .models import Aviso, Pago, PedidoVisto, Plan, Suscripcion
+from .models import Aviso, Pago, PedidoBloqueo, PedidoVisto, Plan, Suscripcion
 
 
 @admin.register(Plan)
@@ -79,18 +79,41 @@ class AvisoAdmin(admin.ModelAdmin):
 
 @admin.register(PedidoVisto)
 class PedidoVistoAdmin(admin.ModelAdmin):
-    """Solo lectura (council 25-11-2026): nadie crea ni edita pedidos a mano, y sin la hora exacta."""
-    list_display = ("prendas", "cantidad", "zona", "dia")
-    list_filter = ("zona",)
-    fields = ("prendas", "cantidad", "zona", "dia")
-    readonly_fields = fields
+    """Nadie crea pedidos a mano (council 25-11-2026). Lo único que se cambia es «quitado a pedido del cliente»
+    (derecho de retiro). El WhatsApp no se muestra: para invitar está el botón de la lista de clientes."""
+    list_display = ("prendas", "cantidad", "zona", "dia", "con_whatsapp", "talleres", "invitado", "oculto")
+    list_filter = ("oculto", "zona")
+    search_fields = ("enlace",)
+    fields = ("prendas", "cantidad", "zona", "dia", "enlace", "invitado", "oculto")
+    readonly_fields = ("prendas", "cantidad", "zona", "dia", "enlace", "invitado")
 
     @admin.display(description="día", ordering="publicado")
     def dia(self, obj):
-        return f"{obj.publicado:%d/%m/%Y}"
+        return f"{obj.publicado:%d/%m/%Y %H:%M}"
+
+    @admin.display(description="WhatsApp", boolean=True)
+    def con_whatsapp(self, obj):
+        return obj.contactable
+
+    @admin.display(description="talleres que escribieron")
+    def talleres(self, obj):
+        return obj.contactos.count()
 
     def has_add_permission(self, request):
         return False
 
-    def has_change_permission(self, request, obj=None):
+    def save_model(self, request, obj, form, change):
+        """Al marcar «quitado», la persona queda bloqueada para siempre (por la huella de su número)."""
+        if obj.oculto and obj.whatsapp:
+            PedidoBloqueo.objects.get_or_create(huella=PedidoBloqueo.huella_de(obj.whatsapp))
+            PedidoVisto.objects.filter(whatsapp=obj.whatsapp).update(oculto=True)
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(PedidoBloqueo)
+class PedidoBloqueoAdmin(admin.ModelAdmin):
+    list_display = ("creado",)
+    readonly_fields = ("huella", "creado")
+
+    def has_add_permission(self, request):
         return False

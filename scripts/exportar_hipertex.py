@@ -193,17 +193,32 @@ PEDIDOS = SALIDA.parent / "pedidos_clientes.json"
 
 
 def _pedidos_clientes() -> list[dict]:
-    """Percy 25-11-2026: «serían todos los leads de clientes». Solo lo que hace falta para un RESUMEN anónimo
-    (prendas, cantidad, distrito, fecha): sin texto, nombre, celular, foto ni enlace (council del mismo día).
-    `clave` (url o id) solo sirve para no duplicar; ChambaTex guarda su huella HMAC, nunca la clave."""
+    """Percy 25-11-2026: «serían todos los leads de clientes». Prendas, cantidad, distrito, fecha, enlace al post
+    (si es de un grupo público) y WhatsApp. Nunca el texto, el nombre ni la foto. El archivo se queda en la PC
+    (datos/ está en .gitignore); `clave` solo sirve para no duplicar (ChambaTex guarda su huella HMAC)."""
     from datetime import datetime, timedelta, timezone as tz
     desde = (datetime.now(tz.utc) - timedelta(days=14)).isoformat()
     vistos = {}
+    registros = []
     for linea in AVISOS.read_text(encoding="utf-8").splitlines():
         try:
-            a = json.loads(linea)
+            registros.append(json.loads(linea))
         except ValueError:
             continue
+    # council 25-11-2026: el celular puede no ser del cliente. Se descarta si también sale como taller/servicio/
+    # trabajador (intermediario o mal clasificado) o en más de 3 pedidos de cliente distintos
+    from collections import Counter, defaultdict
+    def _tel(a):
+        t = re.sub(r"\D", "", a.get("contacto") or "")[-9:]
+        return t if len(t) == 9 and t.startswith("9") else ""
+    de_otro_tipo, pedidos_por_tel = set(), defaultdict(set)
+    for a in registros:
+        t = _tel(a)
+        if t and a.get("tipo") != "cliente":
+            de_otro_tipo.add(t)
+        elif t:
+            pedidos_por_tel[t].add((a.get("url") or a.get("id") or "").split("?")[0])
+    for a in registros:
         if a.get("tipo") != "cliente" or a.get("fuera_de_peru"):
             continue
         prendas = [p.strip().lower() for p in (a.get("prendas") or "").split(",") if p.strip()]
@@ -220,13 +235,22 @@ def _pedidos_clientes() -> list[dict]:
             continue
         cant = re.search(r"\d[\d.,]*", a.get("cantidad") or "")
         cantidad = int(re.sub(r"\D", "", cant.group())) if cant else None
+        # Percy 25-11-2026 («los 3»): también el enlace a SU post (solo grupos públicos de Facebook) y su WhatsApp,
+        # que ChambaTex nunca pone en el HTML (se abre vía /contactar/ con cuenta)
+        url = (a.get("url") or "").split("?")[0]
+        tel = _tel(a)
+        numeros = {re.sub(r"\D", "", n) for n in re.findall(r"9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}", a.get("texto") or "")}
+        if (len(numeros) > 1 or a.get("encontrado_en") not in ("publicacion", "mensaje")
+                or tel in de_otro_tipo or len(pedidos_por_tel.get(tel, ())) > 3):
+            tel = ""  # dudoso: queda solo el enlace a su publicación
         fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
-                "distrito": a.get("distrito") or "", "fecha": fecha}
+                "distrito": a.get("distrito") or "", "fecha": fecha,
+                "enlace": url if ENLACE_OK.match(url) else "", "tel": tel}
         previo = vistos.get(clave)
         if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
             if previo:
-                fila["cantidad"] = fila["cantidad"] or previo["cantidad"]
-                fila["distrito"] = fila["distrito"] or previo["distrito"]
+                for k in ("cantidad", "distrito", "enlace", "tel"):
+                    fila[k] = fila[k] or previo[k]
             vistos[clave] = fila
     return list(vistos.values())
 

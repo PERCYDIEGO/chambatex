@@ -24,3 +24,7 @@
 .pedidos-compacto .pedidos-bajada{display:none}
 .pedidos-compacto .pedidos-head h2{font-size:16px;margin:0}
 .pedidos-compacto .pedidos-head>i{font-size:24px}
+.pedido-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pedido-acciones .badge{margin-left:4px}
+.pedido-lleno{display:inline-flex;align-items:center;min-height:44px}
+@media (max-width:599px){.pedido-acciones .btn{flex:1 1 100%;justify-content:center}}

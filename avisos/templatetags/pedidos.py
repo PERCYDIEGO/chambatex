@@ -1,4 +1,4 @@
-"""Filtros de los pedidos de clientes (resumen anónimo). Council 25-11-2026: nada que permita hallar el post."""
+"""Filtros de los pedidos de clientes vistos en grupos."""
 from django import template
 from django.utils import timezone
 
@@ -7,11 +7,26 @@ register = template.Library()
 
 @register.filter
 def hace(fecha):
-    """Solo «hoy», «ayer» o «hace unos días»: con «hace 3 h» se encontraba el post en el grupo (y a la persona)."""
+    """«hace 3 h», «ayer», «hace 4 días». Percy («los 3»): el enlace ya lleva al post, así que la hora exacta no
+    descubre nada nuevo y es lo que el taller necesita para llegar primero."""
     if not fecha:
         return ""
+    horas = (timezone.now() - fecha).total_seconds() / 3600
+    if horas < 1:
+        return "hace un rato"
+    if horas < 24:
+        return f"hace {int(horas)} h"
     dias = (timezone.localdate() - timezone.localtime(fecha).date()).days
-    return "hoy" if dias <= 0 else "ayer" if dias == 1 else "hace unos días"
+    return "ayer" if dias <= 1 else f"hace {dias} días"
+
+
+@register.filter
+def miles(n):
+    """1200 → «1,200»."""
+    try:
+        return f"{int(n):,}"
+    except (TypeError, ValueError):
+        return n
 
 
 @register.filter

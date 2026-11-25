@@ -109,23 +109,24 @@ def lista(request):
 
 
 def contexto_pedidos(request, modo):
-    """Pedidos de clientes vistos en grupos (resumen anónimo, Percy 25-11-2026) para includes/pedidos_vistos.html.
-    Council de privacidad: la zona solo se muestra si esa prenda se pidió 3+ veces ahí en la semana (si no, prenda +
-    distrito + día bastaban para hallar el post)."""
-    from collections import Counter
+    """Pedidos de clientes vistos en grupos (Percy 25-11-2026, «los 3») para includes/pedidos_vistos.html.
+    Con cuenta: ver su publicación y escribirle por WhatsApp (máx. PedidoVisto.MAX_TALLERES talleres)."""
+    from django.db.models import Count, Exists, OuterRef
 
-    from .models import PedidoVisto
+    from .models import PedidoContacto, PedidoVisto
     u = request.user
     pedidos = []
     if modo == "lista":
-        todos = list(PedidoVisto.recientes())
-        veces = Counter((p.prenda_principal, p.zona_id) for p in todos if p.zona_id)
-        for p in todos[:30]:
-            p.zona_visible = p.zona if p.zona_id and veces[(p.prenda_principal, p.zona_id)] >= 3 else None
-            pedidos.append(p)
+        qs = PedidoVisto.recientes().exclude(whatsapp="", enlace="").annotate(n_contactos=Count("contactos"))
+        if u.is_authenticated:
+            qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
+        pedidos = list(qs[:40])
+        for p in pedidos:
+            p.libres = max(0, PedidoVisto.MAX_TALLERES - p.n_contactos)
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
-    return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos,
-            "es_taller": rol in ("taller", "proveedor"), "es_visitante": not u.is_authenticated}
+    return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,
+            "es_taller": rol in ("taller", "proveedor"), "es_visitante": not u.is_authenticated,
+            "es_equipo": u.is_authenticated and u.is_staff}
 
 
 def _oferta(request):

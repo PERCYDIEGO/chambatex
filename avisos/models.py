@@ -174,15 +174,21 @@ class Aviso(models.Model):
 
 
 class PedidoVisto(models.Model):
-    """Pedido de un cliente que busca taller, visto en un grupo de confección (Percy 25-11-2026: «serían todos los
-    leads de clientes»; idea: monetizar y generar necesidad). Council UX/UI/negocio/privacidad del mismo día: solo un
-    RESUMEN anónimo para que el taller vea que hay demanda. Nunca el texto, nombre, celular, foto ni enlace del cliente
-    (son datos de personas sacados de grupos cerrados, Ley 29733), y por eso no se puede responder desde aquí."""
-    ref = models.CharField(max_length=64, unique=True, help_text="Huella del anuncio (no se guarda el anuncio)")
+    """Pedido de un cliente que busca taller, visto en un grupo de confección. Percy 25-11-2026: «serían todos los
+    leads de clientes» y luego «los 3»: (1) enlace a su publicación, (2) su WhatsApp vía /contactar/ (exige cuenta,
+    el número nunca va en el HTML, máx. MAX_TALLERES talleres por pedido para no llenarlo de mensajes) y (3) el
+    equipo lo invita a publicar en ChambaTex. No se guarda su texto, nombre ni foto. Se borra a los 7 días."""
+    MAX_TALLERES = 5
+
+    ref = models.CharField(max_length=64, unique=True, help_text="Huella del anuncio")
     prendas = models.CharField(max_length=120, help_text="Separadas por coma, en minúscula: «polos, shorts»")
     cantidad = models.PositiveIntegerField(null=True, blank=True)
     zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL)
     publicado = models.DateTimeField(db_index=True)
+    enlace = models.URLField("publicación", max_length=300, blank=True, default="", db_default="")
+    whatsapp = models.CharField(max_length=9, blank=True, default="", db_default="", help_text="Nunca se muestra")
+    invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)
+    oculto = models.BooleanField("quitado a pedido del cliente", default=False, db_default=False)
 
     class Meta:
         verbose_name = "pedido visto (resumen anónimo)"
@@ -204,18 +210,54 @@ class PedidoVisto(models.Model):
     def recientes(cls):
         """Los de los últimos 7 días (misma regla que todo lo traído del buscador)."""
         from directorio.models import DIAS_RECIENTES
-        return cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_RECIENTES)).select_related("zona")
+        return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_RECIENTES), oculto=False)
+                .select_related("zona"))
+
+    @property
+    def contactable(self):
+        return len(self.whatsapp) == 9
+
+    @property
+    def cupos_libres(self):
+        return max(0, self.MAX_TALLERES - self.contactos.count())
 
     @classmethod
     def resumen(cls):
-        """{"total": N, "prendas": [(prenda, n), …]} de la semana; se guarda 10 min en caché."""
+        """{"total": N, "prendas": [(prenda, n), …]} de la semana; se guarda 1 min en caché."""
         from collections import Counter
         from django.core.cache import cache
 
         def calcular():
             cuenta, total = Counter(), 0
-            for prendas in cls.recientes().values_list("prendas", flat=True):
+            for prendas in cls.recientes().exclude(whatsapp="", enlace="").values_list("prendas", flat=True):  # solo los contactables
                 total += 1
                 cuenta.update({p.strip() for p in prendas.split(",") if p.strip()})
             return {"total": total, "prendas": cuenta.most_common(6)}
-        return cache.get_or_set("pedidos_vistos:resumen", calcular, 600)
+        return cache.get_or_set("pedidos_vistos:resumen", calcular, 60)  # 60 s: la carga corre desde la PC y no puede borrar la caché de la web
+
+
+class PedidoContacto(models.Model):
+    """Qué taller abrió el WhatsApp de qué pedido: limita a MAX_TALLERES por pedido y frena a quien recolecta."""
+    pedido = models.ForeignKey(PedidoVisto, on_delete=models.CASCADE, related_name="contactos")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "contacto a un pedido"
+        constraints = [models.UniqueConstraint(fields=["pedido", "usuario"], name="pedido_contacto_unico")]
+
+
+class PedidoBloqueo(models.Model):
+    """Cliente que pidió que no lo mostremos (derecho de oposición, Ley 29733). Vale para la PERSONA, no para un post:
+    guarda solo la huella HMAC de su número (nunca el número) y no se borra con la limpieza de 7 días."""
+    huella = models.CharField(max_length=64, unique=True)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "cliente que pidió no aparecer"
+        verbose_name_plural = "clientes que pidieron no aparecer"
+
+    @staticmethod
+    def huella_de(celular):
+        from directorio.management.commands.importar_hipertex import ref_privada
+        return ref_privada("cliente-tel:" + celular)

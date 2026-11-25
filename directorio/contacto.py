@@ -106,3 +106,64 @@ def aviso(request, pk):
         return _whatsapp(celular, texto)
     return _whatsapp(celular, f"Hola, vi tu anuncio «{a.titulo}». Tengo experiencia y estoy disponible. "
                               f"¿Sigue el puesto? (Te encontré en {sitio})")
+
+
+# --- Pedidos de clientes vistos en grupos (Percy 25-11-2026: «los 3») ---
+
+@login_required
+def pedido(request, pk):
+    """WhatsApp del cliente que buscó taller. Exige cuenta, frena a quien recolecta y lo abren como mucho
+    PedidoVisto.MAX_TALLERES talleres distintos (el cliente no recibe 50 mensajes). El número nunca va en el HTML."""
+    from avisos.models import PedidoContacto, PedidoVisto
+    from django.db import transaction
+    p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
+    if not p.contactable:
+        raise Http404
+    volver = f"/avisos/?tipo=taller#pedido-{p.pk}"
+    freno = _freno(request, volver)
+    if freno:
+        return freno
+    with transaction.atomic():  # dos talleres a la vez no pasan de MAX_TALLERES
+        PedidoVisto.objects.select_for_update().get(pk=p.pk)
+        ya = p.contactos.filter(usuario=request.user).exists()
+        if not ya and not request.user.is_superuser and p.cupos_libres == 0:
+            messages.warning(request, f"A este cliente ya le escribieron {PedidoVisto.MAX_TALLERES} talleres. Prueba con otro.")
+            return redirect(volver)
+        if not ya:
+            PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user)
+    # sin «te encontré en ChambaTex»: el cliente no publicó aquí, y no se le dice algo que no es
+    return _whatsapp(p.whatsapp, f"Hola, vi tu publicación buscando taller para {p.prendas}. "
+                                 "Tenemos taller y podemos ayudarte. ¿Sigue disponible el pedido?")
+
+
+@login_required
+def pedido_publicacion(request, pk):
+    """Enlace al post del cliente en su grupo. Con cuenta (embudo de registro); solo enlaces de grupos públicos."""
+    from avisos.models import PedidoVisto
+    from directorio.management.commands.importar_hipertex import ENLACE_OK
+    p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
+    if not ENLACE_OK.match(p.enlace or ""):
+        raise Http404
+    return redirect(p.enlace)
+
+
+@login_required
+def pedido_invitar(request, pk):
+    """Solo el equipo: abre WhatsApp con la invitación a publicar gratis en ChambaTex (la manda una persona, uno por
+    uno; nunca en masa) y anota que ya se le invitó."""
+    from django.utils import timezone
+
+    from avisos.models import PedidoVisto
+    if not request.user.is_staff:
+        raise Http404
+    p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
+    if not p.contactable:
+        raise Http404
+    if p.invitado:  # no invitar dos veces a la misma persona
+        messages.info(request, f"A este cliente ya lo invitaron el {timezone.localtime(p.invitado):%d/%m a las %H:%M}.")
+        return redirect(f"/avisos/?tipo=taller#pedido-{p.pk}")
+    PedidoVisto.objects.filter(pk=p.pk).update(invitado=timezone.now())
+    sitio = Configuracion.actual().nombre_sitio
+    enlace = request.build_absolute_uri("/avisos/nuevo/?tipo=taller")
+    return _whatsapp(p.whatsapp, f"Hola, vimos que buscas taller para {p.prendas}. En {sitio} puedes publicar tu pedido "
+                                 f"gratis y te escriben varios talleres para cotizar: {enlace}")

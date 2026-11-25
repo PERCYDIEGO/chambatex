@@ -1,8 +1,9 @@
 """Pedidos de clientes (resumen anónimo) desde datos/pedidos_clientes.json, que arma scripts/exportar_hipertex.py.
 
 Percy 25-11-2026: «serían todos los leads de clientes» (monetizar y generar necesidad). Council del mismo día:
-solo prenda, cantidad, distrito y fecha. El archivo no trae texto, nombre, celular, foto ni enlace, y aquí se guarda
-solo la huella HMAC de la clave. Lo de más de 7 días se BORRA (no se oculta): no hay por qué guardarlo.
+prenda, cantidad, distrito y fecha; luego («los 3») también el enlace al post y el WhatsApp, que nunca va en el
+HTML. Nunca el texto, el nombre ni la foto; de la clave solo se guarda la huella HMAC. No se toca `oculto`
+(lo que el cliente pidió quitar sigue quitado). Lo de más de 7 días se BORRA (no se oculta): no hay por qué guardarlo.
 """
 import json
 from datetime import datetime, timedelta
@@ -14,8 +15,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from avisos.models import PedidoVisto
-from directorio.management.commands.importar_hipertex import plano, ref_privada
+from avisos.models import PedidoBloqueo, PedidoVisto
+from directorio.management.commands.importar_hipertex import ENLACE_OK, plano, ref_privada
 from directorio.models import DIAS_RECIENTES, Zona
 
 
@@ -44,6 +45,7 @@ class Command(BaseCommand):
         ahora = timezone.now()
         desde = ahora - timedelta(days=o["dias"])
         zonas = {plano(z.nombre): z for z in Zona.objects.all()}
+        bloqueados = set(PedidoBloqueo.objects.values_list("huella", flat=True))
         nuevos = cambiados = 0
         with transaction.atomic():
             borrados, _ = PedidoVisto.objects.filter(publicado__lt=desde).delete()
@@ -52,8 +54,15 @@ class Command(BaseCommand):
                 prendas = ", ".join(p for p in f.get("prendas") or [] if p)[:120]
                 if not cuando or cuando < desde or cuando > ahora + timedelta(hours=1) or not prendas or not f.get("clave"):
                     continue
+                enlace = f.get("enlace") or ""
+                tel = str(f.get("tel") or "")
                 datos = {"prendas": prendas, "cantidad": f.get("cantidad") or None,
-                         "zona": zonas.get(plano(f.get("distrito"))), "publicado": cuando}
+                         "zona": zonas.get(plano(f.get("distrito"))), "publicado": cuando,
+                         "enlace": enlace if ENLACE_OK.match(enlace) else "",
+                         "whatsapp": tel if len(tel) == 9 and tel.isdigit() and tel.startswith("9") else ""}
+                bloqueado = bool(datos["whatsapp"]) and PedidoBloqueo.huella_de(datos["whatsapp"]) in bloqueados
+                if bloqueado:  # pidió no aparecer: ni su número ni su pedido, aunque vuelva a publicar
+                    datos.update(whatsapp="", oculto=True)
                 obj, creado = PedidoVisto.objects.update_or_create(ref=ref_privada("pedido:" + f["clave"]), defaults=datos)
                 nuevos += creado
                 cambiados += not creado

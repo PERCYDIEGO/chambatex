@@ -1,11 +1,11 @@
-{% load pedidos %}{# Pedidos de clientes vistos en grupos: resumen anónimo, sin contacto (council 25-11-2026) #}
+{% load pedidos chambatex %}{# Pedidos de clientes vistos en grupos (Percy 25-11-2026, «los 3»): enlace al post y WhatsApp con cuenta, máx. N talleres #}
 {% if resumen.total %}
 <section class="pedidos{% if modo != 'lista' %} pedidos-compacto{% endif %}" aria-labelledby="pedidos-titulo">
   <div class="pedidos-head">
     <i class="ph ph-chart-bar" aria-hidden="true"></i>
     <div>
-      <h2 id="pedidos-titulo"><span class="pedidos-num">{{ resumen.total }}</span> pedido{{ resumen.total|pluralize }} de confección en los últimos 7 días</h2>
-      <p class="small muted pedidos-bajada">Resumen automático de lo que pidieron clientes en grupos de confección. No son clientes registrados en ChambaTex: solo ves qué piden y no se les puede escribir desde aquí.</p>
+      <h2 id="pedidos-titulo"><span class="pedidos-num">{{ resumen.total }}</span> cliente{{ resumen.total|pluralize }} buscando taller en los últimos 7 días</h2>
+      <p class="small muted pedidos-bajada">Lo publicaron en grupos de confección. {% if es_visitante %}Entra gratis para ver su publicación o escribirle.{% else %}Escríbele o mira su publicación.{% endif %} A cada cliente le pueden escribir hasta {{ max_talleres }} talleres; después ya no se puede.</p>
     </div>
   </div>
   <p class="pedidos-prendas small"><span class="muted">Lo más pedido:</span>
@@ -13,33 +13,51 @@
   </p>
   <div class="pedidos-cta">
     {% if es_taller %}
-      <p class="small">Cuando un cliente publique aquí su pedido, le escribes directo. Destaca tu ficha para salir primero cuando busquen {{ resumen.prendas.0.0|default:"tu prenda" }}.</p>
+      <p class="small">Destaca tu ficha para salir primero cuando busquen {{ resumen.prendas.0.0|default:"tu prenda" }}.</p>
       <span class="row">
+        {% if modo != "lista" %}<a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver los clientes</a>{% endif %}
         <a class="btn{% if modo == 'lista' %} btn-primary{% endif %}" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Destacar mi ficha</a>
-        {% if modo == "lista" %}<a class="btn" href="{% url 'directorio:mi_ficha' %}">Completar mi ficha</a>{% else %}<a class="btn" href="/avisos/?tipo=taller">Ver los pedidos</a>{% endif %}
+      </span>
+    {% elif es_visitante %}
+      <p class="small">¿Tienes taller? Crea tu cuenta gratis y escríbeles. ¿Buscas taller? Publica tu pedido gratis.</p>
+      <span class="row">
+        <a class="btn{% if modo == 'lista' %} btn-primary{% endif %}" href="{% url 'cuentas:registro' %}?next=/avisos/%3Ftipo%3Dtaller">Tengo taller: crear cuenta</a>
+        <a class="btn" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido</a>
+        {% if modo != "lista" %}<a class="btn btn-ghost" href="/avisos/?tipo=taller">Ver los clientes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
       </span>
     {% else %}
-      <p class="small">¿Buscas taller? Publica tu pedido: es gratis y los talleres te escriben.{% if es_visitante %} <a href="{% url 'cuentas:registro' %}?next={% url 'directorio:mi_ficha' %}">¿Tienes taller? Crea tu ficha gratis</a>{% endif %}</p>
-      <span class="row">
-        <a class="btn{% if modo == 'lista' %} btn-primary{% endif %}" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>
-        {% if modo != "lista" %}<a class="btn btn-ghost" href="/avisos/?tipo=taller">Ver los pedidos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
-      </span>
+      <p class="small">¿Buscas taller? Publica tu pedido: es gratis y los talleres te escriben.</p>
+      <span class="row"><a class="btn{% if modo == 'lista' %} btn-primary{% endif %}" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a></span>
     {% endif %}
   </div>
   {% if modo == "lista" %}
   <ul class="pedidos-lista">
     {% for p in pedidos %}
-    <li class="pedido">
+    <li class="pedido" id="pedido-{{ p.pk }}">
       <span class="pedido-prenda"><i class="ph ph-t-shirt" aria-hidden="true"></i>{{ p.lista_prendas|join:", "|capfirst }}</span>
       <span class="pedido-datos small">
-        <span><i class="ph ph-stack" aria-hidden="true"></i>{{ p.cantidad|rango_cantidad }}</span>
-        <span><i class="ph ph-map-pin" aria-hidden="true"></i>{% if p.zona_visible %}{{ p.zona_visible.nombre }}{% else %}Zona sin decir{% endif %}</span>
-        <span><i class="ph ph-clock" aria-hidden="true"></i>{{ p.publicado|hace|capfirst }}</span>
+        <span><i class="ph ph-stack" aria-hidden="true"></i>{% if p.cantidad %}{{ p.cantidad|miles }} prendas{% else %}No dijo cuántas{% endif %}</span>
+        <span><i class="ph ph-map-pin" aria-hidden="true"></i>{% if p.zona %}{{ p.zona.nombre }}{% else %}Zona sin decir{% endif %}</span>
+        {% if p.whatsapp and not es_visitante and p.n_contactos %}<span><i class="ph ph-users-three" aria-hidden="true"></i>Le escribieron {{ p.n_contactos }} de {{ max_talleres }} talleres</span>{% endif %}
+        <span><i class="ph ph-clock" aria-hidden="true"></i><time datetime="{{ p.publicado|date:'c' }}" title="{{ p.publicado|date:'j M Y, H:i' }}">{{ p.publicado|hace|capfirst }}</time></span>
+      </span>
+      <span class="pedido-acciones">
+        {% if es_visitante %}
+          <a class="btn" href="{% url 'cuentas:entrar' %}?next=/avisos/%3Ftipo%3Dtaller%23pedido-{{ p.pk }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entra para {% if p.whatsapp %}escribirle{% else %}ver su publicación{% endif %}</a>
+        {% else %}
+          {% if p.whatsapp %}
+            {% if p.ya_escribi or p.libres or user.is_superuser %}<a class="btn btn-wa" href="{% url 'directorio:contactar_pedido' p.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}{% if p.ya_escribi %}Volver a escribirle{% else %}Escribirle{% endif %}<span class="sr-only"> (se abre en WhatsApp)</span></a>
+            {% else %}<span class="small muted pedido-lleno">Ya le escribieron {{ max_talleres }} talleres</span>{% endif %}
+          {% endif %}
+          {% if p.enlace %}<a class="btn" href="{% url 'directorio:pedido_publicacion' p.pk %}" target="_blank" rel="noopener nofollow">Ver publicación<span class="sr-only"> (se abre aparte)</span></a>{% endif %}
+          {% if es_equipo and p.whatsapp %}<a class="btn btn-ghost" href="{% url 'directorio:pedido_invitar' p.pk %}" target="_blank" rel="noopener nofollow"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>{% if p.invitado %}Ya invitado{% else %}Invitar a ChambaTex{% endif %}<span class="badge badge-solo-admin">equipo</span><span class="sr-only"> (se abre en WhatsApp)</span></a>{% endif %}
+        {% endif %}
       </span>
     </li>
     {% endfor %}
   </ul>
   {% if resumen.total > pedidos|length %}<p class="small muted">Se muestran los {{ pedidos|length }} más nuevos de {{ resumen.total }}.</p>{% endif %}
+  <p class="small muted"><i class="ph ph-info" aria-hidden="true"></i> Tomado de publicaciones en grupos. ¿Es tu pedido? <a href="{% url 'privacidad' %}#pedidos">Pide que lo quitemos</a></p>
   {% endif %}
 </section>
 {% endif %}

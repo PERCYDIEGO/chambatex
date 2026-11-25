@@ -1,4 +1,4 @@
-"""Pedidos de clientes vistos en grupos: resumen anónimo, sin contacto (Percy + council 25-11-2026)."""
+"""Pedidos de clientes vistos en grupos (Percy 25-11-2026: «todos los leads de clientes», luego «los 3»)."""
 import json
 import tempfile
 from datetime import timedelta
@@ -9,15 +9,17 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from avisos.models import PedidoVisto
+from avisos.models import PedidoContacto, PedidoVisto
 from cuentas.models import Usuario
 from directorio.models import Zona
+
+POST = "https://www.facebook.com/groups/123/posts/456/"
 
 
 class PedidosVistosTests(TestCase):
     def setUp(self):
         cache.clear()
-        Zona.objects.get_or_create(nombre="Gamarra")
+        self.gamarra, _ = Zona.objects.get_or_create(nombre="Gamarra")
 
     def _importar(self, filas):
         with tempfile.TemporaryDirectory() as d:
@@ -25,48 +27,109 @@ class PedidosVistosTests(TestCase):
             ruta.write_text(json.dumps(filas), encoding="utf-8")
             call_command("importar_pedidos_clientes", archivo=str(ruta), verbosity=0)
 
-    def test_importa_resumen_sin_datos_personales_y_borra_viejos(self):
+    def _pedido(self, **kw):
+        datos = {"ref": f"r{PedidoVisto.objects.count()}", "prendas": "polos", "publicado": timezone.now() - timedelta(hours=3),
+                 "whatsapp": "987654321", "enlace": POST, "zona": self.gamarra}
+        datos.update(kw)
+        return PedidoVisto.objects.create(**datos)
+
+    def _taller(self, cel="955000171"):
+        return Usuario.objects.create_user(cel, f"Taller {cel}", rol="taller", celular_verificado=True)
+
+    def test_importa_con_enlace_y_whatsapp_y_borra_viejos(self):
         ahora = timezone.localtime()
-        viejo = PedidoVisto.objects.create(ref="x", prendas="casacas", publicado=ahora - timedelta(days=9))
+        viejo = self._pedido(ref="x", publicado=ahora - timedelta(days=9))
         self._importar([
-            {"clave": "https://www.facebook.com/groups/1/posts/2/", "prendas": ["polos"], "cantidad": 300,
-             "distrito": "Gamarra", "fecha": (ahora - timedelta(hours=3)).isoformat()},
-            {"clave": "id-2", "prendas": ["shorts", "polos"], "cantidad": None, "distrito": "",
-             "fecha": (ahora - timedelta(days=2)).isoformat()},
+            {"clave": POST, "prendas": ["polos"], "cantidad": 300, "distrito": "Gamarra",
+             "fecha": (ahora - timedelta(hours=3)).isoformat(), "enlace": POST, "tel": "987654321"},
+            {"clave": "id-2", "prendas": ["shorts"], "fecha": (ahora - timedelta(days=2)).isoformat(),
+             "enlace": "https://www.facebook.com/perfil.de.alguien", "tel": "12345"},  # enlace y número no válidos
             {"clave": "id-3", "prendas": ["jeans"], "fecha": (ahora - timedelta(days=12)).isoformat()},  # muy viejo
         ])
         self.assertFalse(PedidoVisto.objects.filter(pk=viejo.pk).exists())
         self.assertEqual(PedidoVisto.objects.count(), 2)
         p = PedidoVisto.objects.get(cantidad=300)
-        self.assertEqual(p.zona.nombre, "Gamarra")
-        self.assertTrue(p.ref.startswith("hipertex:"))  # huella, nunca la url
-        self.assertNotIn("facebook", p.ref)
-        self._importar([{"clave": "id-2", "prendas": ["shorts"], "fecha": (ahora - timedelta(days=2)).isoformat()}])
-        self.assertEqual(PedidoVisto.objects.count(), 2)  # no duplica
-        self.assertEqual(PedidoVisto.resumen()["total"], 2)
+        self.assertEqual((p.zona.nombre, p.whatsapp, p.enlace), ("Gamarra", "987654321", POST))
+        self.assertTrue(p.ref.startswith("hipertex:"))
+        otro = PedidoVisto.objects.get(prendas="shorts")
+        self.assertEqual((otro.whatsapp, otro.enlace), ("", ""))
+        # lo que el cliente pidió quitar no vuelve al reimportar
+        PedidoVisto.objects.filter(pk=p.pk).update(oculto=True)
+        self._importar([{"clave": POST, "prendas": ["polos"], "fecha": (ahora - timedelta(hours=3)).isoformat()}])
+        self.assertTrue(PedidoVisto.objects.get(pk=p.pk).oculto)
+        self.assertEqual(PedidoVisto.objects.count(), 2)
 
-    def test_se_ven_en_clientes_y_talleres_sin_contacto(self):
-        PedidoVisto.objects.create(ref="a", prendas="polos, shorts", cantidad=300, publicado=timezone.now() - timedelta(hours=5),
-                                   zona=Zona.objects.get(nombre="Gamarra"))
-        html = self.client.get("/avisos/?tipo=taller").content.decode()
-        self.assertIn(">1</span> pedido de confección en los últimos 7 días", html)
-        self.assertIn("Polos, shorts", html)
-        self.assertIn("300 a 1,000 prendas", html)
-        self.assertIn("Zona sin decir", html)  # la combinación sale 1 vez: no se muestra Gamarra
-        self.assertNotIn(" h<", html)
-        self.assertIn("no se les puede escribir desde aquí", html)
-        self.assertIn("Publicar mi pedido gratis", html)
-        self.assertNotIn("contactar", html.split('id="pedidos-titulo"')[1].split("</section>")[0])
+    def test_visitante_ve_pedidos_sin_numero_y_le_pide_cuenta(self):
+        self._pedido(cantidad=1200)
+        r = self.client.get("/avisos/?tipo=taller")
+        html = r.content.decode()
+        self.assertIn(">1</span> cliente buscando taller", html)
+        self.assertIn("1,200 prendas", html)
+        self.assertIn("Gamarra", html)
+        self.assertIn("Hace 3 h", html)
+        self.assertIn("Entra para escribirle", html)
+        self.assertNotIn("btn-wa", html.split('id="pedidos-titulo"')[1])  # sin verde que lleva a login
+        self.assertNotIn("987654321", html)  # el número nunca va en el HTML
+        self.assertNotIn(POST, html)  # sin cuenta tampoco el enlace
+        self.assertNotIn("Invitar a ChambaTex", html)
         talleres = self.client.get("/talleres/")
         self.assertEqual(talleres.context["pedidos_n"], 1)
-        self.assertIn("pedido de confección en los últimos 7 días", talleres.content.decode())
-        self.assertNotIn("pedido de confección", self.client.get("/avisos/").content.decode())  # solo en «Busca taller»
+        self.assertIn("cliente buscando taller", talleres.content.decode())
+        self.assertNotIn("buscando taller en los", self.client.get("/avisos/").content.decode())
 
-    def test_taller_ve_completar_ficha(self):
-        PedidoVisto.objects.create(ref="b", prendas="polos", publicado=timezone.now())
-        taller = Usuario.objects.create_user("955000171", "Taller Uno", rol="taller", celular_verificado=True)
-        self.client.force_login(taller)
+    def test_taller_escribe_por_whatsapp_hasta_5_talleres(self):
+        p = self._pedido()
+        html = None
+        for i in range(PedidoVisto.MAX_TALLERES):
+            self.client.force_login(self._taller(f"95500017{i}"))
+            r = self.client.get(f"/contactar/pedido/{p.pk}/")
+            self.assertEqual(r.status_code, 302)
+            self.assertTrue(r["Location"].startswith("https://wa.me/51987654321?text="))
+            self.assertNotIn("ChambaTex", r["Location"])  # no decirle que lo encontramos aquí
+        self.assertEqual(PedidoContacto.objects.filter(pedido=p).count(), 5)
+        sexto = self._taller("955000189")
+        self.client.force_login(sexto)
         html = self.client.get("/avisos/?tipo=taller").content.decode()
-        self.assertIn("Completar mi ficha", html)
-        self.assertIn("Destacar mi ficha", html)
-        self.assertNotIn("Publicar mi pedido gratis", html)
+        self.assertIn("Ya le escribieron 5 talleres", html)
+        self.assertNotIn("Sin cupos", html)
+        r = self.client.get(f"/contactar/pedido/{p.pk}/")
+        self.assertFalse(r["Location"].startswith("https://wa.me"))
+        self.assertEqual(PedidoContacto.objects.filter(pedido=p).count(), 5)
+
+    def test_publicacion_e_invitacion(self):
+        p = self._pedido()
+        self.assertEqual(self.client.get(f"/contactar/pedido/{p.pk}/publicacion/").status_code, 302)  # a login
+        self.client.force_login(self._taller())
+        r = self.client.get(f"/contactar/pedido/{p.pk}/publicacion/")
+        self.assertEqual(r["Location"], POST)
+        self.assertEqual(self.client.get(f"/contactar/pedido/{p.pk}/invitar/").status_code, 404)  # solo el equipo
+        equipo = Usuario.objects.create_user("955000199", "Equipo", rol="cliente", celular_verificado=True, is_staff=True)
+        self.client.force_login(equipo)
+        self.assertIn("Invitar a ChambaTex", self.client.get("/avisos/?tipo=taller").content.decode())
+        r = self.client.get(f"/contactar/pedido/{p.pk}/invitar/")
+        self.assertIn("publicar%20tu%20pedido", r["Location"])
+        self.assertIsNotNone(PedidoVisto.objects.get(pk=p.pk).invitado)
+        self.assertFalse(self.client.get(f"/contactar/pedido/{p.pk}/invitar/")["Location"].startswith("https://wa.me"))  # una vez
+
+    def test_oculto_no_se_muestra(self):
+        self._pedido(oculto=True)
+        self.assertEqual(PedidoVisto.resumen()["total"], 0)
+        self.assertNotIn("buscando taller en los", self.client.get("/avisos/?tipo=taller").content.decode())
+
+    def test_bloqueo_por_persona_dura_aunque_vuelva_a_publicar(self):
+        from django.contrib.admin.sites import site
+        from django.test import RequestFactory
+
+        from avisos.models import PedidoBloqueo
+        p = self._pedido()
+        admin_pv = site._registry[PedidoVisto]
+        p.oculto = True
+        admin_pv.save_model(RequestFactory().get("/"), p, None, True)
+        self.assertEqual(PedidoBloqueo.objects.count(), 1)
+        self.assertNotIn("987654321", PedidoBloqueo.objects.get().huella)
+        ahora = timezone.localtime()
+        self._importar([{"clave": "post-nuevo", "prendas": ["shorts"], "fecha": (ahora - timedelta(hours=1)).isoformat(),
+                         "enlace": "https://www.facebook.com/groups/9/posts/9/", "tel": "987654321"}])
+        nuevo = PedidoVisto.objects.get(prendas="shorts")
+        self.assertTrue(nuevo.oculto)
+        self.assertEqual(nuevo.whatsapp, "")

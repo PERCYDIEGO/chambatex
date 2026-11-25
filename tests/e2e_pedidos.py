@@ -24,7 +24,8 @@ class PedidosNavegador(StaticLiveServerTestCase):
         datos = [("polos", 300, g, 2), ("shorts, polos", None, s, 5), ("vestidos", None, None, 26), ("pantalones, jeans", 500, g, 50),
                  ("bebé/niños", None, None, 80), ("casacas", 1200, s, 120), ("polos", None, g, 140)]
         for i, (pr, c, z, h) in enumerate(datos):
-            PedidoVisto.objects.create(ref=f"r{i}", prendas=pr, cantidad=c, zona=z, publicado=timezone.now() - timedelta(hours=h))
+            PedidoVisto.objects.create(ref=f"r{i}", prendas=pr, cantidad=c, zona=z, publicado=timezone.now() - timedelta(hours=h),
+                                       whatsapp="98765432" + str(i) if i % 3 else "", enlace=f"https://www.facebook.com/groups/1/posts/{i}/" if i % 2 else "")
         with sync_playwright() as p:
             b = p.chromium.launch()
             for nombre, vp, tema in (("escritorio_claro", {"width": 1440, "height": 900}, "light"),
@@ -36,12 +37,12 @@ class PedidosNavegador(StaticLiveServerTestCase):
                     pg.goto(self.live_server_url + ruta); pg.wait_for_load_state("networkidle")
                     sec = pg.locator("section.pedidos")
                     self.assertEqual(sec.count(), 1, ruta)
-                    self.assertIn("7 pedidos", sec.inner_text())
+                    self.assertIn("5 clientes", sec.inner_text())
                     ancho = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
                     self.assertLessEqual(ancho, 0, f"desborde en {ruta}")
                     for i in range(sec.locator(".pedidos-cta .btn").count()):
                         self.assertGreaterEqual(sec.locator(".pedidos-cta .btn").nth(i).bounding_box()["height"], 44)
-                    self.assertNotRegex(sec.inner_text(), r"hace \d+ h")  # sin «hace 3 h»
+                    self.assertNotIn("98765", pg.content())  # el número nunca va en el HTML
                     sec.scroll_into_view_if_needed()
                     pg.screenshot(path=str(CAP / f"{nombre}_{archivo}.png"), full_page=True)
                 self.assertEqual(errores, [], errores)

@@ -20,7 +20,7 @@
   <a class="tab{% if not n %} tab-vacia{% endif %}" href="/{{ r }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}" {% if r == ruta %}aria-current="page"{% endif %}>
     <i class="ph {{ r|icono_tipo }}" aria-hidden="true"></i>{{ t }} {% if n %}<span class="count">{{ n }}</span>{% endif %}</a>
   {% endfor %}
-  <a class="tab{% if not clientes_n and not pedidos_n %} tab-vacia{% endif %}" href="/avisos/?tipo=taller"{% if pedidos_n %} title="{{ pedidos_n }} pedidos vistos en grupos en 7 días"{% endif %}><i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes {% if clientes_n %}<span class="count">{{ clientes_n }}</span>{% endif %}</a>
+  <a class="tab{% if not clientes_n and not pedidos_n %} tab-vacia{% endif %}" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes {% if clientes_n or pedidos_n %}<span class="count">{{ clientes_n|add:pedidos_n }}</span>{% endif %}</a>
 </nav>
 {% if tipo == "taller" %}{% include "includes/pedidos_vistos.html" %}{% endif %}
 

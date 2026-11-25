@@ -1,0 +1,74 @@
+﻿{% extends "base.html" %}
+{% block titulo %}{{ nombre_ui }}{% endblock %}
+{% block contenido %}
+<section class="page-head">
+  <p><a href="{% url 'chat:bandeja' %}">← Mensajes</a></p>
+  <h1>{{ nombre_ui }}</h1>
+  <p class="muted">{% if conv.aviso %}Aviso: {{ conv.aviso.titulo }}{% elif conv.perfil %}Ficha: {{ conv.perfil.nombre }}{% endif %}</p>
+</section>
+<div class="card" id="chat-box" style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:10px">
+  {% for m in mensajes %}
+  <div id="msg-{{ m.id }}" style="max-width:85%;padding:10px 12px;border-radius:12px;{% if m.autor_id == user.id %}align-self:flex-end;background:#e8f5ee{% else %}align-self:flex-start;background:#f3f4f6{% endif %}">
+    <div style="font-size:12px;color:#666;margin-bottom:4px">{{ m.autor.primer_nombre|default:"Usuario" }} · {{ m.creado|date:"d/m H:i" }}</div>
+    {% if m.texto %}<div style="white-space:pre-wrap">{{ m.texto }}</div>{% endif %}
+    {% if m.tiene_adjunto %}<div style="margin-top:6px"><a href="{{ m.adjunto.url }}" target="_blank" rel="noopener">📎 {{ m.adjunto_nombre|default:"Archivo" }}</a></div>{% endif %}
+    {% if m.autor_id != user.id %}
+    <form method="post" action="{% url 'chat:reportar' m.id %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="motivo" value="Contenido inapropiado"><button class="btn-link" type="submit" style="font-size:12px">Reportar</button></form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <p class="muted" id="chat-vacio">Aún no hay mensajes. Escribe el primero.</p>
+  {% endfor %}
+</div>
+<form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="card" style="margin-top:12px;display:grid;gap:10px">
+  {% csrf_token %}
+  {{ form.texto }}
+  <div><label for="id_adjunto">Adjunto (opcional, máx. 5 MB)</label>{{ form.adjunto }}</div>
+  <div><button class="btn" type="submit">Enviar</button></div>
+</form>
+{{ conv.pk|json_script:"chat-conv-id" }}
+{{ user.id|json_script:"chat-user-id" }}
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+<script>
+(function(){
+  var box=document.getElementById('chat-box'); if(!box) return; box.scrollTop=box.scrollHeight;
+  var last={% with mensajes|last as lm %}{{ lm.id|default:0 }}{% endwith %};
+  var convId=JSON.parse(document.getElementById('chat-conv-id').textContent||'0');
+  var userId=JSON.parse(document.getElementById('chat-user-id').textContent||'0');
+  var timer=null;
+  function addMsg(m){
+    last=Math.max(last,m.id);
+    if(document.getElementById('msg-'+m.id)) return;
+    var v=document.getElementById('chat-vacio'); if(v) v.remove();
+    var div=document.createElement('div'); div.id='msg-'+m.id;
+    var propio = !!m.propio || m.autor_id===userId;
+    div.style.cssText='max-width:85%;padding:10px 12px;border-radius:12px;'+(propio?'align-self:flex-end;background:#e8f5ee':'align-self:flex-start;background:#f3f4f6');
+    var meta=document.createElement('div'); meta.style.cssText='font-size:12px;color:#666;margin-bottom:4px'; meta.textContent=(m.autor||'Usuario')+' · '+(m.creado||''); div.appendChild(meta);
+    if(m.texto){var t=document.createElement('div'); t.style.whiteSpace='pre-wrap'; t.textContent=m.texto; div.appendChild(t);}
+    if(m.adjunto){var a=document.createElement('div'); a.style.marginTop='6px'; var l=document.createElement('a'); l.href=m.adjunto; l.target='_blank'; l.rel='noopener'; l.textContent='📎 '+(m.adjunto_nombre||'Archivo'); a.appendChild(l); div.appendChild(a);}
+    box.appendChild(div); box.scrollTop=box.scrollHeight;
+  }
+  async function poll(){
+    try{ var r=await fetch('?desde='+last,{headers:{'X-Requested-With':'fetch'}}); if(!r.ok) return; var d=await r.json(); (d.mensajes||[]).forEach(addMsg); }catch(e){}
+  }
+  function startPoll(){ if(!timer) timer=setInterval(poll,5000); }
+  startPoll();
+
+  async function startRealtime(){
+    if(!window.supabase) return;
+    try{
+      var tr=await fetch('{% url "chat:realtime_token" %}?conv='+convId,{credentials:'same-origin'});
+      if(!tr.ok) return; var td=await tr.json(); if(!td.ok) return;
+      var sb=window.supabase.createClient(td.url, td.anon, {global:{headers:{Authorization:'Bearer '+td.token}}});
+      sb.realtime.setAuth(td.token);
+      sb.channel('chat-'+convId).on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_mensaje',filter:'conversacion_id=eq.'+convId}, function(payload){
+        var m=payload.new||{}; if(!m.id) return;
+        addMsg({id:m.id, autor_id:m.autor_id, autor:m.autor_id===userId?'Tú':'Usuario', texto:m.texto||'', adjunto:'', adjunto_nombre:m.adjunto_nombre||'', creado:'ahora', propio:m.autor_id===userId});
+        poll();
+      }).subscribe(function(status){ if(status==='SUBSCRIBED'){ clearInterval(timer); timer=null; } });
+    }catch(e){}
+  }
+  window.addEventListener('load', startRealtime);
+})();
+</script>
+{% endblock %}

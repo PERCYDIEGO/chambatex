@@ -10,7 +10,7 @@ from guia.sitemaps import ArticuloSitemap
 from guia import views as guia_views
 from sitio import admin_actualizar, admin_vistas, views as sitio_views
 
-admin.site.site_header = "ChambaTex · administración"
+admin.site.site_header = "ChambaTex — administración"
 admin.site.site_title = "ChambaTex"
 admin.site.index_title = "Pagos, reseñas, reclamos y contenido"
 
@@ -27,6 +27,7 @@ urlpatterns = [
     path("cuenta/", include("cuentas.urls_social")),
     path("avisos/", include("avisos.urls")),
     path("comunidad/", include("comunidad.urls")),
+    path("chat/", include("chat.urls")),
     path("privacidad/", sitio_views.privacidad, name="privacidad"),
     path("terminos/", sitio_views.terminos, name="terminos"),
     path("datos/", sitio_views.datos, name="datos"),

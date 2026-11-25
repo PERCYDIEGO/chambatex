@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Mensajes{% endblock %}
+{% block contenido %}
+<section class="page-head"><h1>Mensajes</h1><p class="lead">Conversaciones privadas dentro de ChambaTex.</p></section>
+{% if conversaciones %}
+<div class="cards">
+  {% for c in conversaciones %}
+  <a class="card" href="{% url 'chat:detalle' c.pk %}" style="text-decoration:none;color:inherit">
+    <h3 style="margin:0 0 6px">{{ c.nombre_ui }}</h3>
+    <p class="muted" style="margin:0">{% if c.aviso %}Aviso: {{ c.aviso.titulo|truncatechars:60 }}{% elif c.perfil %}Ficha: {{ c.perfil.nombre|truncatechars:60 }}{% else %}Conversación directa{% endif %}</p>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">{{ c.n_msgs }} mensaje{{ c.n_msgs|pluralize }}</p>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted">Aún no tienes conversaciones. Entra a un aviso o ficha y toca “Enviar mensaje”.</p></div>
+{% endif %}
+{% endblock %}

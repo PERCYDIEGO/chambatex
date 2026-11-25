@@ -26,7 +26,7 @@
   </div>
   {% if not perfil.reclamado and perfil.anuncios %}<p class="ficha-actividad"><i class="ph ph-megaphone" aria-hidden="true"></i> Publicó {{ perfil.anuncios_texto }}{% if perfil.redes and user.is_staff %} en {{ perfil.redes_texto }} <span class="badge badge-solo-admin">Solo admin</span>{% endif %}{% if perfil.ultimo_anuncio %} · el último, {{ perfil.actividad_tramo }}{% endif %}</p>{% endif %}
   <div class="ficha-acciones-rapidas">
-    {% if not perfil.reclamado %}{% if perfil.tiene_whatsapp %}{% include "directorio/_boton_wa.html" %}{% endif %}
+    {% if not perfil.reclamado %}{% if perfil.tiene_whatsapp %}{% include "directorio/_boton_wa.html" %}{% endif %}{% if perfil.dueno and not es_dueno %}<form method="post" action="{% url 'chat:iniciar_perfil' perfil.pk %}" style="display:inline">{% csrf_token %}<button class="btn" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje en ChambaTex</button></form>{% endif %}
     {% with e=perfil.primer_enlace %}{% if e %}<a class="btn" href="{{ e.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph {% if user.is_staff %}{{ e.icono }}{% else %}ph-arrow-square-out{% endif %}" aria-hidden="true"></i>Ver publicación<span class="sr-only">{% if user.is_staff %} en {{ e.red }}{% endif %} (se abre aparte)</span></a>{% endif %}{% endwith %}{% endif %}
     <button class="btn" type="button" data-compartir="{{ request.build_absolute_uri }}"><i class="ph ph-share-network" aria-hidden="true"></i>Compartir</button>
   </div>
@@ -103,7 +103,7 @@
     </section>
     {% endif %}
     {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
-      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
+      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} Ã— {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
     {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente %}<section class="sect"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
 
@@ -215,3 +215,4 @@
 </div>
 {% if not es_dueno and perfil.tiene_whatsapp %}<div class="wa-fija">{% include "directorio/_boton_wa.html" with bloque=True %}</div>{% elif not es_dueno and perfil.tiene_facebook %}<div class="wa-fija">{% include "directorio/_boton_fb.html" with bloque=True %}<p class="fb-ayuda">Busca a <b>{{ perfil.facebook_nombre }}</b> y toca «Mensaje»</p></div>{% endif %}
 {% endblock %}
+

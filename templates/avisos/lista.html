@@ -35,7 +35,7 @@
             {% elif not a.autor_id and not a.perfil.tiene_whatsapp %}
               <a class="btn" href="{{ a.perfil.get_absolute_url }}">Ver taller</a>
             {% elif user.is_authenticated %}
-              <a class="btn" href="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}Responder</a>
+              <a class="btn" href="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}Responder</a>`n              {% if a.autor and user.is_authenticated and a.autor_id != user.id %}<form method="post" action="{% url 'chat:iniciar_aviso' a.pk %}" style="display:inline">{% csrf_token %}<button class="btn" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje</button></form>{% endif %}
             {% else %}
               <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}">{% icono_whatsapp %}Responder</a>
             {% endif %}</span>
@@ -54,3 +54,4 @@
   </aside>
 </div>
 {% endblock %}
+

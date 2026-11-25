@@ -53,7 +53,7 @@
         <summary class="btn"><i class="ph ph-user-circle" aria-hidden="true"></i>{{ user.primer_nombre }}</summary>
         <div class="menu-list">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% endif %}
-          <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
+          <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>`n      <a href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Mensajes</a>
           <a href="{% url 'avisos:planes' %}"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
           <a class="only-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
           <a href="{% url 'cuentas:clave' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>{% if user.has_usable_password %}Cambiar mi contraseña{% else %}Crear mi contraseña{% endif %}</a>
@@ -119,3 +119,4 @@
 <script src="{% static 'js/chambatex.js' %}?v={{ static_v.css }}" defer></script>
 </body>
 </html>
+

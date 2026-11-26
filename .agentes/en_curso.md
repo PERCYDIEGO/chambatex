@@ -9,4 +9,3 @@
 
 2026-11-26 10:26 | opencode | council UX/UI onboarding bienvenida (desktop+mobile), revisar obligatoriedad, deploy | cuentas/views.py, cuentas/forms.py, templates/cuentas/bienvenida.html, static/css/chambatex.css, static/js/chambatex.js, tests/test_onboarding.py, .agentes/*
 2026-11-26 10:30 | opencode | Percy: «deploya». Despliego HEAD 7d656c1 (seguridad CSRF) + QR/onboarding ya aprobados y logs de Telegram; excluyo `publicidad/` y no toco la sesión activa de bienvenida de las 10:26 | copia Temp\opencode\chambatex_deploy_seguridad_20261126, Vercel prod, .agentes/* | *.bak.20261126deployseguridad
-2026-11-26 14:24 | opencode | Percy: «deploya todo». Despliego el onboarding de cuenta → búsqueda desde copia limpia, sin `publicidad/` ni secretos; verifico rutas, health y bitácora | Temp\opencode\chambatex_deploy_onboarding_20261126, Vercel prod, .agentes\* | *.bak.20261126deployonboarding

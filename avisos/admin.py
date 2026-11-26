@@ -17,6 +17,7 @@ class PagoAdmin(admin.ModelAdmin):
     """Aquí se validan los Yape/Plin: mira la captura y aprueba o rechaza."""
     list_display = ["usuario", "plan", "monto_txt", "metodo", "numero_operacion", "ver_captura", "estado", "creado"]
     list_filter = ["estado", "metodo", "plan"]
+    ordering = ["-creado"]
     search_fields = ["usuario__celular", "usuario__nombre", "numero_operacion"]
     readonly_fields = ["usuario", "plan", "monto", "captura_grande", "suscripcion", "revisado_por", "revisado_en", "creado"]
     fields = ["usuario", "plan", "monto", "metodo", "numero_operacion", "captura_grande", "estado", "nota", "suscripcion", "revisado_por", "revisado_en", "creado"]

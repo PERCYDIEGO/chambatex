@@ -93,9 +93,13 @@ class Pago(models.Model):
         ordering = ["estado", "-creado"]
 
     def save(self, *args, **kwargs):
+        creando = self.pk is None
         if self.captura and not self.captura.name.endswith(".webp"):
             self.captura = limpiar(self.captura, max_lado=2000)
         super().save(*args, **kwargs)
+        if creando and self.estado == Pago.Estado.PENDIENTE:
+            from .servicios import notificar_pago_pendiente
+            notificar_pago_pendiente(self)
 
 
 class Aviso(models.Model):

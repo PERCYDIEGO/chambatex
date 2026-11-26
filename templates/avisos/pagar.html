@@ -6,6 +6,7 @@
   <a class="back" href="{% url 'avisos:planes' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a planes</a>
   <div class="page-head" style="padding-top:0"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.precio|soles }} {{ plan.periodo }}</p></div>
 
+  {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr %}
   <ol class="pasos">
     <li><b>Yapea o plinea {{ plan.precio|soles }}</b> exactos a este número.</li>
     <li><b>Toma captura</b> de la pantalla de pago (donde sale el número de operación).</li>
@@ -20,7 +21,7 @@
         {% if sitio.yape_numero %}<p class="row">Yape: <b>{{ sitio.yape_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.yape_numero }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
         {% if sitio.plin_numero and sitio.plin_numero != sitio.yape_numero %}<p class="row">Plin: <b>{{ sitio.plin_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.plin_numero }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
         {% if sitio.pago_titular %}<p class="small"><i class="ph-fill ph-seal-check" style="color:var(--ok)" aria-hidden="true"></i> Titular: <b>{{ sitio.pago_titular }}</b>. Revisa que salga este nombre antes de pagar.</p>{% endif %}
-      {% else %}<p class="small muted">Falta configurar el número de Yape en Administración → Configuración.</p>{% endif %}
+      {% endif %}
     </div>
   </div>
 
@@ -29,6 +30,9 @@
     {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
     <button class="btn btn-primary btn-block" type="submit">Enviar comprobante</button>
   </form>
+  {% else %}
+  <p class="note">Todavía no habilitamos los pagos en línea. No envíes dinero todavía.</p>
+  {% endif %}
   {% if sitio.whatsapp_soporte %}<p class="small muted" style="margin-top:16px">¿Algún problema con el pago? Escríbenos al <a href="https://wa.me/51{{ sitio.whatsapp_soporte }}" rel="noopener">{{ sitio.whatsapp_soporte|celular }}</a>.</p>{% endif %}
 </div>
 {% endblock %}

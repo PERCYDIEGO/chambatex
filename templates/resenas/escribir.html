@@ -20,8 +20,8 @@
     {% endif %}{% endfor %}
     {% include "includes/campo.html" with campo=form.texto %}
     <p class="small muted" data-contador-de="{{ form.texto.auto_id }}" data-min="30" aria-live="polite" style="margin-top:-10px"></p>
+    <p class="note info"><i class="ph ph-shield-check" aria-hidden="true"></i><span>Si cerraste el trato aquí, tu reseña llevará «Trato en ChambaTex» y contará para el sello «Muy recomendado». No damos premios por 5 estrellas: revisamos reportes y patrones raros.</span></p>
     <button class="btn btn-primary btn-block" type="submit">{% if previa %}Guardar cambios{% else %}Publicar reseña{% endif %}</button>
-    <p class="small muted">Las reseñas no se pueden comprar ni borrar pagando. Solo quitamos las falsas o con insultos.</p>
   </form>
 </div>
 {% endblock %}

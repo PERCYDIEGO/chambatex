@@ -120,6 +120,9 @@ def responder(prop: Propuesta, usuario, accion: str, motivo: str = "") -> str | 
     if motivo:
         texto += f" Motivo: {motivo[:200]}"
     _sistema(prop.conversacion, texto, propuesta=prop, autor=usuario)
+    if estado == Propuesta.Estado.ACEPTADA:
+        from resenas.servicios import programar_recordatorio
+        programar_recordatorio(prop)  # el cliente califica el día después de la entrega (máx. 2 avisos)
     return None
 
 
@@ -139,6 +142,20 @@ def hubo_trato(usuario, otro) -> bool:
         return False
     return (Propuesta.objects.filter(estado=Propuesta.Estado.ACEPTADA, conversacion__participantes__usuario=usuario)
             .filter(conversacion__participantes__usuario=otro).exists())
+
+
+def perfil_a_resenar(prop, usuario=None):
+    """Ficha de la contraparte de quien aceptó; nunca la ficha del propio dueño."""
+    from directorio.models import Perfil
+
+    usuario = usuario or prop.respondida_por
+    if not usuario or not prop.autor_id or prop.autor_id == usuario.id:
+        return None
+    perfil = prop.conversacion.perfil
+    if perfil and perfil.dueno_id and perfil.dueno_id != usuario.id:
+        return perfil
+    otro = next((p.usuario_id for p in prop.conversacion.participantes.all() if p.usuario_id != usuario.id), None)
+    return Perfil.objects.filter(dueno_id=otro, activo=True).order_by("pk").first() if otro else None
 
 
 def tratos_de(usuario):

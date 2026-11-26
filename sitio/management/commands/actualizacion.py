@@ -15,7 +15,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from sitio.models import Actualizacion, Configuracion
+from sitio.notificaciones import avisar_telegram
 
+HITOS = (10, 25, 50, 75, 90)
 NADA = 3  # código de salida: no toca actualizar
 COLGADA = timedelta(hours=1)  # una «corriendo» de más de 1 h (el límite de la tarea) se dio por perdida (la PC se apagó a la mitad)
 # el registro no debería traer celulares, pero por si acaso: series de 7+ dígitos se tapan
@@ -44,7 +46,7 @@ class Command(BaseCommand):
     help = "Turnos de la carga de leads del buscador a la web (lo usa la PC)"
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["turno", "progreso", "terminar"])
+        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar"])
         parser.add_argument("--cada-horas", type=float, default=3)
         parser.add_argument("--id", type=int)
         parser.add_argument("--porcentaje", type=int, default=0)
@@ -58,7 +60,32 @@ class Command(BaseCommand):
         if o["accion"] == "progreso":
             self.progreso(o)
             return
+        if o["accion"] == "pedir":
+            self.pedir()
+            return
+        if o["accion"] == "consultar":
+            self.consultar()
+            return
         self.terminar(o)
+
+    def pedir(self):
+        activa = Actualizacion.objects.filter(
+            estado__in=[Actualizacion.Estado.PEDIDA, Actualizacion.Estado.CORRIENDO]
+        ).order_by("-pk").first()
+        if activa:
+            self.stdout.write(f"{activa.pk}|existente")
+            return
+        act = Actualizacion.objects.create(origen=Actualizacion.Origen.BOTON)
+        self.stdout.write(f"{act.pk}|nueva")
+
+    def consultar(self):
+        act = Actualizacion.objects.filter(
+            estado__in=[Actualizacion.Estado.PEDIDA, Actualizacion.Estado.CORRIENDO]
+        ).order_by("-pk").first() or Actualizacion.objects.order_by("-pk").first()
+        if act is None:
+            self.stdout.write("NADA")
+            return
+        self.stdout.write(f"{act.pk}|{act.estado}|{act.progreso}|{act.etapa}|{act.get_estado_display()}")
 
     @transaction.atomic
     def turno(self, cada_horas):
@@ -84,6 +111,7 @@ class Command(BaseCommand):
         pedida.estado, pedida.inicio = Actualizacion.Estado.CORRIENDO, ahora
         pedida.progreso, pedida.etapa, pedida.progreso_actualizado = 0, "Preparando la PC", ahora
         pedida.save()
+        avisar_telegram(f"🔄 Actualización #{pedida.pk} iniciada · 0% · {pedida.etapa}")
         self.stdout.write(str(pedida.pk))
         return 0
 
@@ -98,10 +126,13 @@ class Command(BaseCommand):
         if (porcentaje <= act.progreso and act.progreso_actualizado
                 and ahora - act.progreso_actualizado < timedelta(seconds=15)):
             return
-        act.progreso = max(act.progreso, porcentaje)
+        anterior = act.progreso
+        act.progreso = max(anterior, porcentaje)
         act.etapa = o["etapa"][:120]
         act.progreso_actualizado = ahora
         act.save(update_fields=["progreso", "etapa", "progreso_actualizado"])
+        if any(anterior < hito <= porcentaje for hito in HITOS):
+            avisar_telegram(f"🔄 Actualización #{act.pk}: {act.progreso}% · {act.etapa}")
         self.stdout.write(f"{porcentaje}% {act.etapa}")
 
     def terminar(self, o):
@@ -123,4 +154,6 @@ class Command(BaseCommand):
         act.detalle = "\n".join(lineas[-15:])[:4000]
         act.save()
         Configuracion.objects.filter(pk=1).update(pc_latido=act.fin)
+        estado = "✅ Actualización lista" if act.estado == Actualizacion.Estado.OK else "⚠️ Actualización con error"
+        avisar_telegram(f"{estado} #{act.pk}: {act.resumen or act.etapa}")
         self.stdout.write(act.resumen)

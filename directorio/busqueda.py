@@ -133,7 +133,8 @@ class Busqueda:
 
     def resultados(self):
         qs = self.aplicar(self.base()).distinct()
-        orden = {"mejor": ["-puntaje_orden", "-num_resenas"], "resenas": ["-num_resenas", "-puntaje_orden"],
+        orden = {"mejor": ["-puntaje_orden", "-num_verificadas"],
+                 "resenas": ["-num_verificadas", "-num_resenas", "-puntaje_orden"],
                  "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
         return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")

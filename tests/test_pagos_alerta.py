@@ -1,0 +1,127 @@
+from io import BytesIO, StringIO
+from unittest.mock import patch
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+from PIL import Image
+
+from avisos.models import Pago, Plan
+from cuentas.models import Usuario
+from sitio.models import Actualizacion, Configuracion
+
+
+def imagen():
+    buf = BytesIO()
+    Image.new("RGB", (40, 40), "red").save(buf, "PNG")
+    return SimpleUploadedFile("captura.png", buf.getvalue(), content_type="image/png")
+
+
+class AlertasTelegramTests(TestCase):
+    def test_cuenta_nueva_avisa_sin_celular(self):
+        with patch("sitio.notificaciones.avisar_telegram", return_value=True) as avisar:
+            with self.captureOnCommitCallbacks(execute=True):
+                usuario = Usuario.objects.create_user("987654321", "Ana", rol="taller")
+        self.assertEqual(avisar.call_count, 1)
+        mensaje = avisar.call_args.args[0]
+        self.assertIn("Nueva cuenta creada en ChambaTex", mensaje)
+        self.assertIn(f"/cuentas/usuario/{usuario.pk}/change/", mensaje)
+        self.assertNotIn(usuario.celular, mensaje)
+
+    def test_pago_nuevo_avisa_una_sola_vez(self):
+        with patch("sitio.notificaciones.avisar_telegram", return_value=True) as avisar:
+            with self.captureOnCommitCallbacks(execute=True):
+                usuario = Usuario.objects.create_user("987654322", "Ana", celular_verificado=True)
+                plan = Plan.objects.create(codigo="paquete20", nombre="20 avisos", precio=10,
+                                           avisos=20, dias=30, beneficios="Publica")
+                pago = Pago.objects.create(usuario=usuario, plan=plan, monto=10, captura=imagen())
+                pago.nota = "revisado"
+                pago.save(update_fields=["nota"])
+        mensajes = [llamada.args[0] for llamada in avisar.call_args_list]
+        de_pago = [m for m in mensajes if "Nuevo pago por revisar" in m]
+        self.assertEqual(len(de_pago), 1)
+        self.assertIn(f"/avisos/pago/{pago.pk}/change/", de_pago[0])
+        self.assertIn("S/ 10.00", de_pago[0])
+        self.assertNotIn(usuario.celular, de_pago[0])
+
+
+class PagarSinDatosDeCobroTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.usuario = Usuario.objects.create_user("987654323", "Ana", celular_verificado=True)
+        self.plan = Plan.objects.create(codigo="paquete20b", nombre="20 avisos", precio=10,
+                                        avisos=20, dias=30, beneficios="Publica")
+        self.client.force_login(self.usuario)
+        self.url = reverse("avisos:pagar", args=[self.plan.codigo])
+        parche = patch("resenas.servicios.pendientes_de", create=True, return_value=0)
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def test_sin_numero_ni_qr_no_envia_a_pagar(self):
+        conf = Configuracion.actual()
+        conf.yape_numero = ""
+        conf.plin_numero = ""
+        conf.yape_qr = None
+        conf.save()
+        respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, "No envíes dinero todavía")
+        self.assertNotContains(respuesta, "Enviar comprobante")
+
+    def test_con_numero_muestra_formulario(self):
+        conf = Configuracion.actual()
+        conf.yape_numero = "987654321"
+        conf.save()
+        respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, "Enviar comprobante")
+
+
+class AlertasActualizacionTests(TestCase):
+    def test_turno_avisa_el_inicio(self):
+        with patch("sitio.management.commands.actualizacion.avisar_telegram", return_value=True) as avisar:
+            with self.assertRaises(SystemExit):
+                call_command("actualizacion", "turno", "--cada-horas", "3")
+        mensaje = avisar.call_args.args[0]
+        self.assertIn("iniciada · 0%", mensaje)
+        self.assertIn("Preparando la PC", mensaje)
+
+    def test_progreso_avisa_solo_al_cruzar_un_hito(self):
+        act = Actualizacion.objects.create(
+            origen=Actualizacion.Origen.BOTON, estado=Actualizacion.Estado.CORRIENDO,
+            inicio=timezone.now(), progreso=0)
+        with patch("sitio.management.commands.actualizacion.avisar_telegram", return_value=True) as avisar:
+            for porcentaje in (10, 12, 50, 50):
+                call_command("actualizacion", "progreso", "--id", str(act.pk),
+                             "--porcentaje", str(porcentaje), "--etapa", "Subiendo fichas")
+        mensajes = [llamada.args[0] for llamada in avisar.call_args_list]
+        self.assertEqual(len(mensajes), 2)
+        self.assertIn("10%", mensajes[0])
+        self.assertIn("50%", mensajes[1])
+        self.assertIn("Subiendo fichas", mensajes[1])
+
+    def test_terminar_avisa_el_resultado(self):
+        act = Actualizacion.objects.create(
+            origen=Actualizacion.Origen.BOTON, estado=Actualizacion.Estado.CORRIENDO,
+            inicio=timezone.now(), progreso=90)
+        with patch("sitio.management.commands.actualizacion.avisar_telegram", return_value=True) as avisar:
+            call_command("actualizacion", "terminar", "--id", str(act.pk), "--estado", "ok")
+        mensaje = avisar.call_args.args[0]
+        self.assertIn("✅ Actualización lista", mensaje)
+        self.assertIn(f"#{act.pk}", mensaje)
+
+    def test_pedir_y_consultar_para_el_bot(self):
+        pedido = StringIO()
+        call_command("actualizacion", "pedir", stdout=pedido)
+        pk = pedido.getvalue().strip().split("|")[0]
+        self.assertTrue(pk.isdigit())
+        self.assertIn("|nueva", pedido.getvalue())
+
+        repedido = StringIO()
+        call_command("actualizacion", "pedir", stdout=repedido)
+        self.assertEqual(repedido.getvalue().strip(), f"{pk}|existente")
+
+        consulta = StringIO()
+        call_command("actualizacion", "consultar", stdout=consulta)
+        self.assertIn(f"{pk}|pedida|0|", consulta.getvalue())

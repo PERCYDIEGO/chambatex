@@ -36,7 +36,10 @@ class Resena(models.Model):
     texto = models.TextField(max_length=1200)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PUBLICADA, db_index=True)
     con_trato = models.BooleanField("cerraron un trato en ChambaTex", default=False, db_default=False)
+    propuesta = models.ForeignKey("chat.Propuesta", null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="resenas", verbose_name="trato que la verificó")
     respuesta = models.TextField("respuesta del dueño", max_length=800, blank=True)
+
     respuesta_en = models.DateTimeField(null=True, blank=True)
     creado = models.DateTimeField(default=timezone.now)
     editado = models.DateTimeField(null=True, blank=True)
@@ -62,6 +65,25 @@ class Resena(models.Model):
     @property
     def se_puede_deshacer(self):
         return timezone.now() - self.creado < timezone.timedelta(minutes=15)
+
+
+class RecordatorioResena(models.Model):
+    """Un trato cerrado espera la opinión de quien lo aceptó (hasta 2 avisos en el chat)."""
+    propuesta = models.OneToOneField("chat.Propuesta", on_delete=models.CASCADE, related_name="recordatorio_resena")
+    perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="recordatorios_resena")
+    destinatario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recordatorios_resena")
+    programado_para = models.DateTimeField(db_index=True)
+    enviados = models.PositiveSmallIntegerField(default=0)
+    ultimo_en = models.DateTimeField(null=True, blank=True)
+    activo = models.BooleanField(default=True, db_index=True)
+
+    class Meta:
+        verbose_name = "recordatorio de reseña"
+        verbose_name_plural = "recordatorios de reseñas"
+        indexes = [models.Index(fields=["activo", "programado_para"], name="resenas_rec_programado")]
+
+    def __str__(self):
+        return f"{self.destinatario} → {self.perfil} ({self.enviados}/2)"
 
 
 class Reporte(models.Model):

@@ -197,6 +197,9 @@ class Perfil(models.Model):
     num_resenas = models.PositiveIntegerField(default=0)
     promedio = models.DecimalField(max_digits=3, decimal_places=2, default=0)
     promedios_dim = models.JSONField(default=list, blank=True)
+    # reseñas de tratos cerrados en ChambaTex: las que dan derecho al sello y pesan el doble al ordenar
+    num_verificadas = models.PositiveIntegerField(default=0)
+    promedio_verificado = models.DecimalField(max_digits=3, decimal_places=2, default=0)
     puntaje_orden = models.FloatField(default=0, db_index=True)
     vistas = models.PositiveIntegerField(default=0)
     # embudo 24-11-2026: la prueba gratis del plan completo se da una sola vez por ficha (y una por cuenta/celular)
@@ -413,8 +416,8 @@ class Perfil(models.Model):
 
     @property
     def muy_recomendado(self):
-        """Como el «favorito» de Airbnb: al menos 3 reseñas y promedio de 4.7 o más."""
-        return self.num_resenas >= 3 and float(self.promedio) >= 4.7
+        """Sello de confianza: 3 reseñas de tratos cerrados aquí y promedio 4.7 o más (no se compra con 5 estrellas)."""
+        return self.num_verificadas >= 3 and float(self.promedio_verificado) >= 4.7
 
     @property
     def destacado(self):

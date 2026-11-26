@@ -71,6 +71,7 @@ servicios quedan ocultas. El JSON exportado tiene celulares y vive solo en `dato
 |---|---|
 | 10 minutos | `manage.py volcar_vistas` (las visitas se cuentan en Redis y se guardan en bloque) |
 | 1 día | `manage.py limpiar_codigos` |
+| 1 día | `manage.py recordatorios_resena` (aviso en el chat el día después de la entrega y 7 días después; máx. 2) |
 | 1 día | copia de seguridad de PostgreSQL y de `PRIVADO_ROOT` (probar restaurarla una vez al mes) |
 
 ## Al pasar a PostgreSQL (siguiente paso de escala)

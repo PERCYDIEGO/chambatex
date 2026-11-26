@@ -6,6 +6,13 @@
 # Solo LEE la Central de Hipertex: no la reinicia ni toca sus archivos.
 $ErrorActionPreference = "Continue"
 $raiz = Split-Path -Parent $PSScriptRoot
+$telegramEnv = Join-Path $raiz "telegram_bot\.env"
+if (Test-Path $telegramEnv) {
+    $telegram = @{}
+    Get-Content $telegramEnv -Encoding UTF8 | Where-Object { $_ -match "^TELEGRAM_TOKEN=|^OWNER_ID=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $telegram[$k] = $v.Trim().Trim('"').Trim("'") }
+    if ($telegram.TELEGRAM_TOKEN) { $env:TELEGRAM_TOKEN = $telegram.TELEGRAM_TOKEN }
+    if ($telegram.OWNER_ID) { $env:TELEGRAM_CHAT_ID = $telegram.OWNER_ID }
+}
 $py = Join-Path $raiz ".venv\Scripts\python.exe"
 $nube = Join-Path $raiz ".env.nube"
 $logSync = Join-Path $raiz "datos\sincronizar.log"

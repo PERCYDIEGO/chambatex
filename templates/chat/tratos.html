@@ -16,12 +16,16 @@
 .trato .acciones{display:flex;flex-wrap:wrap;gap:8px}
 .trato .acciones .btn{min-height:44px}
 </style>
-<section class="page-head"><h1>Mis tratos</h1><p class="lead">Las propuestas que aceptaron en el chat. Sirven de constancia de lo que acordaron: precio, cantidad y fecha.</p></section>
+<section class="page-head"><h1>Mis tratos</h1><p class="lead">Las propuestas que aceptaron en el chat. Sirven de constancia de lo que acordaron: precio, cantidad y fecha. Después de la entrega te pedimos tu reseña: es lo que da confianza a otros.</p></section>
 {% if tratos %}
 <ul class="tratos">
   {% for t in tratos %}
   <li class="card trato">
-    <div class="trato-top"><h2>{{ t.que }}</h2><span class="badge badge-ok"><i class="ph ph-handshake" aria-hidden="true"></i>Trato cerrado</span></div>
+    <div class="trato-top"><h2>{{ t.que }}</h2>
+      <span class="badge badge-ok"><i class="ph ph-handshake" aria-hidden="true"></i>Trato cerrado</span>
+      {% if t.resena %}<span class="badge badge-ok"><i class="ph ph-check-circle" aria-hidden="true"></i>Ya reseñaste{% if t.resena.con_trato %} · Trato verificado{% endif %}</span>
+      {% elif t.recordatorio %}<span class="badge badge-brand"><i class="ph ph-clock-clockwise" aria-hidden="true"></i>Esperando tu reseña</span>{% endif %}
+    </div>
     <p class="con">Con <b>{{ t.otro|nombre_chat }}</b>{% if t.respondida %} · <time datetime="{{ t.respondida|date:'c' }}">{{ t.respondida|date:"d M Y" }}</time>{% endif %}{% if t.autor_id == user.id %} · tú propusiste{% else %} · tú aceptaste{% endif %}</p>
     <dl class="prop-datos">
       {% if t.cantidad %}<div><dt>Cantidad</dt><dd>{{ t.cantidad|miles }}</dd></div>{% endif %}
@@ -32,8 +36,11 @@
     </dl>
     {% if t.nota %}<p class="small muted" style="margin:0">{{ t.nota }}</p>{% endif %}
     <div class="acciones">
+      {% if t.ficha_otro %}
+      <a class="btn {% if not t.resena %}btn-primary{% endif %}" href="{{ t.ficha_otro.get_absolute_url }}resena/{% if t.relacion %}?relacion={{ t.relacion|urlencode }}{% endif %}"><i class="ph ph-star" aria-hidden="true"></i>{% if t.resena %}Editar mi reseña{% else %}Calificar y reseñar{% endif %}</a>
+      {% if t.recordatorio and t.puede_recordar_wa %}<a class="btn" href="{% url 'chat:abrir_whatsapp' t.conversacion_id %}?recordatorio={{ t.recordatorio.pk }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Compartir mi reseña por WhatsApp<span class="sr-only"> (se abre aparte)</span></a>{% endif %}
+      {% else %}<p class="small muted" style="margin:0">Esta persona aún no tiene ficha en ChambaTex, no hay nada que calificar todavía.</p>{% endif %}
       <a class="btn" href="{% url 'chat:detalle' t.conversacion_id %}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Ver la conversación</a>
-      {% if t.ficha_otro %}<a class="btn" href="{{ t.ficha_otro.get_absolute_url }}resena/"><i class="ph ph-star" aria-hidden="true"></i>Dejar una reseña</a>{% endif %}
     </div>
   </li>
   {% endfor %}

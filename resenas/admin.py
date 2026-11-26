@@ -13,10 +13,10 @@ class ReporteInline(admin.TabularInline):
 
 @admin.register(Resena)
 class ResenaAdmin(admin.ModelAdmin):
-    list_display = ["perfil", "autor", "promedio_txt", "estado", "reportes_abiertos", "creado"]
-    list_filter = ["estado", "perfil__tipo"]
+    list_display = ["perfil", "autor", "promedio_txt", "con_trato", "propuesta", "estado", "reportes_abiertos", "creado"]
+    list_filter = ["estado", "perfil__tipo", "con_trato"]
     search_fields = ["perfil__nombre", "autor__nombre", "autor__celular", "texto"]
-    raw_id_fields = ["perfil", "autor"]
+    raw_id_fields = ["perfil", "autor", "propuesta"]
     inlines = [ReporteInline]
     actions = ["publicar", "ocultar"]
 

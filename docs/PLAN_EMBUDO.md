@@ -82,8 +82,10 @@ entrega la plataforma. Es lo único con cupo. Contactar fichas y avisos sigue gr
 Cada fase: pruebas nuevas, navegador 1440/390/oscuro, council, y **el «sí» de Percy antes de desplegar**.
 
 ## Requisito antes de vender
-- Un usuario de equipo en la nube que apruebe los Yape/Plin (hoy no hay) y el «WhatsApp de atención» en
-  Admin → Configuración. Sin eso la gente paga y nadie le activa el plan.
+- Cargar en Admin → Configuración el número/QR de Yape o Plin, el titular y el «WhatsApp de atención». Sin número/QR
+  la página de pago no envía comprobantes.
+- Crear un usuario de equipo en la nube que apruebe los Yape/Plin desde Admin → Pagos (hoy no hay). Cada pago pendiente
+  avisa por Telegram con enlace directo al panel; cada cuenta nueva también avisa. Sin aprobador, nadie activa el plan.
 
 ## Cómo medimos
 - Registros por día y % de quienes llegan al corte de página 2 y crean cuenta.

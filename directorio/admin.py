@@ -29,11 +29,11 @@ class FotoInline(admin.TabularInline):
 
 @admin.register(Perfil)
 class PerfilAdmin(admin.ModelAdmin):
-    list_display = ["nombre", "tipo", "zona", "dueno", "verificado", "num_resenas", "promedio", "origen", "activo"]
+    list_display = ["nombre", "tipo", "zona", "dueno", "verificado", "num_resenas", "num_verificadas", "promedio", "origen", "activo"]
     list_filter = ["tipo", "origen", "verificado", "activo", "zona"]
     search_fields = ["nombre", "slug", "dueno__celular", "dueno__nombre"]
     raw_id_fields = ["dueno"]
-    readonly_fields = ["num_resenas", "promedio", "promedios_dim", "puntaje_orden", "vistas", "celular_huella", "creado", "actualizado"]
+    readonly_fields = ["num_resenas", "num_verificadas", "promedio", "promedio_verificado", "promedios_dim", "puntaje_orden", "vistas", "celular_huella", "creado", "actualizado"]
     filter_horizontal = ["prendas", "servicios", "busca_personal"]
     inlines = [MaquinaInline, FotoInline]
     actions = ["ocultar", "mostrar"]

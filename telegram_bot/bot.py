@@ -26,13 +26,16 @@ from django.utils import timezone
 from sitio.models import Actualizacion, Configuracion
 
 NO_WINDOW = 0x08000000
+DETACHED_PROCESS = 0x00000008
+VIGILAR = os.path.join(PROJECT, "scripts", "vigilar_actualizacion.ps1")
+PY = os.path.join(PROJECT, ".venv", "Scripts", "python.exe")
 TG_LIMIT = 3800
 CELULAR = re.compile(r"(?<!\d)(?:\+?51[\s.\-]?)?9(?:[\s.\-]?\d){8}(?!\d)")
 
 
-def cargar_env():
+def cargar_env(ruta=None):
     datos = {}
-    ruta = os.path.join(BASE, ".env")
+    ruta = ruta or os.path.join(BASE, ".env")
     if not os.path.isfile(ruta):
         return datos
     with open(ruta, encoding="utf-8-sig") as archivo:
@@ -45,6 +48,7 @@ def cargar_env():
 
 
 CFG = cargar_env()
+NUBE = cargar_env(os.path.join(PROJECT, ".env.nube"))
 TOKEN = CFG.get("TELEGRAM_TOKEN", "")
 API = f"https://api.telegram.org/bot{TOKEN}/"
 ARCHIVO = f"https://api.telegram.org/file/bot{TOKEN}/"
@@ -85,6 +89,35 @@ def guardar_estado():
     with open(temporal, "w", encoding="utf-8") as archivo:
         json.dump(ESTADO, archivo, ensure_ascii=False, indent=2)
     os.replace(temporal, ESTADO_PATH)
+
+
+def entorno_nube():
+    entorno = os.environ.copy()
+    if not NUBE.get("PROD_REF"):
+        return entorno
+    entorno["DATABASE_URL"] = (
+        f"postgresql://postgres.{NUBE['PROD_REF']}:{NUBE.get('PROD_DB_PASSWORD', '')}"
+        f"@{NUBE.get('PROD_POOLER', '')}:5432/postgres?sslmode=require")
+    entorno["PYTHONUTF8"] = "1"
+    return entorno
+
+
+def manage_nube(*argumentos):
+    if not NUBE.get("PROD_REF"):
+        return ""
+    try:
+        resultado = subprocess.run(
+            [PY, "manage.py", *argumentos], cwd=PROJECT, env=entorno_nube(),
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=60, creationflags=NO_WINDOW)
+        if resultado.returncode:
+            log(f"manage nube {argumentos[0]} falló: {(resultado.stderr or '').strip()[-200:]}")
+            return ""
+        lineas = (resultado.stdout or "").strip().splitlines()
+        return lineas[-1] if lineas else ""
+    except Exception as error:
+        log(f"manage nube {argumentos[0]} falló: {type(error).__name__}")
+        return ""
 
 
 def tg(method, params=None, timeout=60):
@@ -308,14 +341,12 @@ def texto_estado():
         pc = "🟢 PC prendida"
     else:
         pc = f"🔴 PC sin señal desde {timezone.localtime(latido):%d/%m %H:%M}"
-    actual = Actualizacion.objects.order_by("-pk").first()
-    if actual is None:
+    dato = manage_nube("actualizacion", "consultar")
+    if not dato or dato == "NADA":
         carga = "Todavía no hay cargas."
     else:
-        carga = (f"#{actual.pk} · {actual.get_estado_display()} · {actual.get_origen_display()}\n"
-                 f"pedida {timezone.localtime(actual.pedida):%d/%m %H:%M}"
-                 f"{' · lista ' + timezone.localtime(actual.fin).strftime('%d/%m %H:%M') if actual.fin else ''}"
-                 f"\n{actual.resumen or 'sin resumen'}")
+        pk, estado, progreso, etapa, nombre = dato.split("|", 4)
+        carga = f"#{pk} · {nombre} · {progreso}% · {etapa or 'sin etapa'}"
     return (f"<b>📊 Estado de ChambaTex</b>\n\n{pc}\n"
             f"🧵 {Perfil.objects.count():,} fichas · 📣 {Aviso.objects.count():,} avisos\n\n"
             f"<b>Última carga</b>\n{esc(carga)}")
@@ -339,27 +370,42 @@ def cmd_estado(chat, _=""):
 
 
 def cmd_progreso(chat, _=""):
-    act = Actualizacion.objects.filter(estado__in=[Actualizacion.Estado.PEDIDA,
-                                                   Actualizacion.Estado.CORRIENDO]).order_by("-pk").first()
-    if act is None:
+    dato = manage_nube("actualizacion", "consultar")
+    if not dato or dato == "NADA":
         enviar(chat, "⚪ No hay ninguna actualización en curso.", MAIN_KB)
         return
-    if act.estado == Actualizacion.Estado.PEDIDA:
-        enviar(chat, f"🟡 Carga #{act.pk} esperando a la PC.", MAIN_KB)
+    pk, estado, progreso, etapa, nombre = dato.split("|", 4)
+    if estado == Actualizacion.Estado.PEDIDA:
+        enviar(chat, f"🟡 Carga #{pk} esperando a la PC.", MAIN_KB)
         return
-    enviar(chat, f"🔄 Carga #{act.pk}: <b>{act.progreso}%</b>\n{esc(act.etapa or 'Preparando la PC')}",
-           {"inline_keyboard": [[boton("🔄 Actualizar estado", "a:progreso")]]}, html=True)
+    if estado == Actualizacion.Estado.CORRIENDO:
+        enviar(chat, f"🔄 Carga #{pk}: <b>{progreso}%</b>\n{esc(etapa or 'Preparando la PC')}",
+               {"inline_keyboard": [[boton("🔄 Actualizar estado", "a:progreso")]]}, html=True)
+        return
+    icono = "✅" if estado == Actualizacion.Estado.OK else "⚠️"
+    enviar(chat, f"{icono} Carga #{pk}: {esc(nombre)}", MAIN_KB)
 
 
 def cmd_actualizar(chat, _=""):
-    pendiente = Actualizacion.objects.filter(estado__in=[Actualizacion.Estado.PEDIDA,
-                                                         Actualizacion.Estado.CORRIENDO]).first()
-    if pendiente:
-        enviar(chat, f"Ya hay una carga #{pendiente.pk} en camino.", MAIN_KB)
+    pedido = manage_nube("actualizacion", "pedir")
+    if not pedido or "|" not in pedido:
+        enviar(chat, "⚠️ No pude pedir la carga a la nube. Revisa el registro del bot.", MAIN_KB)
         return
-    act = Actualizacion.objects.create(origen=Actualizacion.Origen.BOTON)
-    enviar(chat, f"✅ Pedí la carga #{act.pk}. La PC la toma en unos 10 minutos.\n"
-           "Mira cómo va con /progreso.", MAIN_KB)
+    pk, tipo = pedido.split("|", 1)
+    if tipo == "existente":
+        enviar(chat, f"Ya hay una carga #{pk} en camino.", MAIN_KB)
+        return
+    try:
+        subprocess.Popen(
+            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", VIGILAR],
+            cwd=PROJECT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, creationflags=NO_WINDOW | DETACHED_PROCESS)
+        cuando = "La PC la está arrancando ahora."
+    except Exception as error:
+        log(f"no pude disparar la carga #{pk}: {type(error).__name__}")
+        cuando = "La PC la toma en unos 10 minutos."
+    enviar(chat, f"✅ Pedí la carga #{pk}. {cuando}\n"
+           "Te aviso el avance por aquí. Mira también con /progreso.", MAIN_KB)
 
 
 def cmd_nuevo(chat, _=""):

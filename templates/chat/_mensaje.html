@@ -1,5 +1,5 @@
 {% load chambatex chat_extras %}{% if m.tipo == "sistema" %}
-<div id="msg-{{ m.id }}" class="chat-sistema{% if m.propuesta.estado == 'aceptada' and 'aceptó' in m.texto %} ok{% endif %}" role="note"><i class="ph {% if m.propuesta.estado == 'aceptada' %}ph-handshake{% elif 'WhatsApp' in m.texto %}ph-whatsapp-logo{% else %}ph-info{% endif %}" aria-hidden="true"></i><span>{{ m.texto }}</span> <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"d/m H:i" }}</time></div>
+<div id="msg-{{ m.id }}" class="chat-sistema{% if m.propuesta.estado == 'aceptada' and 'aceptó' in m.texto %} ok{% endif %}" role="note"><i class="ph {% if m.propuesta.estado == 'aceptada' %}ph-handshake{% elif 'WhatsApp' in m.texto %}ph-whatsapp-logo{% else %}ph-info{% endif %}" aria-hidden="true"></i><span>{{ m.texto|urlize }}</span> <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"d/m H:i" }}</time></div>
 {% elif m.tipo == "propuesta" and m.propuesta %}{% with p=m.propuesta %}
 <div id="msg-{{ m.id }}" class="chat-msg chat-prop{% if m.autor_id == user.id %} propio{% endif %} prop-{{ p.estado }}">
   <div class="chat-meta">{% if m.autor_id == user.id %}Tú{% else %}{{ m.autor|nombre_chat }}{% endif %} · {{ m.creado|date:"d/m H:i" }}</div>

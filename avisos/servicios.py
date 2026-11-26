@@ -89,6 +89,16 @@ def aprobar_pago(pago: Pago, admin=None) -> Suscripcion:
     return sus
 
 
+def notificar_pago_pendiente(pago: Pago) -> None:
+    from sitio.notificaciones import avisar_telegram, enlace_admin
+    texto = (
+        "Nuevo pago por revisar en ChambaTex\n"
+        f"Plan: {pago.plan.nombre} · S/ {pago.monto:,.2f} · {pago.get_metodo_display()}\n"
+        f"Revisar y aprobar: {enlace_admin('avisos', 'pago', pago.pk)}"
+    )
+    transaction.on_commit(lambda: avisar_telegram(texto))
+
+
 # ---------- Embudo 24-11-2026 (docs/PLAN_EMBUDO.md): prueba gratis y estadísticas ----------
 
 def ficha_completa(perfil) -> bool:

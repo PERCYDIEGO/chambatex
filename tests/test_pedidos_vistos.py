@@ -34,7 +34,10 @@ class PedidosVistosTests(TestCase):
         return PedidoVisto.objects.create(**datos)
 
     def _taller(self, cel="955000171"):
-        return Usuario.objects.create_user(cel, f"Taller {cel}", rol="taller", celular_verificado=True)
+        from directorio.models import Perfil
+        u = Usuario.objects.create_user(cel, f"Taller {cel}", rol="taller", celular_verificado=True)
+        Perfil.objects.create(tipo="taller", nombre=f"Taller {cel}", dueno=u, descripcion="Polos")  # ficha completa
+        return u
 
     def test_importa_con_enlace_y_whatsapp_y_borra_viejos(self):
         ahora = timezone.localtime()
@@ -81,6 +84,7 @@ class PedidosVistosTests(TestCase):
         p = self._pedido()
         html = None
         for i in range(PedidoVisto.MAX_TALLERES):
+            self.client.cookies.clear()  # otro navegador (el cupo se cuenta por navegador)
             self.client.force_login(self._taller(f"95500017{i}"))
             r = self.client.get(f"/contactar/pedido/{p.pk}/")
             self.assertEqual(r.status_code, 302)
@@ -88,6 +92,7 @@ class PedidosVistosTests(TestCase):
             self.assertNotIn("ChambaTex", r["Location"])  # no decirle que lo encontramos aquí
         self.assertEqual(PedidoContacto.objects.filter(pedido=p).count(), 5)
         sexto = self._taller("955000189")
+        self.client.cookies.clear()
         self.client.force_login(sexto)
         html = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Ya le escribieron 5 talleres", html)

@@ -231,7 +231,7 @@ def mi_ficha(request):
                 errores += 1
         if errores:
             messages.warning(request, f"{errores} foto(s) no se pudieron leer. Sube JPG, PNG o WEBP.")
-        sus = avisos_srv.iniciar_prueba(nuevo)
+        sus = avisos_srv.iniciar_prueba(nuevo, request)
         if sus:
             dias = (sus.vence - sus.creado).days
             messages.success(request, f"Tu ficha está completa. Te regalamos {dias} días del plan {sus.plan.nombre}: "
@@ -240,7 +240,7 @@ def mi_ficha(request):
             messages.success(request, "Tu ficha quedó guardada y ya se ve en el directorio.")
         return redirect(nuevo)
     if form and perfil:
-        avisos_srv.iniciar_prueba(perfil)
+        avisos_srv.iniciar_prueba(perfil, request)
     return render(request, "directorio/mi_ficha.html",
                   {"form": form, "perfil": perfil if form else None, "tipo": tipo, "tipo_form": tipo_form,
                    **(_panel(usuario, perfil) if form and perfil else {})})

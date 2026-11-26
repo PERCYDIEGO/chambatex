@@ -35,6 +35,21 @@ del Plan (`con_estadisticas`, `con_alerta_personal`) para que Percy las mueva en
 - **Antiabuso** (sin SMS no hay celular verificado): una sola prueba por ficha y por celular; requiere ficha completa.
 - Días editables en Admin → Configuración (`dias_prueba`, 7 por defecto). Métrica: % de pruebas que terminan en pago.
 
+## Excepción: pedidos de clientes captados (25-11-2026, Percy «corrige todo» + council)
+Los pedidos que trae el buscador desde grupos de Facebook **no son fichas ni avisos de ChambaTex**: son leads que
+entrega la plataforma. Es lo único con cupo. Contactar fichas y avisos sigue gratis.
+| | Clientes nuevos cada 7 días corridos |
+|---|---|
+| Sin plan | 1 |
+| 20 avisos (S/ 10), prueba gratis o Yape en revisión (24 h) | 3 |
+| Ilimitado (S/ 30 al mes) | Todos |
+- Solo con **ficha propia completa de taller o servicio** (el rol solo no basta). Maquinistas → «talleres que buscan personal».
+- El cupo se cuenta por cuenta **y por navegador** (cookie firmada; freno parcial mientras no haya SMS).
+- Ver la publicación original toma cupo igual que el WhatsApp (si no, se saltaba el máximo de 5 talleres).
+- Pedido **sin ningún taller en 48 h**: se libera gratis y no gasta cupo (el cliente siempre recibe respuesta).
+- El cliente que publica su pedido **en ChambaTex** recibe mensajes sin tope: empuja a que el contenido nazca en la web.
+- Constantes en `avisos/servicios.py` (`PEDIDOS_GRATIS_SEMANA`, `PEDIDOS_SEMANA_PAQUETE`, `HORAS_SIN_RESPUESTA`).
+
 ## Dónde se pide la cuenta (registro en el momento justo)
 - Página 2 en adelante de cualquier lista (talleres, maquinistas, servicios, tiendas, avisos, buscador): en lugar de
   la página se muestra «Crea tu cuenta gratis para ver los N resultados» con el formulario y `next` a esa página.

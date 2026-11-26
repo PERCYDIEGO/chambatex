@@ -107,7 +107,7 @@ def prueba(usuario) -> Suscripcion | None:
 
 
 @transaction.atomic
-def iniciar_prueba(perfil) -> Suscripcion | None:
+def iniciar_prueba(perfil, request=None) -> Suscripcion | None:
     """Da la prueba gratis si corresponde: ficha con dueño y completa, nunca usada por esa ficha ni por esa cuenta
     (una cuenta = un celular), y sin plan pagado vigente. Devuelve la suscripción creada o None."""
     from directorio.models import Perfil
@@ -118,6 +118,8 @@ def iniciar_prueba(perfil) -> Suscripcion | None:
         return None
     perfil = Perfil.objects.select_for_update().get(pk=perfil.pk)  # dos guardados a la vez no dan dos pruebas
     if perfil.prueba_usada or prueba(usuario) or suscripciones_vigentes(usuario).exists():
+        return None
+    if prueba_usada_en_dispositivo(request, usuario):  # otra cuenta de este navegador ya tuvo su prueba
         return None
     plan = plan_prueba()
     if not plan:
@@ -143,3 +145,94 @@ def plan_pagado_vigente(usuario) -> bool:
 def rechazar_pago(pago: Pago, admin=None, nota="") -> None:
     Pago.objects.filter(pk=pago.pk, estado=Pago.Estado.PENDIENTE).update(
         estado=Pago.Estado.RECHAZADO, revisado_por=admin, revisado_en=timezone.now(), nota=nota[:200])
+
+
+# ---------- Fugas de cobro (Percy 25-11-2026: «corrige todo») ----------
+
+ROLES_PEDIDOS = ("taller", "proveedor")  # a los clientes que buscan taller solo les escribe quien confecciona
+# Clientes nuevos por 7 días corridos (council negocio 25-11: solo Ilimitado los abre todos; el paquete de S/ 10 dura
+# 180 días y no puede competir con el mensual; la prueba tiene tope porque se repite con cuentas nuevas).
+PEDIDOS_GRATIS_SEMANA = 1
+PEDIDOS_SEMANA_PAQUETE = 3  # paquete de avisos, prueba gratis o pago por Yape esperando revisión (hasta 24 h)
+HORAS_SIN_RESPUESTA = 48  # pedido sin ningún taller después de 48 h: se libera gratis (que el cliente reciba respuesta)
+
+
+@dataclass
+class AccesoPedidos:
+    puede: bool
+    motivo: str = ""  # «cuenta» | «rol» | «ficha» | «cupo» | ""
+    restantes: int | None = None  # None = sin tope semanal (Ilimitado pagado)
+    tope: int | None = None
+    vuelve: object = None  # cuándo se libera el próximo cupo (si se acabó)
+
+
+def _cuentas_del_dispositivo(request, usuario) -> list[int]:
+    """Esta cuenta y las otras usadas en este navegador: el cupo semanal se cuenta junto (sin SMS, freno parcial)."""
+    if request is None:
+        return [usuario.pk]
+    from cuentas.dispositivo import cuentas_recordadas
+    return list({usuario.pk, *cuentas_recordadas(request)})
+
+
+def ficha_para_pedidos(usuario):
+    """Ficha propia y completa de taller o servicio: el rol solo no basta (se elige con un clic)."""
+    perfil = usuario.perfiles.filter(activo=True, tipo__in=ROLES_PEDIDOS).first()
+    return perfil if ficha_completa(perfil) else None
+
+
+def acceso_pedidos(usuario, request=None) -> AccesoPedidos:
+    """¿Puede abrir el WhatsApp o la publicación de un cliente NUEVO que busca taller?"""
+    if not usuario.is_authenticated:
+        return AccesoPedidos(False, "cuenta")
+    if sin_limite(usuario) or usuario.is_staff:
+        return AccesoPedidos(True)
+    if getattr(usuario, "rol", "") not in ROLES_PEDIDOS:
+        return AccesoPedidos(False, "rol")
+    if not ficha_para_pedidos(usuario):
+        return AccesoPedidos(False, "ficha")
+    vigentes = list(suscripciones_vigentes(usuario))
+    if any(s.avisos_restantes is None and not s.es_prueba for s in vigentes):  # Ilimitado pagado
+        return AccesoPedidos(True)
+    from .models import Pago, PedidoContacto
+    pago_en_revision = Pago.objects.filter(usuario=usuario, estado=Pago.Estado.PENDIENTE,
+                                           creado__gte=timezone.now() - timedelta(hours=24)).exists()
+    tope = PEDIDOS_SEMANA_PAQUETE if (vigentes or pago_en_revision) else PEDIDOS_GRATIS_SEMANA
+    desde = timezone.now() - timedelta(days=7)
+    usados = list(PedidoContacto.objects.filter(usuario_id__in=_cuentas_del_dispositivo(request, usuario), creado__gte=desde,
+                                                gratis_sin_respuesta=False)
+                  .order_by("creado").values_list("creado", flat=True))
+    restantes = max(0, tope - len(usados))
+    vuelve = usados[len(usados) - tope] + timedelta(days=7) if not restantes and usados else None
+    return AccesoPedidos(restantes > 0, "" if restantes else "cupo", restantes, tope, vuelve)
+
+
+def pedido_sin_respuesta(pedido) -> bool:
+    """Nadie le escribió en HORAS_SIN_RESPUESTA: cualquier taller con ficha completa le escribe gratis."""
+    return (pedido.publicado <= timezone.now() - timedelta(hours=HORAS_SIN_RESPUESTA)
+            and not pedido.contactos.exists())
+
+
+def puede_reactivar(usuario, aviso) -> Cupo:
+    """Reactivar un aviso pausado no puede saltarse el cupo gratis (pausar A, publicar B y reactivar A)."""
+    if sin_limite(usuario) or aviso.suscripcion_id or not aviso.autor_id:
+        return Cupo(True)
+    gratis = plan_gratis()
+    limite = (gratis.avisos or 1) if gratis else 1
+    activos = Aviso.vigentes().filter(autor=usuario, suscripcion__isnull=True).exclude(pk=aviso.pk).count()
+    if activos < limite or suscripciones_vigentes(usuario).exists():  # con plan, cupo() también lo dejaría publicar
+        return Cupo(True)
+    return Cupo(False, None, "Ya tienes otro aviso gratis visible. Pausa ese para mostrar este, o elige un plan para tener los dos visibles.")
+
+
+def prueba_usada_en_dispositivo(request, usuario) -> bool:
+    """Antiabuso de la prueba gratis: sin SMS, una cuenta nueva con otro celular no trae otra prueba si en este
+    navegador ya se usó una (cookie firmada de cuentas/dispositivo.py)."""
+    if request is None:
+        return False
+    from cuentas.dispositivo import cuentas_recordadas
+    otras = [i for i in cuentas_recordadas(request) if i != usuario.pk]
+    if not otras:
+        return False
+    from directorio.models import Perfil
+    return (Suscripcion.objects.filter(usuario_id__in=otras, es_prueba=True).exists()
+            or Perfil.objects.filter(dueno_id__in=otras, prueba_usada__isnull=False).exists())

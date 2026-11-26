@@ -15,7 +15,9 @@ def conversaciones_de(usuario):
             .order_by("-ult_msg", "-actualizado"))
 
 
-def obtener_o_crear_directa(usuario, otro, aviso=None, perfil=None):
+def obtener_o_crear_directa(usuario, otro, aviso=None, perfil=None, antes_de_crear=None):
+    """`antes_de_crear`: función que devuelve un texto de error para no abrir una conversación NUEVA (el freno
+    diario de contactos); seguir una conversación que ya existe nunca se frena."""
     bloqueado = Bloqueo.objects.filter(
         Q(bloqueador=usuario, bloqueado=otro) | Q(bloqueador=otro, bloqueado=usuario)
     ).exists()
@@ -29,6 +31,10 @@ def obtener_o_crear_directa(usuario, otro, aviso=None, perfil=None):
     conv = qs.annotate(n=Count("participantes", distinct=True)).filter(n=2).order_by("id").first()
     if conv:
         return conv, False, None
+    if antes_de_crear:
+        error = antes_de_crear()
+        if error:
+            return None, False, error
     conv = Conversacion.objects.create(tipo=Conversacion.Tipo.DIRECTA, aviso=aviso, perfil=perfil, creado_por=usuario)
     Participante.objects.bulk_create([Participante(conversacion=conv, usuario=usuario), Participante(conversacion=conv, usuario=otro)])
     return conv, True, None

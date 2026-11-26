@@ -13,7 +13,9 @@ from django.views.decorators.http import require_POST
 
 from avisos.models import Aviso
 from cuentas.models import Usuario
-from directorio.models import Perfil
+from directorio.contacto import MAX_POR_DIA
+from directorio.models import Contacto, Perfil
+from sitio.limites import excede_usuario
 from . import realtime
 from . import servicios
 from .forms import MensajeForm, PropuestaForm
@@ -155,6 +157,22 @@ def adjunto(request, mensaje_id):
     return r
 
 
+def _freno_chat(usuario):
+    """Percy 25-11-2026: abrir un chat nuevo es un contacto: cuenta en el mismo tope diario que WhatsApp
+    (si no, el chat servía para saltarse el freno a quien recolecta)."""
+    def revisar():
+        if excede_usuario(usuario, "wa", MAX_POR_DIA, 86400):
+            return "Abriste muchos contactos hoy. Vuelve mañana o escríbenos si es un error."
+        return None
+    return revisar
+
+
+def _contar_contacto(usuario, perfil=None, aviso=None):
+    """El chat nuevo suma en las estadísticas del dueño («te escribieron N»), igual que tocar WhatsApp."""
+    Contacto.objects.create(usuario=usuario, perfil=perfil or (aviso.perfil if aviso else None),
+                            aviso_id=aviso.pk if aviso else None)
+
+
 @login_required
 @require_POST
 def iniciar_aviso(request, aviso_id):
@@ -162,10 +180,12 @@ def iniciar_aviso(request, aviso_id):
     if not aviso.autor or aviso.autor_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con este aviso.")
         return redirect("avisos:lista")
-    conv, _, err = obtener_o_crear_directa(request.user, aviso.autor, aviso=aviso)
+    conv, nueva, err = obtener_o_crear_directa(request.user, aviso.autor, aviso=aviso, antes_de_crear=_freno_chat(request.user))
     if err:
         messages.error(request, err)
         return redirect("avisos:lista")
+    if nueva:
+        _contar_contacto(request.user, aviso=aviso)
     return redirect("chat:detalle", pk=conv.pk)
 
 
@@ -176,10 +196,12 @@ def iniciar_perfil(request, perfil_id):
     if not perfil.dueno or perfil.dueno_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con esta ficha.")
         return redirect(perfil.get_absolute_url())
-    conv, _, err = obtener_o_crear_directa(request.user, perfil.dueno, perfil=perfil)
+    conv, nueva, err = obtener_o_crear_directa(request.user, perfil.dueno, perfil=perfil, antes_de_crear=_freno_chat(request.user))
     if err:
         messages.error(request, err)
         return redirect(perfil.get_absolute_url())
+    if nueva:
+        _contar_contacto(request.user, perfil=perfil)
     return redirect("chat:detalle", pk=conv.pk)
 
 

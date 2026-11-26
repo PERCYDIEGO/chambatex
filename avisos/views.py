@@ -121,11 +121,15 @@ def contexto_pedidos(request, modo):
         if u.is_authenticated:
             qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
         pedidos = list(qs[:40])
+        limite_sin_respuesta = timezone.now() - timedelta(hours=servicios.HORAS_SIN_RESPUESTA)
         for p in pedidos:
             p.libres = max(0, PedidoVisto.MAX_TALLERES - p.n_contactos)
+            p.sin_respuesta = not p.n_contactos and p.publicado <= limite_sin_respuesta
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
+    acceso = servicios.acceso_pedidos(u, request)  # Ilimitado: todos; paquete/prueba: 3 por semana; sin plan: 1
     return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,
-            "es_taller": rol in ("taller", "proveedor"), "es_visitante": not u.is_authenticated,
+            "acceso": acceso, "gratis_semana": servicios.PEDIDOS_GRATIS_SEMANA,
+            "es_taller": rol in ("taller", "proveedor"), "es_maquinista": rol == "maquinista", "es_visitante": not u.is_authenticated,
             "es_equipo": u.is_authenticated and u.is_staff}
 
 
@@ -176,6 +180,10 @@ def pausar(request, pk):
         aviso.estado = Aviso.Estado.PAUSADO
         messages.success(request, "Aviso pausado. Ya no se muestra.", extra_tags=f"deshacer:/avisos/{aviso.pk}/pausar/")
     elif aviso.estado == Aviso.Estado.PAUSADO:
+        permiso = servicios.puede_reactivar(request.user, aviso)  # no se salta el cupo gratis
+        if not permiso.puede:
+            messages.warning(request, permiso.texto)
+            return redirect("/avisos/?mios=1")
         aviso.estado = Aviso.Estado.ACTIVO
         messages.success(request, "Aviso visible otra vez.")
     aviso.save(update_fields=["estado"])
@@ -190,7 +198,8 @@ def planes(request):
     from sitio.models import Configuracion
     dias = Configuracion.actual().dias_prueba
     puede_probar = bool(dias and servicios.plan_prueba()) and not activos and (
-        not request.user.is_authenticated or (request.user.tiene_ficha_propia and not servicios.prueba(request.user)))
+        not request.user.is_authenticated or (request.user.tiene_ficha_propia and not servicios.prueba(request.user)
+                                              and not servicios.prueba_usada_en_dispositivo(request, request.user)))
     return render(request, "avisos/planes.html", {"planes": Plan.objects.filter(activo=True), "pendiente": pendiente,
                                                   "activos": activos, "cupo": cupo,
                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})

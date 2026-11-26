@@ -241,6 +241,8 @@ class PedidoContacto(models.Model):
     pedido = models.ForeignKey(PedidoVisto, on_delete=models.CASCADE, related_name="contactos")
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     creado = models.DateTimeField(default=timezone.now)
+    gratis_sin_respuesta = models.BooleanField(default=False, db_default=False,
+                                               help_text="Le escribió gratis porque nadie le había escrito en 48 h (no gasta su cupo)")
 
     class Meta:
         verbose_name = "contacto a un pedido"

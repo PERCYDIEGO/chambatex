@@ -110,27 +110,61 @@ def aviso(request, pk):
 
 # --- Pedidos de clientes vistos en grupos (Percy 25-11-2026: «los 3») ---
 
+def _tomar_pedido(request, p):
+    """Reserva uno de los MAX_TALLERES cupos del cliente para este usuario. Devuelve un redirect si no puede.
+    Percy 25-11-2026 («corrige todo» + council): solo con ficha completa de taller o servicio; Ilimitado abre todos;
+    paquete o prueba 3 por semana; sin plan 1. El pedido sin respuesta en 48 h se libera gratis."""
+    from avisos import servicios as avisos_srv
+    from avisos.models import PedidoContacto, PedidoVisto
+    from django.contrib.auth import get_user_model
+    from django.db import transaction
+    from django.utils import formats, timezone
+    volver = f"/avisos/?tipo=taller#pedido-{p.pk}"
+    with transaction.atomic():
+        # bloquea al usuario (dos pedidos a la vez no gastan dos veces el mismo cupo) y al pedido (máx. 5 talleres)
+        get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
+        PedidoVisto.objects.select_for_update().get(pk=p.pk)
+        if p.contactos.filter(usuario=request.user).exists():  # ya es suyo: volver a abrirlo no gasta nada
+            return None
+        if not request.user.is_superuser and p.cupos_libres == 0:
+            messages.warning(request, f"A este cliente ya le escribieron {PedidoVisto.MAX_TALLERES} talleres. Prueba con otro.")
+            return redirect(volver)
+        acceso = avisos_srv.acceso_pedidos(request.user, request)
+        # con tope semanal (no Ilimitado), escribirle a un cliente que nadie atendió no gasta el cupo
+        sin_respuesta = acceso.motivo in ("", "cupo") and acceso.restantes is not None and avisos_srv.pedido_sin_respuesta(p)
+        if not acceso.puede and not sin_respuesta:
+            if acceso.motivo == "rol":
+                messages.info(request, "Estos clientes buscan taller: solo les escriben talleres y servicios. "
+                                       "Para ti hay talleres que buscan personal.")
+                return redirect("/avisos/?tipo=personal")
+            if acceso.motivo == "ficha":
+                messages.info(request, "Completa tu ficha (una foto o una descripción) para escribir a clientes: "
+                                       "así el cliente sabe quién le escribe.")
+                return redirect("directorio:mi_ficha")
+            cuando = (f" Tendrás otro el {formats.date_format(timezone.localtime(acceso.vuelve), 'l j/n').lower()}."
+                      if acceso.vuelve else "")
+            messages.info(request, f"Ya usaste tus clientes de esta semana.{cuando} Con el plan Ilimitado les escribes "
+                                   "a todos ahora y tu ficha sale primero.")
+            return redirect("avisos:planes")
+        freno = _freno(request, volver)  # solo cuenta cuando de verdad toma un cliente nuevo
+        if freno:
+            return freno
+        PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user,
+                                             defaults={"gratis_sin_respuesta": sin_respuesta})
+    return None
+
+
 @login_required
 def pedido(request, pk):
     """WhatsApp del cliente que buscó taller. Exige cuenta, frena a quien recolecta y lo abren como mucho
     PedidoVisto.MAX_TALLERES talleres distintos (el cliente no recibe 50 mensajes). El número nunca va en el HTML."""
-    from avisos.models import PedidoContacto, PedidoVisto
-    from django.db import transaction
+    from avisos.models import PedidoVisto
     p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
     if not p.contactable:
         raise Http404
-    volver = f"/avisos/?tipo=taller#pedido-{p.pk}"
-    freno = _freno(request, volver)
-    if freno:
-        return freno
-    with transaction.atomic():  # dos talleres a la vez no pasan de MAX_TALLERES
-        PedidoVisto.objects.select_for_update().get(pk=p.pk)
-        ya = p.contactos.filter(usuario=request.user).exists()
-        if not ya and not request.user.is_superuser and p.cupos_libres == 0:
-            messages.warning(request, f"A este cliente ya le escribieron {PedidoVisto.MAX_TALLERES} talleres. Prueba con otro.")
-            return redirect(volver)
-        if not ya:
-            PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user)
+    corte = _tomar_pedido(request, p)
+    if corte:
+        return corte
     # sin «te encontré en ChambaTex»: el cliente no publicó aquí, y no se le dice algo que no es
     return _whatsapp(p.whatsapp, f"Hola, vi tu publicación buscando taller para {p.prendas}. "
                                  "Tenemos taller y podemos ayudarte. ¿Sigue disponible el pedido?")
@@ -138,12 +172,16 @@ def pedido(request, pk):
 
 @login_required
 def pedido_publicacion(request, pk):
-    """Enlace al post del cliente en su grupo. Con cuenta (embudo de registro); solo enlaces de grupos públicos."""
+    """Enlace al post del cliente en su grupo. Mismas reglas que el WhatsApp (antes era gratis y sin tope, y se
+    saltaba el máximo de talleres): ver el post también toma uno de los cupos. Solo enlaces de grupos públicos."""
     from avisos.models import PedidoVisto
     from directorio.management.commands.importar_hipertex import ENLACE_OK
     p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
     if not ENLACE_OK.match(p.enlace or ""):
         raise Http404
+    corte = _tomar_pedido(request, p)
+    if corte:
+        return corte
     return redirect(p.enlace)
 
 

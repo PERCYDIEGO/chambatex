@@ -17,6 +17,11 @@ class OnboardingPortadaTests(TestCase):
         self.assertContains(r, 'id="tour-chambatex"')
         for ruta in ("chamba", "taller", "servicio", "publicar"):
             self.assertContains(r, 'data-ruta="%s"' % ruta)
+        for ruta in ("cuenta", "buscar"):
+            self.assertContains(r, 'data-ruta="%s"' % ruta)
+        self.assertContains(r, "Primero tu cuenta, luego tu búsqueda")
+        self.assertContains(r, "Crear mi cuenta")
+        self.assertContains(r, "Buscar información")
         # sin JS la explicación clásica sigue en la página
         self.assertContains(r, "Así de fácil")
 
@@ -46,6 +51,13 @@ class OnboardingPortadaTests(TestCase):
         self.assertContains(r, "data-tour-saltar")
 
 
+class OnboardingCuentaTests(TestCase):
+    def test_entrar_lleva_a_crear_cuenta_con_marcador(self):
+        r = self.client.get(reverse("cuentas:entrar"))
+        self.assertContains(r, "Crear mi cuenta gratis")
+        self.assertContains(r, 'data-tour="crear-cuenta"')
+
+
 class OnboardingBienvenidaTests(TestCase):
     def test_cartilla_y_consecuencia_de_cada_opcion(self):
         u = Usuario.objects.create_user("999111222", "Prueba", password="Costura2026")
@@ -55,6 +67,8 @@ class OnboardingBienvenidaTests(TestCase):
         self.assertContains(r, "Tu rol")
         self.assertContains(r, "Tu nombre")
         self.assertContains(r, "Aquí verás qué harás con tu ficha.")
+        self.assertContains(r, "cómo buscar información")
+        self.assertContains(r, "?tour=buscar")
         for texto in ("Verás talleres que buscan tu oficio", "Tu ficha aparecerá cuando alguien busque",
                       "Podrás publicar avisos", "Publicarás lo que necesitas"):
             self.assertContains(r, texto)

@@ -1235,6 +1235,15 @@ body.teclado .bottom{display:none}
 .tour-titulo{font-size:22px;margin:0 0 6px}
 .tour-texto{margin:0;color:var(--text-2);font-size:14px;line-height:1.45}
 .tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+.tour-capitulos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.tour-capitulo{display:flex;align-items:center;gap:10px;min-height:72px;padding:12px;border:1px solid var(--accent);border-radius:var(--r-md);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;animation:guia-ruta-entra .45s ease both;animation-delay:calc(var(--i,0) * 70ms)}
+.tour-capitulo-num{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:800 13px var(--f-head)}
+.tour-capitulo-txt{display:block;min-width:0;flex:1}
+.tour-capitulo b{display:block;font-size:14px;line-height:1.2}
+.tour-capitulo small{display:block;font-size:11px;line-height:1.25;color:var(--text-2)}
+.tour-capitulo>i{font-size:20px;color:var(--accent);flex:none}
+.tour-capitulo:hover,.tour-capitulo:focus-visible{background:var(--accent-soft)}
+.tour-subtitulo{margin:14px 0 6px;font:700 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .tour-rutas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
 .tour-ruta{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);
   background:var(--surface);color:var(--text);text-align:left;cursor:pointer;
@@ -1255,7 +1264,7 @@ body.teclado .bottom{display:none}
 .tour-linea{position:relative;flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .tour-linea i{display:block;height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .35s ease}
 .tour [hidden]{display:none!important}
-@media(max-width:599px){.guia-inicio{padding:16px}.guia-inicio-btn{width:100%}}
+@media(max-width:599px){.guia-inicio{padding:16px}.guia-inicio-btn{width:100%}.tour-capitulos{grid-template-columns:1fr}}
 @media (prefers-reduced-motion: reduce){.guia-inicio-hilo,.guia-inicio.llama .guia-inicio-btn,.tour-ruta,.tour-caja,.tour-foco,.tour-linea i{animation:none!important;transition:none!important}}
 @media print{.guia-inicio,.tour{display:none!important}}
 
@@ -1272,6 +1281,9 @@ body.teclado .bottom{display:none}
 @keyframes bi-pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .bi-vista{display:flex;align-items:flex-start;gap:8px;min-height:44px;margin:12px 0;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:13px}
 .bi-vista i{font-size:18px;color:var(--brand-2);flex:none}
+.bi-guia{display:flex;align-items:center;gap:8px;margin:16px 0 0;padding:10px 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:13px}
+.bi-guia i{font-size:18px;color:var(--accent);flex:none}
+.bi-guia a{font-weight:700}
 .bi-vista.actualiza{animation:bi-entra .3s ease}
 @keyframes bi-entra{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.bi-pasos small{display:none}.bi-pasos b{font-size:12px}.bi-pasos{gap:4px}.bi-num{width:24px;height:24px}}

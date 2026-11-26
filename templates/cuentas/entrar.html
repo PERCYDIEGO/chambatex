@@ -18,7 +18,7 @@
   </form>
   <div class="entrar-alterna">
     <p><b>¿Primera vez en {{ sitio.nombre_sitio }}?</b></p>
-    <a class="btn btn-block" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crear mi cuenta gratis</a>
+    <a class="btn btn-block" data-tour="crear-cuenta" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crear mi cuenta gratis</a>
   </div>
   {% get_providers as socialaccount_providers %}
   {% if socialaccount_providers %}

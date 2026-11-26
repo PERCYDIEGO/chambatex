@@ -553,6 +553,14 @@
   var FICHA_TALLER = '#car-recientes .card[data-tipo="taller"]';
   var FICHA_SERVICIO = '#car-recientes .card[data-tipo="proveedor"]';
   var PASOS = {
+    cuenta: [
+      { para: "Paso 1 · Tu cuenta", titulo: "Entra y elige crear cuenta", texto: "Toca «Entrar» arriba y luego «Crear mi cuenta gratis». Solo pides tu celular y una clave.", sel: '[data-tour="entrar"]', alt: '[data-tour="buscar"]' },
+      { para: "Paso 1 · Tu cuenta", titulo: "Nos dices tu rol y tu nombre", texto: "Con tu celular y clave ya tienes cuenta. Después eliges qué haces en el rubro y cómo te verán talleres y clientes.", sel: '[data-tour="entrar"]', alt: '[data-tour="buscar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/" }
+    ],
+    buscar: [
+      { para: "Paso 2 · Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
+      { para: "Paso 2 · Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco taller», «Busco trabajo» o «Busco servicio». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: '[data-tour="taller"]', alt: '[data-tour="chamba"]', cta: "Ver talleres", ir: "/talleres/" }
+    ],
     chamba: [
       { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
       { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
@@ -704,7 +712,11 @@
 
   // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
   // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
-  if (!leido()) {
+  var pedido = (window.location.search.match(/[?&]tour=(cuenta|buscar)(?:&|$)/) || [])[1];
+  if (pedido === "cuenta" || pedido === "buscar") {
+    ultimo = document.activeElement;
+    iniciar(pedido);
+  } else if (!leido()) {
     ultimo = document.activeElement;
     abrir();
   }

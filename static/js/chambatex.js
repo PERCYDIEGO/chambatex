@@ -673,6 +673,7 @@
     }
   });
   dialog.addEventListener("close", function () {
+    marcar();
     if (ultimo && document.contains(ultimo)) ultimo.focus();
     ultimo = null;
   });
@@ -682,6 +683,13 @@
       if (objetivo) colocar(objetivo);
     }
   });
+
+  // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
+  // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
+  if (!leido()) {
+    ultimo = document.activeElement;
+    abrir();
+  }
 })();
 
 /* Pizarra de carteles de la portada (council UI+UX 25-11-2026): cambia un cartel cada 7 s, de a uno y con fundido.
@@ -692,7 +700,7 @@
   if (!pz) return;
   var lista = pz.querySelector(".pizarra-lista"), reserva = pz.querySelector("[data-pizarra-reserva]");
   var boton = pz.querySelector("[data-pizarra-pausa]");
-  if (!lista || !reserva || !reserva.content.children.length) return;
+  if (!lista) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var pausado = false, encima = false, turno = 0;
   boton.hidden = false;
@@ -707,9 +715,31 @@
   pz.addEventListener("focusout", function () { encima = false; });
   setInterval(function () {
     if (pausado || encima || document.hidden || !lista.offsetParent) return;
-    var visibles = lista.children, nuevo = reserva.content.firstElementChild;
-    if (!nuevo) return;
-    var viejo = visibles[turno % visibles.length];
+    var visibles = lista.children;
+    if (!visibles.length) return;
+    var noReserva = !reserva || !reserva.content.children.length;
+    var turnoActual = turno % visibles.length;
+    var viejo = visibles[turnoActual];
+    var nuevo = null;
+    if (noReserva) {
+      // Sin reserva (≤8 carteles): rota un cartel a su siguiente posición
+      // sin duplicar, para que la pizarra nunca quede estática.
+      if (visibles.length < 2) { turno++; return; }
+      var entra = (turnoActual + 1) % visibles.length;
+      nuevo = visibles[entra];
+      if (nuevo === viejo) { turno++; return; }
+      nuevo.classList.add("cartel-sale");
+      viejo.classList.add("cartel-sale");
+      setTimeout(function () {
+        lista.insertBefore(nuevo, viejo);
+        lista.appendChild(viejo);
+        nuevo.classList.remove("cartel-sale");
+        nuevo.classList.remove("cartel-entra");
+        viejo.classList.remove("cartel-sale");
+      }, 300);
+      turno++;
+      return;
+    }
     turno++;
     viejo.classList.add("cartel-sale");
     setTimeout(function () {

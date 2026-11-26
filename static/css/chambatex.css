@@ -1273,16 +1273,16 @@ body.teclado .bottom{display:none}
 .btn-contador-txt{display:none}
 @media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
 
-/* Pizarra de carteles de la portada (council UI+UX 25-11-2026; reemplaza al muro que se deslizaba) */
-.pizarra{display:none}
-@media(min-width:1000px){
-  .pizarra{display:grid;grid-template-rows:auto 1fr auto;gap:14px;align-self:center;padding:18px;border-radius:var(--r-lg);
-    background:var(--surface-2);border:1px solid var(--border)}
-}
+/* Pizarra de carteles de la portada (council UI+UX 25-11-2026; reemplaza al muro que se deslizaba).
+   Siempre visible; en móvil la lista va de columna para que el rotatorio se vea. */
+.pizarra{display:grid;grid-template-rows:auto 1fr auto;gap:14px;align-self:center;padding:12px;border-radius:var(--r-lg);
+  background:var(--surface-2);border:1px solid var(--border)}
+@media(min-width:1000px){.pizarra{padding:18px}}
 .pizarra-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pizarra-cab h2{display:flex;align-items:center;gap:10px;margin:0;font:700 16px var(--f-body);color:var(--text)}
 .pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;font-size:14px;color:var(--text-2)}
-.pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;list-style:none;margin:0;padding:8px 0 0;align-content:start}
+.pizarra-lista{display:grid;grid-template-columns:1fr;gap:12px;list-style:none;margin:0;padding:6px 0 0;align-content:start}
+@media(min-width:1000px){.pizarra-lista{grid-template-columns:1fr 1fr;gap:18px 14px}}
 .cartel a{position:relative;display:grid;gap:4px;min-height:44px;padding:16px 14px 12px;border-radius:var(--r-md);background:var(--surface);
   color:var(--text);text-decoration:none;box-shadow:var(--shadow-sm);transform:rotate(var(--r,0deg));
   outline:1.5px dashed color-mix(in srgb,var(--brand-2) 60%,transparent);outline-offset:-6px;transition:transform .2s ease,box-shadow .2s ease}

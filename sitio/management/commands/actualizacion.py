@@ -119,7 +119,9 @@ class Command(BaseCommand):
             pedida = Actualizacion(origen=corriendo.origen, pedida_por=corriendo.pedida_por, pedida=ahora)
         if pedida is None:
             ultima = Actualizacion.objects.exclude(estado=Actualizacion.Estado.PEDIDA).exclude(inicio=None).order_by("-inicio").first()
-            if ultima and ahora - ultima.inicio < timedelta(hours=cada_horas):
+            momento = ahora.replace(second=0, microsecond=0)
+            anterior = ultima.inicio.replace(second=0, microsecond=0) if ultima else None
+            if anterior and momento - anterior < timedelta(hours=cada_horas):
                 return NADA
             pedida = Actualizacion(origen=Actualizacion.Origen.AUTO, pedida=ahora)
         pedida.estado, pedida.inicio = Actualizacion.Estado.CORRIENDO, ahora

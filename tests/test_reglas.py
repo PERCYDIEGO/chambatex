@@ -1704,6 +1704,29 @@ class ActualizarLeadsTests(TestCase):
         self.assertEqual(codigo, 0)
         self.assertEqual(Actualizacion.objects.get(pk=int(id_)).estado, "error")
 
+    def test_turno_cae_en_el_minuto_de_las_tres_horas(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from sitio.models import Actualizacion
+        inicio = timezone.now().replace(second=0, microsecond=0) - timedelta(hours=3) + timedelta(seconds=7)
+        Actualizacion.objects.create(estado="ok", origen="auto", inicio=inicio, fin=inicio + timedelta(minutes=7))
+        codigo, id_ = self.turno()
+        self.assertEqual(codigo, 0)
+        self.assertEqual(Actualizacion.objects.get(pk=int(id_)).origen, "auto")
+
+    def test_pedido_de_telegram_ignora_las_tres_horas(self):
+        from django.core.management import call_command
+        from django.utils import timezone
+        from sitio.models import Actualizacion
+        ahora = timezone.now()
+        Actualizacion.objects.create(estado="ok", origen="auto", inicio=ahora, fin=ahora)
+        pedido = StringIO()
+        call_command("actualizacion", "pedir", stdout=pedido)
+        self.assertIn("|nueva", pedido.getvalue())
+        codigo, id_ = self.turno()
+        self.assertEqual(codigo, 0)
+        self.assertEqual(Actualizacion.objects.get(pk=int(id_)).origen, "boton")
+
     def test_terminar_resume_y_tapa_numeros(self):
         import tempfile
         from django.core.management import call_command

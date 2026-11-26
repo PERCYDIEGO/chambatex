@@ -659,7 +659,7 @@ class PublicarAvisoWebTest(TestCase):
         avisos_srv.publicar(autor, tipo="personal", titulo="Busco personal destajero o jornalero para polos",
                             detalle="Trabajo por destajo o jornal en Gamarra.", zona=zona, pago="")
         self.client.force_login(Usuario.objects.create_user("955000127", "Ana", celular_verificado=True))
-        r = self.client.get(reverse("directorio:contactar_aviso", args=[Aviso.objects.get(autor=autor).pk]))
+        r = self.client.post(reverse("directorio:contactar_aviso", args=[Aviso.objects.get(autor=autor).pk]))
         texto = unquote(r["Location"].split("text=", 1)[1])
         self.assertIn("Tengo experiencia y estoy disponible", texto)
 
@@ -860,7 +860,7 @@ class WhatsAppAnuncioTests(TestCase):
     def test_con_cuenta_abre_whatsapp_y_registra(self):
         u = Usuario.objects.create_user(celular="955000999", nombre="Ana")
         self.client.force_login(u)
-        r = self.client.get(reverse("directorio:contactar_perfil", args=[self.p.pk]))
+        r = self.client.post(reverse("directorio:contactar_perfil", args=[self.p.pk]))
         self.assertTrue(r["Location"].startswith("https://wa.me/51949282666?text="))
         self.assertEqual(self.p.contactos.count(), 1)
 
@@ -870,7 +870,7 @@ class WhatsAppAnuncioTests(TestCase):
         self.assertNotIn("Escribir por WhatsApp", self.client.get(self.p.get_absolute_url()).content.decode())
         u = Usuario.objects.create_user(celular="955000998", nombre="Ana")
         self.client.force_login(u)
-        self.assertEqual(self.client.get(reverse("directorio:contactar_perfil", args=[self.p.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("directorio:contactar_perfil", args=[self.p.pk])).status_code, 404)
 
     def test_foto_del_anuncio_se_copia_en_webp(self):
         import tempfile
@@ -1000,11 +1000,11 @@ class MaquinistaFacebookTests(SegmentosImportadosTests):
         self.assertIn("Marco Mercado", html)
         self.assertNotIn("100007641135575", html)  # el perfil no va en el HTML
         url = reverse("directorio:contactar_facebook", args=[maq.pk])
-        self.assertNotIn("facebook.com", self.client.get(url)["Location"])
+        self.assertIn("/cuenta/entrar/", self.client.get(url).url)
         self.client.force_login(Usuario.objects.create_user(celular="955000997", nombre="Ana"))
-        self.assertEqual(self.client.get(url)["Location"], self.FB["perfil"])
+        self.assertEqual(self.client.post(url)["Location"], self.FB["perfil"])
         self.assertEqual(maq.contactos.count(), 1)
-        self.assertEqual(self.client.get(reverse("directorio:contactar_facebook", args=[taller.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("directorio:contactar_facebook", args=[taller.pk])).status_code, 404)
 
     def test_con_whatsapp_no_sale_facebook(self):
         self.importar([self.fila("maquinista", "tel:949282666", tel="949282666", maquinas=["recta"], zona="Ate", facebook=self.FB)])
@@ -1024,9 +1024,9 @@ class MaquinistaFacebookTests(SegmentosImportadosTests):
         url = reverse("directorio:contactar_facebook", args=[p.pk])
         for malo in ("https://otro.com/x", "facebook.com/marco", "https://www.facebook.com/login.php", "https://www.facebook.com/sharer.php"):
             Perfil.objects.filter(pk=p.pk).update(facebook_perfil=malo)
-            self.assertEqual(self.client.get(url).status_code, 404, malo)
+            self.assertEqual(self.client.post(url).status_code, 404, malo)
         Perfil.objects.filter(pk=p.pk).update(facebook_perfil=self.FB["perfil"], dueno=Usuario.objects.create_user(celular="955000995", nombre="Dueño"))
-        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url).status_code, 404)
         self.assertNotIn("por Facebook", self.client.get(p.get_absolute_url()).content.decode())
 
     def test_listado_muestra_chip_sin_enlace(self):
@@ -1102,7 +1102,7 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         self.assertIn("Ahora busca personal", self.client.get(self.p.get_absolute_url()).content.decode())
         # responder abre el WhatsApp de su anuncio (pasa por /contactar/, con cuenta)
         self.client.force_login(Usuario.objects.create_user(celular="955000996", nombre="Ana"))
-        r = self.client.get(reverse("directorio:contactar_aviso", args=[a.pk]))
+        r = self.client.post(reverse("directorio:contactar_aviso", args=[a.pk]))
         self.assertTrue(r["Location"].startswith("https://wa.me/51949282666?text="))
 
     def test_taller_que_da_servicio_sigue_en_talleres(self):

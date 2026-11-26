@@ -34,9 +34,9 @@ class MensajeForm(forms.ModelForm):
         elif adj:
             self.nombre_original = os.path.basename(adj.name)[:180]
             if adj.name.lower().endswith(".pdf"):
-                inicio = adj.read(5); adj.seek(0)
-                if inicio != b"%PDF-":
-                    self.add_error("adjunto", "Ese archivo no es un PDF válido.")
+                inicio = adj.read(1024); adj.seek(0)
+                if not inicio.startswith(b"%PDF-") or b"/JS" in inicio or b"/JavaScript" in inicio or b"/AA" in inicio or b"/Launch" in inicio:
+                    self.add_error("adjunto", "Ese PDF no parece seguro o no es válido.")
             else:
                 try:  # se vuelve a guardar: sin EXIF (ubicación GPS) y confirma que es una foto de verdad
                     data["adjunto"] = limpiar(adj)

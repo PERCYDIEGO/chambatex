@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
 
 from avisos.models import Aviso
 from sitio.limites import excede_usuario
@@ -31,6 +32,7 @@ def _freno(request, volver):
 
 
 @login_required
+@require_POST
 def perfil(request, pk):
     p = get_object_or_404(Perfil.objects.publicos().select_related("dueno"), pk=pk)
     if p.dueno_id == request.user.id:
@@ -45,7 +47,7 @@ def perfil(request, pk):
     Contacto.objects.create(usuario=request.user, perfil=p)
     sitio = Configuracion.actual().nombre_sitio
     # Percy 19-11-2026: catálogo de la tienda: «Preguntar por esta máquina» lleva el producto en el mensaje
-    sobre = " ".join(str(request.GET.get("sobre") or "").split())[:80]
+    sobre = " ".join(str(request.POST.get("sobre") or request.GET.get("sobre") or "").split())[:80]
     if sobre:  # solo si es uno de SUS productos (council 19-11-2026: no texto libre con el nombre del sitio)
         from sitio.templatetags.chambatex import producto_venta
         if sobre not in {producto_venta(e.get("texto")) for e in (p.enlaces or [])}:
@@ -66,6 +68,7 @@ def perfil(request, pk):
 
 
 @login_required
+@require_POST
 def facebook(request, pk):
     """Maquinista de Facebook sin número (Percy 19-11-2026): abre su perfil para mandarle un mensaje.
     Igual que WhatsApp: pide cuenta, frena a quien recolecta y registra el contacto."""
@@ -80,6 +83,7 @@ def facebook(request, pk):
 
 
 @login_required
+@require_POST
 def aviso(request, pk):
     a = get_object_or_404(Aviso.vigentes().select_related("autor", "perfil__dueno"), pk=pk)
     if a.autor_id and a.autor_id == request.user.id:
@@ -155,6 +159,7 @@ def _tomar_pedido(request, p):
 
 
 @login_required
+@require_POST
 def pedido(request, pk):
     """WhatsApp del cliente que buscó taller. Exige cuenta, frena a quien recolecta y lo abren como mucho
     PedidoVisto.MAX_TALLERES talleres distintos (el cliente no recibe 50 mensajes). El número nunca va en el HTML."""
@@ -171,6 +176,7 @@ def pedido(request, pk):
 
 
 @login_required
+@require_POST
 def pedido_publicacion(request, pk):
     """Enlace al post del cliente en su grupo. Mismas reglas que el WhatsApp (antes era gratis y sin tope, y se
     saltaba el máximo de talleres): ver el post también toma uno de los cupos. Solo enlaces de grupos públicos."""
@@ -186,6 +192,7 @@ def pedido_publicacion(request, pk):
 
 
 @login_required
+@require_POST
 def pedido_invitar(request, pk):
     """Solo el equipo: abre WhatsApp con la invitación a publicar gratis en ChambaTex (la manda una persona, uno por
     uno; nunca en masa) y anota que ya se le invitó."""

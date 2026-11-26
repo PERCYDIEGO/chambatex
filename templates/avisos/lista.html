@@ -39,10 +39,10 @@
               <a class="small" href="?mios=1" style="min-height:44px;display:inline-flex;align-items:center">Es tu aviso · Mis avisos</a>
             {% elif a.autor_id %}{# aviso con cuenta: el chat va primero (cotizar y cerrar con propuesta); WhatsApp queda de respaldo #}
               {% if user.is_authenticated %}<form method="post" action="{% url 'chat:iniciar_aviso' a.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje</button></form>
-              <a class="btn" href="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}WhatsApp<span class="sr-only"> (se abre aparte)</span></a>
+              <form method="post" action="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">{% icono_whatsapp %}WhatsApp<span class="sr-only"> (se abre aparte)</span></button></form>
               {% else %}<a class="btn btn-primary" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Entrar y escribir</a>{% endif %}
             {% elif user.is_authenticated %}
-              <a class="btn" href="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow">{% icono_whatsapp %}Responder</a>
+              <form method="post" action="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">{% icono_whatsapp %}Responder</button></form>
             {% else %}
               <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}">{% icono_whatsapp %}Responder</a>
             {% endif %}</span>

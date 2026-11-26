@@ -1,7 +1,7 @@
-{% load chambatex %}{# Cartel de la pizarra de la portada (council UI 25-11-2026): como la cartulina «SE NECESITA» pegada en la puerta del taller #}
+{% load chambatex %}{# Aviso clasificado de la portada (Percy 25-11-2026: «como anuncios de periódico»; antes post-it). Council: a la izquierda; el pie dice «Tiene WhatsApp» porque el clic lleva al anuncio, no a WhatsApp. #}
 <a href="{{ perfil.get_absolute_url }}">
   <small class="cartel-kicker">Se necesita</small>
   <b class="cartel-oficio">{% with o=perfil.busca_personal.all.0 %}{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}{% endwith %}</b>
-  <span class="cartel-meta"><i class="ph ph-map-pin" aria-hidden="true"></i><span>{{ perfil.zona.nombre|default:"Lima" }}{% with pr=perfil.prendas.all.0 %}{% if pr %} · {{ pr.nombre|lower }}{% endif %}{% endwith %}</span></span>
-  <span class="cartel-pie">{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time datetime="{{ m.iso }}">{{ m.fecha }}, {{ m.hora }}</time>{% endif %}{% endwith %}{% if perfil.tiene_whatsapp %}<span class="cartel-wa" title="Dejó WhatsApp">{% icono_whatsapp %}<span class="sr-only">Dejó WhatsApp</span></span>{% endif %}</span>
+  <span class="cartel-meta">{% with pr=perfil.prendas.all.0 %}Taller{% if pr %} de {{ pr.nombre|lower }}{% endif %}{% endwith %} en {{ perfil.zona.nombre|default:"Lima" }}.</span>
+  <span class="cartel-pie">{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time datetime="{{ m.iso }}">{{ m.fecha }}, {{ m.hora }}</time>{% endif %}{% endwith %}{% if perfil.tiene_whatsapp %}<span class="cartel-wa">{% icono_whatsapp %}Tiene WhatsApp</span>{% endif %}</span>
 </a>

@@ -51,13 +51,14 @@
     {% if chamba %}
     <aside class="pizarra" aria-labelledby="pz-t" data-pizarra>
       <header class="pizarra-cab">
-        <h2 id="pz-t"><span class="punto-vivo" aria-hidden="true"></span>Se necesita esta semana</h2>
-        <button class="btn-link pizarra-pausa" type="button" aria-pressed="false" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span>Pausar</span></button>
+        <p class="pizarra-fecha"><span>Lima · Edición de hoy</span><time datetime="{% now 'Y-m-d' %}">{% now "l j \d\e F" %}</time></p>
+        <h2 id="pz-t" class="pizarra-titulo">Avisos clasificados</h2>
+        <p class="pizarra-seccion"><span><span class="punto-vivo" aria-hidden="true"></span>Se necesita · {{ n_chamba|intcomma }}<span class="pz-semana"> esta semana</span></span><button class="btn-link pizarra-pausa" type="button" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span data-pausa-txt>Pausar</span><span class="sr-only"> avisos</span></button></p>
       </header>
       <ol class="pizarra-lista" role="list">
-        {% for perfil in chamba %}{% if forloop.counter <= 8 %}<li class="cartel" style="--r:{% cycle '-1.2deg' '.8deg' '-.5deg' '1deg' '-.9deg' '.4deg' %}">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}
+        {% for perfil in chamba %}{% if forloop.counter <= 7 %}<li class="cartel">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}
       </ol>
-      <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 8 %}<li class="cartel">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}</template>
+      <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 7 %}<li class="cartel">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}</template>
       <a class="pizarra-mas" href="{% url 'directorio:explorar' 'talleres' %}?personal=1">Ver los {{ n_chamba|intcomma }} talleres que buscan personal <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </aside>
     {% endif %}
@@ -206,7 +207,7 @@
 
 <dialog class="tour" id="tour-chambatex" aria-label="Guía rápida de ChambaTex" data-tour>
   <div class="tour-lienzo" aria-hidden="true"><div class="tour-foco"></div></div>
-  <div class="tour-caja" role="document" aria-live="polite">
+  <div class="tour-caja" role="document">
     <header class="tour-cabecera">
       <span class="tour-marca"><i class="ph ph-book-open-text" aria-hidden="true"></i> Cómo funciona ChambaTex</span>
       <button class="btn btn-ghost btn-icon tour-cerrar" type="button" data-cerrar aria-label="Cerrar guía"><i class="ph ph-x" aria-hidden="true"></i></button>
@@ -215,15 +216,15 @@
       <h2 class="tour-titulo" tabindex="-1">¿Qué vienes a hacer hoy?</h2>
       <p class="tour-texto">Elige qué buscas y te muestro cómo encontrar y contactar.</p>
       <div class="tour-rutas" role="group" aria-label="Rutas de la guía">
-        <button class="tour-ruta" type="button" data-ruta="chamba" style="--i:0"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i><b>Busco trabajo</b></button>
-        <button class="tour-ruta" type="button" data-ruta="taller" style="--i:1"><i class="ph-fill ph-factory" aria-hidden="true"></i><b>Busco taller</b></button>
-        <button class="tour-ruta" type="button" data-ruta="servicio" style="--i:2"><i class="ph-fill ph-scissors" aria-hidden="true"></i><b>Busco servicio</b></button>
-        <button class="tour-ruta" type="button" data-ruta="publicar" style="--i:3"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><b>Publicar aviso</b></button>
+        <button class="tour-ruta" type="button" data-ruta="chamba" style="--i:0"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco trabajo</b><small>Avisos de quienes contratan</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="taller" style="--i:1"><i class="ph-fill ph-factory" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco taller</b><small>Bordado, corte y confección</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="servicio" style="--i:2"><i class="ph-fill ph-scissors" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco servicio</b><small>Estampado, ojal y arreglos</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="publicar" style="--i:3"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Publicar aviso</b><small>Pedir personal o clientes</small></span></button>
       </div>
-      <div class="tour-pie"><button class="btn-link" type="button" data-tour-saltar>Saltar guía</button><span class="tour-nota"><i class="ph ph-lightning" aria-hidden="true"></i> 30 segundos</span></div>
+      <div class="tour-pie"><button class="btn-link" type="button" data-tour-saltar>Saltar guía</button><span class="tour-nota"><i class="ph ph-lightning" aria-hidden="true"></i> 3 pasos, 1 minuto</span></div>
     </div>
     <div class="tour-panel tour-pasos" data-tour-panel="pasos" hidden>
-      <div class="tour-progreso"><span class="tour-puntos" aria-hidden="true"><i class="actual"></i><i></i></span><span data-tour-num>Paso 1 de 2</span></div>
+      <div class="tour-progreso"><span class="tour-puntos" aria-hidden="true"><i class="actual"></i><i></i></span><span data-tour-num>Paso 1 de 2</span><span class="tour-linea" aria-hidden="true"><i></i></span><button class="btn-link" type="button" data-tour-elegir>Cambiar ruta</button></div>
       <p class="tour-para" data-tour-para>Tu ruta</p>
       <h2 class="tour-titulo" tabindex="-1" data-tour-titulo></h2>
       <p class="tour-texto" data-tour-texto></p>

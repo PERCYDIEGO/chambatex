@@ -243,7 +243,7 @@ def mi_ficha(request):
         avisos_srv.iniciar_prueba(perfil)
     return render(request, "directorio/mi_ficha.html",
                   {"form": form, "perfil": perfil if form else None, "tipo": tipo, "tipo_form": tipo_form,
-                   **(_panel(usuario, perfil) if form else {})})
+                   **(_panel(usuario, perfil) if form and perfil else {})})
 
 
 def _panel(usuario, perfil) -> dict:

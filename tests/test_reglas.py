@@ -493,6 +493,14 @@ class PortadaEInformacionTest(TestCase):
         self.assertNotContains(r, "avatar-field")
         self.assertEqual(Aviso.TIPOS_POR_ROL["cliente"], [Aviso.Tipo.TALLER])
 
+    def test_taller_sin_ficha_ve_crear_ficha_sin_reventar(self):
+        u = Usuario.objects.create_user("955555556", "Taller Sin Ficha", rol="taller", celular_verificado=True)
+        self.client.force_login(u)
+        r = self.client.get(reverse("directorio:mi_ficha"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Crea tu ficha")
+        self.assertNotContains(r, "Tus números")
+
 
 class TipoFichaMiFichaTests(TestCase):
     url = reverse("directorio:mi_ficha")

@@ -680,6 +680,13 @@ body.teclado .bottom{display:none}
 .bottom a{min-width:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:599px){
   .solo-escritorio{display:none}
+  /* cabecera: con cuenta, el nombre no debe empujar el menú fuera de la pantalla */
+  .top .wrap{gap:8px}
+  .logo{font-size:20px;gap:8px}
+  .logo svg{width:26px;height:26px}
+  .top-actions{gap:4px}
+  .menu>summary{padding:0 12px;gap:8px;max-width:none}
+  .menu-nombre{display:none}
   /* listados: la primera tarjeta sube (antes empezaba a 530 px) */
   .hero .kicker,.hero>p{display:none}
   .hero{padding-top:12px}
@@ -743,7 +750,7 @@ body.teclado .bottom{display:none}
 .thumb.sin-foto .sin-foto-txt{display:flex;flex-direction:column;align-items:center;gap:6px}
 @media(max-width:559px){
   .card{padding:0;display:grid;grid-template-columns:104px 1fr;gap:0}
-  .card .thumb,.card .thumb.sin-foto{aspect-ratio:auto;height:100%;min-height:124px;border-radius:0}
+  .card .thumb,.card .thumb.sin-foto{aspect-ratio:auto;width:auto;height:100%;min-height:124px;border-radius:0}
   .card-body{padding:10px 12px 12px}
   .thumb .thumb-av{left:6px;bottom:6px} .thumb .thumb-av .av{--s:36px;box-shadow:0 0 0 2px var(--surface)}
   .thumb-fuente{display:none}
@@ -790,7 +797,7 @@ body.teclado .bottom{display:none}
 @media(min-width:900px){.carrusel{grid-auto-columns:calc((100% - 28px) / 3)}}
 @media(min-width:1180px){.carrusel-cards{grid-auto-columns:calc((100% - 42px) / 4)}}
 .carrusel .card{display:block}
-.carrusel .card .thumb{aspect-ratio:4/3;min-height:0;height:auto}
+.carrusel .card .thumb{aspect-ratio:4/3;min-height:0;width:100%;height:auto}
 .carrusel .card .thumb .thumb-av .av{--s:48px}
 .carrusel-flechas{display:flex;gap:8px}
 .btn-icono{width:44px;padding:0;border-radius:50%}
@@ -1208,11 +1215,11 @@ body.teclado .bottom{display:none}
 /* recorrido: foco con「ventana」y tarjeta que se mueve; el diálogo atrapa el teclado */
 .tour{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100vw;height:100vh;background:transparent;overflow:visible;color:var(--text)}
 .tour:not([open]){display:none}
-.tour::backdrop{background:rgb(10 12 18/.34)}
+.tour::backdrop{background:rgb(10 12 18/.45)}
 .tour-lienzo{position:fixed;inset:0;pointer-events:none}
 .tour-foco{position:fixed;left:50%;top:50%;width:min(80vw,420px);height:120px;transform:translate(-50%,-50%);
   border:2px solid var(--brand-2);border-radius:var(--r-lg);opacity:0;
-  box-shadow:0 0 0 9999px rgb(10 12 18/.55),0 0 0 6px color-mix(in srgb,var(--brand-2) 22%,transparent),0 12px 34px rgb(0 0 0/.28);
+  box-shadow:0 0 0 6px color-mix(in srgb,var(--brand-2) 22%,transparent),0 12px 34px rgb(0 0 0/.28);
   transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .tour[data-paso] .tour-foco{opacity:1;animation:foco-entra .35s ease both}
 @keyframes foco-entra{from{scale:.9}to{scale:1}}
@@ -1220,24 +1227,30 @@ body.teclado .bottom{display:none}
   padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 24px 70px rgb(0 0 0/.35);
   animation:tour-entra .32s cubic-bezier(.2,.8,.2,1) both;transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes tour-entra{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
-.tour-caja-movil{top:auto!important;bottom:12px;left:50%!important;transform:translateX(-50%);width:calc(100vw - 24px);max-height:56vh}
+.tour-caja-movil{top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%!important;transform:translateX(-50%);width:calc(100vw - 24px);max-height:calc(100vh - 164px - env(safe-area-inset-bottom,0px))}
+@supports (height:100dvh){.tour-caja-movil{max-height:calc(100dvh - 164px - env(safe-area-inset-bottom,0px))}}
 .tour-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .tour-marca{font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .tour-cerrar{width:48px;min-height:48px}
 .tour-titulo{font-size:22px;margin:0 0 6px}
 .tour-texto{margin:0;color:var(--text-2);font-size:14px;line-height:1.45}
-.tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--brand-2)}
+.tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
 .tour-rutas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.tour-ruta{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);
+.tour-ruta{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);
   background:var(--surface);color:var(--text);text-align:left;cursor:pointer;
   animation:guia-ruta-entra .45s ease both;animation-delay:calc(var(--i,0) * 60ms)}
 .tour-ruta i{font-size:22px;color:var(--accent);flex:none}
+.tour-ruta-txt{display:block;min-width:0}
+.tour-ruta b{display:block;font-size:14px;line-height:1.2}
+.tour-ruta small{display:block;font-size:11px;line-height:1.2;color:var(--text-2)}
 .tour-ruta:hover,.tour-ruta:focus-visible{background:var(--accent-soft);border-color:var(--accent)}
 .tour-pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .tour-acciones{display:flex;gap:8px}
 .tour-acciones .btn{min-height:44px;padding:0 12px;font-size:14px}
+.tour-pie .btn-link{min-width:44px;padding:0 8px}
 .tour-nota{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2)}
 .tour-progreso{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:12px;font-weight:700;color:var(--text-2)}
+.tour-progreso .btn-link{font-size:12px}
 .tour-progreso b{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:800 13px var(--f-head)}
 .tour-linea{position:relative;flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
 .tour-linea i{display:block;height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .35s ease}
@@ -1273,35 +1286,58 @@ body.teclado .bottom{display:none}
 .btn-contador-txt{display:none}
 @media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
 
-/* Pizarra de carteles de la portada (council UI+UX 25-11-2026; reemplaza al muro que se deslizaba).
-   Siempre visible; en móvil la lista va de columna para que el rotatorio se vea. */
-.pizarra{display:grid;grid-template-rows:auto 1fr auto;gap:14px;align-self:center;padding:12px;border-radius:var(--r-lg);
-  background:var(--surface-2);border:1px solid var(--border)}
-@media(min-width:1000px){.pizarra{padding:18px}}
-.pizarra-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pizarra-cab h2{display:flex;align-items:center;gap:10px;margin:0;font:700 16px var(--f-body);color:var(--text)}
-.pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;font-size:14px;color:var(--text-2)}
-.pizarra-lista{display:grid;grid-template-columns:1fr;gap:12px;list-style:none;margin:0;padding:6px 0 0;align-content:start}
-@media(min-width:1000px){.pizarra-lista{grid-template-columns:1fr 1fr;gap:18px 14px}}
-.cartel a{position:relative;display:grid;gap:4px;min-height:44px;padding:16px 14px 12px;border-radius:var(--r-md);background:var(--surface);
-  color:var(--text);text-decoration:none;box-shadow:var(--shadow-sm);transform:rotate(var(--r,0deg));
-  outline:1.5px dashed color-mix(in srgb,var(--brand-2) 60%,transparent);outline-offset:-6px;transition:transform .2s ease,box-shadow .2s ease}
-.cartel a::before{content:"";position:absolute;top:-7px;left:50%;width:46px;height:14px;translate:-50% 0;rotate:-3deg;border-radius:2px;
-  background:color-mix(in srgb,var(--brand-2) 40%,transparent)} /* cinta adhesiva */
-.cartel a:hover{transform:rotate(0) translateY(-2px);box-shadow:var(--shadow-md,0 8px 20px rgb(0 0 0/.12))}
-.cartel a:focus-visible{transform:none;outline:3px solid var(--focus);outline-offset:2px}
-.cartel-kicker{font:700 11px var(--f-body);letter-spacing:.1em;text-transform:uppercase;color:var(--text-2)}
-.cartel-oficio{font:800 clamp(18px,1.6vw,22px)/1.05 var(--f-head);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
-.cartel-meta{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--text-2);min-width:0;white-space:nowrap}
-.cartel-meta span{overflow:hidden;text-overflow:ellipsis}
-.cartel-meta i{flex:none}
-.cartel-pie{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-2)}
-.cartel-wa{display:inline-flex;color:var(--wa,#25D366)}
-.cartel-wa svg{width:18px;height:18px}
+/* Pizarra de la portada como página de AVISOS CLASIFICADOS (Percy 25-11-2026: «que sean como anuncios de periódico,
+   como se publicaba antes»; reemplaza los post-it con cinta). Council UI+UX+a11y: el diario es un objeto físico,
+   así que el papel queda claro también en modo oscuro (solo más apagado); avisos a la izquierda y sin recuadro,
+   salvo el primero, que va recuadrado a todo el ancho como los destacados del diario. Una sola familia serif. */
+.pizarra{--papel:color-mix(in srgb,#F3EBD8 96%,var(--brand-2));--tinta:#1C1A16;--tinta-2:#4A4336;--filete:rgb(28 26 22/.7);
+  --f-diario:Georgia,"Times New Roman",Times,serif;
+  display:grid;grid-template-rows:auto 1fr auto;gap:10px;align-self:center;padding:14px 14px 6px;border-radius:3px;
+  background:var(--papel);color:var(--tinta);border:1px solid rgb(28 26 22/.18);
+  box-shadow:0 1px 0 rgb(28 26 22/.08),0 14px 30px -18px rgb(0 0 0/.4);
+  background-image:radial-gradient(rgb(28 26 22/.05) .6px,transparent .7px);background-size:4px 4px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--papel:color-mix(in srgb,#D9CDB3 96%,var(--brand-2));--tinta-2:#3F3A2F}}
+:root[data-theme="dark"] .pizarra{--papel:color-mix(in srgb,#D9CDB3 96%,var(--brand-2));--tinta-2:#3F3A2F}
+@media(min-width:1000px){.pizarra{padding:20px 20px 8px;align-self:start;margin-top:8px}}
+.pizarra-cab{display:grid;gap:4px;text-align:center}
+.pizarra-fecha{display:flex;justify-content:space-between;gap:8px;margin:0;padding-bottom:4px;border-bottom:1px solid var(--filete);
+  font:italic 13px var(--f-diario);color:var(--tinta-2)}
+.pizarra-fecha time{display:inline-block}.pizarra-fecha time::first-letter{text-transform:uppercase}
+.pizarra-titulo{margin:2px 0 0;font:700 clamp(28px,7.6vw,40px)/1 var(--f-diario);letter-spacing:-.01em;text-transform:uppercase;color:var(--tinta)}
+.pizarra-seccion{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:0;
+  border-top:3px double var(--filete);border-bottom:1px solid var(--filete);font:700 12px var(--f-diario);letter-spacing:.14em;text-transform:uppercase}
+.pizarra-seccion>span{display:inline-flex;align-items:center;gap:8px;text-align:left}
+@media(max-width:420px){.pizarra-seccion{letter-spacing:.1em}.pz-semana{display:none}}
+.pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;margin-right:-6px;
+  font:600 14px var(--f-body);letter-spacing:0;text-transform:none;color:var(--tinta);text-decoration:none}
+.pizarra-pausa span{text-decoration:underline;text-underline-offset:3px}
+/* columnas del diario con filete vertical */
+.pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:0;list-style:none;margin:0;padding:0;align-content:start}
+.cartel{border-bottom:1px solid rgb(28 26 22/.35);padding:6px 0}
+.cartel:nth-child(even){padding-right:10px;border-right:1px solid rgb(28 26 22/.35)}
+.cartel:nth-child(odd){padding-left:10px}
+.cartel:first-child{grid-column:1/-1;padding:8px 0 10px}
+.cartel a{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;height:100%;min-height:44px;padding:4px 2px;
+  color:var(--tinta);text-decoration:none;text-align:left;border-radius:2px;transition:background-color .2s ease}
+.cartel a:hover{background:rgb(28 26 22/.07)}
+.cartel a:hover .cartel-oficio{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.cartel a:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.cartel-kicker{display:none}
+/* el primero: recuadrado con doble filete y a todo el ancho */
+.cartel:first-child a{align-items:center;text-align:center;padding:8px 10px 9px;border:3px double var(--tinta)}
+.cartel:first-child .cartel-kicker{display:block;align-self:stretch;font:700 11px var(--f-diario);letter-spacing:.2em;text-transform:uppercase;padding-bottom:3px;border-bottom:1px solid currentColor}
+.cartel:first-child .cartel-oficio{font-size:clamp(24px,7vw,32px);margin-top:4px}
+.cartel:first-child .cartel-pie{justify-content:center}
+.cartel-oficio{font:700 clamp(15px,4.4vw,21px)/1.05 var(--f-diario);text-transform:uppercase;letter-spacing:-.02em;overflow-wrap:normal;hyphens:manual}
+.cartel-meta{font:15px/1.3 var(--f-diario);color:var(--tinta)}
+.cartel-pie{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:auto;padding-top:3px;font:13px/1.3 var(--f-diario);color:var(--tinta-2)}
+.cartel-wa{display:inline-flex;align-items:center;gap:4px;font:700 13px/1.3 var(--f-diario);color:var(--tinta)}
+.cartel-wa svg{flex:none;width:15px;height:15px;color:#128C4A}
 .cartel-sale{opacity:0;transition:opacity .3s ease}
 .cartel-entra{animation:cartel-entra .32s ease both}
 @keyframes cartel-entra{from{opacity:0}to{opacity:1}}
-.pizarra-mas{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+.pizarra-mas{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font:700 15px var(--f-diario);color:var(--tinta)}
+@media(min-width:1000px){.cartel-oficio{font-size:clamp(17px,1.5vw,21px)}}
 @media (prefers-reduced-motion: reduce){.cartel a,.cartel-sale,.cartel-entra{transition:none;animation:none}}
 /* enlace a la guía bajo los atajos (reemplaza la franja «Por dónde empiezo») */
 .guia-link{margin:4px 0 0}

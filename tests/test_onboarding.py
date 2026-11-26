@@ -64,3 +64,10 @@ class PizarraPortadaTests(TestCase):
         self.assertIn("Se necesita", html)
         self.assertIn(remalle.nombre, html)
         self.assertNotIn('class="muro"', html)
+        # Avisos clasificados (Percy 25-11-2026): 7 a la vista + 1 en reserva para rotar
+        self.assertIn("Avisos clasificados", html)
+        self.assertEqual(html.count('<li class="cartel">'), 8)
+        self.assertIn("data-pizarra-reserva", html)
+        self.assertIn('<h2 id="pz-t"', html)
+        self.assertNotIn("Escribir por WhatsApp", html)
+        self.assertNotIn("{#", html)  # comentario de plantilla mal cerrado  # el clic lleva al anuncio, no a WhatsApp

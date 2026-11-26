@@ -26,7 +26,7 @@
       return;
     }
     /* diálogos: <button data-abrir="id"> y <button data-cerrar> */
-    var a = e.target.closest("[data-abrir]");
+    var a = e.target.closest("[data-abrir]:not([data-abrir='tour-chambatex'])");
     if (a) { var d = document.getElementById(a.getAttribute("data-abrir")); if (d) { d.showModal(); var f = d.querySelector("input:not([disabled]),select,button,[tabindex]:not([tabindex='-1'])"); if (f) f.focus(); } return; }
     var c = e.target.closest("[data-cerrar]");
     if (c) { c.closest("dialog").close(); return; }
@@ -552,7 +552,7 @@
   var FICHA = "#car-recientes .card";
   var PASOS = {
     chamba: [
-      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada cartel dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista", alt: '[data-tour="chamba"]' },
+      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso clasificado dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
       { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
@@ -560,12 +560,12 @@
       { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Ver talleres", ir: "/talleres/" }
     ],
     servicio: [
-      { para: "Busco servicio", titulo: "Así se ve una ficha", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: FICHA },
+      { para: "Busco servicio", titulo: "Así se ve una ficha", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: '[data-tour="servicio"]', alt: FICHA },
       { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Ver servicios", ir: "/proveedores/" }
     ],
     publicar: [
       { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, clientes o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
-      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Responden en Mensajes, sin mostrar tu número. Ahí cotizas y cierras el trato con una propuesta.", sel: FICHA, cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Así se ve quien te responde: su ficha dice el oficio, la zona y las fotos. Contestas por Mensajes, sin dar tu número.", sel: FICHA, cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
     ]
   };
   var ruta = null, paso = 0, ultimo = null;
@@ -592,11 +592,17 @@
   function colocar(el) {
     var r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;
-    foco.style.left = (r.left + r.width / 2) + "px";
-    foco.style.top = (r.top + r.height / 2) + "px";
-    foco.style.width = Math.min(r.width + 16, window.innerWidth - 16) + "px";
-    foco.style.height = Math.min(r.height + 16, window.innerHeight - 16) + "px";
-    var movil = window.innerWidth < 700;
+    var arriba = 76, abajo = 76;
+    var w = Math.min(r.width + 16, window.innerWidth - 16);
+    var h = Math.min(r.height + 16, Math.max(80, window.innerHeight - arriba - abajo - 12));
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    x = Math.max(w / 2 + 8, Math.min(window.innerWidth - w / 2 - 8, x));
+    y = Math.max(arriba + h / 2, Math.min(window.innerHeight - abajo - h / 2, y));
+    foco.style.left = x + "px";
+    foco.style.top = y + "px";
+    foco.style.width = w + "px";
+    foco.style.height = h + "px";
+    var movil = window.innerWidth < 600;
     caja.classList.toggle("tour-caja-movil", movil);
     if (movil) { caja.style.left = ""; caja.style.top = ""; return; }
     var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220, x, y;
@@ -627,11 +633,13 @@
     var objetivo = visible(p.sel) || (p.alt && visible(p.alt));
     if (objetivo) {
       foco.style.opacity = "";
-      var movil = window.innerWidth < 700;
+      var movil = window.innerWidth < 600;
       var r = objetivo.getBoundingClientRect();
       var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);
-      window.scrollTo({ top: Math.max(0, y), behavior: quieto ? "auto" : "smooth" });
-      setTimeout(function () { colocar(objetivo); enfocar(); }, quieto ? 0 : 380);
+      window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { colocar(objetivo); enfocar(); });
+      });
     } else {
       foco.style.opacity = "0";
       caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
@@ -663,6 +671,7 @@
   });
   dialog.addEventListener("click", function (e) {
     if (e.target.closest("[data-tour-saltar]")) { marcar(); dialog.close(); }
+    else if (e.target.closest("[data-tour-elegir]")) abrir();
     else if (e.target.closest("[data-tour-atras]")) mostrar(paso - 1);
     else if (e.target.closest("[data-tour-siguiente]")) {
       var p = PASOS[ruta] && PASOS[ruta][paso];
@@ -677,12 +686,14 @@
     if (ultimo && document.contains(ultimo)) ultimo.focus();
     ultimo = null;
   });
-  window.addEventListener("resize", function () {
+  function recolocar() {
     if (dialog.open && ruta && panelPasos.hidden === false) {
       var pp = PASOS[ruta][paso], objetivo = visible(pp.sel) || (pp.alt && visible(pp.alt));
       if (objetivo) colocar(objetivo);
     }
-  });
+  }
+  window.addEventListener("resize", recolocar);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", recolocar);
 
   // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
   // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
@@ -692,65 +703,63 @@
   }
 })();
 
-/* Pizarra de carteles de la portada (council UI+UX 25-11-2026): cambia un cartel cada 7 s, de a uno y con fundido.
-   Quieta si la persona prefiere menos movimiento, con el mouse o el foco encima, con la pestaña oculta o con «Pausar». */
+/* Pizarra de avisos clasificados de la portada: cambia un aviso cada 10 s, de a uno y con fundido.
+   Council 25-11-2026: quieta si la persona prefiere menos movimiento, con el mouse, el foco o el dedo encima
+   (banderas separadas: sacar el mouse no la reanuda si el foco sigue dentro), al hacer scroll, si no está a la
+   vista, con la pestaña oculta, con la guía abierta o con «Pausar avisos». Nunca reemplaza el aviso que tiene el foco. */
 (function () {
   "use strict";
   var pz = document.querySelector("[data-pizarra]");
   if (!pz) return;
   var lista = pz.querySelector(".pizarra-lista"), reserva = pz.querySelector("[data-pizarra-reserva]");
   var boton = pz.querySelector("[data-pizarra-pausa]");
-  if (!lista) return;
+  if (!lista || !boton) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var pausado = false, encima = false, turno = 0;
+  var pausado = false, raton = false, foco = false, dedoHasta = 0, scrollHasta = 0, aLaVista = true, turno = 0;
   boton.hidden = false;
+  var icono = boton.querySelector("i");
   boton.addEventListener("click", function () {
     pausado = !pausado;
-    boton.setAttribute("aria-pressed", String(pausado));
-    boton.querySelector("span").textContent = pausado ? "Seguir" : "Pausar";
+    // Sin aria-pressed: el nombre cambia (Pausar ↔ Seguir) y no se contradice con un estado «presionado».
+    boton.querySelector("[data-pausa-txt]").textContent = pausado ? "Seguir" : "Pausar";
+    if (icono) icono.className = "ph " + (pausado ? "ph-play" : "ph-pause");
   });
-  pz.addEventListener("mouseenter", function () { encima = true; });
-  pz.addEventListener("mouseleave", function () { encima = false; });
-  pz.addEventListener("focusin", function () { encima = true; });
-  pz.addEventListener("focusout", function () { encima = false; });
+  pz.addEventListener("mouseenter", function () { raton = true; });
+  pz.addEventListener("mouseleave", function () { raton = false; });
+  pz.addEventListener("focusin", function () { foco = true; });
+  pz.addEventListener("focusout", function (e) { foco = !!(e.relatedTarget && pz.contains(e.relatedTarget)); });
+  pz.addEventListener("touchstart", function () { dedoHasta = Date.now() + 10000; }, { passive: true });
+  window.addEventListener("scroll", function () { scrollHasta = Date.now() + 1500; }, { passive: true });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) { aLaVista = es[0].isIntersecting; }, { threshold: 0.6 }).observe(lista);
+  }
   setInterval(function () {
-    if (pausado || encima || document.hidden || !lista.offsetParent) return;
+    var ahora = Date.now();
+    if (pausado || raton || foco || ahora < dedoHasta || ahora < scrollHasta || !aLaVista || document.hidden ||
+        !lista.offsetParent || document.querySelector("dialog.tour[open]")) return;
     var visibles = lista.children;
-    if (!visibles.length) return;
-    var noReserva = !reserva || !reserva.content.children.length;
-    var turnoActual = turno % visibles.length;
-    var viejo = visibles[turnoActual];
-    var nuevo = null;
-    if (noReserva) {
-      // Sin reserva (≤8 carteles): rota un cartel a su siguiente posición
-      // sin duplicar, para que la pizarra nunca quede estática.
-      if (visibles.length < 2) { turno++; return; }
-      var entra = (turnoActual + 1) % visibles.length;
-      nuevo = visibles[entra];
-      if (nuevo === viejo) { turno++; return; }
-      nuevo.classList.add("cartel-sale");
+    if (visibles.length < 2) return;
+    var viejo = visibles[turno % visibles.length];
+    turno++;
+    if (viejo.contains(document.activeElement)) return;
+    var hayReserva = reserva && reserva.content.children.length;
+    if (!hayReserva) {
+      // Sin reserva: el aviso pasa al final, para que la página nunca quede quieta.
       viejo.classList.add("cartel-sale");
-      setTimeout(function () {
-        lista.insertBefore(nuevo, viejo);
-        lista.appendChild(viejo);
-        nuevo.classList.remove("cartel-sale");
-        nuevo.classList.remove("cartel-entra");
-        viejo.classList.remove("cartel-sale");
-      }, 300);
-      turno++;
+      setTimeout(function () { lista.appendChild(viejo); viejo.classList.remove("cartel-sale"); }, 300);
       return;
     }
-    turno++;
     viejo.classList.add("cartel-sale");
     setTimeout(function () {
-      nuevo.style.setProperty("--r", viejo.style.getPropertyValue("--r"));
-      var fuera = viejo.cloneNode(true); fuera.classList.remove("cartel-sale"); fuera.style.removeProperty("--r");
+      var nuevo = reserva.content.firstElementChild;
+      if (!nuevo) { viejo.classList.remove("cartel-sale"); return; }
+      var fuera = viejo.cloneNode(true); fuera.classList.remove("cartel-sale");
       reserva.content.appendChild(fuera);
       nuevo.classList.add("cartel-entra");
       lista.replaceChild(nuevo, viejo);
       setTimeout(function () { nuevo.classList.remove("cartel-entra"); }, 320);
     }, 300);
-  }, 7000);
+  }, 10000);
 })();
 
 /* Bienvenida: el primer paso ya está marcado; al elegir rol avanza la cartilla y dice qué pasa después. */

@@ -51,7 +51,7 @@
       <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
       {% if user.is_authenticated %}
       <details class="menu">
-        <summary class="btn"><i class="ph ph-user-circle" aria-hidden="true"></i>{{ user.primer_nombre }}</summary>
+        <summary class="btn" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
         <div class="menu-list">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% endif %}
           <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>

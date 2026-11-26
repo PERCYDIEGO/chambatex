@@ -42,7 +42,7 @@ class PedidosConPlanTests(TestCase):
                                           whatsapp="987654321", enlace=POST, zona=self.zona)
 
     def abre(self, p, que=""):
-        return self.client.get(f"/contactar/pedido/{p.pk}/{que}")["Location"]
+        return self.client.post(f"/contactar/pedido/{p.pk}/{que}")["Location"]
 
     def test_sin_plan_un_cliente_gratis_por_semana(self):
         a, b = self.pedido(1), self.pedido(2)

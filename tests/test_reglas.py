@@ -263,10 +263,10 @@ class DirectorioTests(Base):
     def test_celular_nunca_en_el_html_y_contacto_con_cuenta(self):
         self.assertNotContains(self.client.get(self.taller.get_absolute_url()), "987654321")
         url = reverse("directorio:contactar_perfil", args=[self.taller.pk])
-        self.assertIn("/cuenta/entrar/", self.client.get(url)["Location"])
+        self.assertIn("/cuenta/entrar/", self.client.get(url, follow=False).url)
         self.client.force_login(self.beto)
         self.assertNotContains(self.client.get(self.taller.get_absolute_url()), "987654321")
-        r = self.client.get(url)
+        r = self.client.post(url)
         self.assertTrue(r["Location"].startswith("https://wa.me/51987654321"))
         self.assertEqual(self.taller.contactos.count(), 1)
 
@@ -1148,8 +1148,8 @@ class CatalogoTiendaTests(TestCase):
         self.assertIn("S/ 1,700.00", html)
         self.client.force_login(Usuario.objects.create_user(celular="955000995", nombre="Ana"))
         url = reverse("directorio:contactar_perfil", args=[p.pk])
-        self.assertIn("anuncio de Recubridora Siruba", unquote(self.client.get(url, {"sobre": "Recubridora Siruba"})["Location"]))
-        self.assertNotIn("ChambaTex vende", unquote(self.client.get(url, {"sobre": "ChambaTex vende barato"})["Location"]))
+        self.assertIn("anuncio de Recubridora Siruba", unquote(self.client.post(url, {"sobre": "Recubridora Siruba"})["Location"]))
+        self.assertNotIn("ChambaTex vende", unquote(self.client.post(url, {"sobre": "ChambaTex vende barato"})["Location"]))
 
     def test_cada_publicacion_de_tienda_es_su_card(self):
         """Percy 24-11-2026: 3 máquinas distintas del mismo vendedor = 3 cards en /tiendas/, cada una a su máquina."""
@@ -1532,7 +1532,7 @@ class EmbudoVerMasTests(TestCase):
         r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987654321", "clave": "mi-taller-2026",
                                                        "acepto": "on", "next": ruta})
         self.assertRedirects(r, ruta, fetch_redirect_response=False)
-        self.assertTrue(self.client.get(ruta)["Location"].startswith("https://wa.me/51"))
+        self.assertTrue(self.client.post(ruta)["Location"].startswith("https://wa.me/51"))
         # después se le recuerda completar quién es
         self.assertContains(self.client.get("/avisos/"), "Cuéntanos quién eres")
 

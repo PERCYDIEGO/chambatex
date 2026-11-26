@@ -3,6 +3,8 @@ from django.conf import settings
 from .models import Configuracion
 from .politica import POLITICA_VERSION
 
+RUTA_QR_REPO = "qr/yape.jpg"
+
 
 def _versiones():
     """?v= de los estáticos: cambia cuando cambia el archivo, así el celular los guarda 7 días sin quedar viejo."""
@@ -18,10 +20,15 @@ def _versiones():
                 pass
         return m.hexdigest()[:8]
     return {"css": h("css/chambatex.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
-            "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/Phosphor.woff2")}
+            "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/Phosphor.woff2"),
+            "qr": h(RUTA_QR_REPO)}
 
 
 _VERSIONES = None
+
+
+def _qr_repo():
+    return (settings.BASE_DIR / "static" / RUTA_QR_REPO).is_file()
 
 
 def sitio(request):
@@ -40,5 +47,5 @@ def sitio(request):
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
-            "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}
+            "qr_yape_repo": _qr_repo(), "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}
 

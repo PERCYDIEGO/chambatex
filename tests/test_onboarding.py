@@ -20,6 +20,23 @@ class OnboardingPortadaTests(TestCase):
         # sin JS la explicación clásica sigue en la página
         self.assertContains(r, "Así de fácil")
 
+    def test_tarjetas_de_la_portada_llevan_su_tipo_para_la_guia(self):
+        from django.core.cache import cache
+        from django.utils import timezone
+        from directorio.models import Perfil, Zona
+
+        cache.clear()
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Zona Guía", slug="zona-guia")
+        Perfil.objects.create(
+            tipo="taller", nombre="Taller Guía", origen="importado", zona=zona,
+            ultimo_anuncio=timezone.localdate(),
+            enlaces=[{"url": "https://ejemplo.test/taller-guia", "img": "taller-guia.webp"}],
+            da_servicio=True,
+        )
+        html = self.client.get(reverse("inicio")).content.decode()
+        self.assertIn('data-tipo="taller"', html)
+        self.assertIn('href="/talleres/', html)
+
     def test_recorrido_cubre_los_tres_pasos(self):
         r = self.client.get(reverse("inicio"))
         self.assertContains(r, 'data-tour-panel="elegir"')

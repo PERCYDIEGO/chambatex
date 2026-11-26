@@ -86,7 +86,7 @@ class PedidosVistosTests(TestCase):
         for i in range(PedidoVisto.MAX_TALLERES):
             self.client.cookies.clear()  # otro navegador (el cupo se cuenta por navegador)
             self.client.force_login(self._taller(f"95500017{i}"))
-            r = self.client.get(f"/contactar/pedido/{p.pk}/")
+            r = self.client.post(f"/contactar/pedido/{p.pk}/")
             self.assertEqual(r.status_code, 302)
             self.assertTrue(r["Location"].startswith("https://wa.me/51987654321?text="))
             self.assertNotIn("ChambaTex", r["Location"])  # no decirle que lo encontramos aquí
@@ -97,24 +97,24 @@ class PedidosVistosTests(TestCase):
         html = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Ya le escribieron 5 talleres", html)
         self.assertNotIn("Sin cupos", html)
-        r = self.client.get(f"/contactar/pedido/{p.pk}/")
+        r = self.client.post(f"/contactar/pedido/{p.pk}/")
         self.assertFalse(r["Location"].startswith("https://wa.me"))
         self.assertEqual(PedidoContacto.objects.filter(pedido=p).count(), 5)
 
     def test_publicacion_e_invitacion(self):
         p = self._pedido()
-        self.assertEqual(self.client.get(f"/contactar/pedido/{p.pk}/publicacion/").status_code, 302)  # a login
+        self.assertEqual(self.client.post(f"/contactar/pedido/{p.pk}/publicacion/").status_code, 302)  # a login
         self.client.force_login(self._taller())
-        r = self.client.get(f"/contactar/pedido/{p.pk}/publicacion/")
+        r = self.client.post(f"/contactar/pedido/{p.pk}/publicacion/")
         self.assertEqual(r["Location"], POST)
-        self.assertEqual(self.client.get(f"/contactar/pedido/{p.pk}/invitar/").status_code, 404)  # solo el equipo
+        self.assertEqual(self.client.post(f"/contactar/pedido/{p.pk}/invitar/").status_code, 404)  # solo el equipo
         equipo = Usuario.objects.create_user("955000199", "Equipo", rol="cliente", celular_verificado=True, is_staff=True)
         self.client.force_login(equipo)
         self.assertIn("Invitar a ChambaTex", self.client.get("/avisos/?tipo=taller").content.decode())
-        r = self.client.get(f"/contactar/pedido/{p.pk}/invitar/")
+        r = self.client.post(f"/contactar/pedido/{p.pk}/invitar/")
         self.assertIn("publicar%20tu%20pedido", r["Location"])
         self.assertIsNotNone(PedidoVisto.objects.get(pk=p.pk).invitado)
-        self.assertFalse(self.client.get(f"/contactar/pedido/{p.pk}/invitar/")["Location"].startswith("https://wa.me"))  # una vez
+        self.assertFalse(self.client.post(f"/contactar/pedido/{p.pk}/invitar/")["Location"].startswith("https://wa.me"))  # una vez
 
     def test_oculto_no_se_muestra(self):
         self._pedido(oculto=True)

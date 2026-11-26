@@ -19,6 +19,7 @@ import django
 django.setup()
 
 from avisos.models import Aviso
+from cuentas.models import Usuario
 from directorio import carga_manual
 from directorio.models import Perfil, Zona
 from django.db.models import Count, Q
@@ -150,7 +151,8 @@ MAIN_KB = {
         [{"text": "🔄 Actualizar"}, {"text": "📈 Progreso"}],
         [{"text": "➕ Cargar lead"}, {"text": "🔎 Buscar"}],
         [{"text": "📁 Fichas"}, {"text": "📣 Avisos"}],
-        [{"text": "⚙️ Más"}, {"text": "❓ Ayuda"}],
+        [{"text": "👥 Usuarios"}, {"text": "❓ Ayuda"}],
+        [{"text": "⚙️ Más"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -161,13 +163,14 @@ COMANDOS = [
     {"command": "start", "description": "Abrir el menú"},
     {"command": "menu", "description": "Abrir el menú"},
     {"command": "ayuda", "description": "Cómo usar el bot"},
-    {"command": "estado", "description": "PC, latido y última carga"},
+    {"command": "estado", "description": "PC, latido y fecha de los leads"},
     {"command": "actualizar", "description": "Pedir carga de leads"},
     {"command": "progreso", "description": "Ver porcentaje de la carga"},
     {"command": "lead", "description": "Cargar un lead a mano"},
     {"command": "buscar", "description": "Buscar fichas por texto"},
     {"command": "fichas", "description": "Contar fichas"},
     {"command": "avisos", "description": "Contar avisos"},
+    {"command": "usuarios", "description": "Últimas cuentas creadas"},
     {"command": "logs", "description": "Últimas líneas del registro"},
     {"command": "admin", "description": "Enlaces del panel"},
     {"command": "nuevo", "description": "Nueva conversación con el agente"},
@@ -327,9 +330,25 @@ def panel_mas():
         [boton("🔄 Actualizar", "a:actualizar"), boton("➕ Cargar lead", "a:lead")],
         [boton("🔎 Buscar", "a:buscar"), boton("📁 Fichas", "a:fichas")],
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
-        [boton("🔗 Admin", "a:admin"), boton("❓ Ayuda", "a:ayuda")],
+        [boton("👥 Usuarios", "a:usuarios"), boton("❓ Ayuda", "a:ayuda")],
+        [boton("🔗 Admin", "a:admin")],
         [boton("🔙 Menú", "a:menu")],
     ]}
+
+
+def texto_ultima_actualizacion():
+    dato = manage_nube("actualizacion", "ultima")
+    if not dato:
+        act = Actualizacion.objects.filter(
+            estado=Actualizacion.Estado.OK, fin__isnull=False
+        ).order_by("-fin").first()
+        if act is None:
+            return "Todavía no hay cargas correctas."
+        return f"{timezone.localtime(act.fin):%d/%m/%Y %H:%M} · {act.resumen or act.etapa}"[:180]
+    if dato == "NADA":
+        return "Todavía no hay cargas correctas."
+    fecha, _, resumen = dato.partition("|")
+    return f"{fecha} · {resumen}"[:180] if resumen else fecha
 
 
 def texto_estado():
@@ -349,6 +368,7 @@ def texto_estado():
         carga = f"#{pk} · {nombre} · {progreso}% · {etapa or 'sin etapa'}"
     return (f"<b>📊 Estado de ChambaTex</b>\n\n{pc}\n"
             f"🧵 {Perfil.objects.count():,} fichas · 📣 {Aviso.objects.count():,} avisos\n\n"
+            f"<b>Última actualización de leads</b>\n{esc(texto_ultima_actualizacion())}\n\n"
             f"<b>Última carga</b>\n{esc(carga)}")
 
 
@@ -359,7 +379,7 @@ def cmd_menu(chat, _=""):
 def cmd_ayuda(chat, _=""):
     enviar(chat, "<b>❓ Cómo usarme</b>\n\n"
            "Escribe cualquier pedido en lenguaje natural y OpenCode lo ejecuta en la carpeta ChambaTex.\n"
-           "Los botones de abajo son atajos: estado, progreso, actualizar leads, cargar un lead, buscar y ver logs.\n"
+           "Los botones de abajo son atajos: estado, usuarios, progreso, actualizar leads, cargar un lead, buscar y ver logs.\n"
            "Solo obedezco a Percy.\n"
            "Para empezar de cero: /nuevo. Para frenar al agente: /detener.", MAIN_KB, html=True)
 
@@ -463,6 +483,44 @@ def cmd_avisos(chat, _=""):
     estados = Aviso.objects.values("estado").annotate(total=Count("pk"))
     lineas = [f"• {d['estado']}: {d['total']:,}" for d in estados]
     enviar(chat, "<b>📣 Avisos</b>\n" + "\n".join(lineas), MAIN_KB, html=True)
+
+
+def cmd_usuarios(chat, _=""):
+    crudo = manage_nube("usuarios_recientes", "--limit", "10")
+    origen = "Supabase"
+    if not crudo:
+        origen = "BD local (sin acceso a la nube)"
+        filas_locales = [{
+            "id": u.pk,
+            "nombre": u.nombre,
+            "rol": u.get_rol_display(),
+            "celular": "9···" + u.celular[-3:],
+            "verificado": u.celular_verificado,
+            "equipo": u.is_staff,
+            "creado": timezone.localtime(u.creado).strftime("%d/%m %H:%M"),
+        } for u in Usuario.objects.order_by("-pk")[:10]]
+        crudo = json.dumps({"total": Usuario.objects.count(), "usuarios": filas_locales}, ensure_ascii=False)
+    try:
+        dato = json.loads(crudo)
+    except (TypeError, ValueError):
+        log("usuarios: respuesta de la nube no válida")
+        enviar(chat, "⚠️ No pude leer las cuentas ahora.", MAIN_KB)
+        return
+    lineas = []
+    for u in dato.get("usuarios", []):
+        marcas = []
+        if u.get("verificado"):
+            marcas.append("verificado")
+        if u.get("equipo"):
+            marcas.append("equipo")
+        extra = f" · {' · '.join(marcas)}" if marcas else ""
+        lineas.append(
+            f"• <b>#{esc(u.get('id', ''))} {esc(u.get('nombre', ''))}</b> · "
+            f"{esc(u.get('rol', ''))} · {esc(u.get('celular', ''))} · "
+            f"{esc(u.get('creado', ''))}{extra}")
+    enviar(chat, "<b>👥 Usuarios en ChambaTex</b>\n"
+           f"{origen}: {dato.get('total', 0):,} en total\n\n" +
+           ("\n".join(lineas) or "Sin cuentas todavía."), MAIN_KB, html=True)
 
 
 def cmd_ficha(chat, pk=""):
@@ -685,6 +743,7 @@ COMANDOS_TEXTO = {
     "/buscar": cmd_buscar,
     "/fichas": cmd_fichas,
     "/avisos": cmd_avisos,
+    "/usuarios": cmd_usuarios,
     "/logs": cmd_logs,
     "/admin": cmd_admin,
     "/nuevo": cmd_nuevo,
@@ -700,6 +759,7 @@ BOTONES_TEXTO = {
     "🔎 Buscar": cmd_buscar,
     "📁 Fichas": cmd_fichas,
     "📣 Avisos": cmd_avisos,
+    "👥 Usuarios": cmd_usuarios,
     "⚙️ Más": lambda c, a: enviar(c, *panel_mas()),
     "❓ Ayuda": cmd_ayuda,
 }
@@ -714,6 +774,7 @@ ACCIONES = {
     "a:buscar": lambda c, a: cmd_buscar(c),
     "a:fichas": lambda c, a: cmd_fichas(c),
     "a:avisos": lambda c, a: cmd_avisos(c),
+    "a:usuarios": lambda c, a: cmd_usuarios(c),
     "a:logs": lambda c, a: cmd_logs(c),
     "a:admin": lambda c, a: cmd_admin(c),
 }

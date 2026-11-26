@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load chambatex %}
+{% extends "base.html" %}{% load chambatex static %}
 {% block titulo %}Pagar {{ plan.nombre }}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
@@ -6,15 +6,16 @@
   <a class="back" href="{% url 'avisos:planes' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a planes</a>
   <div class="page-head" style="padding-top:0"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.precio|soles }} {{ plan.periodo }}</p></div>
 
-  {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr %}
+  {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr or qr_yape_repo %}
   <ol class="pasos">
-    <li><b>Yapea o plinea {{ plan.precio|soles }}</b> exactos a este número.</li>
+    <li><b>Yapea o plinea {{ plan.precio|soles }}</b> exactos a este número.{% if sitio.pago_titular %} Te aparecerá <b>{{ sitio.pago_titular }}</b> como titular.{% endif %}</li>
     <li><b>Toma captura</b> de la pantalla de pago (donde sale el número de operación).</li>
-    <li><b>Súbela aquí.</b> Lo activamos en menos de {{ sitio.horas_activacion }} horas ({{ sitio.horario_activacion }}).</li>
+    <li><b>Súbela aquí.</b> Se me avisa automáticamente por Telegram para verificar tu pago y lo activamos en menos de {{ sitio.horas_activacion }} horas ({{ sitio.horario_activacion }}).</li>
   </ol>
 
   <div class="yape" style="margin:16px 0 20px">
-    {% if sitio.yape_qr %}<img src="{{ sitio.yape_qr.url }}" alt="Código QR para yapear">{% endif %}
+    {% if qr_yape_repo %}<img src="{% static 'qr/yape.jpg' %}?v={{ static_v.qr }}" alt="Código QR para yapear">
+    {% elif sitio.yape_qr %}<img src="{{ sitio.yape_qr.url }}" alt="Código QR para yapear">{% endif %}
     <div class="stack" style="gap:6px">
       <div class="big" style="font-size:30px">{{ plan.precio|soles }}</div>
       {% if sitio.yape_numero or sitio.plin_numero %}

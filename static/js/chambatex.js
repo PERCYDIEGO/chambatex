@@ -550,18 +550,20 @@
   // Council UX 25-11-2026: 2 pasos que bajan a contenido real (una ficha y qué hacer si no hay WhatsApp).
   // Un solo selector por paso: con varios, querySelectorAll los devuelve en orden de página y marcaba otra tarjeta.
   var FICHA = "#car-recientes .card";
+  var FICHA_TALLER = '#car-recientes .card[data-tipo="taller"]';
+  var FICHA_SERVICIO = '#car-recientes .card[data-tipo="proveedor"]';
   var PASOS = {
     chamba: [
       { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
       { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
-      { para: "Busco taller", titulo: "Así se ve una ficha", texto: "Ves qué hace, en qué zona está, sus fotos y lo que dice la gente. Entra para ver más y escribirle.", sel: FICHA },
-      { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Ver talleres", ir: "/talleres/" }
+      { para: "Busco taller", titulo: "Así se ve una ficha de taller", texto: "Ves qué hace, en qué zona está, sus fotos y lo que dice la gente. Entra para ver más y escribirle.", sel: FICHA_TALLER, alt: '[data-tour="taller"]' },
+      { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     servicio: [
-      { para: "Busco servicio", titulo: "Así se ve una ficha", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: '[data-tour="servicio"]', alt: FICHA },
-      { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Ver servicios", ir: "/proveedores/" }
+      { para: "Busco servicio", titulo: "Así se ve una ficha de servicio", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: '[data-tour="servicio"]', alt: FICHA_SERVICIO },
+      { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     publicar: [
       { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, clientes o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
@@ -633,6 +635,11 @@
     var objetivo = visible(p.sel) || (p.alt && visible(p.alt));
     if (objetivo) {
       foco.style.opacity = "";
+      var carrusel = objetivo.closest ? objetivo.closest("#car-recientes") : null;
+      if (carrusel) {
+        var cr = carrusel.getBoundingClientRect(), rr = objetivo.getBoundingClientRect();
+        carrusel.scrollLeft += rr.left - cr.left - 8;
+      }
       var movil = window.innerWidth < 600;
       var r = objetivo.getBoundingClientRect();
       var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);

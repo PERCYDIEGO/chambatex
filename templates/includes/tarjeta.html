@@ -1,4 +1,4 @@
-{% load chambatex humanize %}<a class="card" href="{{ perfil.get_absolute_url }}">
+{% load chambatex humanize %}<a class="card" data-tipo="{{ perfil.tipo }}" href="{{ perfil.get_absolute_url }}">
   {% include "includes/thumb.html" with con_sello=True %}
   <div class="card-body">
     <div class="card-row"><h3 class="card-title">{{ perfil.titulo_publico }}</h3>{% if perfil.num_resenas or perfil.reclamado %}{% include "includes/rating.html" %}{% endif %}</div>

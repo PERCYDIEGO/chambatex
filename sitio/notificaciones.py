@@ -32,8 +32,13 @@ def avisar_telegram(texto: str) -> bool:
             f"https://api.telegram.org/bot{token}/sendMessage", datos,
             headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(peticion, timeout=8) as respuesta:
+            if respuesta.status == 200:
+                print("aviso Telegram enviado")
+            else:
+                print(f"aviso Telegram HTTP {respuesta.status}")
             return respuesta.status == 200
-    except Exception:
+    except Exception as error:
+        print(f"aviso Telegram falló: {type(error).__name__}")
         return False
 
 

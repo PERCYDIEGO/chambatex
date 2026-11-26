@@ -66,15 +66,36 @@ class PagarSinDatosDeCobroTests(TestCase):
         conf.plin_numero = ""
         conf.yape_qr = None
         conf.save()
-        respuesta = self.client.get(self.url)
+        with patch("sitio.context._qr_repo", return_value=False):
+            respuesta = self.client.get(self.url)
         self.assertContains(respuesta, "No envíes dinero todavía")
         self.assertNotContains(respuesta, "Enviar comprobante")
 
     def test_con_numero_muestra_formulario(self):
         conf = Configuracion.actual()
         conf.yape_numero = "987654321"
+        conf.pago_titular = "Percy D"
         conf.save()
         respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, "Enviar comprobante")
+        self.assertContains(respuesta, "Percy D")
+        self.assertContains(respuesta, "me avisa automáticamente por Telegram")
+
+    def test_qr_del_repo_se_usa_si_existe(self):
+        conf = Configuracion.actual()
+        conf.yape_numero = "987654321"
+        conf.save()
+        with patch("sitio.context._qr_repo", return_value=True):
+            respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, "/static/qr/yape.jpg?v=")
+
+    def test_sin_qr_repo_sigue_usando_el_admin(self):
+        conf = Configuracion.actual()
+        conf.yape_numero = "987654321"
+        conf.save()
+        with patch("sitio.context._qr_repo", return_value=False):
+            respuesta = self.client.get(self.url)
+        self.assertNotContains(respuesta, "/static/qr/yape.jpg")
         self.assertContains(respuesta, "Enviar comprobante")
 
 
@@ -125,3 +146,18 @@ class AlertasActualizacionTests(TestCase):
         consulta = StringIO()
         call_command("actualizacion", "consultar", stdout=consulta)
         self.assertIn(f"{pk}|pedida|0|", consulta.getvalue())
+
+    def test_ultima_fecha_para_el_bot(self):
+        Actualizacion.objects.create(estado=Actualizacion.Estado.ERROR, fin=timezone.now())
+        fin = timezone.now().replace(minute=15, second=0, microsecond=0)
+        Actualizacion.objects.create(estado=Actualizacion.Estado.OK, fin=fin, resumen="Fichas: 3 nuevas")
+        salida = StringIO()
+        call_command("actualizacion", "ultima", stdout=salida)
+        texto = salida.getvalue().strip()
+        self.assertTrue(texto.startswith(f"{timezone.localtime(fin):%d/%m/%Y %H:%M}"))
+        self.assertIn("Fichas: 3 nuevas", texto)
+
+    def test_ultima_sin_cargas_correctas(self):
+        salida = StringIO()
+        call_command("actualizacion", "ultima", stdout=salida)
+        self.assertEqual(salida.getvalue().strip(), "NADA")

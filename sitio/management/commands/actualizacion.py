@@ -46,7 +46,7 @@ class Command(BaseCommand):
     help = "Turnos de la carga de leads del buscador a la web (lo usa la PC)"
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar"])
+        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar", "ultima"])
         parser.add_argument("--cada-horas", type=float, default=3)
         parser.add_argument("--id", type=int)
         parser.add_argument("--porcentaje", type=int, default=0)
@@ -65,6 +65,9 @@ class Command(BaseCommand):
             return
         if o["accion"] == "consultar":
             self.consultar()
+            return
+        if o["accion"] == "ultima":
+            self.ultima()
             return
         self.terminar(o)
 
@@ -86,6 +89,17 @@ class Command(BaseCommand):
             self.stdout.write("NADA")
             return
         self.stdout.write(f"{act.pk}|{act.estado}|{act.progreso}|{act.etapa}|{act.get_estado_display()}")
+
+    def ultima(self):
+        """Fecha local de la última carga correcta, para el botón Estado del bot de Telegram."""
+        act = Actualizacion.objects.filter(
+            estado=Actualizacion.Estado.OK, fin__isnull=False
+        ).order_by("-fin").first()
+        if act is None:
+            self.stdout.write("NADA")
+            return
+        fin = timezone.localtime(act.fin)
+        self.stdout.write(f"{fin:%d/%m/%Y %H:%M}|{act.resumen or act.etapa}")
 
     @transaction.atomic
     def turno(self, cada_horas):

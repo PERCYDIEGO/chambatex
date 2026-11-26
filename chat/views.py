@@ -14,12 +14,13 @@ from django.views.decorators.http import require_POST
 from avisos.models import Aviso
 from cuentas.models import Usuario
 from directorio.contacto import MAX_POR_DIA
-from directorio.models import Contacto, Perfil
+from directorio.models import RUTA_TIPO, Contacto, Perfil
 from sitio.limites import excede_usuario
 from . import realtime
 from . import servicios
 from .forms import MensajeForm, PropuestaForm
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta, Reporte
+from cuentas.verificacion import celular_verificado, pedir_verificacion
 from .servicios import conversaciones_de, hay_bloqueo, marcar_leido, obtener_o_crear_directa
 
 
@@ -108,6 +109,10 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
 @require_POST
 def enviar(request, pk):
     conv = _conv_permitida(request, pk)
+    if not celular_verificado(request.user):
+        if _es_fetch(request):
+            return JsonResponse({"ok": False, "errores": ["Confirma tu celular para usar el chat."]}, status=403)
+        return pedir_verificacion(request, "Confirma tu celular para usar el chat.")
     otro_bloqueo = hay_bloqueo(conv, request.user)
     if otro_bloqueo:
         if _es_fetch(request):
@@ -176,6 +181,8 @@ def _contar_contacto(usuario, perfil=None, aviso=None):
 @login_required
 @require_POST
 def iniciar_aviso(request, aviso_id):
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para iniciar chats.")
     aviso = get_object_or_404(Aviso.objects.select_related("autor"), pk=aviso_id)
     if not aviso.autor or aviso.autor_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con este aviso.")
@@ -192,6 +199,8 @@ def iniciar_aviso(request, aviso_id):
 @login_required
 @require_POST
 def iniciar_perfil(request, perfil_id):
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para iniciar chats.")
     perfil = get_object_or_404(Perfil.objects.select_related("dueno"), pk=perfil_id)
     if not perfil.dueno or perfil.dueno_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con esta ficha.")
@@ -235,6 +244,8 @@ def bloquear(request, usuario_id):
 @require_POST
 def proponer(request, pk):
     conv = _conv_permitida(request, pk)
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para enviar propuestas.")
     if hay_bloqueo(conv, request.user):
         messages.error(request, "No puedes enviar propuestas en esta conversación.")
         return redirect("chat:detalle", pk=pk)
@@ -292,13 +303,29 @@ def abrir_whatsapp(request, pk):
         messages.info(request, "Esta persona no tiene un celular válido. Sigan por aquí.")
         return redirect("chat:detalle", pk=pk)
     texto = f"Hola {servicios.nombre_de(otro.usuario)}, te escribo por lo que conversamos en ChambaTex."
+    aviso = request.GET.get("recordatorio")
+    if aviso and aviso.isdigit():
+        from resenas.models import RecordatorioResena
+        rec = RecordatorioResena.objects.filter(pk=int(aviso), destinatario=request.user, activo=True).first()
+        if rec:
+            url = request.build_absolute_uri(reverse("resenas:escribir", args=[RUTA_TIPO[rec.perfil.tipo], rec.perfil.slug]))
+            texto = (f"Hola {servicios.nombre_de(otro.usuario)}, cerramos un trato en ChambaTex. "
+                     f"Aquí va mi reseña de {rec.perfil.nombre}: {url}")
     return HttpResponseRedirect(f"https://wa.me/51{celular}?text={quote(texto)}")
 
 
 @login_required
 def tratos(request):
+    from resenas.models import RecordatorioResena, Resena
     lista = list(servicios.tratos_de(request.user))
     for t in lista:
         t.otro = next((p.usuario for p in t.conversacion.participantes.all() if p.usuario_id != request.user.id), None)
-        t.ficha_otro = t.otro.perfiles.filter(activo=True).first() if t.otro else None
+        t.ficha_otro = servicios.perfil_a_resenar(t, request.user)
+        t.relacion = {"taller": "Les mandé a confeccionar", "maquinista": "Trabajó en mi taller",
+                       "proveedor": "Contraté su servicio", "tienda": "Les compré"}.get(t.ficha_otro.tipo) if t.ficha_otro else ""
+
+        t.resena = Resena.objects.filter(perfil=t.ficha_otro, autor=request.user).first() if t.ficha_otro else None
+        t.recordatorio = RecordatorioResena.objects.filter(propuesta=t, destinatario=request.user, activo=True).first()
+        t.puede_recordar_wa = bool(t.recordatorio and t.otro and t.conversacion.participantes.filter(
+            comparte_whatsapp=True, usuario_id__in=[request.user.id, t.otro.id]).count() == 2)
     return render(request, "chat/tratos.html", {"tratos": lista})

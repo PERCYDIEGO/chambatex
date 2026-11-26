@@ -15,6 +15,7 @@ from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede_usuario, sin_limite
 
 from . import servicios
+from cuentas.verificacion import celular_verificado, pedir_verificacion
 from .models import Aviso, Pago, Plan
 
 RE_CELULAR = re.compile(r"(?:\+?\s?51[\s.,\-/()]*)?(?:\d[\s.,\-/()]{0,2}){6,}\d")
@@ -149,6 +150,8 @@ def _oferta(request):
 
 @login_required
 def nuevo(request):
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para publicar avisos.")
     cupo = servicios.cupo(request.user)
     if not cupo.puede:
         messages.info(request, cupo.texto + " Elige un plan para seguir publicando.")

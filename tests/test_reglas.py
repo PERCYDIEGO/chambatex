@@ -322,13 +322,12 @@ class ModoPruebaTests(TestCase):
         self.assertFalse(u.celular_verificado)
         self.assertEqual(dir_srv.reclamar(p, u).estado, "pendiente")
 
-    def test_puede_resenar_y_se_marca_sin_verificar(self):
+    def test_puede_resenar_pide_celular_verificado(self):
         p = Perfil.objects.create(tipo="taller", nombre="Taller X", dueno=Usuario.objects.create_user("911222333", "Dueño"))
         u = self.entrar("944555666")
-        self.assertIsNone(res_srv.puede_resenar(u, p))
-        res_srv.guardar(p, u, "x", [4, 4, 4, 4], "Reseña de prueba con texto suficiente para pasar.")
-        res_srv.recalcular(p.pk)
-        self.assertContains(self.client.get(p.get_absolute_url()), "Celular sin verificar")
+        u.celular_verificado = False
+        u.save(update_fields=["celular_verificado"])
+        self.assertEqual(res_srv.puede_resenar(u, p), "Confirma tu celular para escribir reseñas.")
 
     def test_google_no_indexa(self):
         self.assertContains(self.client.get("/robots.txt"), "Disallow: /")
@@ -362,12 +361,12 @@ class PoliticaTests(TestCase):
         self.assertNotContains(r, "se publican aquí en cuanto se carguen")
 
     @override_settings(MODO_PRUEBA=False, OTP_MOSTRAR_EN_PANTALLA=True)
-    def test_codigo_en_pantalla_no_bloquea_resenas_en_desarrollo(self):
+    def test_codigo_en_pantalla_tampoco_omite_verificacion_de_resenas(self):
         dueno = Usuario.objects.create_user("987000777", "Dueño")
         perfil = Perfil.objects.create(tipo="taller", nombre="Taller X", dueno=dueno)
         usuario = Usuario.objects.create_user("987000888", "Sin verificar")
         self.assertFalse(usuario.celular_verificado)
-        self.assertIsNone(res_srv.puede_resenar(usuario, perfil))
+        self.assertEqual(res_srv.puede_resenar(usuario, perfil), "Confirma tu celular para escribir reseñas.")
 
     def test_solicitud_de_datos_da_acuse(self):
         r = self.client.post(reverse("datos"), {"tipo": "acceso", "nombre": "Ana", "celular": "987654321",

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Confirma tu celular{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head"><h1>Confirma tu celular</h1>
+    {% if verificado %}
+      <p>Tu celular ya está verificado.</p>
+    {% else %}
+      <p>Para publicar, chatear, reseñar o reclamar una ficha, necesitamos confirmar que el celular es tuyo.</p>
+    {% endif %}
+  </div>
+  {% if not verificado %}
+  <div class="card" style="padding:16px;display:grid;gap:10px">
+    <p><b>Por ahora la verificación es manual</b> (no usamos SMS de pago).</p>
+    <p class="small muted">Escríbenos desde tu número <b>{{ request.user.celular }}</b> y te lo verificamos.</p>
+    {% if wa_link %}
+      <a class="btn btn-primary btn-block" href="{{ wa_link }}" target="_blank" rel="noopener">Pedir verificación por WhatsApp</a>
+    {% else %}
+      <p class="small muted">Pide verificación al equipo de ChambaTex.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <p style="margin-top:14px"><a class="btn btn-block" href="{{ next|default:'/' }}">Volver</a></p>
+</div>
+{% endblock %}

@@ -15,6 +15,7 @@ from sitio.embudo import corte_con_errores, es_lista
 from sitio.limites import bloqueado, excede, ip
 from sitio.models import Configuracion
 from sitio.politica import POLITICA_VERSION
+from sitio.turnstile import verificar as verificar_turnstile
 
 from .dispositivo import cuentas_recordadas, recordar
 from .forms import BienvenidaForm, ClaveForm, EntrarForm, RegistroForm
@@ -71,29 +72,32 @@ def entrar(request):
             return redirect(_con_next("/cuenta/crear-clave/", sig))
     form = EntrarForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        cel, clave = form.cleaned_data["celular"], form.cleaned_data["clave"]
-        usuario = Usuario.objects.filter(celular=cel, is_active=True).first()
-        # Solo cuentan los fallos. Por celular+IP frena al que adivina; por celular solo, un tope alto global
-        # (si no, cualquiera bloquearía a la dueña con 8 intentos a su número). Council 24-11.
-        llaves = [(f"clave:celip:{cel}:{ip(request)}", 8, 900), (f"clave:cel:{cel}", 50, 3600), (f"clave:ip:{ip(request)}", 30, 900)]
-        temporal_vencida = (usuario is not None and usuario.debe_cambiar_clave and usuario.clave_temporal_hasta
-                            and usuario.clave_temporal_hasta < timezone.now())
-        clave_correcta = bool(clave and usuario is not None and not usuario.is_staff and not usuario.is_superuser
-                              and usuario.check_password(clave))
-        if any(bloqueado(k, m) for k, m, _ in llaves):
+        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request)):
+            form.add_error(None, "Confirma que eres una persona real y vuelve a intentar.")
+        else:
+          cel, clave = form.cleaned_data["celular"], form.cleaned_data["clave"]
+          usuario = Usuario.objects.filter(celular=cel, is_active=True).first()
+          # Solo cuentan los fallos. Por celular+IP frena al que adivina; por celular solo, un tope alto global
+          # (si no, cualquiera bloquearía a la dueña con 8 intentos a su número). Council 24-11.
+          llaves = [(f"clave:celip:{cel}:{ip(request)}", 8, 900), (f"clave:cel:{cel}", 50, 3600), (f"clave:ip:{ip(request)}", 30, 900)]
+          temporal_vencida = (usuario is not None and usuario.debe_cambiar_clave and usuario.clave_temporal_hasta
+                              and usuario.clave_temporal_hasta < timezone.now())
+          clave_correcta = bool(clave and usuario is not None and not usuario.is_staff and not usuario.is_superuser
+                                and usuario.check_password(clave))
+          if any(bloqueado(k, m) for k, m, _ in llaves):
             form.add_error(None, "Hubo muchos intentos. Espera 15 minutos e inténtalo otra vez.")
-        elif (usuario is not None and not usuario.has_usable_password() and not usuario.is_staff
-              and usuario.pk in cuentas_recordadas(request)):
+          elif (usuario is not None and not usuario.has_usable_password() and not usuario.is_staff
+                and usuario.pk in cuentas_recordadas(request)):
             request.session["clave_antigua"] = usuario.pk  # escribió algo en contraseña: igual que sin escribir
             return redirect(_con_next("/cuenta/crear-clave/", sig))
-        elif temporal_vencida and clave_correcta:
+          elif temporal_vencida and clave_correcta:
             form.add_error(None, ERROR_INGRESO + " Tu contraseña temporal venció. Pide una nueva en «Olvidé mi contraseña».")
-        elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida or not clave_correcta):
+          elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida or not clave_correcta):
             # mismo mensaje para todo: no dice si el número existe, si es del equipo ni si no tiene contraseña
             for k, m, v in llaves:
                 excede(k, m, v)
             form.add_error(None, ERROR_INGRESO)
-        else:
+          else:
             login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
             if usuario.debe_cambiar_clave:
                 messages.info(request, "Entraste con una contraseña temporal. Crea la tuya para seguir.")
@@ -115,24 +119,27 @@ def registro(request):
         return redirect(sig)
     form = RegistroForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        cel = form.cleaned_data["celular"]
-        if excede(f"registro:ip:{ip(request)}", 10, 3600):
-            form.add_error(None, "Se crearon muchas cuentas desde esta conexión. Espera una hora.")
-        elif Usuario.objects.filter(celular=cel).exists():
-            form.add_error("celular", "Ese celular ya tiene cuenta. Entra con tu contraseña o toca «Olvidé mi contraseña».")
+        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request)):
+            form.add_error(None, "Confirma que eres una persona real y vuelve a intentar.")
         else:
-            usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
-                                                  acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION)
-            login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
-            if sig.startswith("/contactar/") or es_lista(sig):
-                # embudo 24-11-2026: si venía a escribirle a alguien o a «ver más», va directo; «¿Quién eres?» queda
-                # para después (aviso en base.html)
-                respuesta = redirect(sig)
+            cel = form.cleaned_data["celular"]
+            if excede(f"registro:ip:{ip(request)}", 5, 3600) or excede(f"registro:celip:{cel}:{ip(request)}", 3, 86400):
+                form.add_error(None, "Se crearon muchas cuentas desde esta conexión. Espera una hora.")
+            elif Usuario.objects.filter(celular=cel).exists():
+                form.add_error("celular", "Ese celular ya tiene cuenta. Entra con tu contraseña o toca «Olvidé mi contraseña».")
             else:
-                messages.success(request, "Tu cuenta está creada. Ahora cuéntanos quién eres.")
-                respuesta = redirect(_con_next("/cuenta/bienvenida/", sig))
-            recordar(request, respuesta, usuario)
-            return respuesta
+                usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
+                                                      acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION)
+                login(request, usuario, backend="django.contrib.auth.backends.ModelBackend")
+                if sig.startswith("/contactar/") or es_lista(sig):
+                    # embudo 24-11-2026: si venía a escribirle a alguien o a «ver más», va directo; «¿Quién eres?» queda
+                    # para después (aviso en base.html)
+                    respuesta = redirect(sig)
+                else:
+                    messages.success(request, "Tu cuenta está creada. Ahora cuéntanos quién eres.")
+                    respuesta = redirect(_con_next("/cuenta/bienvenida/", sig))
+                recordar(request, respuesta, usuario)
+                return respuesta
     if form.is_bound and es_lista(sig):  # error desde el corte de «ver más»: se queda en el corte
         return corte_con_errores(request, form, sig)
     return render(request, "cuentas/registro.html", {"form": form, "next": sig, "motivo": _motivo(sig),
@@ -251,3 +258,13 @@ def eliminar(request):
         messages.info(request, "Tu cuenta y tus datos fueron eliminados.")
         return redirect("/")
     return render(request, "cuentas/eliminar.html", {"error": request.method == "POST"})
+
+
+@login_required
+def verificar_celular(request):
+    """Sin SMS gratis: la verificación se hace por soporte/manual mientras se define un proveedor."""
+    from sitio.models import Configuracion
+    cfg = Configuracion.actual()
+    wa = "".join(c for c in (cfg.whatsapp_soporte or "") if c.isdigit())
+    wa_link = f"https://wa.me/51{wa}?text=" + "%20".join(["Hola,", "quiero", "verificar", "mi", "celular", "en", "ChambaTex.", "Mi", "n%C3%BAmero", "es", request.user.celular]) if len(wa) == 9 else ""
+    return render(request, "cuentas/verificar_celular.html", {"next": _siguiente(request), "wa_link": wa_link, "verificado": bool(request.user.celular_verificado)})

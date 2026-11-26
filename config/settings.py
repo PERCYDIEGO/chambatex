@@ -52,6 +52,8 @@ ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción,
 # Clave propia para las huellas de celular: así cambiar SECRET_KEY no invalida los reclamos de fichas
 HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
 SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
+TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -227,6 +229,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # SMS para el código de ingreso: en la PC se muestra en consola/pantalla
 SMS_BACKEND = os.environ.get("SMS_BACKEND", "cuentas.sms.ConsolaSMS")
+# Aviso opcional al equipo sobre reseñas pendientes (sin celulares ni datos personales)
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 # MODO_PRUEBA: lanzamiento de prueba sin proveedor de SMS. El código se muestra en pantalla,
 # pero esas cuentas quedan "sin verificar": no reclaman fichas solas y sus reseñas lo dicen.
 MODO_PRUEBA = env_bool("MODO_PRUEBA", False)

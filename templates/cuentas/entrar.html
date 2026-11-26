@@ -11,6 +11,7 @@
     {% include "includes/errores_form.html" %}
     {% include "includes/campo.html" with campo=form.celular %}
     {% include "includes/campo.html" with campo=form.clave %}
+    {% include "includes/turnstile.html" %}
     <button class="btn btn-primary btn-block" type="submit">Entrar</button>
     <p class="small" style="margin:0"><a class="link-tocable" href="{% url 'cuentas:olvide' %}">Olvidé mi contraseña</a></p>
     <p class="small muted" style="margin:0">¿Tu cuenta es de antes y nunca creaste contraseña? Desde su celular de siempre, escribe el número y toca «Entrar».</p>

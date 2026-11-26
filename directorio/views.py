@@ -157,6 +157,8 @@ def reclamar(request, ruta, slug):
     if perfil.reclamado:
         messages.info(request, "Esta ficha ya tiene dueño.")
         return redirect(perfil)
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para reclamar esta ficha.")
     form = ReclamoForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         reclamo = servicios.reclamar(perfil, request.user, form.cleaned_data.get("prueba"), form.cleaned_data.get("mensaje") or "")

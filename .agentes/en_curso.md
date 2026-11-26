@@ -1,4 +1,4 @@
-﻿# QuiÃ©n estÃ¡ trabajando AHORA en este proyecto
+# QuiÃ©n estÃ¡ trabajando AHORA en este proyecto
 # Una lÃ­nea por agente: AAAA-MM-DD HH:MM | agente | tarea | archivos o carpetas
 # AgrÃ©gala al empezar y bÃ³rrala al terminar. Regla: D:\proyectos\COORDINACION_AGENTES.md
 

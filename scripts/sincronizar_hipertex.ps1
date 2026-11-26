@@ -57,6 +57,9 @@ try {
     # Percy 19-11-2026: cada «se necesita costurero» de un taller = aviso aparte (servicio = ficha, personal = aviso)
     $avp = & $pyChamba manage.py importar_avisos_personal --dias $DIAS 2>&1
     if ($LASTEXITCODE -ne 0) { Anotar "ERROR avisos personal | $($avp | Select-Object -Last 1)" }
+    # Percy 25-11-2026: pedidos de clientes = solo resumen anónimo (prenda, cantidad, zona, fecha), sin contacto
+    $ped = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
+    if ($LASTEXITCODE -ne 0) { Anotar "ERROR pedidos clientes | $($ped | Select-Object -Last 1)" }
     Progreso 60 "Avisos en la PC al día" -siempre
     Anotar "OK | $($exp | Select-Object -Last 1) | $($lineasImp | Select-Object -Last 1)"
 
@@ -73,7 +76,7 @@ try {
         $env:PYTHONUTF8 = "1"
         Progreso 62 "Subiendo fichas a la web" -siempre
         # 19-11-2026: si la nube no tiene todas las migraciones del código local, importar fallaría: se omite y se anota
-        $null = & $pyChamba manage.py migrate --check 2>&1
+        $null = & $pyChamba manage.py migrate --check --skip-checks 2>&1
         if ($LASTEXITCODE -ne 0) { Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY; Anotar "NUBE OMITIDA | faltan migraciones en la nube: aplicarlas y desplegar"; return }
         $lineasSub = @()
         # aquí la BD ya es la de la web: el importador anota el avance él mismo (sin abrir otro Python)
@@ -88,6 +91,8 @@ try {
             Progreso 96 "Subiendo avisos a la web" -siempre
             $sub2 = & $pyChamba manage.py importar_avisos_personal --dias $DIAS 2>&1
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos personal | $($sub2 | Select-Object -Last 1)" }
+            $sub3 = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
+            if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube pedidos clientes | $($sub3 | Select-Object -Last 1)" }
         }
         Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY
         if ($codigo -ne 0) { Anotar "ERROR nube | $($lineasSub | Select-Object -Last 1)" }

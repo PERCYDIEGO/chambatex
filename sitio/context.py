@@ -31,13 +31,8 @@ def sitio(request):
     from django.utils.functional import SimpleLazyObject
 
     from chat.servicios import sin_leer_total
-    from resenas.servicios import pendientes_de
-
-    url_name = getattr(request.resolver_match, "url_name", "")
-    pendientes = 0 if url_name in {"tratos", "escribir"} else pendientes_de(getattr(request, "user", None))
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
-            "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
             "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}

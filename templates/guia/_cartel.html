@@ -1,7 +1,8 @@
-{% load chambatex %}{# Aviso clasificado de la portada (Percy 25-11-2026: «como anuncios de periódico»; antes post-it). Council: a la izquierda; el pie dice «Tiene WhatsApp» porque el clic lleva al anuncio, no a WhatsApp. #}
+{% load chambatex %}{# Aviso pegado en el mural de la portada (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un periódico»): hoja de color con chinche y tiritas para arrancar (decorativas; el número nunca va en el HTML). El clic lleva al anuncio. #}
 <a href="{{ perfil.get_absolute_url }}">
-  <small class="cartel-kicker">Se necesita</small>
+  <small class="cartel-kicker" aria-hidden="true">Se necesita</small>
   <b class="cartel-oficio">{% with o=perfil.busca_personal.all.0 %}{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}{% endwith %}</b>
   <span class="cartel-meta">{% with pr=perfil.prendas.all.0 %}Taller{% if pr %} de {{ pr.nombre|lower }}{% endif %}{% endwith %} en {{ perfil.zona.nombre|default:"Lima" }}.</span>
   <span class="cartel-pie">{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time datetime="{{ m.iso }}">{{ m.fecha }}, {{ m.hora }}</time>{% endif %}{% endwith %}{% if perfil.tiene_whatsapp %}<span class="cartel-wa">{% icono_whatsapp %}Tiene WhatsApp</span>{% endif %}</span>
+  <span class="cartel-tiras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
 </a>

@@ -1286,58 +1286,92 @@ body.teclado .bottom{display:none}
 .btn-contador-txt{display:none}
 @media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
 
-/* Pizarra de la portada como página de AVISOS CLASIFICADOS (Percy 25-11-2026: «que sean como anuncios de periódico,
-   como se publicaba antes»; reemplaza los post-it con cinta). Council UI+UX+a11y: el diario es un objeto físico,
-   así que el papel queda claro también en modo oscuro (solo más apagado); avisos a la izquierda y sin recuadro,
-   salvo el primero, que va recuadrado a todo el ancho como los destacados del diario. Una sola familia serif. */
-.pizarra{--papel:color-mix(in srgb,#F3EBD8 96%,var(--brand-2));--tinta:#1C1A16;--tinta-2:#4A4336;--filete:rgb(28 26 22/.7);
-  --f-diario:Georgia,"Times New Roman",Times,serif;
-  display:grid;grid-template-rows:auto 1fr auto;gap:10px;align-self:center;padding:14px 14px 6px;border-radius:3px;
-  background:var(--papel);color:var(--tinta);border:1px solid rgb(28 26 22/.18);
-  box-shadow:0 1px 0 rgb(28 26 22/.08),0 14px 30px -18px rgb(0 0 0/.4);
-  background-image:radial-gradient(rgb(28 26 22/.05) .6px,transparent .7px);background-size:4px 4px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--papel:color-mix(in srgb,#D9CDB3 96%,var(--brand-2));--tinta-2:#3F3A2F}}
-:root[data-theme="dark"] .pizarra{--papel:color-mix(in srgb,#D9CDB3 96%,var(--brand-2));--tinta-2:#3F3A2F}
-@media(min-width:1000px){.pizarra{padding:20px 20px 8px;align-self:start;margin-top:8px}}
-.pizarra-cab{display:grid;gap:4px;text-align:center}
-.pizarra-fecha{display:flex;justify-content:space-between;gap:8px;margin:0;padding-bottom:4px;border-bottom:1px solid var(--filete);
-  font:italic 13px var(--f-diario);color:var(--tinta-2)}
-.pizarra-fecha time{display:inline-block}.pizarra-fecha time::first-letter{text-transform:uppercase}
-.pizarra-titulo{margin:2px 0 0;font:700 clamp(28px,7.6vw,40px)/1 var(--f-diario);letter-spacing:-.01em;text-transform:uppercase;color:var(--tinta)}
-.pizarra-seccion{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:0;
-  border-top:3px double var(--filete);border-bottom:1px solid var(--filete);font:700 12px var(--f-diario);letter-spacing:.14em;text-transform:uppercase}
-.pizarra-seccion>span{display:inline-flex;align-items:center;gap:8px;text-align:left}
-@media(max-width:420px){.pizarra-seccion{letter-spacing:.1em}.pz-semana{display:none}}
-.pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;margin-right:-6px;
-  font:600 14px var(--f-body);letter-spacing:0;text-transform:none;color:var(--tinta);text-decoration:none}
-.pizarra-pausa span{text-decoration:underline;text-underline-offset:3px}
-/* columnas del diario con filete vertical */
-.pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:0;list-style:none;margin:0;padding:0;align-content:start}
-.cartel{border-bottom:1px solid rgb(28 26 22/.35);padding:6px 0}
-.cartel:nth-child(even){padding-right:10px;border-right:1px solid rgb(28 26 22/.35)}
-.cartel:nth-child(odd){padding-left:10px}
-.cartel:first-child{grid-column:1/-1;padding:8px 0 10px}
-.cartel a{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;height:100%;min-height:44px;padding:4px 2px;
-  color:var(--tinta);text-decoration:none;text-align:left;border-radius:2px;transition:background-color .2s ease}
-.cartel a:hover{background:rgb(28 26 22/.07)}
+/* Pizarra de la portada como MURAL DE AVISOS (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un
+   periódico»). Corcho con marco de madera, hojas de colores con chinche y tiritas para arrancar, como los avisos
+   pegados en las galerías de Gamarra. Las hojas son papel real: tinta oscura en claro y en oscuro; en oscuro solo se
+   apaga el mural. Rotación, pausa y foco: ver el JS (council 25-11). */
+.pizarra{--corcho:color-mix(in srgb,#C79B68 94%,var(--brand-2));--marco:#7A4E2B;--tinta:#1F1C17;--tinta-2:#4A4336;
+  position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:12px;align-self:center;padding:21px 21px 15px;border-radius:4px;
+  background-color:var(--corcho);color:var(--tinta);border:0;
+  background-image:radial-gradient(rgb(90 55 25/.28) .8px,transparent 1.2px),radial-gradient(rgb(255 240 210/.22) .8px,transparent 1.3px);
+  background-size:7px 7px,11px 11px;background-position:0 0,3px 5px;
+  box-shadow:inset 0 0 0 9px var(--marco),inset 0 0 0 10px rgb(0 0 0/.35),inset 0 6px 14px 9px rgb(0 0 0/.3),0 0 0 1px rgb(0 0 0/.3),0 16px 30px -18px rgb(0 0 0/.55)}
+.pizarra::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  border:9px solid transparent;background:repeating-linear-gradient(90deg,rgb(0 0 0/.08) 0 2px,transparent 2px 7px) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) border-box,linear-gradient(#000 0 0) padding-box;-webkit-mask-composite:xor;mask-composite:exclude} /* veta del marco */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--brand-2));--marco:#3A2414}
+  :root:not([data-theme="light"]) .cartel a,:root:not([data-theme="light"]) .pizarra-titulo{filter:brightness(.88) saturate(.9)}}
+:root[data-theme="dark"] .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--brand-2));--marco:#3A2414}
+:root[data-theme="dark"] .cartel a,:root[data-theme="dark"] .pizarra-titulo{filter:brightness(.88) saturate(.9)}
+@media(min-width:1000px){.pizarra{padding:24px 24px 16px;align-self:start;margin-top:8px}}
+/* letrero pintado del mural */
+.pizarra-cab{display:grid;gap:6px;justify-items:center}
+.pizarra-titulo{margin:0;padding:6px 18px 5px;background:#FFFDF5;color:var(--tinta);border-radius:3px;rotate:-1deg;
+  font:800 clamp(20px,5.6vw,26px)/1.05 var(--f-head);letter-spacing:.02em;text-transform:uppercase;
+  box-shadow:0 2px 0 rgb(0 0 0/.12),0 6px 12px -6px rgb(0 0 0/.4)}
+.pizarra-seccion{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding:0 2px;
+  font:700 13px var(--f-body);color:#1F1C17}
+:root[data-theme="dark"] .pizarra-seccion,.pizarra-seccion .pizarra-pausa{color:inherit}
+.pizarra-seccion>span{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:99px;background:rgb(255 253 245/.85)}
+.pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;
+  font:600 14px var(--f-body);text-decoration:none}
+.pizarra-pausa{background:rgb(255 253 245/.88);background-clip:content-box;border-radius:99px;padding:6px 0}
+.pizarra-pausa>i{padding-left:10px}
+.pizarra-pausa>span[data-pausa-txt]{padding-right:12px;text-decoration:underline;text-underline-offset:3px}
+/* hojas pegadas */
+.pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;list-style:none;margin:0;padding:10px 0 4px;align-content:start}
+.cartel{--papel:#FFFFFF;--chinche:#D93A2B;--r:-1deg;position:relative}
+.cartel:nth-child(7n+1){--papel:#FFF0A0;--r:-.8deg;grid-column:1/-1;justify-self:center;width:min(100%,360px)}
+.cartel:nth-child(7n+2){--papel:#FFD5E2;--chinche:#2B5BD9;--r:1.4deg}
+.cartel:nth-child(7n+3){--papel:#FFFFFF;--chinche:#1E9E4A;--r:-1.6deg;--px:32%;--dy:6px}
+.cartel:nth-child(7n+4){--papel:#D9F4CB;--r:1deg}
+.cartel:nth-child(7n+5){--papel:#D3E8FF;--chinche:#E0A100;--r:-1.1deg;--px:66%;--dy:-4px}
+.cartel:nth-child(7n+6){--papel:#FFE2BD;--chinche:#2B5BD9;--r:1.7deg;--dy:5px}
+.cartel:nth-child(7n+7){--papel:#FFFFFF;--chinche:#1E9E4A;--r:-.6deg}
+.cartel a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;min-height:44px;
+  padding:16px 10px 0;text-align:center;color:var(--tinta);text-decoration:none;background:var(--papel);
+  rotate:var(--r);translate:0 var(--dy,0px);box-shadow:0 1px 1px rgb(0 0 0/.18),0 6px 10px -4px rgb(0 0 0/.35);transition:rotate .2s ease,translate .2s ease,box-shadow .2s ease}
+.cartel a::before{content:"";position:absolute;top:-6px;left:var(--px,50%);width:16px;height:16px;translate:-50% 0;border-radius:50%;z-index:1;
+  background:radial-gradient(circle at 35% 30%,rgb(255 255 255/.75) 0 2px,transparent 3px),var(--chinche);
+  box-shadow:0 2px 2px rgb(0 0 0/.4),1px 4px 5px rgb(0 0 0/.2)} /* chinche */
+.cartel a:hover{rotate:0deg;translate:0 calc(var(--dy,0px) - 3px);box-shadow:0 2px 2px rgb(0 0 0/.18),0 14px 18px -8px rgb(0 0 0/.45)}
+.cartel:nth-child(7n+4) a::before{width:48px;height:15px;top:-8px;border-radius:2px;rotate:-4deg;
+  background:rgb(255 250 225/.72);box-shadow:0 1px 2px rgb(0 0 0/.15)} /* esta va con cinta */
 .cartel a:hover .cartel-oficio{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
-.cartel a:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
-.cartel-kicker{display:none}
-/* el primero: recuadrado con doble filete y a todo el ancho */
-.cartel:first-child a{align-items:center;text-align:center;padding:8px 10px 9px;border:3px double var(--tinta)}
-.cartel:first-child .cartel-kicker{display:block;align-self:stretch;font:700 11px var(--f-diario);letter-spacing:.2em;text-transform:uppercase;padding-bottom:3px;border-bottom:1px solid currentColor}
-.cartel:first-child .cartel-oficio{font-size:clamp(24px,7vw,32px);margin-top:4px}
-.cartel:first-child .cartel-pie{justify-content:center}
-.cartel-oficio{font:700 clamp(15px,4.4vw,21px)/1.05 var(--f-diario);text-transform:uppercase;letter-spacing:-.02em;overflow-wrap:normal;hyphens:manual}
-.cartel-meta{font:15px/1.3 var(--f-diario);color:var(--tinta)}
-.cartel-pie{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin-top:auto;padding-top:3px;font:13px/1.3 var(--f-diario);color:var(--tinta-2)}
-.cartel-wa{display:inline-flex;align-items:center;gap:4px;font:700 13px/1.3 var(--f-diario);color:var(--tinta)}
-.cartel-wa svg{flex:none;width:15px;height:15px;color:#128C4A}
+.cartel a:focus-visible{rotate:0deg;outline:3px solid var(--tinta);outline-offset:3px;box-shadow:0 0 0 6px #FFFDF5}
+.cartel-kicker{font:800 clamp(13px,3.6vw,16px)/1.1 var(--f-head);letter-spacing:.06em;text-transform:uppercase}
+.cartel-oficio{font:800 clamp(16px,4.6vw,22px)/1.05 var(--f-head);text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:normal;hyphens:manual;margin:1px 0}
+.cartel:not(:nth-child(7n+1)) .cartel-kicker{font-size:12px;letter-spacing:.1em;opacity:.8}
+.cartel:nth-child(7n+1) .cartel-kicker{font-size:clamp(16px,4.6vw,20px)}
+.cartel:nth-child(7n+1) .cartel-oficio{font-size:clamp(24px,7vw,32px)}
+.cartel-meta{font-size:14px;line-height:1.3;color:var(--tinta)}
+.cartel-pie{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;margin-top:auto;padding-top:4px;font-size:13px;line-height:1.35;color:var(--tinta-2)}
+.cartel-wa{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--tinta)}
+.cartel-wa svg{flex:none;width:15px;height:15px;color:#0F7A40}
+/* tiritas para arrancar (decorativas); a algunas hojas ya les arrancaron un par */
+.cartel-tiras{display:flex;align-self:stretch;margin:8px -10px 0;height:44px;border-top:1.5px dashed rgb(31 28 23/.45)}
+.cartel-tiras i{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;border-left:1.5px dashed rgb(31 28 23/.4)}
+.cartel-tiras i::after{content:"Ver aviso";writing-mode:vertical-rl;rotate:180deg;font:700 9px/1 var(--f-body);letter-spacing:.04em;color:var(--tinta-2);white-space:nowrap}
+.cartel-tiras i:first-child{border-left:0}
+.cartel-tiras i:nth-child(odd){rotate:.8deg}
+.cartel:nth-child(7n+1) .cartel-tiras{margin-inline:18%}
 .cartel-sale{opacity:0;transition:opacity .3s ease}
 .cartel-entra{animation:cartel-entra .32s ease both}
-@keyframes cartel-entra{from{opacity:0}to{opacity:1}}
-.pizarra-mas{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font:700 15px var(--f-diario);color:var(--tinta)}
-@media(min-width:1000px){.cartel-oficio{font-size:clamp(17px,1.5vw,21px)}}
+@keyframes cartel-entra{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
+.pizarra-pausa:focus-visible,.pizarra-mas:focus-visible{outline:3px solid var(--tinta);outline-offset:2px;box-shadow:0 0 0 5px #FFFDF5}
+.pizarra-ayuda{margin:0;font-size:14px;font-weight:600;color:#1F1C17;background:rgb(255 253 245/.85);padding:2px 10px;border-radius:99px}
+.pizarra-mas{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin:0 auto;padding:0 14px;
+  font-weight:700;color:var(--tinta);background:rgb(255 253 245/.88);border-radius:99px;justify-self:center}
+@media(max-width:420px){.pz-semana{display:none}}
+@media(max-width:380px){.cartel a{padding-inline:7px}.cartel-tiras{margin-inline:-7px}.cartel-wa{white-space:nowrap;font-size:12.5px;gap:3px}.cartel-wa svg{width:14px;height:14px}}
+@media(min-width:1000px){
+  .pizarra-lista{grid-template-columns:repeat(3,1fr);gap:16px 10px}
+  .cartel-oficio{font-size:clamp(16px,1.35vw,20px)}
+  .cartel-kicker{font-size:13px}
+  .cartel-meta{font-size:13.5px}
+  .cartel-tiras{height:40px}
+  .cartel:nth-child(7n+1){width:min(100%,380px)}
+}
 @media (prefers-reduced-motion: reduce){.cartel a,.cartel-sale,.cartel-entra{transition:none;animation:none}}
 /* enlace a la guía bajo los atajos (reemplaza la franja «Por dónde empiezo») */
 .guia-link{margin:4px 0 0}

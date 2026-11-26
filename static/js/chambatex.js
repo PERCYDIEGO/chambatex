@@ -552,7 +552,7 @@
   var FICHA = "#car-recientes .card";
   var PASOS = {
     chamba: [
-      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso clasificado dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
+      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
       { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
@@ -715,7 +715,7 @@
   var boton = pz.querySelector("[data-pizarra-pausa]");
   if (!lista || !boton) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var pausado = false, raton = false, foco = false, dedoHasta = 0, scrollHasta = 0, aLaVista = true, turno = 0;
+  var pausado = false, raton = false, foco = false, dedoHasta = 0, scrollHasta = 0, aLaVista = true, turno = 0, vueltas = 0;
   boton.hidden = false;
   var icono = boton.querySelector("i");
   boton.addEventListener("click", function () {
@@ -739,6 +739,7 @@
         !lista.offsetParent || document.querySelector("dialog.tour[open]")) return;
     var visibles = lista.children;
     if (visibles.length < 2) return;
+    if (++vueltas > 12) return; // a los 2 minutos se queda quieto (lector de pantalla en modo lectura no da focusin)
     var viejo = visibles[turno % visibles.length];
     turno++;
     if (viejo.contains(document.activeElement)) return;

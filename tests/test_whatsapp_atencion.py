@@ -34,7 +34,7 @@ class WhatsappAtencionTests(TestCase):
         self.assertIn("987 654 321", html)
         self.assertIn('target="_blank"', html)
         self.assertIn('rel="noopener noreferrer"', html)
-        self.assertIn("(abre WhatsApp)", html)
+        self.assertIn("(abre WhatsApp en una pestaña nueva)", html)
 
     def test_numero_del_pie_es_enlace_con_icono(self):
         respuesta = self.client.get(reverse("inicio"))
@@ -68,4 +68,5 @@ class WhatsappAtencionTests(TestCase):
         self.client.force_login(usuario)
         html = self.client.get(reverse("avisos:pago_recibido", args=[pago.pk])).content.decode()
         self.assert_enlace(html)
-        self.assertIn("consulta%20sobre%20un%20pago%20en%20ChambaTex", html)
+        self.assertIn("necesito%20ayuda%20con%20el%20pago%20rechazado", html)
+        self.assertIn("Pago%201", html)

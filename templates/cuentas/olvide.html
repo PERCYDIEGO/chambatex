@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load chambatex %}
 {% block titulo %}Olvidé mi contraseña{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
@@ -18,16 +18,16 @@
     <div class="field">
       <label for="celular-clave">Celular de tu cuenta</label>
       <input id="celular-clave" name="celular" type="text" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" maxlength="15" required aria-describedby="celular-clave-ayuda">
-      <span class="hint" id="celular-clave-ayuda">Lo usamos solo para confirmar que la cuenta es tuya.</span>
+      <span class="hint" id="celular-clave-ayuda">Escribe 9 dígitos para habilitar WhatsApp; lo usamos solo para confirmar que la cuenta es tuya.</span>
     </div>
     {% if soporte %}
-    <a class="btn btn-wa btn-block" id="wa-clave" data-soporte="{{ soporte }}" aria-disabled="true" href="https://wa.me/51{{ soporte }}?text={{ 'Hola, olvidé mi contraseña de '|add:sitio.nombre_sitio|add:'. Les escribo desde el celular de mi cuenta.'|urlencode }}" rel="noopener noreferrer" target="_blank"><i class="ph-fill ph-whatsapp-logo" aria-hidden="true"></i>Enviar pedido por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
+    <a class="btn btn-wa btn-block" id="wa-clave" data-soporte="{{ soporte }}" aria-disabled="true" aria-describedby="celular-clave-ayuda" href="https://wa.me/51{{ soporte }}?text={{ 'Hola, olvidé mi contraseña de '|add:sitio.nombre_sitio|add:'. Les escribo desde el celular de mi cuenta.'|urlencode }}" rel="noopener noreferrer" target="_blank">{% icono_whatsapp %}Enviar pedido por WhatsApp<span class="sr-only"> (abre WhatsApp en una pestaña nueva)</span></a>
     {% endif %}
     <button class="btn btn-primary btn-block" type="submit">Pedir una clave nueva</button>
   </form>
   <div class="form stack">
     {% if soporte %}
-    <p class="small muted">{% include "includes/wa_atencion.html" with numero=soporte etiqueta="Atención:" clase="wa-atencion-inline" mensaje="Hola, necesito ayuda con mi contraseña en ChambaTex." %}. Si escribes desde otro número, da también los 4 últimos dígitos. Nunca te vamos a pedir tu contraseña. La temporal dura 24 horas desde que te la entregamos.</p>
+    <p class="small muted">Si escribes desde otro número, da también los 4 últimos dígitos. Nunca te vamos a pedir tu contraseña. La temporal dura 24 horas desde que te la entregamos.</p>
     {% else %}
     <div class="note info" role="note"><i class="ph ph-info" aria-hidden="true"></i><span>Ahora no tenemos WhatsApp de atención cargado. Tu pedido queda registrado y te escribimos al celular de tu cuenta en horario de oficina; solo te daremos la temporal cuando confirmemos que el número es tuyo.</span></div>
     <p class="small muted">La temporal dura 24 horas desde que te la entregamos y al entrar creas tu contraseña.</p>

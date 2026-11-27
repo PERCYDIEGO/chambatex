@@ -35,9 +35,9 @@
     var cp = e.target.closest("[data-copiar]");
     if (cp && navigator.clipboard) {
       navigator.clipboard.writeText(cp.getAttribute("data-copiar")).then(function () {
-        var antes = cp.innerHTML;
-        cp.innerHTML = '<i class="ph ph-check" aria-hidden="true"></i>Copiado';
-        setTimeout(function () { cp.innerHTML = antes; }, 2000);
+        var aviso = cp.querySelector(".copiado-aviso");
+        if (aviso) aviso.textContent = "Número copiado";
+        setTimeout(function () { if (aviso) aviso.textContent = ""; }, 2000);
       });
       return;
     }

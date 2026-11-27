@@ -47,8 +47,8 @@
         <div class="stack">
           <p class="small">Envía exactamente <b>{{ plan.precio|soles }}</b></p>
           {% if sitio.yape_numero or sitio.plin_numero %}
-            {% if sitio.yape_numero %}<p class="row">Yape: <b>{{ sitio.yape_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.yape_numero }}" aria-live="polite" aria-label="Copiar número de Yape {{ sitio.yape_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
-            {% if sitio.plin_numero and sitio.plin_numero != sitio.yape_numero %}<p class="row">Plin: <b>{{ sitio.plin_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.plin_numero }}" aria-live="polite" aria-label="Copiar número de Plin {{ sitio.plin_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
+        {% if sitio.yape_numero %}<p class="row">Yape: <b>{{ sitio.yape_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.yape_numero }}" aria-label="Copiar número de Yape {{ sitio.yape_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar<span class="sr-only copiado-aviso" aria-live="polite"></span></button></p>{% endif %}
+        {% if sitio.plin_numero and sitio.plin_numero != sitio.yape_numero %}<p class="row">Plin: <b>{{ sitio.plin_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.plin_numero }}" aria-label="Copiar número de Plin {{ sitio.plin_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar<span class="sr-only copiado-aviso" aria-live="polite"></span></button></p>{% endif %}
             {% if sitio.pago_titular %}<p class="small muted"><i class="ph ph-user-circle" style="color:var(--text-2)" aria-hidden="true"></i> En Yape/Plin verás a <b>{{ sitio.pago_titular }}</b> como titular. Confirma el nombre antes de pagar.</p>{% endif %}
           {% endif %}
         </div>

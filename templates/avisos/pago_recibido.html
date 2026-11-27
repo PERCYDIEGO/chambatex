@@ -14,7 +14,7 @@
       <h1 style="font-size:clamp(24px,4vw,32px)">No pudimos revisar tu captura</h1>
       <p>Pago de <b>{{ pago.monto|soles }}</b> por <b>{{ pago.plan.nombre }}</b>.</p>
       {% if pago.nota %}<p class="note"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>{{ pago.nota }}</span></p>{% endif %}
-      <p>Si todavía no pagaste, envía una captura legible desde «Ver mi plan». Si ya pagaste, no pagues otra vez: escríbenos por WhatsApp con el número de operación para ubicar tu pago.</p>
+      <p>Si todavía no pagaste, envía una captura legible desde «Ver mi plan». Si ya pagaste, no pagues otra vez: escríbenos por WhatsApp y menciona el número de operación.</p>
     {% else %}
       <i class="ph ph-hourglass" style="color:var(--warn)" aria-hidden="true"></i>
       <h1 style="font-size:clamp(24px,4vw,32px)">Recibimos tu comprobante</h1>
@@ -23,12 +23,12 @@
       <p class="small muted">Vuelve a «Mi plan» cuando quieras para ver el estado. Cuando aprobemos la captura, tu plan se activa solo.</p>
     {% endif %}
     <div class="row" style="margin-top:8px">
-      {% if pago.estado == "rechazado" and sitio.whatsapp_soporte %}<a class="btn btn-primary" href="https://wa.me/51{{ sitio.whatsapp_soporte }}?text={{ 'Hola, tengo una consulta sobre un pago en ChambaTex.'|urlencode }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Escríbenos con el número de operación<span class="sr-only"> (abre WhatsApp)</span></a>
+      {% if pago.estado == "rechazado" and sitio.whatsapp_soporte %}<a class="btn btn-wa" href="https://wa.me/51{{ sitio.whatsapp_soporte }}?text=Hola%2C%20necesito%20ayuda%20con%20el%20pago%20rechazado%20de%20ChambaTex.%20Pago%20{{ pago.pk }}%20%C2%B7%20{{ pago.monto|urlencode }}%20%C2%B7%20{{ pago.plan.nombre|urlencode }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Escríbenos por WhatsApp<span class="sr-only"> (abre WhatsApp en una pestaña nueva)</span></a>
       {% elif pago.estado == "aprobado" %}<a class="btn btn-primary" href="{% url 'avisos:lista' %}?mios=1">Ver mis avisos</a>
       {% else %}<a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver estado en Mi plan</a>{% endif %}
-      <a class="btn" href="{% url 'avisos:planes' %}">Ver mi plan</a>
+      {% if pago.estado != "pendiente" %}<a class="btn" href="{% url 'avisos:planes' %}">Ver mi plan</a>{% endif %}
     </div>
-    {% if sitio.whatsapp_soporte %}<p class="small muted" style="margin-top:8px">¿Necesitas ayuda? {% include "includes/wa_atencion.html" with numero=sitio.whatsapp_soporte etiqueta="Escríbenos al" clase="wa-atencion-inline" %}.</p>{% endif %}
+    {% if sitio.whatsapp_soporte and pago.estado != "rechazado" %}<p class="small muted" style="margin-top:8px">¿Necesitas ayuda? {% include "includes/wa_atencion.html" with numero=sitio.whatsapp_soporte etiqueta="Escríbenos al" clase="wa-atencion-inline" %}.</p>{% endif %}
   </div>
 </div>
 {% endblock %}

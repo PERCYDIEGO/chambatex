@@ -2,38 +2,71 @@
 {% block titulo %}Pagar {{ plan.nombre }}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
-<div class="form-page">
+<style>
+  .form-page.pago-page{max-width:1176px}
+  .form-page .pasos{list-style:decimal;padding-left:24px;display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0 0}
+  .form-page .pasos li{display:list-item;padding:0;background:none;border:0}
+  .form-page .pasos b{font-size:16px}
+  .pago-layout{display:grid;grid-template-columns:1fr;gap:20px}
+  .pago-col-izq,.pago-col-der{display:grid;gap:16px;align-content:start;min-width:0}
+  .pago-qr{display:grid;grid-template-columns:1fr;justify-items:center;gap:12px}
+  .pago-qr>a{display:block;line-height:0}
+  .yape.pago-qr img{width:min(82vw,320px);height:auto;aspect-ratio:1;border-radius:12px;object-fit:contain;background:var(--qr-bg)}
+  .pago-qr .stack{width:100%;text-align:center;gap:8px}
+  .pago-qr .stack .row{justify-content:center}
+  .form-page input[type=radio]{width:24px;height:24px}
+  @media(min-width:900px){
+    .pago-layout{grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:32px}
+    .pago-col-izq .pago-qr,.pago-col-der .form{padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg)}
+    .pago-qr{justify-items:start;gap:20px}
+    .pago-qr:has(>a){grid-template-columns:240px 1fr}
+    .yape.pago-qr img{width:240px}
+    .pago-qr .stack{text-align:left}
+    .pago-qr .stack .row{justify-content:flex-start}
+  }
+  @media(min-width:1180px){.pago-qr:has(>a){grid-template-columns:280px 1fr}.yape.pago-qr img{width:280px}}
+</style>
+<div class="form-page pago-page">
   <a class="back" href="{% url 'avisos:planes' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a planes</a>
-  <div class="page-head" style="padding-top:0"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.precio|soles }} {{ plan.periodo }}</p></div>
+  <div class="page-head" style="padding-top:16px"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.avisos }} avisos · {{ plan.dias }} días · pago único, no se renueva</p></div>
 
   {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr or qr_yape_repo %}
-  <ol class="pasos">
-    <li><b>Yapea o plinea {{ plan.precio|soles }}</b> exactos a este número.{% if sitio.pago_titular %} Te aparecerá <b>{{ sitio.pago_titular }}</b> como titular.{% endif %}</li>
-    <li><b>Toma captura</b> de la pantalla de pago (donde sale el número de operación).</li>
-    <li><b>Súbela aquí.</b> Se me avisa automáticamente por Telegram para verificar tu pago y lo activamos en menos de {{ sitio.horas_activacion }} horas ({{ sitio.horario_activacion }}).</li>
-  </ol>
+  <div class="pago-layout">
+    <div class="pago-col-izq">
+      <ol class="pasos">
+        <li><b>Paga exactamente {{ plan.precio|soles }}</b> desde Yape o Plin. Copia el número en tu celular; si pagas desde otra pantalla, escanea el QR.{% if sitio.pago_titular %} En la app verás a <b>{{ sitio.pago_titular }}</b> como titular.{% endif %}</li>
+        <li><b>Guarda la captura</b> donde salgan el monto, la fecha y el número de operación.</li>
+        <li><b>Sube la captura aquí.</b> Revisamos el pago de {{ sitio.horario_activacion }} y activamos tu plan. Verás el estado en la confirmación y en «Mi plan».</li>
+      </ol>
 
-  <div class="yape" style="margin:16px 0 20px">
-    {% if qr_yape_repo %}<img src="{% static 'qr/yape.jpg' %}?v={{ static_v.qr }}" alt="Código QR para yapear">
-    {% elif sitio.yape_qr %}<img src="{{ sitio.yape_qr.url }}" alt="Código QR para yapear">{% endif %}
-    <div class="stack" style="gap:6px">
-      <div class="big" style="font-size:30px">{{ plan.precio|soles }}</div>
-      {% if sitio.yape_numero or sitio.plin_numero %}
-        {% if sitio.yape_numero %}<p class="row">Yape: <b>{{ sitio.yape_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.yape_numero }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
-        {% if sitio.plin_numero and sitio.plin_numero != sitio.yape_numero %}<p class="row">Plin: <b>{{ sitio.plin_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.plin_numero }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
-        {% if sitio.pago_titular %}<p class="small"><i class="ph-fill ph-seal-check" style="color:var(--ok)" aria-hidden="true"></i> Titular: <b>{{ sitio.pago_titular }}</b>. Revisa que salga este nombre antes de pagar.</p>{% endif %}
-      {% endif %}
+      <div class="yape pago-qr">
+        {% if qr_yape_repo or sitio.yape_qr %}
+          {% if qr_yape_repo %}<a href="{% static 'qr/yape.jpg' %}?v={{ static_v.qr }}" target="_blank" rel="noopener" aria-label="Abrir QR de pago en otra pestaña, a tamaño completo" aria-describedby="qr-pago-ayuda"><img src="{% static 'qr/yape.jpg' %}?v={{ static_v.qr }}" alt="QR de pago"></a>
+          {% elif sitio.yape_qr %}<a href="{{ sitio.yape_qr.url }}" target="_blank" rel="noopener" aria-label="Abrir QR de pago en otra pestaña, a tamaño completo" aria-describedby="qr-pago-ayuda"><img src="{{ sitio.yape_qr.url }}" alt="QR de pago"></a>{% endif %}
+        {% endif %}
+        <div class="stack">
+          <p class="small">Envía exactamente <b>{{ plan.precio|soles }}</b></p>
+          {% if sitio.yape_numero or sitio.plin_numero %}
+            {% if sitio.yape_numero %}<p class="row">Yape: <b>{{ sitio.yape_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.yape_numero }}" aria-live="polite" aria-label="Copiar número de Yape {{ sitio.yape_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
+            {% if sitio.plin_numero and sitio.plin_numero != sitio.yape_numero %}<p class="row">Plin: <b>{{ sitio.plin_numero|celular }}</b> <button class="btn" type="button" data-copiar="{{ sitio.plin_numero }}" aria-live="polite" aria-label="Copiar número de Plin {{ sitio.plin_numero|celular }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button></p>{% endif %}
+            {% if sitio.pago_titular %}<p class="small muted"><i class="ph ph-user-circle" style="color:var(--text-2)" aria-hidden="true"></i> En Yape/Plin verás a <b>{{ sitio.pago_titular }}</b> como titular. Confirma el nombre antes de pagar.</p>{% endif %}
+          {% endif %}
+        </div>
+        {% if qr_yape_repo or sitio.yape_qr %}<p class="small muted" id="qr-pago-ayuda" style="grid-column:1/-1;margin:0">Toca el QR para abrirlo en otra pestaña a tamaño completo.</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="pago-col-der">
+      <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}
+        {% include "includes/errores_form.html" %}
+        {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
+        <button class="btn btn-primary btn-block" type="submit">Enviar captura</button>
+      </form>
+      {% if sitio.whatsapp_soporte %}<p class="small muted" style="margin:0">¿Algún problema con el pago? {% include "includes/wa_atencion.html" with numero=sitio.whatsapp_soporte etiqueta="Escríbenos al" clase="wa-atencion-inline" %}.</p>{% endif %}
     </div>
   </div>
-
-  <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
-    {% include "includes/errores_form.html" %}
-    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
-    <button class="btn btn-primary btn-block" type="submit">Enviar comprobante</button>
-  </form>
   {% else %}
   <p class="note">Todavía no habilitamos los pagos en línea. No envíes dinero todavía.</p>
   {% endif %}
-  {% if sitio.whatsapp_soporte %}<p class="small muted" style="margin-top:16px">¿Algún problema con el pago? Escríbenos al <a href="https://wa.me/51{{ sitio.whatsapp_soporte }}" rel="noopener">{{ sitio.whatsapp_soporte|celular }}</a>.</p>{% endif %}
 </div>
 {% endblock %}

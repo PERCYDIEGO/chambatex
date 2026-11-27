@@ -2,11 +2,11 @@
 {% block titulo %}Mi ficha{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
-<div class="form-page">
-  <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p></div>
+<div class="form-page" data-onboarding-journey="ficha">
+  <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p><button class="btn-link onboarding-replay" type="button" data-onboarding-replay="ficha"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Cómo lleno mi ficha?</button></div>
   <form method="post" class="form" style="margin-bottom:16px" data-tipo-ficha>{% csrf_token %}
     <input type="hidden" name="tipo_ficha" value="1">
-    <fieldset class="que-haces{% if tipo_form.tipo.errors %} con-error{% endif %}"{% if tipo_form.tipo.errors %} aria-describedby="tipo-ficha-error"{% endif %}>
+    <fieldset class="que-haces{% if tipo_form.tipo.errors %} con-error{% endif %}" data-tour="ficha-tipo"{% if tipo_form.tipo.errors %} aria-describedby="tipo-ficha-error"{% endif %}>
       <legend class="field-label">Primero, ¿qué eres?</legend><span class="small muted">Al elegir, se aplica al instante.</span>
       <div class="que-haces-opciones">
         {% for op in tipo_form.opciones %}
@@ -28,7 +28,7 @@
     {% include "includes/errores_form.html" %}
     {% if form.avatar %}{% with campo=form.avatar %}
     {% firstof perfil.tipo user.rol as tipo_actual %}
-    <div class="field avatar-field">
+    <div class="field avatar-field" data-tour="ficha-foto">
       {% firstof perfil.nombre user.nombre as nombre_actual %}
       <span class="field-label" id="avatar-titulo">{% if form.es_negocio %}Tu logo o local dibujado{% else %}Tu foto o personaje{% endif %}</span>
       <div class="avatar-pick">
@@ -65,7 +65,7 @@
         <span class="small" aria-live="polite" id="fotos-estado"></span>
       </div>
     </details>
-    <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-check" aria-hidden="true"></i>{% if perfil %}Guardar cambios{% else %}Guardar y publicar mi ficha{% endif %}</button>
+    <button class="btn btn-primary btn-block" type="submit" data-tour="ficha-guardar"><i class="ph ph-check" aria-hidden="true"></i>{% if perfil %}Guardar cambios{% else %}Guardar y publicar mi ficha{% endif %}</button>
   </form>
   {% if perfil and perfil.fotos.all %}
   <h2 style="font-size:20px;margin:28px 0 12px">Tus fotos</h2>

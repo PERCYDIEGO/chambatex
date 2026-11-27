@@ -29,11 +29,14 @@ class PagoAdmin(admin.ModelAdmin):
 
     @admin.display(description="Captura")
     def ver_captura(self, obj):
-        return format_html('<a href="{}" target="_blank" rel="noopener">Ver</a>', obj.captura.url) if obj.captura else "—"
+        return format_html('<a href="{}" target="_blank" rel="noopener">Abrir</a>', obj.captura.url) if obj.captura else "—"
 
     @admin.display(description="Captura")
     def captura_grande(self, obj):
-        return format_html('<img src="{}" style="max-width:360px;border-radius:8px">', obj.captura.url) if obj.captura else "—"
+        return format_html(
+            '<img src="{}" alt="Captura del pago de {}" loading="lazy" style="max-width:360px;max-height:520px;object-fit:contain;border-radius:8px">',
+            obj.captura.url, obj.usuario,
+        ) if obj.captura else "—"
 
     @admin.action(description="Aprobar y activar el plan")
     def aprobar(self, request, qs):
@@ -45,8 +48,11 @@ class PagoAdmin(admin.ModelAdmin):
 
     @admin.action(description="Rechazar (la captura no corresponde)")
     def rechazar(self, request, qs):
+        n = 0
         for pago in qs.filter(estado=Pago.Estado.PENDIENTE):
-            servicios.rechazar_pago(pago, request.user, "No encontramos el pago. Escríbenos por WhatsApp.")
+            servicios.rechazar_pago(pago, request.user, "No encontramos el pago. Escríbenos por WhatsApp con el número de operación.")
+            n += 1
+        self.message_user(request, f"{n} comprobante(s) rechazado(s). El usuario verá la nota y podrá enviar otro.", messages.WARNING)
 
     def save_model(self, request, obj, form, change):
         if change and "estado" in form.changed_data and obj.estado == Pago.Estado.APROBADO:

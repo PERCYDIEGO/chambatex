@@ -40,7 +40,7 @@
           <span>Gratis: pide personal o clientes</span>
         </a>
       </nav>
-      <p class="guia-link"><button class="btn-link" type="button" data-abrir="tour-chambatex" aria-haspopup="dialog"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Primera vez? Mira cómo funciona (30 s)</button></p>
+      <p class="guia-link"><button class="btn-link" type="button" data-abrir="tour-chambatex" data-onboarding-replay="elegir" aria-haspopup="dialog"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Primera vez? Mira cómo funciona (30 s)</button></p>
       {% if total_fichas %}
       <ul class="cifras" role="list">
         <li><b data-contar="{{ total_fichas }}">{{ total_fichas|intcomma }}</b><span>talleres y servicios</span></li>
@@ -132,12 +132,13 @@
 </section>
 {% endif %}
 
-<section class="hub-sect solo-escritorio" aria-labelledby="t-como">
+<section class="hub-sect" aria-labelledby="t-como">
   <h2 id="t-como" class="hub-h2">Así de fácil</h2>
   <ol class="pasos" role="list">
     <li><span class="paso-n" aria-hidden="true">1</span><div><b>Busca</b><span class="muted">Elige qué necesitas y tu zona.</span></div></li>
     <li><span class="paso-n" aria-hidden="true">2</span><div><b>Mira</b><span class="muted">Qué hace, qué máquinas tiene y qué dicen de él.</span></div></li>
     <li><span class="paso-n" aria-hidden="true">3</span><div><b>Escríbele</b><span class="muted">Por WhatsApp, si ya dejó su número. Si no, crea tu perfil y que te encuentren.</span></div></li>
+    <li><span class="paso-n" aria-hidden="true">4</span><div><b>Publica</b><span class="muted">Entra, elige qué haces y publica tu ficha o tu aviso según tu tipo.</span></div></li>
   </ol>
 </section>
 
@@ -204,44 +205,5 @@
   </div>
 </section>
 {% endif %}
-
-<dialog class="tour" id="tour-chambatex" aria-label="Guía rápida de ChambaTex" data-tour>
-  <div class="tour-lienzo" aria-hidden="true"><div class="tour-foco"></div></div>
-  <div class="tour-caja" role="document">
-    <header class="tour-cabecera">
-      <span class="tour-marca"><i class="ph ph-book-open-text" aria-hidden="true"></i> Cómo funciona ChambaTex</span>
-      <button class="btn btn-ghost btn-icon tour-cerrar" type="button" data-cerrar aria-label="Cerrar guía"><i class="ph ph-x" aria-hidden="true"></i></button>
-    </header>
-    <div class="tour-panel tour-elegir" data-tour-panel="elegir">
-      <h2 class="tour-titulo" tabindex="-1">Primero tu cuenta, luego tu búsqueda</h2>
-      <p class="tour-texto">Dos recorridos cortos: crea tu cuenta y después aprende a encontrar información real.</p>
-      <div class="tour-capitulos" id="t-tour-capitulos" role="group" aria-label="Recorridos iniciales">
-        <button class="tour-capitulo" type="button" data-ruta="cuenta" data-tour="cuenta" style="--i:0"><span class="tour-capitulo-num" aria-hidden="true">1</span><span class="tour-capitulo-txt"><b>Crear mi cuenta</b><small>Celular, clave y tu rol</small></span><i class="ph ph-user-plus" aria-hidden="true"></i></button>
-        <button class="tour-capitulo" type="button" data-ruta="buscar" data-tour="buscar-guia" style="--i:1"><span class="tour-capitulo-num" aria-hidden="true">2</span><span class="tour-capitulo-txt"><b>Buscar información</b><small>Talleres, chamba y servicios</small></span><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
-      </div>
-      <p class="tour-subtitulo" id="t-tour-rutas">O entra directo a lo que buscas</p>
-      <div class="tour-rutas" role="group" aria-labelledby="t-tour-rutas">
-        <button class="tour-ruta" type="button" data-ruta="chamba" style="--i:0"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco trabajo</b><small>Avisos de quienes contratan</small></span></button>
-        <button class="tour-ruta" type="button" data-ruta="taller" style="--i:1"><i class="ph-fill ph-factory" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco taller</b><small>Bordado, corte y confección</small></span></button>
-        <button class="tour-ruta" type="button" data-ruta="servicio" style="--i:2"><i class="ph-fill ph-scissors" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco servicio</b><small>Estampado, ojal y arreglos</small></span></button>
-        <button class="tour-ruta" type="button" data-ruta="publicar" style="--i:3"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Publicar aviso</b><small>Pedir personal o clientes</small></span></button>
-      </div>
-      <div class="tour-pie"><button class="btn-link" type="button" data-tour-saltar>Saltar guía</button><span class="tour-nota"><i class="ph ph-lightning" aria-hidden="true"></i> 2 recorridos, 1 minuto</span></div>
-    </div>
-    <div class="tour-panel tour-pasos" data-tour-panel="pasos" hidden>
-      <div class="tour-progreso"><span class="tour-puntos" aria-hidden="true"><i class="actual"></i><i></i></span><span data-tour-num>Paso 1 de 2</span><span class="tour-linea" aria-hidden="true"><i></i></span><button class="btn-link" type="button" data-tour-elegir>Cambiar ruta</button></div>
-      <p class="tour-para" data-tour-para>Tu ruta</p>
-      <h2 class="tour-titulo" tabindex="-1" data-tour-titulo></h2>
-      <p class="tour-texto" data-tour-texto></p>
-      <div class="tour-pie">
-        <button class="btn-link" type="button" data-tour-saltar>Saltar</button>
-        <div class="tour-acciones">
-          <button class="btn" type="button" data-tour-atras>Atrás</button>
-          <button class="btn btn-primary" type="button" data-tour-siguiente><span data-tour-boton>Siguiente</span><i class="ph ph-arrow-right" aria-hidden="true"></i></button>
-        </div>
-      </div>
-    </div>
-  </div>
-</dialog>
 
 {% endblock %}

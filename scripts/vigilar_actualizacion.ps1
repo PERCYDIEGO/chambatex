@@ -40,6 +40,13 @@ if ($codigo -ne 0 -or -not ("$id" -match '^\d+$')) { Anotar "ERROR turno | $id";
 
 Anotar "Actualización #${id}: empieza"
 $env:CHAMBATEX_ACTUALIZACION_ID = $id
+# Aviso temprano: si faltan migraciones en la nube, la carga solo actualizara la PC (26-11-2026)
+Con-Nube {
+    $null = & $py manage.py migrate --check --skip-checks 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $null = & $py manage.py actualizacion avisar --texto "Aviso ChambaTex: faltan migraciones en la web. La carga #$id actualizara la PC pero NO subira a la web." 2>&1
+    }
+}
 $antes = if (Test-Path $logSync) { (Get-Content $logSync).Count } else { 0 }
 $estado = "error"
 try {

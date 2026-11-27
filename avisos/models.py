@@ -104,10 +104,10 @@ class Pago(models.Model):
 
 class Aviso(models.Model):
     class Tipo(models.TextChoices):
-        PERSONAL = "personal", "Busca personal"
-        TRABAJO = "trabajo", "Ofrece su trabajo"
-        SERVICIO = "servicio", "Ofrece servicio"
-        TALLER = "taller", "Busca taller"
+        PERSONAL = "personal", "Busco personal"
+        TRABAJO = "trabajo", "Ofrezco mi trabajo"
+        SERVICIO = "servicio", "Ofrezco un servicio"
+        TALLER = "taller", "Busco taller para mi confección"
 
     class Estado(models.TextChoices):
         ACTIVO = "activo", "Activo"
@@ -115,6 +115,14 @@ class Aviso(models.Model):
         OCULTO = "oculto", "Oculto por moderación"
 
     TIPOS_POR_ROL = {
+        "taller": [Tipo.PERSONAL, Tipo.TALLER, Tipo.SERVICIO],
+        "maquinista": [Tipo.TRABAJO],
+        "proveedor": [Tipo.SERVICIO],
+        "tienda": [Tipo.SERVICIO, Tipo.PERSONAL],
+        "marca": [Tipo.TALLER],
+        "cliente": [Tipo.TALLER],
+    }
+    TIPOS_POR_FICHA = {
         "taller": [Tipo.PERSONAL, Tipo.TALLER, Tipo.SERVICIO],
         "maquinista": [Tipo.TRABAJO],
         "proveedor": [Tipo.SERVICIO],

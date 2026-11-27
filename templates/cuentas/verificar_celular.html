@@ -3,24 +3,25 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page">
-  <div class="page-head"><h1>Confirma tu celular</h1>
+  <div class="page-head"><h1>{% if verificado %}Tu celular ya está confirmado{% else %}Falta un paso: confirma tu celular{% endif %}</h1>
     {% if verificado %}
-      <p>Tu celular ya está verificado.</p>
+      <p>Ya puedes publicar, chatear, reseñar y reclamar tu ficha.</p>
     {% else %}
-      <p>Para publicar, chatear, reseñar o reclamar una ficha, necesitamos confirmar que el celular es tuyo.</p>
+      <p>Para publicar, chatear, reseñar o reclamar una ficha confirmamos que el celular es tuyo. Así no entran cuentas falsas.</p>
     {% endif %}
   </div>
   {% if not verificado %}
-  <div class="card" style="padding:16px;display:grid;gap:10px">
-    <p><b>Por ahora la verificación es manual</b> (no usamos SMS de pago).</p>
-    <p class="small muted">Escríbenos desde tu número <b>{{ request.user.celular }}</b> y te lo verificamos.</p>
+  <div class="card verificar-card">
+    {# council 26-11-2026: una sola columna, glifo de WhatsApp y qué esperar #}
+    <p><b>Escríbenos por WhatsApp desde tu número {{ request.user.celular }}</b> y te lo confirmamos.</p>
+    <p class="small muted">Lo revisamos a mano (no usamos SMS de pago). Te avisamos por el mismo chat.</p>
     {% if wa_link %}
-      <a class="btn btn-primary btn-block" href="{{ wa_link }}" target="_blank" rel="noopener">Pedir verificación por WhatsApp</a>
+      <a class="btn btn-wa btn-block" href="{{ wa_link }}" target="_blank" rel="noopener noreferrer"><i class="ph-fill ph-whatsapp-logo" aria-hidden="true"></i>Confirmar por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
     {% else %}
-      <p class="small muted">Pide verificación al equipo de ChambaTex.</p>
+      <p class="small">Pide la confirmación al equipo de {{ sitio.nombre_sitio|default:"ChambaTex" }}.</p>
     {% endif %}
   </div>
   {% endif %}
-  <p style="margin-top:14px"><a class="btn btn-block" href="{{ next|default:'/' }}">Volver</a></p>
+  <p style="margin-top:14px"><a class="btn btn-block" href="{% if verificado %}{{ next|default:'/' }}{% else %}/{% endif %}">{% if verificado %}Continuar{% else %}Lo hago después{% endif %}</a></p>
 </div>
 {% endblock %}

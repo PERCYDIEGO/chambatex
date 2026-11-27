@@ -27,7 +27,7 @@
   </form>
   <div class="form stack">
     {% if soporte %}
-    <p class="small muted">Atención: {{ soporte|slice:":3" }} {{ soporte|slice:"3:6" }} {{ soporte|slice:"6:" }}. Si escribes desde otro número, da también los 4 últimos dígitos. Nunca te vamos a pedir tu contraseña. La temporal dura 24 horas desde que te la entregamos.</p>
+    <p class="small muted">{% include "includes/wa_atencion.html" with numero=soporte etiqueta="Atención:" clase="wa-atencion-inline" mensaje="Hola, necesito ayuda con mi contraseña en ChambaTex." %}. Si escribes desde otro número, da también los 4 últimos dígitos. Nunca te vamos a pedir tu contraseña. La temporal dura 24 horas desde que te la entregamos.</p>
     {% else %}
     <div class="note info" role="note"><i class="ph ph-info" aria-hidden="true"></i><span>Ahora no tenemos WhatsApp de atención cargado. Tu pedido queda registrado y te escribimos al celular de tu cuenta en horario de oficina; solo te daremos la temporal cuando confirmemos que el número es tuyo.</span></div>
     <p class="small muted">La temporal dura 24 horas desde que te la entregamos y al entrar creas tu contraseña.</p>

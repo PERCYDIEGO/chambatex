@@ -46,13 +46,14 @@ class Command(BaseCommand):
     help = "Turnos de la carga de leads del buscador a la web (lo usa la PC)"
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar", "ultima"])
+        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar", "ultima", "avisar"])
         parser.add_argument("--cada-horas", type=float, default=3)
         parser.add_argument("--id", type=int)
         parser.add_argument("--porcentaje", type=int, default=0)
         parser.add_argument("--etapa", default="")
         parser.add_argument("--estado", choices=["ok", "error"], default="ok")
         parser.add_argument("--archivo", help="Registro de la corrida (texto)")
+        parser.add_argument("--texto", default="", help="Texto para la acción avisar")
 
     def handle(self, *args, **o):
         if o["accion"] == "turno":
@@ -68,6 +69,9 @@ class Command(BaseCommand):
             return
         if o["accion"] == "ultima":
             self.ultima()
+            return
+        if o["accion"] == "avisar":
+            avisar_telegram(o["texto"] or "")
             return
         self.terminar(o)
 

@@ -18,6 +18,7 @@ from sitio.politica import POLITICA_VERSION
 from sitio.turnstile import verificar as verificar_turnstile
 
 from .dispositivo import cuentas_recordadas, recordar
+from .verificacion import celular_verificado
 from .forms import BienvenidaForm, ClaveForm, EntrarForm, RegistroForm
 from .models import Usuario, normalizar_celular
 from directorio.models import Perfil
@@ -214,6 +215,10 @@ def bienvenida(request):
         # Cada "qué hago" tiene su ficha (el cliente no: publica avisos). Un solo mensaje por camino (council UX 25-11).
         nombre = request.user.primer_nombre
         if request.user.rol in Usuario.ROLES_SIN_FICHA:
+            Perfil.objects.filter(dueno=request.user).update(activo=False)  # se oculta, no se pierde (council 26-11)
+            if not celular_verificado(request.user):
+                messages.success(request, f"Listo, {nombre}. Falta un paso para publicar tu pedido: confirma tu celular.")
+                return redirect(f"{reverse('cuentas:verificar_celular')}?{urlencode({'next': reverse('avisos:nuevo')})}")
             messages.success(request, f"Listo, {nombre}. Publica lo que necesitas en Avisos y los talleres te escriben.")
             return redirect(f"{reverse('avisos:nuevo')}")
         perfiles = Perfil.objects.filter(dueno=request.user)
@@ -222,16 +227,32 @@ def bienvenida(request):
             creada = True
         else:
             creada = False
+            perfiles.filter(activo=False).update(activo=True)  # volvió de cliente/marca: recupera su ficha
             # cambió lo que hace (p. ej. de maquinista a taller): su única ficha cambia de tipo y de avatar
             if perfiles.count() == 1 and perfiles[0].tipo != request.user.rol:
                 perfiles.update(tipo=request.user.rol)
                 messages.info(request, f"Tu ficha ahora es de {dict(Usuario.Rol.choices).get(request.user.rol, request.user.rol).split(':')[0].lower()}.")
         if getattr(form, "busca_personal", False):  # «Tengo un taller y busco personal»: directo a publicar el aviso
+            destino = f"{reverse('avisos:nuevo')}?tipo=personal"
+            if not celular_verificado(request.user):
+                messages.success(request, ("Tu ficha de taller ya está creada. " if creada else "")
+                                 + "Para publicar «Busco personal» falta un paso: confirma tu celular.")
+                return redirect(f"{reverse('cuentas:verificar_celular')}?{urlencode({'next': destino})}")
             messages.success(request, ("Tu ficha de taller ya está creada. " if creada else "") + "Ahora cuéntanos a quién buscas.")
-            return redirect(f"{reverse('avisos:nuevo')}?tipo=personal")
+            return redirect(destino)
+        sig = _siguiente(request)
+        if sig.startswith("/cuenta/"):  # el tour manda ?next=/cuenta/bienvenida/: no volver a esta misma pantalla
+            sig = "/"
+        if creada and sig in ("", "/"):
+            # council 26-11: la ficha recién creada está vacía y no sale en búsquedas; se lleva a completarla
+            if request.user.rol == "maquinista":
+                messages.success(request, f"Listo, {nombre}. Estos talleres buscan personal. Completa tu perfil en Mi ficha para que te encuentren.")
+                return redirect(f"{reverse('directorio:explorar', args=['talleres'])}?personal=1")
+            messages.success(request, f"Listo, {nombre}. Agrega tu zona y una foto para salir en las búsquedas.")
+            return redirect("directorio:mi_ficha")
         messages.success(request, f"Listo, {nombre}. Tu ficha ya está creada: complétala en Mi ficha." if creada
                          else f"Listo, {nombre}. Ya puedes usar {Configuracion.actual().nombre_sitio}.")
-        return redirect(_siguiente(request))
+        return redirect(sig)
     return render(request, "cuentas/bienvenida.html", {"form": form, "next": _siguiente(request)})
 
 
@@ -266,5 +287,7 @@ def verificar_celular(request):
     from sitio.models import Configuracion
     cfg = Configuracion.actual()
     wa = "".join(c for c in (cfg.whatsapp_soporte or "") if c.isdigit())
-    wa_link = f"https://wa.me/51{wa}?text=" + "%20".join(["Hola,", "quiero", "verificar", "mi", "celular", "en", "ChambaTex.", "Mi", "n%C3%BAmero", "es", request.user.celular]) if len(wa) == 9 else ""
+    from urllib.parse import quote
+    texto = f"Hola, quiero confirmar mi celular en {cfg.nombre_sitio}. Mi número es {request.user.celular}."
+    wa_link = f"https://wa.me/51{wa}?text={quote(texto)}" if len(wa) == 9 else ""
     return render(request, "cuentas/verificar_celular.html", {"next": _siguiente(request), "wa_link": wa_link, "verificado": bool(request.user.celular_verificado)})

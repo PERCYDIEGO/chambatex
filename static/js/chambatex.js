@@ -47,7 +47,7 @@
 
   /* Esc cierra el menú de cuenta y devuelve el foco */
   document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || document.querySelector("dialog.tour[open]")) return;
     document.querySelectorAll("details.menu[open]").forEach(function (m) {
       m.removeAttribute("open");
       m.querySelector("summary").focus();
@@ -326,15 +326,12 @@
     var boton = document.createElement("button");
     boton.type = "button";
     boton.className = "ver-clave";
-    boton.textContent = "Mostrar";
-    boton.setAttribute("aria-pressed", "false");
-    boton.setAttribute("aria-label", "Mostrar contraseña");  // nombre fijo: el estado lo dice aria-pressed
+    boton.innerHTML = 'Mostrar<span class="sr-only"> contraseña</span>';  // lo que se ve = lo que se dice (WCAG 2.5.3)
     if (input.id) boton.setAttribute("aria-controls", input.id);
     boton.addEventListener("click", function () {
       var ver = input.type === "password";
       input.type = ver ? "text" : "password";
-      boton.textContent = ver ? "Ocultar" : "Mostrar";
-      boton.setAttribute("aria-pressed", ver ? "true" : "false");
+      boton.innerHTML = (ver ? "Ocultar" : "Mostrar") + '<span class="sr-only"> contraseña</span>';
       input.focus();
     });
     caja.appendChild(boton);
@@ -356,8 +353,6 @@
   document.querySelectorAll('.que-haces input[name="rol"]').forEach(function (r) {
     r.addEventListener("change", function () {
       if (etiqueta) etiqueta.firstChild.textContent = personas.indexOf(r.value) >= 0 ? caja.dataset.persona : caja.dataset.negocio;
-      var reducir = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      caja.scrollIntoView({ block: "center", behavior: reducir ? "auto" : "smooth" });
     });
   });
 })();
@@ -535,6 +530,10 @@
   if (!dialog || !window.HTMLDialogElement) return;
   var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var CLAVE = "chambatex-onboarding-v1";
+  var CLAVE_ACTIVO = "chambatex-onboarding-activo";
+  var PENDIENTE = "chambatex-onboarding-pendiente";
+  var JOURNEY = {cuenta:"cuenta", buscar:"buscar", chamba:"buscar", taller:"buscar", servicio:"buscar",
+    publicar:"publicar", ficha:"ficha", verificar:"verificar"};
   var caja = dialog.querySelector(".tour-caja");
   var foco = dialog.querySelector(".tour-foco");
   var panelElegir = dialog.querySelector('[data-tour-panel="elegir"]');
@@ -554,12 +553,13 @@
   var FICHA_SERVICIO = '#car-recientes .card[data-tipo="proveedor"]';
   var PASOS = {
     cuenta: [
-      { para: "Paso 1 · Tu cuenta", titulo: "Entra y elige crear cuenta", texto: "Toca «Entrar» arriba y luego «Crear mi cuenta gratis». Solo pides tu celular y una clave.", sel: '[data-tour="entrar"]', alt: '[data-tour="buscar"]' },
-      { para: "Paso 1 · Tu cuenta", titulo: "Nos dices tu rol y tu nombre", texto: "Con tu celular y clave ya tienes cuenta. Después eliges qué haces en el rubro y cómo te verán talleres y clientes.", sel: '[data-tour="entrar"]', alt: '[data-tour="buscar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/" }
+      { para: "Crear mi cuenta", titulo: "Entra y crea tu cuenta", texto: "Arriba está «Entrar». Al cerrar esta guía, tócalo y elige «Crear mi cuenta gratis». Solo te pedimos tu celular y una clave.", sel: '[data-tour="entrar"]' },
+      { para: "Crear mi cuenta", titulo: "Elige qué haces", texto: "Después te preguntamos: maquinista, taller, taller que busca personal, servicio, tienda, marca o buscar taller. Eso decide qué ves y qué avisos puedes publicar.", sel: null },
+      { para: "Crear mi cuenta", titulo: "Después ves tu ficha y tus avisos", texto: "Talleres, servicios y tiendas completan su ficha. Maquinistas ven trabajos; clientes y marcas publican pedidos sin ficha.", sel: '[data-tour="publicar"]', alt: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
     ],
     buscar: [
-      { para: "Paso 2 · Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
-      { para: "Paso 2 · Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco taller», «Busco trabajo» o «Busco servicio». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: '[data-tour="taller"]', alt: '[data-tour="chamba"]', cta: "Ver talleres", ir: "/talleres/" }
+      { para: "Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
+      { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco taller», «Busco trabajo» o «Busco servicio». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: '[data-tour="taller"]', alt: '[data-tour="chamba"]', cta: "Ver talleres", ir: "/talleres/" }
     ],
     chamba: [
       { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
@@ -576,22 +576,84 @@
     publicar: [
       { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, clientes o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
       { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Así se ve quien te responde: su ficha dice el oficio, la zona y las fotos. Contestas por Mensajes, sin dar tu número.", sel: FICHA, cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+    ],
+    ficha: [
+      { para: "Mi ficha", titulo: "Primero dices qué eres", texto: "Elige taller, servicio, tienda o maquinista. Con eso se arma tu ficha y cambia el dibujo.", sel: '[data-tour="ficha-tipo"]' },
+      { para: "Mi ficha", titulo: "Pon tu zona y una foto", texto: "La zona y la foto son lo que la gente ve primero en las búsquedas. Sin foto sale tu personaje.", sel: '[data-tour="ficha-foto"]' },
+      { para: "Mi ficha", titulo: "Guarda y mira cómo te ven", texto: "«Guardar» publica tu ficha. Después puedes verla y, si quieres, destacarla con un plan.", sel: '[data-tour="ficha-guardar"]', cta: "Entendido" }
+    ],
+    verificar: [
+      { para: "Confirmar celular", titulo: "Confirma por WhatsApp", texto: "Escríbenos desde este número y el equipo lo marca como confirmado. Publicar y chatear pide este paso.", sel: ".verificar-card .btn-wa" }
     ]
   };
-  var ruta = null, paso = 0, ultimo = null;
+  var ruta = null, paso = 0, ultimo = null, activo = true, journey = "", cerro = false;
 
   function leido() { try { return localStorage.getItem(CLAVE) === "1"; } catch (e) { return false; } }
-  function marcar() { try { localStorage.setItem(CLAVE, "1"); } catch (e) {} }
+  function marcado(j) { try { return localStorage.getItem("chambatex-onboarding-" + j + "-v1") === "1"; } catch (e) { return false; } }
+  function marcar() {
+    try {
+      if (!journey) localStorage.setItem(CLAVE, "1");
+      else localStorage.setItem("chambatex-onboarding-" + journey + "-v1", "1");
+    } catch (e) {}
+  }
+  function avisar(accion) {
+    try {
+      var detail = { journey: journey || (ruta && JOURNEY[ruta]) || "", ruta: ruta || "", paso: paso + 1, accion: accion, ts: Date.now() };
+      window.dispatchEvent(new CustomEvent("chambatex-onboarding", { detail: detail }));
+      var registro = [];
+      try { registro = JSON.parse(localStorage.getItem("chambatex-onboarding-eventos") || "[]"); } catch (err) { registro = []; }
+      if (!Array.isArray(registro)) registro = [];
+      registro.push(detail);
+      if (registro.length > 50) registro = registro.slice(-50);
+      localStorage.setItem("chambatex-onboarding-eventos", JSON.stringify(registro));
+    } catch (e) {}
+  }
+  function pintarToggle() {
+    var b = document.getElementById("onboarding-toggle");
+    if (b) {
+      b.setAttribute("aria-pressed", activo ? "true" : "false");
+      b.setAttribute("aria-label", activo ? "Guías: sí. Toca para desactivar" : "Guías: no. Toca para activar");
+      b.setAttribute("data-estado", activo ? "sí" : "no");
+      b.classList.toggle("apagado", !activo);
+      var t = b.querySelector("[data-onboarding-toggle-txt]");
+      if (t) t.textContent = activo ? "Guías: sí" : "Guías: no";
+    }
+    document.documentElement.setAttribute("data-onboarding", activo ? "1" : "0");
+    document.body.setAttribute("data-onboarding", activo ? "1" : "0");
+  }
   function elegir() {
+    journey = ""; ruta = null; paso = 0;
     dialog.removeAttribute("data-paso");
     panelElegir.hidden = false; panelPasos.hidden = true;
     foco.style.opacity = "";
-    caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+    if (window.innerWidth < 600) {
+      caja.classList.add("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+    } else {
+      caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+    }
   }
   function enfocar() {
     try { titulo.focus({ preventScroll: true }); } catch (e) { titulo.focus(); }
   }
+  function traer(objetivo, conFoco) {
+    var carrusel = objetivo.closest ? objetivo.closest("#car-recientes") : null;
+    if (carrusel) {
+      var cr = carrusel.getBoundingClientRect(), rr = objetivo.getBoundingClientRect();
+      carrusel.scrollLeft += rr.left - cr.left - 8;
+    }
+    var movil = window.innerWidth < 600;
+    var r = objetivo.getBoundingClientRect();
+    var fijo = objetivo.closest && objetivo.closest("header.top");
+    if (!fijo) {
+      var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);
+      window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
+    }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { colocar(objetivo); if (conFoco) enfocar(); });
+    });
+  }
   function visible(sel) {
+    if (!sel) return null;
     var lista = document.querySelectorAll(sel);
     for (var i = 0; i < lista.length; i++) {
       var r = lista[i].getBoundingClientRect();
@@ -602,7 +664,8 @@
   function colocar(el) {
     var r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;
-    var arriba = 76, abajo = 76;
+    var enCabecera = !!(el.closest && el.closest("header.top")) || r.top < 70;
+    var arriba = enCabecera ? 4 : 76, abajo = 76;
     var w = Math.min(r.width + 16, window.innerWidth - 16);
     var h = Math.min(r.height + 16, Math.max(80, window.innerHeight - arriba - abajo - 12));
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -617,7 +680,7 @@
     if (movil) { caja.style.left = ""; caja.style.top = ""; return; }
     var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220, x, y;
     var derecha = window.innerWidth - r.right, izquierda = r.left;
-    if (derecha >= ancho + 48 || izquierda >= ancho + 48) {  // al costado libre, para no tapar lo que se señala
+    if (!enCabecera && (derecha >= ancho + 48 || izquierda >= ancho + 48)) {  // al costado libre, para no tapar lo que se señala
       x = derecha >= izquierda ? r.right + 24 + ancho / 2 : r.left - 24 - ancho / 2;
       y = r.top + r.height / 2;
     } else {
@@ -635,7 +698,13 @@
     var p = lista[paso];
     panelElegir.hidden = true; panelPasos.hidden = false;
     dialog.setAttribute("data-paso", String(paso + 1));
+    journey = JOURNEY[ruta] || ruta || "";
+    dialog.setAttribute("data-onboarding-journey", journey);
+    document.body.setAttribute("data-onboarding-journey", journey);
     num.textContent = "Paso " + (paso + 1) + " de " + lista.length;
+    avisar("paso");
+    var barra = dialog.querySelector(".tour-linea i");
+    if (barra) barra.style.width = Math.round((paso + 1) / lista.length * 100) + "%";
     for (var k = 0; k < puntos.length; k++) { puntos[k].classList.toggle("actual", k === paso); puntos[k].hidden = k >= lista.length; }
     para.textContent = p.para; titulo.textContent = p.titulo; texto.textContent = p.texto;
     botonTexto.textContent = paso === lista.length - 1 ? (p.cta || "Empezar") : "Siguiente";
@@ -643,38 +712,68 @@
     var objetivo = visible(p.sel) || (p.alt && visible(p.alt));
     if (objetivo) {
       foco.style.opacity = "";
-      var carrusel = objetivo.closest ? objetivo.closest("#car-recientes") : null;
-      if (carrusel) {
-        var cr = carrusel.getBoundingClientRect(), rr = objetivo.getBoundingClientRect();
-        carrusel.scrollLeft += rr.left - cr.left - 8;
-      }
-      var movil = window.innerWidth < 600;
-      var r = objetivo.getBoundingClientRect();
-      var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);
-      window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () { colocar(objetivo); enfocar(); });
-      });
+      traer(objetivo, true);
     } else {
       foco.style.opacity = "0";
-      caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+      if (window.innerWidth < 600) {
+        caja.classList.add("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+      } else {
+        caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+      }
       enfocar();
     }
   }
   function iniciar(r) {
-    if (!PASOS[r]) return;
+    if (!PASOS[r] || !activo) return;
+    if (r === "cuenta" && document.body.getAttribute("data-autenticado") === "1") r = "buscar";
     ruta = r;
+    journey = JOURNEY[r] || r;
+    cerro = false;
+    dialog.setAttribute("data-onboarding-journey", journey);
+    document.body.setAttribute("data-onboarding-journey", journey);
     if (!dialog.open) dialog.showModal();
     mostrar(0);
+    avisar("inicio");
   }
   function abrir() {
     if (!dialog.open) dialog.showModal();
     elegir();
+    var nota = dialog.querySelector("[data-tour-nota]");
+    if (nota) {
+      var visibles = 0, caps = dialog.querySelectorAll(".tour-capitulo");
+      for (var i = 0; i < caps.length; i++) if (caps[i].offsetParent) visibles++;
+      nota.textContent = visibles + " guías y 4 atajos";
+    }
     var t = dialog.querySelector('.tour-elegir .tour-titulo');
     if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
   }
 
   document.addEventListener("click", function (e) {
+    var tg = e.target.closest("[data-onboarding-toggle]");
+    if (tg) {
+      activo = !activo;
+      try { localStorage.setItem(CLAVE_ACTIVO, activo ? "1" : "0"); } catch (err) {}
+      pintarToggle();
+      avisar(activo ? "activar" : "desactivar");
+      if (!activo && dialog.open) { cerro = true; dialog.close(); }
+      return;
+    }
+    var rp = e.target.closest("[data-onboarding-replay]");
+    if (rp) {
+      var cual = rp.getAttribute("data-onboarding-replay") || "elegir";
+      if (cual === "ficha" && document.body.getAttribute("data-tiene-ficha") !== "1") cual = "publicar";
+      if (!activo) { activo = true; try { localStorage.setItem(CLAVE_ACTIVO, "1"); } catch (err) {} pintarToggle(); }
+      var menu = rp.closest("details.menu");
+      if (menu) menu.removeAttribute("open");
+      ultimo = menu ? (menu.querySelector("summary") || document.getElementById("contenido")) : rp;
+      if (cual === "ficha" && !document.querySelector('[data-tour="ficha-tipo"]')) {
+        try { localStorage.removeItem("chambatex-onboarding-ficha-v1"); localStorage.setItem(PENDIENTE, "ficha"); } catch (err) {}
+        window.location.href = "/mi-ficha/";
+        return;
+      }
+      if (cual === "elegir") abrir(); else iniciar(cual);
+      return;
+    }
     var b = e.target.closest("[data-ruta]");
     if (b && PASOS[b.getAttribute("data-ruta")] && (dialog.contains(b) || b.closest("[data-onboarding]"))) {
       if (!ultimo) ultimo = b;
@@ -685,38 +784,50 @@
     if (a && !dialog.contains(a)) { if (!ultimo) ultimo = a; abrir(); }
   });
   dialog.addEventListener("click", function (e) {
-    if (e.target.closest("[data-tour-saltar]")) { marcar(); dialog.close(); }
+    if (e.target.closest("[data-tour-saltar]")) { avisar("saltar"); marcar(); cerro = true; dialog.close(); }
     else if (e.target.closest("[data-tour-elegir]")) abrir();
     else if (e.target.closest("[data-tour-atras]")) mostrar(paso - 1);
     else if (e.target.closest("[data-tour-siguiente]")) {
       var p = PASOS[ruta] && PASOS[ruta][paso];
       if (paso === PASOS[ruta].length - 1) {
-        marcar();
+        avisar("final"); marcar(); cerro = true;
         if (p && p.ir) window.location.href = p.ir; else dialog.close();
       } else mostrar(paso + 1);
     }
   });
   dialog.addEventListener("close", function () {
-    marcar();
-    if (ultimo && document.contains(ultimo)) ultimo.focus();
+    if (!cerro) { avisar("cerrar"); marcar(); } else cerro = false;
+    var volver = ultimo && ultimo !== document.body && document.contains(ultimo) ? ultimo : document.getElementById("contenido");
+    if (volver) volver.focus();
     ultimo = null;
+    document.body.setAttribute("data-onboarding-journey", "");
   });
+  var tamanioPendiente = 0;
   function recolocar() {
-    if (dialog.open && ruta && panelPasos.hidden === false) {
+    if (!dialog.open || !ruta || panelPasos.hidden !== false) return;
+    cancelAnimationFrame(tamanioPendiente);
+    tamanioPendiente = requestAnimationFrame(function () {
       var pp = PASOS[ruta][paso], objetivo = visible(pp.sel) || (pp.alt && visible(pp.alt));
-      if (objetivo) colocar(objetivo);
-    }
+      if (objetivo) traer(objetivo, false);
+    });
   }
   window.addEventListener("resize", recolocar);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", recolocar);
 
   // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
   // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
-  var pedido = (window.location.search.match(/[?&]tour=(cuenta|buscar)(?:&|$)/) || [])[1];
-  if (pedido === "cuenta" || pedido === "buscar") {
-    ultimo = document.activeElement;
+  try { activo = localStorage.getItem(CLAVE_ACTIVO) !== "0"; } catch (e) { activo = true; }
+  pintarToggle();
+  var pedido = (window.location.search.match(/[?&]tour=(cuenta|buscar|chamba|taller|servicio|publicar|ficha|verificar)(?:&|$)/) || [])[1];
+  if (pedido === "cuenta" && document.body.getAttribute("data-autenticado") === "1") pedido = "buscar";
+  if (pedido) {
+    ultimo = document.querySelector('[data-abrir="tour-chambatex"]') || document.getElementById("contenido");
     iniciar(pedido);
-  } else if (!leido()) {
+  } else if (activo && document.querySelector('[data-tour="ficha-tipo"]')) {
+    var pendiente = null;
+    try { pendiente = localStorage.getItem(PENDIENTE); localStorage.removeItem(PENDIENTE); } catch (e) {}
+    if (pendiente === "ficha" && !marcado("ficha")) { ultimo = document.getElementById("contenido"); iniciar("ficha"); }
+  } else if (activo && !leido() && window.location.pathname === "/") {
     ultimo = document.activeElement;
     abrir();
   }
@@ -790,17 +901,31 @@
   var items = pasos.querySelectorAll("[data-bi-paso]");
   var vista = document.querySelector("[data-bi-vista]");
   var mensaje = document.querySelector("[data-bi-mensaje]");
+  var replayFicha = document.querySelector('[data-onboarding-replay="ficha"]');
+  var CON_FICHA = ["personal", "taller", "taller_personal", "servicio", "tienda"];
+  function tieneFicha(v) { return CON_FICHA.indexOf(v) !== -1; }
+  function pintarReplay() {
+    var elegido = document.querySelector('.que-haces input[name="rol"]:checked');
+    if (replayFicha) replayFicha.hidden = !tieneFicha(elegido && elegido.value);
+  }
   function marcar(n) {
     items.forEach(function (li) {
       var k = parseInt(li.getAttribute("data-bi-paso"), 10);
       li.classList.toggle("actual", k === n);
       li.classList.toggle("hecho", k < n);
+      if (k === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
   }
+  var campo = document.getElementById("campo-nombre");
+  var nombre = campo && campo.querySelector("input");
   document.querySelectorAll('.que-haces input[name="rol"]').forEach(function (r) {
     r.addEventListener("change", function () {
       if (!r.checked) return;
-      marcar(2);
+      pintarReplay();
+      if (campo && window.innerWidth < 640) {
+        var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setTimeout(function () { campo.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "center" }); }, 250);
+      }
       if (mensaje) {
         var etiqueta = r.closest(".que-haces-op");
         var texto = etiqueta && etiqueta.getAttribute("data-bi-preview");
@@ -808,6 +933,18 @@
       }
     });
   });
+  if (nombre) {
+    if (nombre.value.trim()) marcar(2);
+    nombre.addEventListener("input", function () { marcar(nombre.value.trim() ? 2 : 1); });
+  }
+  pintarReplay();
   var form = pasos.parentElement && pasos.parentElement.querySelector("form");
-  if (form) form.addEventListener("submit", function () { marcar(3); });
+  if (form) form.addEventListener("submit", function () {
+    marcar(3);
+    var elegido = document.querySelector('.que-haces input[name="rol"]:checked');
+    var valor = elegido && elegido.value;
+    if (tieneFicha(valor)) {
+      try { localStorage.setItem("chambatex-onboarding-pendiente", "ficha"); } catch (e) {}
+    }
+  });
 })();

@@ -35,14 +35,15 @@ class CodigoForm(forms.Form):
 # clave → (título, ejemplo, rol de la cuenta). «Taller que busca personal» = ficha de taller + aviso (decidido 19-11).
 QUE_HACES = {
     "personal": ("Soy maquinista, muestrista u otro oficio", "Ofrezco mi trabajo: recta, remalle, muestras, corte…", "maquinista"),
-    "taller": ("Tengo un taller y busco clientes", "Confecciono para marcas y emprendedores", "taller"),
-    "taller_personal": ("Tengo un taller y busco personal", "Necesito maquinistas, ayudantes o muestristas", "taller"),
+    "taller": ("Tengo un taller", "Busco clientes o personal; publico avisos según lo que necesite", "taller"),
+    "taller_personal": ("Tengo un taller y busco personal", "Atajo: ficha de taller y aviso «Busco personal»", "taller"),
     "servicio": ("Doy un servicio", "Bordado, estampado, corte, ojal y botón…", "proveedor"),
     "tienda": ("Vendo máquinas, telas o insumos", "Tienda o vendedor", "tienda"),
-    "cliente": ("Busco taller para mi ropa o marca", "Publico lo que necesito y los talleres me escriben", "cliente"),
+    "cliente": ("Busco taller para mi ropa", "Publico lo que necesito y los talleres me escriben", "cliente"),
+    "marca": ("Soy una marca", "Publico pedidos de confección; no creo ficha", "marca"),
 }
 ROL_A_QUE_HACES = {"maquinista": "personal", "taller": "taller", "proveedor": "servicio", "tienda": "tienda",
-                   "marca": "cliente", "cliente": "cliente"}
+                   "marca": "marca", "cliente": "cliente"}
 
 
 class BienvenidaForm(forms.Form):
@@ -63,9 +64,11 @@ class BienvenidaForm(forms.Form):
     def opciones(self):
         """Para la plantilla: cada opción con su texto de ejemplo e ícono."""
         iconos = {"personal": "ph-needle", "taller": "ph-factory", "taller_personal": "ph-users-three", "servicio": "ph-scissors",
-                  "tienda": "ph-storefront", "cliente": "ph-t-shirt"}
+                  "tienda": "ph-storefront", "cliente": "ph-t-shirt", "marca": "ph-tag"}  # ph-crown no está en el subset
         actual = self["rol"].value()
-        return [{"valor": k, "titulo": t, "ejemplo": e, "icono": iconos[k], "marcado": actual == k}
+        cortos = {"personal": "Maquinista", "taller": "Tengo taller", "taller_personal": "Taller + personal",
+                  "servicio": "Servicio", "tienda": "Tienda", "cliente": "Busco taller", "marca": "Marca"}
+        return [{"valor": k, "titulo": t, "titulo_corto": cortos[k], "ejemplo": e, "icono": iconos[k], "marcado": actual == k}
                 for k, (t, e, _) in QUE_HACES.items()]
 
     def clean_rol(self):

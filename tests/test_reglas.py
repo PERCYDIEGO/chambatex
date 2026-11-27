@@ -1727,6 +1727,13 @@ class ActualizarLeadsTests(TestCase):
         self.assertEqual(codigo, 0)
         self.assertEqual(Actualizacion.objects.get(pk=int(id_)).origen, "boton")
 
+    def test_avisar_telegram_de_migraciones_pendientes(self):
+        from django.core.management import call_command
+        from unittest.mock import patch
+        with patch("sitio.management.commands.actualizacion.avisar_telegram") as aviso:
+            call_command("actualizacion", "avisar", "--texto", "Faltan migraciones en la web", stdout=StringIO())
+        aviso.assert_called_once_with("Faltan migraciones en la web")
+
     def test_terminar_resume_y_tapa_numeros(self):
         import tempfile
         from django.core.management import call_command

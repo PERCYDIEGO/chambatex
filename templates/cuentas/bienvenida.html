@@ -3,15 +3,15 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 {# Percy 25-11-2026: primero «¿Qué haces en el rubro?»: de eso sale el tipo de ficha y su avatar (persona o local) #}
-<div class="form-page">
+<div class="form-page" data-onboarding-journey="bienvenida">
   {# Onboarding: tres pasos visibles desde el inicio; el primero siempre es «tu rol». #}
   <ol class="bi-pasos" data-bi-pasos aria-label="Tus primeros pasos">
-    <li class="actual" data-bi-paso="1"><span class="bi-num">1</span><span><b>Tu rol</b><small>Lo que haces</small></span></li>
+    <li class="actual" data-bi-paso="1" aria-current="step"><span class="bi-num">1</span><span><b>Qué haces</b><small>Lo que haces</small></span></li>
     <li data-bi-paso="2"><span class="bi-num">2</span><span><b>Tu nombre</b><small>Cómo te verán</small></span></li>
-    <li data-bi-paso="3"><span class="bi-num">3</span><span><b>Listo</b><small>Tu ficha</small></span></li>
+    <li data-bi-paso="3"><span class="bi-num">3</span><span><b>Listo</b><small>Tu ficha o avisos</small></span></li>
   </ol>
-  <div class="page-head" style="padding-top:12px"><h1>¿Qué haces en el rubro?</h1><p>Elige una opción: con eso armamos tu ficha y te mostramos lo que te sirve. Lo puedes cambiar después.</p></div>
-  <form method="post" class="form" novalidate>{% csrf_token %}
+  <div class="page-head" style="padding-top:12px"><h1>¿Qué haces aquí?</h1><p>Elige una opción: con eso definimos si tienes ficha, qué avisos ves y cuáles puedes publicar. Lo puedes cambiar después.</p></div>
+  <form method="post" class="form form-bienvenida" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}
     <fieldset class="que-haces{% if form.rol.errors %} con-error{% endif %}">
@@ -19,10 +19,10 @@
       {% if form.rol.errors %}<span class="error" id="que-haces-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ form.rol.errors|join:" " }}</span>{% endif %}
       <div class="que-haces-opciones">
         {% for op in form.opciones %}
-        <label class="que-haces-op" for="rol-{{ op.valor }}" data-bi-preview="{% if op.valor == 'personal' %}Verás talleres que buscan tu oficio y podrás escribirles por WhatsApp.{% elif op.valor == 'taller' %}Tu ficha aparecerá cuando alguien busque lo que confeccionas.{% elif op.valor == 'taller_personal' %}Podrás publicar avisos para encontrar maquinistas y ayudantes.{% elif op.valor == 'servicio' %}Tu ficha aparecerá en bordado, estampado, corte y más.{% elif op.valor == 'tienda' %}Podrás mostrar máquinas, telas e insumos en tu ficha.{% else %}Publicarás lo que necesitas y los talleres te escribirán.{% endif %}">
+        <label class="que-haces-op" for="rol-{{ op.valor }}" aria-label="{{ op.titulo_corto }}" title="{{ op.titulo_corto }}" data-onboarding-rol="{{ op.valor }}" data-bi-preview="{% if op.valor == 'personal' %}Verás talleres que buscan tu oficio y podrás escribirles por WhatsApp.{% elif op.valor == 'taller' %}Tu ficha aparecerá cuando alguien busque lo que confeccionas; también puedes publicar avisos.{% elif op.valor == 'taller_personal' %}Atajo: tu ficha de taller ya está lista y te llevamos a publicar «Busco personal».{% elif op.valor == 'servicio' %}Tu ficha aparecerá en bordado, estampado, corte y más.{% elif op.valor == 'tienda' %}Podrás mostrar máquinas, telas e insumos en tu ficha.{% elif op.valor == 'marca' %}No creas ficha: publicas pedidos de confección y los talleres te escriben.{% else %}No creas ficha: publicas lo que necesitas y los talleres te escriben.{% endif %}">
           <input type="radio" name="rol" id="rol-{{ op.valor }}" value="{{ op.valor }}"{% if op.marcado %} checked{% endif %}{% if form.rol.errors %} aria-invalid="true" aria-describedby="que-haces-error"{% endif %} required>
           <i class="ph-fill {{ op.icono }}" aria-hidden="true"></i>
-          <span><b>{{ op.titulo }}</b><span class="small muted">{{ op.ejemplo }}</span></span>
+          <span><b>{{ op.titulo_corto }}</b><span class="small muted">{{ op.ejemplo }}</span></span>
         </label>
         {% endfor %}
       </div>
@@ -31,6 +31,6 @@
     <p class="bi-vista" data-bi-vista aria-live="polite"><i class="ph ph-book-open-text" aria-hidden="true"></i><span data-bi-mensaje>Aquí verás qué harás con tu ficha.</span></p>
     <button class="btn btn-primary btn-block" type="submit">Continuar</button>
   </form>
-  <p class="bi-guia" data-onboarding><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Luego te muestro <a href="{% url 'inicio' %}?tour=buscar">cómo buscar información</a>.</span></p>
+  <p class="bi-guia" data-onboarding><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Luego te muestro <a href="{% url 'inicio' %}?tour=buscar">cómo buscar información</a>.</span><button class="btn-link" type="button" data-onboarding-replay="ficha">Ver guía de mi ficha</button></p>
 </div>
 {% endblock %}

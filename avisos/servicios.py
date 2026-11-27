@@ -63,8 +63,9 @@ def publicar(usuario, **datos) -> Aviso:
             avisos_restantes=F("avisos_restantes") - 1)
         if not actualizadas:  # otro aviso se publicó al mismo tiempo y gastó el último
             raise PermissionError("Se acabaron los avisos de tu paquete.")
-    return Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion,
-                                vence=timezone.now() + timedelta(days=c.dias_aviso), **datos)
+    ahora = timezone.now()
+    return Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion, creado=ahora,
+                                vence=ahora + timedelta(days=c.dias_aviso), **datos)
 
 
 @transaction.atomic
@@ -136,7 +137,7 @@ def iniciar_prueba(perfil, request=None) -> Suscripcion | None:
         return None
     ahora = timezone.now()
     sus = Suscripcion.objects.create(usuario=usuario, plan=plan, avisos_restantes=None, es_prueba=True,
-                                     vence=ahora + timedelta(days=dias))
+                                     creado=ahora, vence=ahora + timedelta(days=dias))
     hasta = sus.vence
     Perfil.objects.filter(pk=perfil.pk).update(prueba_usada=ahora)
     usuario.perfiles.filter(Q(destacado_hasta__isnull=True) | Q(destacado_hasta__lt=hasta)).update(destacado_hasta=hasta)

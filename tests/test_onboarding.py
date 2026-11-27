@@ -19,7 +19,7 @@ class OnboardingPortadaTests(TestCase):
             self.assertContains(r, 'data-ruta="%s"' % ruta)
         for ruta in ("cuenta", "buscar"):
             self.assertContains(r, 'data-ruta="%s"' % ruta)
-        self.assertContains(r, "Primero tu cuenta, luego tu búsqueda")
+        self.assertContains(r, "Primero tu cuenta, luego tu tipo")
         self.assertContains(r, "Crear mi cuenta")
         self.assertContains(r, "Buscar información")
         # sin JS la explicación clásica sigue en la página
@@ -64,13 +64,13 @@ class OnboardingBienvenidaTests(TestCase):
         self.client.force_login(u)
         r = self.client.get(reverse("cuentas:bienvenida"))
         self.assertContains(r, "Tus primeros pasos")
-        self.assertContains(r, "Tu rol")
+        self.assertContains(r, "Qué haces")
         self.assertContains(r, "Tu nombre")
         self.assertContains(r, "Aquí verás qué harás con tu ficha.")
         self.assertContains(r, "cómo buscar información")
         self.assertContains(r, "?tour=buscar")
-        for texto in ("Verás talleres que buscan tu oficio", "Tu ficha aparecerá cuando alguien busque",
-                      "Podrás publicar avisos", "Publicarás lo que necesitas"):
+        for texto in ("Verás talleres que buscan tu oficio", "también puedes publicar avisos",
+                      "Atajo: tu ficha de taller", "No creas ficha: publicas"):
             self.assertContains(r, texto)
 
 
@@ -102,3 +102,89 @@ class PizarraPortadaTests(TestCase):
         self.assertIn('<h2 id="pz-t"', html)
         self.assertNotIn("Escribir por WhatsApp", html)
         self.assertNotIn("{#", html)  # comentario de plantilla mal cerrado  # el clic lleva al anuncio, no a WhatsApp
+
+
+class OnboardingDestinosTests(__import__("django.test").test.TestCase):
+    """Council 26-11-2026: a dónde va cada uno tras «¿Qué haces aquí?» y que la ficha no se pierda."""
+
+    def _usuario(self, cel):
+        from cuentas.models import Usuario
+        u = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password="chamba2026x")
+        self.client.force_login(u)
+        return u
+
+    def test_cliente_sin_confirmar_va_directo_a_confirmar_celular(self):
+        self._usuario("955000181")
+        r = self.client.post("/cuenta/bienvenida/", {"nombre": "Ana", "rol": "cliente"})
+        self.assertIn("/cuenta/verificar-celular/", r["Location"])
+
+    def test_taller_nuevo_va_a_mi_ficha_y_maquinista_a_quien_contrata(self):
+        self._usuario("955000182")
+        r = self.client.post("/cuenta/bienvenida/", {"nombre": "Taller Ana", "rol": "taller"})
+        self.assertEqual(r["Location"], "/mi-ficha/")
+        self.client.logout()
+        self._usuario("955000183")
+        r = self.client.post("/cuenta/bienvenida/", {"nombre": "Luis", "rol": "personal"})
+        self.assertIn("personal=1", r["Location"])
+
+    def test_pasar_a_cliente_y_volver_a_taller_recupera_la_misma_ficha(self):
+        from directorio.models import Perfil
+        u = self._usuario("955000184")
+        self.client.post("/cuenta/bienvenida/", {"nombre": "Taller Ana", "rol": "taller"})
+        ficha = Perfil.objects.get(dueno=u)
+        self.client.post("/cuenta/bienvenida/", {"nombre": "Taller Ana", "rol": "cliente"})
+        ficha.refresh_from_db()
+        self.assertEqual(ficha.dueno_id, u.pk)
+        self.assertFalse(ficha.activo)
+        self.client.post("/cuenta/bienvenida/", {"nombre": "Taller Ana", "rol": "taller"})
+        self.assertEqual(Perfil.objects.filter(dueno=u).count(), 1)
+        ficha.refresh_from_db()
+        self.assertTrue(ficha.activo)
+
+
+class OnboardingDesdeTourTests(__import__("django.test").test.TestCase):
+    def test_bienvenida_con_next_a_si_misma_no_vuelve_a_bienvenida(self):
+        from cuentas.models import Usuario
+        u = Usuario.objects.create_user("955000185", "Usuario 185", password="chamba2026x")
+        self.client.force_login(u)
+        r = self.client.post("/cuenta/bienvenida/?next=/cuenta/bienvenida/", {"nombre": "Taller Ana", "rol": "taller",
+                                                                               "next": "/cuenta/bienvenida/"})
+        self.assertEqual(r["Location"], "/mi-ficha/")
+
+
+class OnboardingJourneysTests(__import__("django.test").test.TestCase):
+    """26-11-2026: un diálogo global, cada guía tagueada y toggle visible para activar/desactivar."""
+
+    def test_dialogo_y_toggle_viven_en_todas_las_paginas(self):
+        r = self.client.get(reverse("avisos:lista"))
+        self.assertContains(r, 'id="tour-chambatex"')
+        self.assertContains(r, 'data-onboarding-journey=""')
+        self.assertContains(r, 'id="onboarding-toggle"')
+        self.assertContains(r, 'aria-pressed="true"')
+        self.assertContains(r, "Guías: sí")
+        self.assertContains(r, 'data-onboarding-replay="elegir"')
+
+    def test_cada_entrada_lleva_su_journey(self):
+        html = self.client.get(reverse("inicio")).content.decode()
+        for j, ruta in (("cuenta", "cuenta"), ("buscar", "buscar"), ("ficha", "ficha"), ("publicar", "publicar")):
+            self.assertIn('data-ruta="%s" data-onboarding-journey="%s"' % (ruta, j), html.replace("\n", ""))
+        self.assertIn('data-onboarding-journey="buscar" style="--i:0"', html)
+
+    def test_mi_ficha_esta_tagueada_y_ofrece_replay(self):
+        u = Usuario.objects.create_user("955000190", "Taller Guía", password="chamba2026x")
+        self.client.force_login(u)
+        r = self.client.get("/mi-ficha/")
+        self.assertContains(r, 'data-onboarding-journey="ficha"')
+        for marca in ("ficha-tipo", "ficha-foto", "ficha-guardar"):
+            self.assertContains(r, 'data-tour="%s"' % marca)
+        self.assertContains(r, 'data-onboarding-replay="ficha"')
+        self.assertContains(r, "¿Cómo lleno mi ficha?")
+
+    def test_bienvenida_taguea_el_rol_y_ofrece_la_guia_de_ficha(self):
+        u = Usuario.objects.create_user("955000191", "Usuario 191", password="chamba2026x")
+        self.client.force_login(u)
+        r = self.client.get(reverse("cuentas:bienvenida"))
+        self.assertContains(r, 'data-onboarding-journey="bienvenida"')
+        self.assertContains(r, 'data-onboarding-rol="taller"')
+        self.assertContains(r, 'data-onboarding-replay="ficha"')
+

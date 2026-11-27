@@ -11,23 +11,25 @@
 | Ver listas | Solo la 1ª página de cada lista | Todo (página 2 en adelante) | Todo |
 | Ver fichas y avisos sueltos | Sí (llegan desde Google) | Sí | Sí |
 | Contactar / postular | → crear cuenta | Sí, gratis (límite 40/día) | Sí |
-| Publicar avisos | → crear cuenta | 1 aviso a la vez, 15 días | Más avisos, más días |
+| Publicar avisos | → crear cuenta | 1 aviso a la vez, 15 días | Más avisos, 30 días por aviso |
 | Salir primero | — | Orden normal | **Destacado**: arriba en su lista, con sello |
 | Estadísticas de su ficha | — | Solo el total de visitas | **Detalle**: toques a WhatsApp, por día y por zona |
-| «Busco personal» | — | El aviso se publica | **Se avisa a los maquinistas de su zona** |
+| «Busco personal» | — | El aviso se publica | Alerta a maquinistas: **pendiente (fase 4)** |
 
 ### Planes (precios iguales a hoy, editables en Admin → Planes)
-| Plan | Precio | Avisos | Días por aviso | Destacado | Estadísticas | Alerta a maquinistas |
+| Plan | Precio | Avisos | Días por aviso | Destacado | Estadísticas | Alerta a maquinistas (fase 4) |
 |---|---|---|---|---|---|---|
 | Gratis | S/ 0.00 | 1 a la vez | 15 | No | Total | No |
 | 20 avisos | S/ 10.00 pago único (180 días) | 20 | 30 | 7 días | Detalle mientras dure | No |
-| Ilimitado | S/ 30.00 al mes | Sin límite | 30 | Todo el mes | Detalle | Sí |
+| Ilimitado | S/ 30.00 al mes | Sin límite | 30 | Todo el mes | Detalle | Pendiente |
 
-Los días de aviso y de destacado ya son campos del Plan. Las estadísticas y la alerta van como casillas nuevas
-del Plan (`con_estadisticas`, `con_alerta_personal`) para que Percy las mueva entre planes sin tocar código.
+> Ajustado al código vigente (`avisos/migrations/0007_planes_embudo.py`): el paquete de 20 avisos da 30 días por aviso y la ficha sale primero 7 días. La tabla anterior decía 15 días y 1 día.
+
+Los días de aviso y de destacado ya son campos del Plan. Las estadísticas van como casilla nueva del Plan
+(`con_estadisticas`). La alerta a maquinistas está prevista en fase 4 y aún no envía mensajes.
 
 ## Prueba gratis de 7 días (Percy 24-11: «rentabilizar y darles algo gratis para que vean que es beneficioso»)
-- **Qué incluye:** todo Ilimitado (destacado, estadísticas con detalle, avisos sin límite, alerta a maquinistas).
+- **Qué incluye:** todo Ilimitado disponible hoy (destacado, estadísticas con detalle, avisos sin límite). La alerta a maquinistas queda pendiente de fase 4.
 - **Cuándo empieza:** sola, cuando la ficha queda completa (foto o descripción). Sin Yape.
 - **Durante:** en Mi ficha «Te quedan N días de prueba · te vieron X personas y Y tocaron WhatsApp».
 - **Al terminar:** resumen con sus números («te vieron 52, te escribieron 9») + Ilimitado S/ 30 y 20 avisos S/ 10.

@@ -49,9 +49,10 @@ class AvisoForm(forms.ModelForm):
                    "pago": forms.TextInput(attrs={"placeholder": "Ej.: S/ 35 por día"}),
                    "tipo": forms.RadioSelect}
 
-    def __init__(self, *args, rol, perfil=None, **kwargs):
+    def __init__(self, *args, rol=None, perfil=None, **kwargs):
         super().__init__(*args, **kwargs)
-        permitidos = Aviso.TIPOS_POR_ROL.get(rol, [Aviso.Tipo.TALLER])
+        clave = perfil.tipo if perfil and perfil.tipo else rol
+        permitidos = Aviso.TIPOS_POR_FICHA.get(clave, [Aviso.Tipo.TALLER])
         self.fields["tipo"].choices = [(t.value, t.label) for t in permitidos]
         self.fields["tipo"].initial = permitidos[0].value
         if len(permitidos) > 1:
@@ -77,12 +78,17 @@ class AvisoForm(forms.ModelForm):
 
 
 class PagoForm(forms.ModelForm):
+    numero_operacion = forms.CharField(
+        label="Número de operación", required=True, max_length=30,
+        help_text="Cópialo de la captura; si no sale, escríbenos por WhatsApp con la captura.",
+        widget=forms.TextInput(attrs={"inputmode": "numeric"}),
+    )
+
     class Meta:
         model = Pago
         fields = ["metodo", "captura", "numero_operacion"]
         labels = {"metodo": "Pagaste con", "captura": "Captura del pago", "numero_operacion": "Número de operación"}
-        widgets = {"metodo": forms.RadioSelect, "captura": forms.ClearableFileInput(attrs={"accept": "image/*"}),
-                   "numero_operacion": forms.TextInput(attrs={"inputmode": "numeric"})}
+        widgets = {"metodo": forms.RadioSelect, "captura": forms.ClearableFileInput(attrs={"accept": "image/*"})}
 
 
 def lista(request):
@@ -156,7 +162,7 @@ def nuevo(request):
     if not cupo.puede:
         messages.info(request, cupo.texto + " Elige un plan para seguir publicando.")
         return redirect("avisos:planes")
-    perfil = request.user.perfiles.first()
+    perfil = request.user.perfiles.first() if request.user.tiene_ficha_propia else None
     form = AvisoForm(request.POST or None, rol=request.user.rol, perfil=perfil)
     pedido = request.GET.get("tipo", "")  # 25-11-2026: «Tengo un taller y busco personal» llega con ?tipo=personal
     if request.method == "GET" and pedido in {v for v, _ in form.fields["tipo"].choices}:
@@ -194,7 +200,8 @@ def pausar(request, pk):
 
 
 def planes(request):
-    pendiente = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.PENDIENTE).select_related("plan").first()
+    pendiente = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.PENDIENTE).select_related("plan").order_by("-creado").first()
+    rechazado = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.RECHAZADO).select_related("plan").order_by("-creado").first()
     activos = list(servicios.suscripciones_vigentes(request.user)) if request.user.is_authenticated else []
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     # embudo: quien todavía no usó su prueba gratis ve que puede probar el plan completo
@@ -204,8 +211,8 @@ def planes(request):
         not request.user.is_authenticated or (request.user.tiene_ficha_propia and not servicios.prueba(request.user)
                                               and not servicios.prueba_usada_en_dispositivo(request, request.user)))
     return render(request, "avisos/planes.html", {"planes": Plan.objects.filter(activo=True), "pendiente": pendiente,
-                                                  "activos": activos, "cupo": cupo,
-                                                  "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
+                                                   "rechazado": rechazado, "activos": activos, "cupo": cupo,
+                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
 
 
 @login_required

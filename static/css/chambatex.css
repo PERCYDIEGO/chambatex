@@ -67,12 +67,14 @@ i.ph,i[class^="ph-"]{line-height:1}
 .nav a{padding:12px 16px;border-radius:var(--r-md);text-decoration:none;color:var(--text-2);font-weight:600}
 .nav a:hover{background:var(--surface-2);color:var(--text)}
 .nav a[aria-current="page"]{color:var(--text);background:var(--surface-2)}
+.nav a.nav-planes{color:var(--text-2)}
+.nav a.nav-planes:hover,.nav a.nav-planes[aria-current="page"]{color:var(--text);background:var(--surface-2)}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 @media(min-width:900px){.nav{display:flex}}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-md);border:1px solid var(--border-strong);background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;color:var(--text);white-space:nowrap;font-size:15px}
 .btn:hover{background:var(--surface-2)}
-.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .btn-ghost{border-color:transparent;background:transparent}
@@ -82,8 +84,12 @@ i.ph,i[class^="ph-"]{line-height:1}
 .btn i{font-size:20px}
 .ico-wa{width:20px;height:20px;fill:var(--wa);flex:none}
 .btn-primary .ico-wa{fill:currentColor}
-.hide-sm{display:none} @media(min-width:900px){.hide-sm{display:inline-flex}}
-.only-sm{display:inline-flex} @media(min-width:900px){.only-sm{display:none}}
+.wa-atencion{display:inline-flex;align-items:center;gap:6px;min-height:44px;vertical-align:middle;color:var(--wa);font-weight:600;text-decoration:none}
+.wa-atencion:hover{color:var(--wa);text-decoration:underline}
+.wa-atencion .ico-wa{width:18px;height:18px;fill:currentColor}
+.wa-atencion b{font-weight:600}
+.hide-sm{display:none} @media(min-width:1000px){.hide-sm{display:inline-flex}}
+.only-sm{display:inline-flex} @media(min-width:1000px){.only-sm{display:none}}
 
 /* menú de cuenta */
 .menu{position:relative}
@@ -96,7 +102,9 @@ i.ph,i[class^="ph-"]{line-height:1}
 /* nav inferior móvil */
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .bottom a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--text-3);text-decoration:none;padding:4px 0;min-height:48px;justify-content:center}
-.bottom a i{font-size:24px} .bottom a[aria-current="page"]{color:var(--accent)}
+.bottom a i{font-size:24px} .bottom a[aria-current="page"]{color:var(--accent);background:var(--accent-soft);border-radius:var(--r-sm)}
+.bottom a.nav-planes{color:var(--text-3)}
+.bottom a.nav-planes[aria-current="page"]{color:var(--accent)}
 @media(min-width:900px){.bottom{display:none}}
 
 /* hero + buscador */
@@ -259,6 +267,7 @@ i.ph,i[class^="ph-"]{line-height:1}
 .field .error i,.form-error i{font-size:18px;flex:none;margin-top:1px}
 .form-error{background:var(--danger-soft);padding:12px;border-radius:var(--r-md)}
 .field [aria-invalid="true"]{border-color:var(--danger);border-width:2px}
+.field [aria-invalid="true"]:focus,.field [aria-invalid="true"]:focus-visible{border-color:var(--danger);outline-color:var(--danger)}
 fieldset.field{border:0;padding:0;margin:0}
 .checks{display:grid;gap:2px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .checks label,.radios label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
@@ -1182,7 +1191,10 @@ body.teclado .bottom{display:none}
 .que-haces-op:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
 .que-haces-op:has(input:checked) b{color:var(--accent-soft-fg)}
 .que-haces-op:focus-within{outline:3px solid var(--focus);outline-offset:2px}
-.que-haces.con-error .que-haces-op{border-color:var(--danger,#B3261E)}
+/* council 26-11: un solo contorno rojo para el grupo (no 7 tarjetas rojas) y el error con su estilo */
+.que-haces.con-error .que-haces-opciones{outline:2px solid var(--danger);outline-offset:4px;border-radius:var(--r-md)}
+.que-haces > .error{display:flex;gap:6px;align-items:flex-start;color:var(--danger);font-weight:600;font-size:14px;margin:0 0 10px}
+.que-haces > .error i{font-size:18px;flex:none;margin-top:1px}
 @media (forced-colors:active){.que-haces-op:has(input:checked){outline:3px solid Highlight}}
 /* council 25-11-2026 (2): local dibujado y bienvenida */
 .thumb .thumb-av .av-glifo,.av-sm .av-glifo,.muro-item .av-glifo{display:none}  /* en tamaño chico solo toldo y letrero */
@@ -1234,7 +1246,7 @@ body.teclado .bottom{display:none}
 .tour-cerrar{width:48px;min-height:48px}
 .tour-titulo{font-size:22px;margin:0 0 6px}
 .tour-texto{margin:0;color:var(--text-2);font-size:14px;line-height:1.45}
-.tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}
+.tour-para{margin:0 0 4px;font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
 .tour-capitulos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
 .tour-capitulo{display:flex;align-items:center;gap:10px;min-height:72px;padding:12px;border:1px solid var(--accent);border-radius:var(--r-md);background:var(--surface);color:var(--text);text-align:left;cursor:pointer;animation:guia-ruta-entra .45s ease both;animation-delay:calc(var(--i,0) * 70ms)}
 .tour-capitulo-num{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:800 13px var(--f-head)}
@@ -1262,9 +1274,18 @@ body.teclado .bottom{display:none}
 .tour-progreso .btn-link{font-size:12px}
 .tour-progreso b{display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:800 13px var(--f-head)}
 .tour-linea{position:relative;flex:1;height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
-.tour-linea i{display:block;height:100%;width:33%;border-radius:99px;background:linear-gradient(90deg,var(--brand-2),var(--accent));transition:width .35s ease}
+.tour-linea i{display:block;height:100%;width:33%;border-radius:99px;background:var(--accent);transition:width .35s ease}
 .tour [hidden]{display:none!important}
-@media(max-width:599px){.guia-inicio{padding:16px}.guia-inicio-btn{width:100%}.tour-capitulos{grid-template-columns:1fr}}
+@media(max-width:599px){
+  .guia-inicio{padding:16px}.guia-inicio-btn{width:100%}.tour-capitulos{grid-template-columns:1fr}
+  .tour-elegir .tour-capitulos{gap:6px;margin:8px 0 2px}
+  .tour-elegir .tour-capitulo{min-height:56px;padding:8px 10px}
+  .tour-elegir .tour-capitulo small,.tour-elegir .tour-ruta small{display:none}
+  .tour-elegir .tour-subtitulo{margin:8px 0 4px}
+  .tour-elegir .tour-rutas{gap:6px;margin:8px 0}
+  .tour-elegir .tour-ruta{min-height:44px;padding:8px 10px}
+  .tour-elegir .tour-pie{margin-top:8px}
+}
 @media (prefers-reduced-motion: reduce){.guia-inicio-hilo,.guia-inicio.llama .guia-inicio-btn,.tour-ruta,.tour-caja,.tour-foco,.tour-linea i{animation:none!important;transition:none!important}}
 @media print{.guia-inicio,.tour{display:none!important}}
 
@@ -1287,6 +1308,17 @@ body.teclado .bottom{display:none}
 .bi-vista.actualiza{animation:bi-entra .3s ease}
 @keyframes bi-entra{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(max-width:420px){.bi-pasos small{display:none}.bi-pasos b{font-size:12px}.bi-pasos{gap:4px}.bi-num{width:24px;height:24px}}
+@media(min-width:360px) and (max-width:639px){.que-haces-opciones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px){
+  .que-haces-op{min-height:52px;padding:10px;gap:8px}
+  .que-haces-op > i{font-size:20px}
+  .que-haces-op b{font-size:15px;line-height:1.18}
+  .que-haces-op .small{display:none}
+  .bi-pasos{position:sticky;top:64px;z-index:5;margin:-6px 0 6px;padding:6px 0;background:var(--bg)}
+  .form-bienvenida{padding-bottom:132px}
+  .form-bienvenida button[type=submit]{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:40;width:auto;box-shadow:var(--shadow)}
+  body:has(.form-bienvenida) .toasts{top:160px;bottom:auto}
+}
 @media (prefers-reduced-motion: reduce){.bi-pasos .actual .bi-num,.bi-vista.actualiza{animation:none}}
 @media (forced-colors:active){.bi-pasos .actual .bi-num{outline:2px solid Highlight}.tour-foco{border-color:Highlight}}
 
@@ -1394,3 +1426,34 @@ body.teclado .bottom{display:none}
 .tour-puntos i.actual{width:22px;border-radius:99px;background:var(--accent)}
 .tour[data-paso]::backdrop{background:transparent}
 .tour-foco{box-shadow:0 0 0 9999px rgb(10 12 18/.6),0 0 0 6px color-mix(in srgb,var(--brand-2) 22%,transparent),0 12px 34px rgb(0 0 0/.28)}
+
+/* council onboarding 26-11-2026 (claude) */
+#tour-chambatex .tour-titulo:focus:not(:focus-visible){outline:none}
+#tour-chambatex .tour-titulo:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tour-cabecera{margin-bottom:4px}
+.tour [hidden]{display:none!important}
+body[data-autenticado="1"] [data-solo-invitado]{display:none}
+.bi-pasos li.hecho .bi-num{font-size:0}
+.bi-pasos li.hecho .bi-num::after{content:"✓";font-size:13px}
+.check-legal{align-items:flex-start}.check-legal input{margin-top:2px}
+/* solo pantallas de cuenta (entrar, crear, clave, olvidé, confirmar): centradas en escritorio */
+@media(min-width:900px){.form-page:has(input[autocomplete=current-password],input[autocomplete=new-password],input[autocomplete=username],#pedir-clave,.verificar-card){margin-inline:auto;max-width:520px;padding-top:32px}}
+.form-page:has(input[autocomplete=current-password],input[autocomplete=new-password],input[autocomplete=username],#pedir-clave,.verificar-card) .page-head{margin-bottom:20px}
+.verificar-card{padding:16px;display:grid;grid-template-columns:1fr;gap:10px}
+.verificar-card p{margin:0}
+
+/* onboardings 26-11-2026: toggle visible, replay y guía de ficha por journey */
+.onboarding-toggle{min-width:44px;gap:5px}
+.onboarding-toggle::after{content:attr(data-estado);font-size:11px;font-weight:800;line-height:1}
+.onboarding-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+.onboarding-toggle.apagado{color:var(--text-3);opacity:.7}
+.onboarding-toggle-txt{display:none}
+@media(min-width:1100px){.onboarding-toggle{width:auto;padding:0 12px}.onboarding-toggle-txt{display:inline;font-size:14px;font-weight:700}.onboarding-toggle::after{content:none}}
+.menu-list button[data-onboarding-replay],footer button[data-onboarding-replay]{cursor:pointer}
+[data-onboarding-replay][hidden]{display:none!important}
+body[data-autenticado="0"] [data-solo-autenticado],body:not([data-tiene-ficha="1"]) [data-solo-ficha]{display:none}
+[data-onboarding-journey="ficha"] .onboarding-replay{margin-top:8px;min-height:44px}
+body:has(dialog.tour[open]) .form-bienvenida button[type=submit]{position:static}
+@media(max-width:639px){
+  body:has(.form-bienvenida) .tour-caja-movil{bottom:calc(76px + 52px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 222px - env(safe-area-inset-bottom,0px))}
+}

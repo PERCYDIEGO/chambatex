@@ -19,7 +19,7 @@ import django
 django.setup()
 
 from avisos.models import Aviso
-from cuentas.models import Usuario
+from cuentas.models import Usuario, normalizar_celular
 from directorio import carga_manual
 from directorio.models import Perfil, Zona
 from django.db.models import Count, Q
@@ -151,7 +151,7 @@ MAIN_KB = {
         [{"text": "🔄 Actualizar"}, {"text": "📈 Progreso"}],
         [{"text": "➕ Cargar lead"}, {"text": "🔎 Buscar"}],
         [{"text": "📁 Fichas"}, {"text": "📣 Avisos"}],
-        [{"text": "👥 Usuarios"}, {"text": "❓ Ayuda"}],
+        [{"text": "👥 Usuarios"}, {"text": "✅ Verificar"}],
         [{"text": "⚙️ Más"}],
     ],
     "resize_keyboard": True,
@@ -171,6 +171,8 @@ COMANDOS = [
     {"command": "fichas", "description": "Contar fichas"},
     {"command": "avisos", "description": "Contar avisos"},
     {"command": "usuarios", "description": "Últimas cuentas creadas"},
+    {"command": "verificar", "description": "Confirmar el celular de una cuenta"},
+    {"command": "cancelar", "description": "Cancelar la acción en curso"},
     {"command": "logs", "description": "Últimas líneas del registro"},
     {"command": "admin", "description": "Enlaces del panel"},
     {"command": "nuevo", "description": "Nueva conversación con el agente"},
@@ -330,8 +332,8 @@ def panel_mas():
         [boton("🔄 Actualizar", "a:actualizar"), boton("➕ Cargar lead", "a:lead")],
         [boton("🔎 Buscar", "a:buscar"), boton("📁 Fichas", "a:fichas")],
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
-        [boton("👥 Usuarios", "a:usuarios"), boton("❓ Ayuda", "a:ayuda")],
-        [boton("🔗 Admin", "a:admin")],
+        [boton("👥 Usuarios", "a:usuarios"), boton("✅ Verificar celular", "v:pedir")],
+        [boton("❓ Ayuda", "a:ayuda"), boton("🔗 Admin", "a:admin")],
         [boton("🔙 Menú", "a:menu")],
     ]}
 
@@ -379,7 +381,8 @@ def cmd_menu(chat, _=""):
 def cmd_ayuda(chat, _=""):
     enviar(chat, "<b>❓ Cómo usarme</b>\n\n"
            "Escribe cualquier pedido en lenguaje natural y OpenCode lo ejecuta en la carpeta ChambaTex.\n"
-           "Los botones de abajo son atajos: estado, usuarios, progreso, actualizar leads, cargar un lead, buscar y ver logs.\n"
+           "Los botones de abajo son atajos: estado, usuarios, verificar celular, progreso, actualizar leads, cargar un lead, buscar y ver logs.\n"
+           "Para confirmar un celular: /verificar 9xxxxxxxx y ✅ Marcar verificado. No hace falta entrar al Admin.\n"
            "Solo obedezco a Percy.\n"
            "Para empezar de cero: /nuevo. Para frenar al agente: /detener.", MAIN_KB, html=True)
 
@@ -431,6 +434,8 @@ def cmd_actualizar(chat, _=""):
 def cmd_nuevo(chat, _=""):
     ESTADO.pop("session_id", None)
     ESTADO.pop("wizard", None)
+    ESTADO.pop("verificar", None)
+    ESTADO.pop("esperando", None)
     guardar_estado()
     enviar(chat, "🆕 Nueva conversación: tu próxima instrucción empieza desde cero.", MAIN_KB)
 
@@ -442,6 +447,105 @@ def cmd_detener(chat, _=""):
 def cmd_admin(chat, _=""):
     enviar(chat, f"<b>🔗 Paneles</b>\nLocal: {LOCAL_URL}/{ADMIN_RUTA}/actualizar-leads/\n"
            f"Web: {PROD_URL}/{ADMIN_RUTA}/actualizar-leads/", MAIN_KB, html=True)
+
+
+def dato_verificacion(accion, celular, pk=None):
+    argumentos = ["verificar_celular", accion, celular]
+    if pk:
+        argumentos += ["--id", str(pk)]
+    crudo = manage_nube(*argumentos)
+    try:
+        dato = json.loads(crudo)
+    except (TypeError, ValueError):
+        log(f"verificar: respuesta no válida en {accion}")
+        return None
+    return dato if isinstance(dato, dict) else None
+
+
+def cmd_verificar(chat, texto=""):
+    celular = normalizar_celular(texto)
+    if len(celular) != 9 or not celular.startswith("9"):
+        ESTADO["esperando"] = "verificar"
+        ESTADO.pop("verificar", None)
+        guardar_estado()
+        enviar(chat, "<b>✅ Verificar celular</b>\n\n"
+               "Escribe los 9 dígitos del celular de la cuenta (acepta +51).\n"
+               "Escribe /cancelar para salir.", html=True)
+        return
+    dato = dato_verificacion("buscar", celular)
+    if dato is None:
+        enviar(chat, "⚠️ No pude consultar Supabase. Revisa el registro del bot.", MAIN_KB)
+        return
+    if not dato.get("encontrado"):
+        enviar(chat, "No encontré una cuenta con ese celular en Supabase.", MAIN_KB)
+        return
+    ESTADO["verificar"] = {
+        "id": dato.get("id"), "celular": celular,
+        "nombre": dato.get("nombre", ""),
+    }
+    ESTADO.pop("esperando", None)
+    guardar_estado()
+    rol = dict(Usuario.Rol.choices).get(dato.get("rol"), "")
+    if dato.get("equipo"):
+        rol = (rol + " · equipo").strip()
+    estado = "ya figura verificada" if dato.get("verificado") else "todavía no está verificada"
+    texto = (f"<b>¿Confirmas esta verificación?</b>\n\n"
+             f"<b>#{esc(dato.get('id'))} {esc(dato.get('nombre'))}</b> · {esc(rol)}\n"
+             f"Celular: {esc(dato.get('celular') or '(oculto)')} · {estado}\n\n"
+             "Confirma solo si la persona te escribió desde ese número.")
+    teclado = {"inline_keyboard": [[boton("✅ Marcar verificado", "v:confirmar"),
+                                    boton("❌ Cancelar", "v:cancelar")]]}
+    enviar(chat, texto, teclado, html=True)
+
+
+def cmd_cancelar(chat, _=""):
+    borrar_wizard(chat)
+    ESTADO.pop("verificar", None)
+    ESTADO.pop("esperando", None)
+    guardar_estado()
+    enviar(chat, "Cancelado.", MAIN_KB)
+
+
+def manejar_verificacion(chat, mensaje, accion):
+    if accion == "pedir":
+        ESTADO["esperando"] = "verificar"
+        ESTADO.pop("verificar", None)
+        guardar_estado()
+        editar(chat, mensaje, "<b>✅ Verificar celular</b>\n\n"
+               "Escribe los 9 dígitos del celular de la cuenta (acepta +51).\n"
+               "Escribe /cancelar para salir.", html=True)
+        return
+    pendiente = ESTADO.get("verificar")
+    if not pendiente:
+        editar(chat, mensaje, "Ya no hay una verificación pendiente.", MAIN_KB)
+        return
+    if accion == "cancelar":
+        ESTADO.pop("verificar", None)
+        ESTADO.pop("esperando", None)
+        guardar_estado()
+        editar(chat, mensaje, "Cancelado.", MAIN_KB)
+        return
+    if accion not in ("confirmar", "deshacer"):
+        return
+    operacion = "desmarcar" if accion == "deshacer" else "marcar"
+    dato = dato_verificacion(operacion, pendiente.get("celular", ""), pendiente.get("id"))
+    if dato is None:
+        editar(chat, mensaje, "⚠️ No pude escribir en Supabase. Revisa el registro del bot.", MAIN_KB)
+        return
+    log(f"verificación por Telegram: cuenta #{dato.get('id')} {operacion} por chat {chat}")
+    visible = dato.get("celular") or "9···" + str(pendiente.get("celular", ""))[-3:]
+    if accion == "confirmar":
+        texto = (f"✅ <b>Celular verificado</b>\n\n"
+                 f"<b>#{esc(dato.get('id'))} {esc(dato.get('nombre'))}</b> · {esc(visible)}\n\n"
+                 "Si te equivocaste, puedes deshacerlo.")
+        teclado = {"inline_keyboard": [[boton("↩️ Deshacer", "v:deshacer"),
+                                        boton("❌ Terminar", "v:cancelar")]]}
+    else:
+        texto = (f"↩️ <b>Verificación quitada</b>\n\n"
+                 f"<b>#{esc(dato.get('id'))} {esc(dato.get('nombre'))}</b> · {esc(visible)}")
+        teclado = {"inline_keyboard": [[boton("✅ Marcar de nuevo", "v:confirmar"),
+                                        boton("❌ Terminar", "v:cancelar")]]}
+    editar(chat, mensaje, texto, teclado, html=True)
 
 
 def cmd_logs(chat, _=""):
@@ -663,6 +767,15 @@ def guardar_lead(chat, mensaje):
 
 def manejar_texto(chat, mensaje):
     texto = (mensaje.get("text") or "").strip()
+    if texto in ("/cancelar", "/cancel"):
+        cmd_cancelar(chat)
+        return
+    if ESTADO.get("esperando") == "verificar":
+        ESTADO.pop("esperando", None)
+        guardar_estado()
+        if texto:
+            cmd_verificar(chat, texto)
+        return
     if ESTADO.get("esperando") == "buscar":
         ESTADO.pop("esperando", None)
         guardar_estado()
@@ -691,6 +804,9 @@ def manejar_callback(cq):
     mid = mensaje.get("message_id")
     responder(cq["id"])
     if chat != OWNER_ID:
+        return
+    if datos.startswith("v:"):
+        manejar_verificacion(chat, mid, datos[2:])
         return
     if datos == "x:cancel":
         borrar_wizard(chat)
@@ -744,6 +860,9 @@ COMANDOS_TEXTO = {
     "/fichas": cmd_fichas,
     "/avisos": cmd_avisos,
     "/usuarios": cmd_usuarios,
+    "/verificar": cmd_verificar,
+    "/cancelar": cmd_cancelar,
+    "/cancel": cmd_cancelar,
     "/logs": cmd_logs,
     "/admin": cmd_admin,
     "/nuevo": cmd_nuevo,
@@ -760,6 +879,7 @@ BOTONES_TEXTO = {
     "📁 Fichas": cmd_fichas,
     "📣 Avisos": cmd_avisos,
     "👥 Usuarios": cmd_usuarios,
+    "✅ Verificar": lambda c, a: cmd_verificar(c),
     "⚙️ Más": lambda c, a: enviar(c, *panel_mas()),
     "❓ Ayuda": cmd_ayuda,
 }

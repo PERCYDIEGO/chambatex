@@ -69,7 +69,7 @@ class PagarSinDatosDeCobroTests(TestCase):
         with patch("sitio.context._qr_repo", return_value=False):
             respuesta = self.client.get(self.url)
         self.assertContains(respuesta, "No envíes dinero todavía")
-        self.assertNotContains(respuesta, "Enviar comprobante")
+        self.assertNotContains(respuesta, "Enviar captura")
 
     def test_con_numero_muestra_formulario(self):
         conf = Configuracion.actual()
@@ -77,9 +77,10 @@ class PagarSinDatosDeCobroTests(TestCase):
         conf.pago_titular = "Percy D"
         conf.save()
         respuesta = self.client.get(self.url)
-        self.assertContains(respuesta, "Enviar comprobante")
+        self.assertContains(respuesta, "Enviar captura")
         self.assertContains(respuesta, "Percy D")
-        self.assertContains(respuesta, "me avisa automáticamente por Telegram")
+        self.assertContains(respuesta, "Revisamos el pago")
+        self.assertContains(respuesta, "Cópialo de la captura")
 
     def test_qr_del_repo_se_usa_si_existe(self):
         conf = Configuracion.actual()
@@ -96,7 +97,7 @@ class PagarSinDatosDeCobroTests(TestCase):
         with patch("sitio.context._qr_repo", return_value=False):
             respuesta = self.client.get(self.url)
         self.assertNotContains(respuesta, "/static/qr/yape.jpg")
-        self.assertContains(respuesta, "Enviar comprobante")
+        self.assertContains(respuesta, "Enviar captura")
 
 
 class AlertasActualizacionTests(TestCase):

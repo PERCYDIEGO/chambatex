@@ -52,7 +52,9 @@
       {% if campo.errors %}<span class="error" id="{{ campo.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ campo.errors|join:" " }}</span>{% endif %}
       {% include "directorio/_avatar_editor.html" with grupos=form.avatar_grupos con_foto=perfil.avatar negocio=form.es_negocio %}
     </div>{% endwith %}{% endif %}
-    {% for campo in form.basicos %}{% include "includes/campo.html" %}{% endfor %}
+    {# Guía «Mi ficha» paso 3 (claude 26-11-2026): nombre y zona juntos para poder señalarlos #}
+    <div class="form" data-tour="ficha-datos">{% for campo in form.basicos %}{% if campo.name == "nombre" or campo.name == "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
+    {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
     <details class="mas-datos" {% if perfil or form.errors %}open{% endif %}>
       <summary class="btn btn-block"><i class="ph ph-plus-circle" aria-hidden="true"></i>Completa tu ficha (opcional)</summary>
       <p class="hint" style="margin:8px 0 4px">Mientras más datos, más te escriben. Puedes llenarlo después.</p>

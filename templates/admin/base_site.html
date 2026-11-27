@@ -1,12 +1,504 @@
 {% extends "admin/base.html" %}
+{% load static %}
 
-{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ sitio.nombre_sitio|default:"ChambaTex" }}{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<style>
+:root {
+  --ct-ink: #2e3d8f;
+  --ct-ink-2: #25327a;
+  --ct-surface: #ffffff;
+  --ct-surface-2: #f6f4ef;
+  --ct-line: #e2ded3;
+  --ct-text: #1b1e29;
+  --ct-muted: #4f5565;
+  --ct-primary: #2e3d8f;
+  --ct-primary-strong: #25327a;
+  --ct-on-primary: #ffffff;
+  --ct-accent: #f0b34a;
+  --ct-accent-fg: #1b1e29;
+  --ct-soft-primary: #e7eaf6;
+  --ct-soft-accent: #fbf0d9;
+  --ct-on-ink-muted: #c5d4fa;
+  --ct-ok: #22693f;
+  --ct-warn: #7a4f00;
+  --ct-danger: #a03526;
+  --ct-error-soft: #f8e5e1;
+  --ct-radius: 14px;
+  --ct-shadow: 0 12px 30px rgba(27, 30, 41, .1);
+  --logo-bg: #2e3d8f;
+  --logo-fg: #ffffff;
+  --brand-2: #f0b34a;
+  --header-bg: var(--ct-ink);
+  --header-link-color: #e7eaf6;
+  --body-bg: var(--ct-surface-2);
+  --body-fg: var(--ct-text);
+  --body-quiet-color: var(--ct-muted);
+  --hairline-color: var(--ct-line);
+  --link-fg: var(--ct-primary);
+  --button-bg: var(--ct-primary);
+  --button-fg: var(--ct-on-primary);
+  --default-button-bg: var(--ct-primary);
+  --default-button-fg: var(--ct-on-primary);
+  --selected-row-bg: #e7eaf6;
+}
+html[data-theme="dark"] {
+  --ct-ink: #26306e;
+  --ct-ink-2: #1e275c;
+  --ct-surface: #1a1d26;
+  --ct-surface-2: #111319;
+  --ct-line: #2c303c;
+  --ct-text: #eceae4;
+  --ct-muted: #b4b8c4;
+  --ct-primary: #86a8ff;
+  --ct-primary-strong: #a3bdff;
+  --ct-on-primary: #111319;
+  --ct-accent: #f0b34a;
+  --ct-accent-fg: #1b1e29;
+  --ct-soft-primary: #222c47;
+  --ct-soft-accent: #352a14;
+  --ct-on-ink-muted: #c5d4fa;
+  --ct-ok: #6bc891;
+  --ct-warn: #e9b65a;
+  --ct-danger: #f08e7c;
+  --ct-error-soft: #3a1f1a;
+  --ct-shadow: 0 14px 34px rgba(0, 0, 0, .36);
+  --logo-bg: #2e3d8f;
+  --logo-fg: #ffffff;
+  --brand-2: #f0b34a;
+  --header-bg: var(--ct-ink);
+  --body-bg: var(--ct-surface-2);
+  --body-fg: var(--ct-text);
+  --body-quiet-color: var(--ct-muted);
+  --hairline-color: var(--ct-line);
+  --selected-row-bg: #222c47;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --ct-ink: #26306e;
+    --ct-ink-2: #1e275c;
+    --ct-surface: #1a1d26;
+    --ct-surface-2: #111319;
+    --ct-line: #2c303c;
+    --ct-text: #eceae4;
+    --ct-muted: #b4b8c4;
+    --ct-primary: #86a8ff;
+    --ct-primary-strong: #a3bdff;
+    --ct-on-primary: #111319;
+    --ct-accent: #f0b34a;
+    --ct-accent-fg: #1b1e29;
+    --ct-soft-primary: #222c47;
+    --ct-soft-accent: #352a14;
+    --ct-on-ink-muted: #c5d4fa;
+    --ct-ok: #6bc891;
+    --ct-warn: #e9b65a;
+    --ct-danger: #f08e7c;
+  --ct-error-soft: #3a1f1a;
+    --ct-shadow: 0 14px 34px rgba(0, 0, 0, .36);
+    --logo-bg: #2e3d8f;
+    --logo-fg: #ffffff;
+    --brand-2: #f0b34a;
+    --header-bg: var(--ct-ink);
+    --body-bg: var(--ct-surface-2);
+    --body-fg: var(--ct-text);
+    --body-quiet-color: var(--ct-muted);
+    --hairline-color: var(--ct-line);
+    --selected-row-bg: #222c47;
+  }
+}
+body {
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ct-text);
+  background: var(--ct-surface-2);
+  -webkit-font-smoothing: antialiased;
+}
+#header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 68px;
+  padding: 0 28px;
+  background: var(--ct-ink);
+  border: 0;
+  box-shadow: 0 6px 22px rgba(8, 17, 31, .22);
+}
+#branding { margin: 0; }
+#site-name { font-size: 0; }
+#site-name a {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #fff;
+  text-decoration: none;
+}
+.ct-logo { display: grid; place-items: center; width: 32px; height: 32px; }
+.ct-logo svg { display: block; width: 32px; height: 32px; }
+.ct-site-sub {
+  padding-left: 11px;
+  border-left: 1px solid rgba(255, 255, 255, .22);
+  color: var(--ct-on-ink-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ct-atajos { display: flex; gap: 8px; }
+.ct-atajos a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .08);
+  color: var(--header-link-color);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .18s ease, transform .18s ease;
+}
+.ct-atajos a:hover { background: var(--ct-primary); color: var(--ct-on-primary); transform: translateY(-1px); }
+#user-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--ct-on-ink-muted);
+  white-space: nowrap;
+}
+.ct-welcome strong { color: #fff; }
+.ct-user-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ct-on-ink-muted);
+  font-size: 13px;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ct-user-link:hover { color: #fff; text-decoration: underline; }
+#logout-form { display: inline-flex; margin: 0; }
+#user-tools #theme-toggle { border-radius: 9px; }
+.breadcrumbs {
+  padding: 14px 28px 0;
+  margin: 0 auto;
+  max-width: 1480px;
+  background: none;
+  color: var(--ct-muted);
+  font-size: 12px;
+}
+.breadcrumbs a { color: var(--ct-muted); }
+.main { box-sizing: border-box; width: 100%; padding: 0 28px 56px; max-width: 1480px; margin: 0 auto; min-width: 0; }
+.content, #content { min-width: 0; max-width: 100%; }
+.results { min-width: 0; max-width: 100%; }
+#nav-sidebar { background: var(--ct-surface); border-right: 1px solid var(--ct-line); }
+#nav-sidebar #nav-filter { border-radius: 9px; border-color: var(--ct-line); }
+#toggle-nav-sidebar { background: var(--ct-surface); border-color: var(--ct-line); }
+h1 {
+  margin: 0 0 20px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--ct-line);
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+h2 { font-size: 17px; letter-spacing: -.01em; }
+a { color: var(--ct-primary); }
+a:hover { color: var(--ct-primary-strong); }
+ul.messagelist li {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border-width: 1px;
+  box-shadow: var(--ct-shadow);
+}
+#content-main .module, .module {
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  overflow: hidden;
+}
+#content-main .module { margin-bottom: 18px; }
+#content-main .module caption, #content-main .module h2 {
+  background: none;
+  color: var(--ct-text);
+  padding: 16px 16px 8px;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: .02em;
+}
+#content-main .module table { border-collapse: collapse; }
+#content-main .module th, #content-main .module td { border-top: 1px solid var(--ct-line); padding: 8px 16px; }
+#content-related .module { padding: 16px 18px; box-shadow: var(--ct-shadow); }
+#content-related h2 { margin: 0 0 10px; }
+#content-related h3 { color: var(--ct-muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.actionlist li { padding: 8px 0; border-bottom: 1px solid var(--ct-line); }
+.ct-eyebrow {
+  margin: 0 0 6px;
+  color: var(--ct-primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.ct-dashboard-intro { padding-top: 24px; }
+.ct-atajos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 16px 0 28px;
+}
+.ct-quick {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid var(--ct-line);
+  border-radius: var(--ct-radius);
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+  color: var(--ct-text);
+  text-decoration: none;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.ct-quick:hover {
+  transform: translateY(-2px);
+  border-color: var(--ct-primary);
+  box-shadow: var(--ct-shadow);
+  color: var(--ct-text);
+}
+.ct-quick-k {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--ct-soft-primary);
+  color: var(--ct-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+.ct-quick--sitio .ct-quick-k { background: var(--ct-soft-accent); color: var(--ct-accent-fg); }
+.ct-quick strong { display: block; font-size: 15px; }
+.ct-quick small { display: block; margin-top: 4px; color: var(--ct-muted); font-size: 12.5px; line-height: 1.4; }
+.ct-modulos { display: none; gap: 8px; margin: 0 0 20px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.ct-modulos a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ct-line);
+  border-radius: 10px;
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ct-modulos a:hover { border-color: var(--ct-primary); color: var(--ct-primary); }
+body.dashboard #content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 24px;
+  align-items: start;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+body.dashboard #content > .ct-dashboard-intro,
+body.dashboard #content > h1 { grid-column: 1 / -1; }
+body.dashboard #content-main {
+  grid-column: 1;
+  float: none;
+  width: auto;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  align-content: start;
+}
+body.dashboard #content-main .module { margin-bottom: 0; }
+body.dashboard #content-related {
+  grid-column: 2;
+  float: none;
+  width: auto;
+  margin: 0;
+  position: sticky;
+  top: 92px;
+}
+body.dashboard br.clear { display: none; }
+input[type=text], input[type=password], input[type=email], input[type=number], input[type=url],
+input[type=tel], input[type=search], textarea, select {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--ct-line);
+  border-radius: 9px;
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  font: inherit;
+  font-size: 14px;
+}
+:focus-visible { outline: 3px solid var(--ct-primary); outline-offset: 2px; }
+#header :focus-visible { outline-color: #fff; }
+#header a, #header button { min-width: 44px; min-height: 44px; }
+#content-main .module th a, #content-main .module td a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.button, .button.default, input[type=submit], .submit-row input, button[type=submit] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ct-line);
+  border-radius: 10px;
+  background: var(--ct-surface);
+  color: var(--ct-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.button:hover, input[type=submit]:hover, button[type=submit]:hover { border-color: var(--ct-primary); transform: translateY(-1px); }
+.button.default, .submit-row input[type=submit], input[type=submit].default, .ct-btn-primary {
+  background: var(--ct-primary);
+  border-color: var(--ct-primary);
+  color: var(--ct-on-primary);
+}
+.button.default:hover, .submit-row input[type=submit]:hover, .ct-btn-primary:hover {
+  background: var(--ct-primary-strong);
+  border-color: var(--ct-primary-strong);
+}
+.ct-btn-danger { color: var(--ct-danger); border-color: var(--ct-danger); }
+.ct-btn-danger:hover { background: var(--ct-danger); color: var(--ct-on-primary); border-color: var(--ct-danger); }
+.errorlist li { color: var(--ct-danger); }
+.errornote { border-radius: 10px; }
+label { font-weight: 600; }
+.help, .helptext { color: var(--ct-muted); font-size: 12.5px; }
+table { border-color: var(--ct-line); }
+#changelist .results { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#result_list { min-width: 620px; }
+#result_list thead th { background: var(--ct-surface-2); color: var(--ct-muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+#result_list tbody tr:hover { background: var(--ct-surface-2); }
+body.login {
+  background: radial-gradient(circle at 14% 18%, var(--ct-soft-primary), transparent 38%),
+              radial-gradient(circle at 90% 88%, var(--ct-soft-accent), transparent 36%),
+              var(--ct-surface-2);
+}
+body.login #header { position: static; padding: 0 24px; background: none; box-shadow: none; }
+body.login #content { max-width: 440px; margin: 36px auto; }
+body.login .ct-login-intro { margin-bottom: 22px; }
+body.login .ct-login-intro h1 { margin: 0 0 8px; padding: 0; border: 0; font-size: 32px; }
+body.login .ct-login-intro p:last-child { margin: 0; color: var(--ct-muted); }
+body.login #content-main {
+  margin: 0;
+  padding: 30px;
+  border: 1px solid var(--ct-line);
+  border-radius: 20px;
+  background: var(--ct-surface);
+  box-shadow: var(--ct-shadow);
+}
+body.login .form-row { margin-bottom: 18px; }
+body.login .form-row label { display: block; margin-bottom: 7px; font-size: 13px; }
+body.login .form-row input { width: 100%; box-sizing: border-box; }
+body.login .submit-row { margin: 24px 0 0; padding: 0; background: none; border: 0; }
+body.login .submit-row input { width: 100%; background: var(--ct-primary); border-color: var(--ct-primary); color: var(--ct-on-primary); }
+body.login .password-reset-link { margin-top: 14px; font-size: 13px; }
+body.login .errornote { background: var(--ct-error-soft); color: var(--ct-danger); }
+@media (max-width: 1080px) {
+  body.dashboard #content { grid-template-columns: minmax(0, 1fr); }
+  body.dashboard #content-related { grid-column: 1; position: static; }
+}
+@media (max-width: 900px) {
+  #header { gap: 10px; padding: 0 16px; }
+  .ct-site-sub { display: none; }
+  .ct-atajos a { padding: 0 11px; }
+  #user-tools { gap: 9px; }
+  .ct-welcome { display: none; }
+  .ct-modulos { display: flex; }
+  .main { display: block; padding: 0 16px 40px; }
+  .breadcrumbs { padding: 12px 16px 0; }
+  #nav-sidebar, #toggle-nav-sidebar { display: none !important; }
+}
+@media (max-width: 620px) {
+  #header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding: 10px 14px; }
+  #branding { grid-column: 1; }
+  #user-tools { grid-column: 2; margin-left: 0; gap: 8px; }
+  .ct-user-link--sitio, .ct-user-link--clave { display: none; }
+  .ct-atajos { grid-column: 1 / -1; width: auto; }
+  .ct-atajos a { flex: 1; min-width: 0; padding: 0 10px; justify-content: center; }
+  h1 { font-size: 24px; }
+  .ct-atajos-grid { grid-template-columns: 1fr; }
+  body.login #content { margin: 24px 16px; }
+  body.login #content-main { padding: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+{% endblock %}
 
 {% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>
-{% if user.is_anonymous %}
-  {% include "admin/color_theme_toggle.html" %}
+<div id="site-name"><a href="{% url 'admin:index' %}"><span class="ct-logo" aria-hidden="true">{% include "includes/logo.svg" %}</span><span>{{ sitio.nombre_sitio|default:"ChambaTex" }}</span><span class="ct-site-sub">Operación</span></a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block welcome-msg %}<span class="ct-welcome">Hola, <strong>{{ user.get_short_name|default:user.celular }}</strong></span>{% endblock %}
+
+{% block userlinks %}
+{% if site_url %}<a class="ct-user-link ct-user-link--sitio" href="{{ site_url }}" target="_blank" rel="noopener">Ver sitio</a>{% endif %}
+{% if user.has_usable_password %}<a class="ct-user-link ct-user-link--clave" href="{% url 'admin:password_change' %}">Clave</a>{% endif %}
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit" class="ct-user-link ct-user-link--salir">Salir</button></form>
+{% include "admin/color_theme_toggle.html" %}
+{% endblock %}
+
+{% block nav-global %}
+{% if perms.sitio.change_configuracion or perms.sitio.change_solicituddatos %}
+<nav class="ct-atajos" aria-label="Accesos rápidos">
+  {% if perms.sitio.change_configuracion %}<a href="{% url 'sitio_actualizar' %}" aria-label="Leads del buscador: actualizar fichas"><span class="ct-atajo-texto">Leads</span></a>{% endif %}
+  {% if perms.sitio.change_solicituddatos %}<a href="{% url 'sitio_recuperaciones' %}" aria-label="Claves: pedidos de contraseña"><span class="ct-atajo-texto">Claves</span></a>{% endif %}
+</nav>
 {% endif %}
 {% endblock %}
 
-{% block nav-global %}{% if perms.sitio.change_configuracion %}<a href="{% url 'sitio_actualizar' %}" style="color:var(--header-link-color,#fff);display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-right:8px">Actualizar leads</a>{% endif %}{% if perms.sitio.change_solicituddatos %}<a href="{% url 'sitio_recuperaciones' %}" style="color:var(--header-link-color,#fff);display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-right:8px">Pedidos de contraseña</a>{% endif %}{% endblock %}
+{% block pretitle %}
+{% if request.resolver_match and request.resolver_match.url_name == 'login' %}
+<header class="ct-login-intro">
+  <p class="ct-eyebrow">Acceso del equipo</p>
+  <h1>Entra a {{ sitio.nombre_sitio|default:"ChambaTex" }}</h1>
+  <p>Usa el celular y la clave de tu cuenta de operación.</p>
+</header>
+{% elif request.resolver_match and request.resolver_match.url_name == 'index' %}
+<div class="ct-dashboard-intro">
+  <p class="ct-eyebrow">Panel de operación</p>
+  <nav class="ct-modulos" aria-label="Módulos del panel">
+    {% for app in app_list %}{% if app.app_url %}<a href="{{ app.app_url }}">{{ app.name }}</a>{% endif %}{% endfor %}
+  </nav>
+  <div class="ct-atajos-grid">
+    {% if perms.sitio.change_configuracion %}<a class="ct-quick" href="{% url 'sitio_actualizar' %}"><span class="ct-quick-k" aria-hidden="true">01</span><span><strong>Leads del buscador</strong><small>Actualiza las fichas y revisa la última carga de la PC.</small></span></a>{% endif %}
+    {% if perms.sitio.change_solicituddatos %}<a class="ct-quick" href="{% url 'sitio_recuperaciones' %}"><span class="ct-quick-k" aria-hidden="true">02</span><span><strong>Pedidos de contraseña</strong><small>Atiende las solicitudes y entrega claves temporales.</small></span></a>{% endif %}
+    {% if site_url %}<a class="ct-quick ct-quick--sitio" href="{{ site_url }}" target="_blank" rel="noopener"><span class="ct-quick-k" aria-hidden="true">↗</span><span><strong>Ver el sitio</strong><small>Abre la web pública en una pestaña nueva.</small></span></a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

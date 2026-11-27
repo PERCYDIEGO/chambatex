@@ -2,8 +2,10 @@ import mimetypes
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth import login
 from django.core.cache import cache
 from django.core.files.storage import storages
+from django.core.signing import BadSignature, SignatureExpired, loads
 from django.db import connection
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
@@ -38,6 +40,30 @@ def salud(request):
         c.execute("SELECT 1")
     cache.set("salud", 1, 10)
     return JsonResponse({"ok": cache.get("salud") == 1})
+
+
+def acceso_dev_telegram(request, token):
+    if not settings.DEBUG:
+        raise Http404
+    try:
+        datos = loads(token, salt="chambatex-dev-telegram", max_age=600)
+    except (BadSignature, SignatureExpired):
+        raise Http404
+    if str(datos.get("chat", "")) != str(settings.TELEGRAM_CHAT_ID or ""):
+        raise Http404
+    destino = datos.get("next", "")
+    prefijo = "/{}/".format(settings.ADMIN_RUTA.strip("/"))
+    if not isinstance(destino, str) or not destino.startswith(prefijo):
+        raise Http404
+    if not cache.add("acceso-dev-telegram:" + token, 1, 600):
+        raise Http404
+    from cuentas.models import Usuario
+    usuario = Usuario.objects.filter(pk=datos.get("user"), is_staff=True, is_active=True).first()
+    if usuario is None:
+        raise Http404
+    usuario.backend = "django.contrib.auth.backends.ModelBackend"
+    login(request, usuario)
+    return redirect(destino)
 
 
 def avatar_previa(request):

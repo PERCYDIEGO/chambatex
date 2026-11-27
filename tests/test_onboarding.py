@@ -161,7 +161,7 @@ class OnboardingJourneysTests(__import__("django.test").test.TestCase):
         self.assertContains(r, 'data-onboarding-journey=""')
         self.assertContains(r, 'id="onboarding-toggle"')
         self.assertContains(r, 'aria-pressed="true"')
-        self.assertContains(r, "Guías: sí")
+        self.assertContains(r, 'aria-label="Guías"')
         self.assertContains(r, 'data-onboarding-replay="elegir"')
 
     def test_cada_entrada_lleva_su_journey(self):
@@ -175,7 +175,7 @@ class OnboardingJourneysTests(__import__("django.test").test.TestCase):
         self.client.force_login(u)
         r = self.client.get("/mi-ficha/")
         self.assertContains(r, 'data-onboarding-journey="ficha"')
-        for marca in ("ficha-tipo", "ficha-foto", "ficha-guardar"):
+        for marca in ("ficha-tipo", "ficha-foto", "ficha-datos", "ficha-guardar"):
             self.assertContains(r, 'data-tour="%s"' % marca)
         self.assertContains(r, 'data-onboarding-replay="ficha"')
         self.assertContains(r, "¿Cómo lleno mi ficha?")
@@ -188,3 +188,18 @@ class OnboardingJourneysTests(__import__("django.test").test.TestCase):
         self.assertContains(r, 'data-onboarding-rol="taller"')
         self.assertContains(r, 'data-onboarding-replay="ficha"')
 
+    def test_ficha_datos_agrupa_nombre_y_zona_una_sola_vez(self):
+        """claude 26-11-2026: la guía señala nombre + zona juntos; no se duplican ni se pierden campos."""
+        u = Usuario.objects.create_user("955000192", "Taller Datos", password="chamba2026x")
+        self.client.force_login(u)
+        html = self.client.get("/mi-ficha/").content.decode()
+        bloque = html.split('data-tour="ficha-datos"', 1)[1].split('data-tour="ficha-guardar"', 1)[0]
+        self.assertIn('name="nombre"', bloque)
+        self.assertIn('name="zona"', bloque)
+        self.assertEqual(html.count('name="nombre"'), 1)
+        self.assertEqual(html.count('name="zona"'), 1)
+
+    def test_toggle_es_interruptor_con_estado_en_el_head(self):
+        html = self.client.get(reverse("inicio")).content.decode()
+        self.assertIn('class="onboarding-switch"', html)
+        self.assertIn("chambatex-onboarding-activo", html.split("</head>", 1)[0])

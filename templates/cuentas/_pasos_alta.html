@@ -1,0 +1,6 @@
+{# Claude 27-11-2026 (flujo aprobado por Percy): el mismo «Paso N de 3» en las tres pantallas del alta. n = paso actual #}
+<ol class="bi-pasos" data-bi-pasos data-alta aria-label="Paso {{ n }} de 3">
+  <li class="{% if n > 1 %}hecho{% else %}actual{% endif %}" data-bi-paso="1"{% if n == 1 %} aria-current="step"{% endif %}><span class="bi-num">1</span><span><b>Tu cuenta</b>{% if n > 1 %}<span class="sr-only"> (hecho)</span>{% endif %}<small>Celular y contraseña</small></span></li>
+  <li class="{% if n > 2 %}hecho{% elif n == 2 %}actual{% endif %}" data-bi-paso="2"{% if n == 2 %} aria-current="step"{% endif %}><span class="bi-num">2</span><span><b>Qué haces</b>{% if n > 2 %}<span class="sr-only"> (hecho)</span>{% endif %}<small>Y tu nombre</small></span></li>
+  <li class="{% if n == 3 %}actual{% endif %}" data-bi-paso="3"{% if n == 3 %} aria-current="step"{% endif %}><span class="bi-num">3</span><span><b>Lo básico</b><small>{% if modo == "pedido" %}Tu pedido{% elif modo == "personal" %}Tu aviso{% else %}Para que te encuentren{% endif %}</small></span></li>
+</ol>

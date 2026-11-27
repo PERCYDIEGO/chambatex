@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Paso 3 de 3{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+{# Claude 27-11-2026: paso 3 de 3 del alta. Una pantalla corta según lo que eligió; lo demás queda para Mi ficha. #}
+<div class="form-page alta-paso3">
+  {% include "cuentas/_pasos_alta.html" with n=3 %}
+  <div class="page-head" style="padding-top:12px">
+    {% if modo == "pedido" %}
+      <h1>¿Qué necesitas confeccionar?</h1>
+      <p>Escribe tu pedido y los talleres te escriben. Es gratis.</p>
+    {% elif modo == "personal" %}
+      <h1>¿A quién buscas?</h1>
+      <p>Tu ficha de taller ya está creada. Ahora publica tu aviso «Busco personal».</p>
+    {% elif perfil.tipo == "maquinista" %}
+      <h1>Tu oficio y tu zona</h1>
+      <p>Con esto los talleres te encuentran cuando buscan personal.</p>
+    {% else %}
+      <h1>Tu zona y una foto</h1>
+      <p>Tu ficha ya está creada. Con tu zona sales en las búsquedas de quienes están cerca.</p>
+    {% endif %}
+  </div>
+  <form method="post" class="form" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% if que %}<input type="hidden" name="que" value="{{ que }}">{% endif %}
+    {% include "includes/errores_form.html" %}
+    {% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
+    {% if modo == "pedido" or modo == "personal" %}
+      {% if not user.celular_verificado %}<p class="hint"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i> Luego confirmas tu celular por WhatsApp y tu aviso se publica solo.</p>{% endif %}
+      <button class="btn btn-primary btn-block" type="submit">{% if user.celular_verificado %}Publicar mi {% if modo == "pedido" %}pedido{% else %}aviso{% endif %}{% else %}Guardar mi {% if modo == "pedido" %}pedido{% else %}aviso{% endif %}{% endif %}</button>
+    {% else %}
+      <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Listo</button>
+    {% endif %}
+  </form>
+  <p class="alta-despues"><a href="{% url 'cuentas:empecemos' %}?despues=1">Lo hago después</a></p>
+</div>
+{% endblock %}

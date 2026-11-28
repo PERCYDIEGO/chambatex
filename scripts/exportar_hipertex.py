@@ -24,6 +24,9 @@ import directorio  # noqa: E402  (módulo de hipertex-central)
 # Solo publicaciones públicas que cualquiera puede abrir: posts de grupos de Facebook y videos de TikTok.
 # Nunca invitaciones a grupos de WhatsApp (son privados) ni chats.
 ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
+# Percy 28-11-2026: las máquinas de Facebook Marketplace no traen celular (Facebook lo oculta): el enlace al artículo
+# es su ÚNICO contacto. Vale solo en los anuncios de las fichas (no en pedidos ni avisos de personal).
+ENLACE_MARKETPLACE = re.compile(r"^https://(www\.)?facebook\.com/marketplace/item/\d+/?$")
 
 AVISOS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl")
 # Percy 19-11-2026: «yo maquinista sé recta o remalle o alguna máquina». Persona que ofrece su mano de obra
@@ -110,7 +113,7 @@ def _enlaces(c, maximo=4):
     for a in sorted(c.get("avisos", []), key=lambda a: a.get("fecha") or "", reverse=True):
         crudo_url, crudo_img = (a.get("url") or "").split("?")[0], (a.get("imagen") or "").split("?")[0]
         ajeno = crudo_url in COMPARTIDOS or crudo_img in COMPARTIDOS  # post de otro (comentó ahí)
-        url = crudo_url if ENLACE_OK.match(crudo_url) and not ajeno else ""
+        url = crudo_url if (ENLACE_OK.match(crudo_url) or ENLACE_MARKETPLACE.match(crudo_url)) and not ajeno else ""
         img = "" if ajeno else _img(a)
         clave = url or img or (f"texto:{a.get('texto')}" if ajeno and a.get("texto") else "")
         if not clave or clave in vistos:

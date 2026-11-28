@@ -31,6 +31,9 @@ MAQUINA_A_ESPECIALIDAD = {"recta": "rectista", "remalladora": "remalladora", "re
 
 
 ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
+# Percy 28-11-2026: las máquinas de Facebook Marketplace no traen celular (Facebook lo oculta): el enlace al artículo
+# es su ÚNICO contacto. Vale solo en los anuncios de las fichas (no en pedidos ni avisos de personal).
+ENLACE_MARKETPLACE = re.compile(r"^https://(www\.)?facebook\.com/marketplace/item/\d+/?$")
 
 
 def ref_privada(clave):
@@ -300,7 +303,7 @@ def enlaces_validos(lista, carpeta=MINIATURAS, ocr=None, rehacer=False, persona=
     for e in (lista or [])[:4]:
         e = e or {}
         url = str(e.get("url") or "")
-        url = url if ENLACE_OK.match(url) else ""
+        url = url if ENLACE_OK.match(url) or ENLACE_MARKETPLACE.match(url) else ""
         nombre = str(e.get("img") or "")
         img = subir_foto(nombre, carpeta, (ocr or {}).get(nombre), rehacer)
         if not url and not img and not str(e.get("texto") or "").strip():

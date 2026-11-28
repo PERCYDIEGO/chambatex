@@ -327,10 +327,68 @@ def maquinas(request):
         return corte(request, titulo="Máquinas", total=len(f.resultados), por_pagina=MAQ_POR_PAGINA, que="máquinas")
     pagina = Paginator(f.resultados, MAQ_POR_PAGINA).get_page(request.GET.get("pagina"))
     grupos = f.grupos()
+    # Claude 28-11-2026: mosaicos de tipo + subtipos de un toque, sugerencias del buscador y «actualizado el …»
     return render(request, "directorio/maquinas.html", {
-        "ver": ver, "pagina": pagina, "f": f, "grupos": grupos, "chips": f.chips(grupos), "rapidos": f.rapidos(grupos),
+        "ver": ver, "pagina": pagina, "f": f, "grupos": grupos, "chips": (chips := f.chips(grupos)),
+        "chips_visibles": [c for c in chips if c["clave"] != "tipo"],
+        "mosaicos": f.tipos_mosaico(), "subtipos": f.subtipos(), "sugerencias": f.sugerencias(),
         "ordenes": ORDENES_MAQ, "pestanas": pestanas(), "ruta": "maquinas",
         "n_venta": len(items) if ver == "venta" else len(items_venta("maquina")),
         "n_compra": len(items) if ver == "compra" else len(items_compra("maquina")),
+        "actualizado": (act := ultima_actualizacion(items)), "actualizado_txt": texto_cuando(act),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
+    })
+
+
+def ultima_actualizacion(items=()):
+    """Percy 28-11-2026: «en la cabecera indica la fecha y hora en que se actualizaron los leads». Es el fin de la
+    última carga correcta desde la PC (sitio.Actualizacion); si no hay registro, el anuncio más nuevo de la lista."""
+    from sitio.models import Actualizacion
+
+    def calcular():
+        act = (Actualizacion.objects.filter(estado=Actualizacion.Estado.OK, fin__isnull=False)
+               .order_by("-fin").values_list("fin", flat=True).first())
+        return act or ""
+    fin = cache.get_or_set("leads:actualizado", calcular, 120)
+    if not fin:
+        fechas = [i.fecha for i in items if i.fecha]
+        fin = max(fechas) if fechas else None
+    return fin or None
+
+
+def texto_cuando(momento):
+    """«hoy a las 8:30 a. m.», «ayer a la 1:05 p. m.», «el 26 nov a las 9:00 p. m.» (hora de Lima)."""
+    if not momento:
+        return ""
+    from django.utils import timezone as tz
+    loc = tz.localtime(momento) if tz.is_aware(momento) else momento
+    h = loc.hour % 12 or 12
+    hora = f"{'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {'a. m.' if loc.hour < 12 else 'p. m.'}"
+    dias = (tz.localdate() - loc.date()).days
+    meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+    dia = "hoy" if dias == 0 else "ayer" if dias == 1 else f"el {loc.day} {meses[loc.month - 1]}"
+    return f"{dia} a {hora}"
+
+
+def maquina_detalle(request, slug):
+    """Claude 28-11-2026: cada máquina importada tiene su página (foto grande, anuncio completo y la mejor forma de
+    escribirle). Antes la tarjeta llevaba a la ficha del vendedor y muchas decían «Aún sin número» sin otra salida."""
+    from .maquinas import buscar_item, items_compra, items_venta
+    item, ver = buscar_item(slug)
+    if item is None:
+        pk = slug.split("-", 1)[0]
+        p = Perfil.objects.publicos().filter(pk=pk).first() if pk.isdigit() else None
+        if p:  # el anuncio ya no está (vendido o venció): a la ficha del vendedor, que tiene lo demás
+            messages.info(request, "Ese anuncio ya no está publicado. Estas son las otras máquinas de este vendedor.")
+            return redirect(p)
+        raise Http404
+    lista = items_venta("maquina") if ver == "venta" else items_compra("maquina")
+    raiz = {next((s for s in item.tipos if s != "repuestos-y-motores"), item.tipos[0])} if item.tipos else set()
+    del_vendedor = [i for i in lista if i.perfil is not None and item.perfil is not None and i.perfil.pk == item.perfil.pk
+                    and i.url != item.url][:4]
+    parecidas = [i for i in lista if raiz and set(i.tipos) & raiz and i.url != item.url and i not in del_vendedor]
+    parecidas.sort(key=lambda i: (not i.foto, i.zona_slug != item.zona_slug, -(i.fecha.timestamp() if i.fecha else 0)))
+    return render(request, "directorio/maquina_detalle.html", {
+        "item": item, "ver": ver, "del_vendedor": del_vendedor, "parecidas": parecidas[:4],
+        "tipo_slug": item.tipos[0] if item.tipos else "",
     })

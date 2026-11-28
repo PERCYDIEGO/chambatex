@@ -71,9 +71,9 @@ with LOG.open("a", encoding="utf-8", errors="replace") as log, \
     print("\nFACEBOOK"); publicar.mostrar_plan(pf)
     if modo in {"simular", "forzar_simular"}:
         print("\n(simulación: no se publicó nada)"); sys.exit(0)
-    captura_telegram.enviar_texto(f"ChambaTex: lanzando el video de leads ({len(pw)} WhatsApp, {len(pf)} Facebook). Las capturas llegan aquí.")
+    captura_telegram.enviar_texto(f"ChambaTex: lanzando el video de leads ({len(pw)} WhatsApp, {len(pf)} Facebook). Las capturas llegan aquí.", bot="chambatex")
     if pw:
         print("\nWHATSAPP"); whatsapp_publicar.publicar(pw, cfg, headless=False)
     if pf:
         print("\nFACEBOOK"); publicar.publicar(pf, cfg)
-    captura_telegram.enviar_texto("ChambaTex: envío del video de leads terminado.")
+    captura_telegram.enviar_texto("ChambaTex: envío del video de leads terminado.", bot="chambatex")

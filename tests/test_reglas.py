@@ -1,3 +1,4 @@
+from pathlib import Path
 """Pruebas de las reglas que no se pueden romper al mejorar la web.
 Correr: .venv\\Scripts\\python.exe manage.py test
 """
@@ -801,6 +802,35 @@ class EnlacesAnunciosTests(TestCase):
         self.assertIn('rel="noopener nofollow ugc external"', html)
 
 
+class FotoCambiadaTests(TestCase):
+    """Percy 28-11-2026: máquinas de Marketplace con foto de yate. Si Hipertex corrige la foto (mismo nombre),
+    la próxima carga la vuelve a limpiar y subir; sin cambio no se toca."""
+    def test_foto_corregida_se_rehace(self):
+        import tempfile
+        from unittest import mock
+        from PIL import Image
+        from directorio.management.commands import importar_hipertex as imp
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(imp, "_ruta_huellas", lambda: Path(tmp) / "h.json"),                 mock.patch("directorio.fotos_anuncio.limpiar", lambda origen, cajas: Image.open(origen).convert("RGB")):
+            imp._HUELLAS, imp._PUBLICADAS = None, None
+            nombre = "abcdef0123456789.jpg"
+            Image.new("RGB", (60, 60), "blue").save(Path(tmp) / nombre)  # el «yate»
+            imp._REHECHAS.clear()
+            self.assertTrue(imp.subir_foto(nombre, tmp, cajas=[]))
+            self.assertFalse(imp.foto_cambio(nombre, tmp))
+            Image.new("RGB", (60, 60), "red").save(Path(tmp) / nombre)  # la máquina de verdad, mismo nombre
+            self.assertTrue(imp.foto_cambio(nombre, tmp))
+            self.assertIn(nombre, imp.ocr_pendientes([{"enlaces": [{"img": nombre}]}], tmp) or {nombre: []})
+            imp._REHECHAS.clear()
+            with mock.patch("django.core.files.storage.default_storage.save", wraps=__import__("django.core.files.storage", fromlist=["default_storage"]).default_storage.save) as guardar:
+                imp.subir_foto(nombre, tmp, cajas=[])
+                self.assertEqual(guardar.call_count, 1)
+            self.assertFalse(imp.foto_cambio(nombre, tmp))
+            imp._REHECHAS.clear()
+            imp._HUELLAS["otra.jpg"] = "rehacer"  # Hipertex fuerza rehacer
+            self.assertFalse(imp.foto_cambio("otra.jpg", tmp))  # no existe el archivo: nada que rehacer
+        imp._HUELLAS, imp._PUBLICADAS = None, None
+
+
 class TextoAnuncioTests(TestCase):
     """Percy 19-11-2026: fecha y hora, descripción del anuncio y enlace visibles; la red de origen solo para el admin."""
     def test_texto_sin_celular_ni_comentarios_y_con_saltos(self):
@@ -1260,15 +1290,16 @@ class CatalogoTiendaTests(TestCase):
                                   ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
         # Percy 27-11-2026: las máquinas salen en /maquinas/ (ya no en /tiendas/, que es Telas e insumos)
         html = self.client.get("/maquinas/").content.decode()
-        self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 3)
+        # Claude 28-11-2026: cada máquina abre su página /maquinas/ver/<ficha>-<huella>/
+        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 3)
         for precio in ("S/ 950.00", "S/ 1,100.00", "S/ 750.00"):
             self.assertIn(precio, html)
         self.assertIn("3 máquinas en venta", html)
         self.assertNotIn(f'href="{p.get_absolute_url()}#producto-', self.client.get("/tiendas/").content.decode())
         # con búsqueda solo sale la máquina que la menciona
         html = self.client.get("/maquinas/", {"q": "recubridora"}).content.decode()
-        self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 1)
-        self.assertIn(f'#producto-2"', html)
+        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 1)
+        self.assertIn("Recubridora Zoje", html)
         self.assertIn('id="producto-3"', self.client.get(p.get_absolute_url()).content.decode())
 
     def test_filtros_de_maquinas_por_tipo_marca_y_estado(self):
@@ -1295,9 +1326,10 @@ class CatalogoTiendaTests(TestCase):
         self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
 
         panel = ver()
-        for nombre in ("Tipo de máquina", "Marca", "Estado", "Precio", "Quién vende"):
+        # Claude 28-11-2026: el tipo se elige con mosaicos de un toque; «Quién vende» solo si hay de los dos
+        for nombre in ("Tipo de máquina", "Mostrar solo", "Marca", "Estado", "Precio"):
             self.assertIn(nombre, panel)
-        self.assertIn('name="tipo" value="recta"', panel)
+        self.assertIn('href="?tipo=recta"', panel)
         self.assertIn('name="estado" value="usada"', panel)
         self.assertNotIn('name="maquina"', self.client.get("/tiendas/").content.decode())
 

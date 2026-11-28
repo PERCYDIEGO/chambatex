@@ -24,6 +24,34 @@ def _versiones():
             "qr": h(RUTA_QR_REPO)}
 
 
+def leads_actualizados():
+    """Percy 28-11-2026: «que aparezca en la parte superior a la izquierda la fecha y hora de la última actualización
+    de los leads». Es el fin de la última carga correcta desde la PC (automática o del botón del admin).
+    Devuelve {"fin": datetime, "txt": "hoy a las 1:20 p. m.", "corto": "hoy 1:20 p. m."} o None."""
+    from django.core.cache import cache
+    from django.utils import timezone as tz
+
+    from .models import Actualizacion
+
+    def calcular():
+        return (Actualizacion.objects.filter(estado=Actualizacion.Estado.OK, fin__isnull=False)
+                .order_by("-fin").values_list("fin", flat=True).first()) or ""
+    try:
+        fin = cache.get_or_set("leads:actualizado:cabecera", calcular, 120)
+    except Exception:  # noqa: BLE001 - sin base o sin caché la cabecera no debe romper la página
+        return None
+    if not fin:
+        return None
+    loc = tz.localtime(fin) if tz.is_aware(fin) else fin
+    h = loc.hour % 12 or 12
+    ampm = "a. m." if loc.hour < 12 else "p. m."
+    dias = (tz.localdate() - loc.date()).days
+    meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+    dia = "hoy" if dias == 0 else "ayer" if dias == 1 else f"el {loc.day} {meses[loc.month - 1]}"
+    return {"fin": fin, "txt": f"{dia} a {'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {ampm}",
+            "corto": f"{dia.removeprefix('el ')} {h}:{loc.minute:02d} {ampm}"}
+
+
 _VERSIONES = None
 
 
@@ -53,6 +81,7 @@ def sitio(request):
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
+            "leads_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
             "qr_yape_repo": _qr_repo(), "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}

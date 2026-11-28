@@ -1218,3 +1218,17 @@
     if (d && d.open) d.close();  // en el celular se navega normal; se cierra antes para no dejar la hoja abierta al volver
   });
 })();
+
+/* Claude 28-11-2026: Máquinas, «Ver los N tipos» (los mosaicos de tipo se pliegan en escritorio). Delegado: los resultados
+   se reemplazan sin recargar al marcar un filtro y el botón nuevo debe seguir funcionando. */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-mas-tipos]");
+  if (!b) return;
+  var ul = b.closest("ul");
+  var abierto = ul.classList.toggle("abierto");
+  b.setAttribute("aria-expanded", abierto ? "true" : "false");
+  var txt = b.querySelector(".maq-mosaico-txt");
+  if (!b.dataset.texto) b.dataset.texto = txt.textContent;
+  txt.textContent = abierto ? "Ver menos" : b.dataset.texto;
+  if (abierto) { var primero = ul.querySelector(".maq-extra a"); if (primero) primero.focus(); }
+});

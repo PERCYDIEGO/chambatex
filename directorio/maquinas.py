@@ -5,7 +5,11 @@ estado, zona y precio. Junta tres fuentes:
   3. avisos «Vendo» de cualquier persona (Aviso tipo venta, categoría máquina).
 Los que BUSCAN comprar salen aparte (avisos «Busco comprar» + publicaciones importadas que piden una máquina).
 Son unos cientos de filas: se filtra en Python, sin consultas por tarjeta."""
+import difflib
+import hashlib
 import re
+import sys
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -17,9 +21,12 @@ from django.utils import timezone
 
 MARCAS = ["Juki", "Brother", "Siruba", "Jack", "Typical", "Kingter", "Yamata", "Singer", "Pegasus", "Kansai",
           "Zoje", "Gemsy", "Sunstar", "Mitsubishi", "Union Special", "Golden Wheel", "Feiyue", "Willcox", "Yamato",
-          "Consew", "Janome", "Pfaff", "Durkopp", "Highlead", "Bruce", "Maqi", "Global", "Texi", "Sewmaq", "Kingtex"]
+          "Consew", "Janome", "Pfaff", "Durkopp", "Highlead", "Bruce", "Maqi", "Global", "Texi", "Sewmaq", "Kingtex",
+          "Cobalt", "New Star", "Ricoma", "Tajima", "Happy", "Zusun", "Jontex", "Maquicent"]
+# Claude 28-11-2026: también como lo escribe la gente («juky», «siruva», «sun star»)
 _ALIAS = {"Sunstar": r"sun\s*star", "Union Special": r"union\s*special", "Golden Wheel": r"golden\s*wheel",
-          "Kingtex": r"king\s*tex"}
+          "Kingtex": r"king\s*tex", "Juki": r"juk[iy]", "Siruba": r"sir[uo][bv]a", "Brother": r"broth?er",
+          "Kansai": r"kansai|kanzai", "Pegasus": r"pegas[uo]s?", "New Star": r"new\s*star"}
 _MARCAS_RE = [(m, re.compile(r"\b(" + _ALIAS.get(m, m.lower().replace(" ", r"\s*")) + r")\b")) for m in MARCAS]
 _RE_INSUMO = re.compile(r"\b(telas?|hilos? (de|para|poliester|algodon)|avios?|cierres?|botones|etiquetas?|marquillas?|"
                         r"bolsas?|empaques?|jersey|algodon|franela|elasticos?|cintas?|maniquies?|rollos? de)\b")
@@ -38,7 +45,7 @@ _TIPOS_RE = [
     ("remalladora-4-hilos", r"(remall|overlock|filetead)\w*.{0,40}(4 hilos|cuatro hilos|mel+[iy]cera|mil+[ei]sera|mel+isera)|"
                             r"\bmel+[iy]cera\b|\bmel+isera\b|\bmil+[ei]sera\b"),
     ("remalladora-3-hilos", r"(remall|overlock|filetead)\w*.{0,40}(3 hilos|tres hilos)"),
-    ("remalladora", r"remall|overlock|filetead"),
+    ("remalladora", r"remall|overl?o[ck]+|owerlock|filetead"),
     ("atracadora", r"atracad"),
     ("ojaladora", r"ojalad"),
     ("botonera", r"botoner"),
@@ -60,6 +67,7 @@ _PADRE_DE = {"recta-automatica": "recta", "recta-electronica": "recta", "recta-m
 
 _RE_COMPRA = re.compile(r"\b(busco|compro|necesito comprar|quiero comprar|alguien que (tenga|venda)|quien (tenga|venda))\b")
 _RE_VENTA = re.compile(r"\b(vendo|se vende|remato|venta de|en venta|liquido|ocasion|oferta)\b")
+_RE_NO_VENTA = re.compile(r"\b(rifa|rifo|sorteo|sorteamos|papelitos?|tickets?|numeros? de la suerte)\b")
 _RE_EXTRANJERO = re.compile(r"\b(antioquia|colombia|bogota|medellin|itagui|cali|ecuador|guayaquil|bolivia|venezuela|chile)\b")
 _RE_NUEVA = re.compile(r"\b(nuev[ao]s?|en caja|sellad[ao]|de paquete)\b")
 _RE_SEMI = re.compile(r"\bsemi ?nuev")
@@ -81,6 +89,11 @@ def clasificar(texto):
         if patron.search(t) and slug not in tipos:
             tipos.append(slug)
     tipos = [s for s in tipos if s not in {_PADRE_DE[h] for h in tipos if h in _PADRE_DE}]
+    # Claude 28-11-2026 (council UX): «Recubridora Siruba con motor servo» es la máquina entera, no un repuesto.
+    # Solo queda en Repuestos si lo dice de verdad («repuesto», «piezas», «prensatelas») o si no nombra otra máquina.
+    if ("repuestos-y-motores" in tipos and len(tipos) > 1 and not re.search(r"\b(repuestos?|piezas?|prensatelas?)\b", t)
+            and not re.search(r"^(vendo |venta de |se vende |remato )?(un |el |los |mi )?motor", t)):
+        tipos.remove("repuestos-y-motores")
     marca = next((m for m, r in _MARCAS_RE if r.search(t)), "")
     if _RE_SEMI.search(t) or (_RE_USADA.search(t) and not _RE_REACOND.search(t)):
         estado = "usada"
@@ -97,18 +110,22 @@ def clasificar(texto):
 
 
 def titulo_item(texto, c, nombres):
-    """Título corto de la tarjeta. Si el anuncio empieza con «Buenos días» o «(oculto)», se arma con lo que se sabe:
-    «Recta automática (corta hilo) Juki»."""
+    """Título corto de la tarjeta. Claude 28-11-2026: si se sabe qué máquina es, el título lo dice siempre igual
+    («Recta Cobalt», «Remalladora 4 hilos (mellicera) Pegasus») para comparar de un vistazo; la frase del anuncio
+    va debajo (frase_item). Sin tipo ni marca queda la frase del anuncio."""
+    principal = next((s for s in c["tipos"] if s != "repuestos-y-motores"), c["tipos"][0] if c["tipos"] else "")
+    tipo = nombres.get(principal, "").split(" (")[0] if principal else ""  # «Remalladora 4 hilos», sin el paréntesis
+    armado = " ".join(x for x in (tipo, c["marca"]) if x)
+    if armado:
+        return armado
+    frase = frase_item(texto)
+    return frase if "maquin" in plano(frase) else ""  # «Operativa comunicarse vía» no dice qué es
+
+
+def frase_item(texto):
+    """La frase con que el vendedor nombra su máquina: «Máquina plana cobalt pesada de 1/4 motor hoshing»."""
     from sitio.templatetags.chambatex import producto_venta
-    limpio = re.sub(r"\(oculto\)|dato oculto", " ", str(texto or ""), flags=re.I)
-    titulo = producto_venta(limpio)
-    armado = " ".join(x for x in ((nombres.get(c["tipos"][0]) if c["tipos"] else ""), c["marca"]) if x)
-    clave_tipo = [plano(nombres.get(t, "")).split(" ")[0] for t in c["tipos"]]
-    dice_algo = titulo and (any(k and k in plano(titulo) for k in clave_tipo)
-                            or (c["marca"] and c["marca"].lower() in plano(titulo)))
-    if not armado:  # sin tipo ni marca: «Operativa comunicarse vía» no dice qué es → «Máquina en venta»
-        return titulo if "maquin" in plano(titulo) else ""
-    return titulo if dice_algo else armado
+    return producto_venta(re.sub(r"\(oculto\)|dato oculto|\[celular oculto[^\]]*\]", " ", str(texto or ""), flags=re.I))
 
 
 # --- Filas de la sección ------------------------------------------------------------------------------------------
@@ -135,6 +152,44 @@ class Item:
     texto: str = ""                 # para la búsqueda libre
     destacado: bool = False
     total_vendedor: int = 1
+    # Claude 28-11-2026: tarjeta con contacto directo y página de detalle propia
+    detalle: str = ""               # la frase del anuncio, debajo del título
+    texto_completo: str = ""        # el anuncio entero (sin celulares) para la página de detalle
+    url_publicacion: str = ""       # la publicación original (Facebook, TikTok…): contacto si no dejó número
+    sobre: str = ""                 # lo que va en el WhatsApp: «Hola, vi tu anuncio de …»
+
+    @property
+    def completo(self):
+        """Cuánto dice el anuncio: foto + precio + marca/estado. Ordena dentro del mismo día."""
+        return bool(self.foto) + bool(self.precio) + bool(self.marca or self.estado)
+
+    @property
+    def cuando(self):
+        """«hoy», «ayer», «hace 3 días» o «26 nov»: corto, para la tarjeta."""
+        if not self.fecha:
+            return ""
+        f = timezone.localtime(self.fecha) if timezone.is_aware(self.fecha) else self.fecha
+        dias = (timezone.localdate() - f.date()).days
+        if dias <= 0:
+            return "hoy"
+        if dias == 1:
+            return "ayer"
+        if dias < 7:
+            return f"hace {dias} días"
+        return f"{f.day} {'ene feb mar abr may jun jul ago set oct nov dic'.split()[f.month - 1]}"
+
+    @property
+    def contacto(self):
+        """La mejor forma de escribirle: aviso (Mensajes/WhatsApp) · whatsapp · facebook · publicacion · ficha."""
+        if self.aviso is not None:
+            return "aviso"
+        if self.perfil is not None and self.tiene_whatsapp:
+            return "whatsapp"
+        if self.url_publicacion:
+            return "publicacion"
+        if self.perfil is not None and getattr(self.perfil, "tiene_facebook", False):
+            return "facebook"
+        return "ficha"
 
 
 def _media(ruta):
@@ -153,6 +208,45 @@ def _fecha_enlace(e):
         return None
 
 
+_MEMO = {}
+_MEMO_SEG = 0 if "test" in sys.argv else 20
+
+
+def _memo(fn):
+    """Claude 28-11-2026: la página de Máquinas pedía la lista entera 2-3 veces por visita (pestañas, conteos, filtros).
+    Se guarda 20 s en el proceso; las pruebas no la guardan (crean datos y piden la página al instante)."""
+    def envuelta(categoria="maquina"):
+        if not _MEMO_SEG:
+            return fn(categoria)
+        clave, ahora = (fn.__name__, categoria), time.monotonic()
+        hit = _MEMO.get(clave)
+        if hit and ahora - hit[0] < _MEMO_SEG:
+            return list(hit[1])
+        valor = fn(categoria)
+        _MEMO[clave] = (ahora, valor)
+        return list(valor)
+    envuelta.__name__, envuelta.__doc__ = fn.__name__, fn.__doc__
+    return envuelta
+
+
+def slug_publicacion(pk, e):
+    """Dirección estable de una publicación importada: «12-a1b2c3d4» (ficha 12 + huella de su foto o texto). No usa la
+    posición en la lista, que cambia cuando llegan anuncios nuevos."""
+    base = f"{e.get('img') or ''}|{e.get('url') or ''}|{str(e.get('texto') or '')[:300]}|{e.get('fecha') or ''}"
+    return f"{pk}-{hashlib.md5(str(base).encode('utf8')).hexdigest()[:8]}"
+
+
+def buscar_item(slug):
+    """La máquina de /maquinas/ver/<slug>/ entre las que están en venta o buscan comprar. (item, 'venta'|'compra')"""
+    url = f"/maquinas/ver/{slug}/"
+    for ver, lista in (("venta", items_venta("maquina")), ("compra", items_compra("maquina"))):
+        for i in lista:
+            if i.url == url:
+                return i, ver
+    return None, None
+
+
+@_memo
 def items_venta(categoria="maquina"):
     """Todo lo que está en venta en esa categoría (maquina | insumo), de las tres fuentes."""
     from avisos.models import Aviso
@@ -180,8 +274,8 @@ def items_venta(categoria="maquina"):
             if not (texto or e.get("img")):
                 continue
             c = clasificar(texto)
-            if c["extranjero"] or c["compra"]:
-                continue  # los que buscan comprar salen en items_compra()
+            if c["extranjero"] or c["compra"] or _RE_NO_VENTA.search(plano(texto)):
+                continue  # los que buscan comprar salen en items_compra(); rifas y sorteos no son ventas
             # un vendedor de máquinas que escribe «operativa, buen estado» sigue vendiendo una máquina
             rubros = [r.slug for r in p.rubros.all()]
             vende_maquinas = not rubros or any("maquina" in r or "repuesto" in r for r in rubros)
@@ -193,11 +287,17 @@ def items_venta(categoria="maquina"):
             # o el mismo vendedor que repite la misma máquina con otra foto
             if es_repetido(e, vistos) or (texto and mismo_vendedor_repite(texto, previos)):
                 continue
-            filas.append(Item(clave=f"p{p.pk}-{i}", titulo=titulo_item(texto, c, nombres) or ("Máquina en venta" if categoria == "maquina" else "En venta"),
-                              url=f"{p.get_absolute_url()}#producto-{i + 1}", tipos=c["tipos"], marca=c["marca"],
+            titulo = titulo_item(texto, c, nombres) or ("Máquina en venta" if categoria == "maquina" else "En venta")
+            frase = frase_item(texto)
+            # Claude 28-11-2026: las máquinas tienen su página (/maquinas/ver/…); los insumos siguen en la ficha
+            url = (f"/maquinas/ver/{slug_publicacion(p.pk, e)}/" if categoria == "maquina"
+                   else f"{p.get_absolute_url()}#producto-{i + 1}")
+            filas.append(Item(clave=f"p{p.pk}-{i}", titulo=titulo, url=url, tipos=c["tipos"], marca=c["marca"],
                               estado=c["estado"], precio=precio, zona=zona, zona_slug=zslug, foto=_media(e.get("img")),
                               fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
-                              tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona}"), destacado=destacado))
+                              tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona} {' '.join(c['tipos'])}"),
+                              destacado=destacado, detalle=frase if plano(frase) != plano(titulo) else "",
+                              texto_completo=texto, url_publicacion=e.get("url") or "", sobre=producto_venta(texto)))
         for f in filas:
             f.total_vendedor = len(filas)
         if filas:
@@ -222,6 +322,7 @@ def items_venta(categoria="maquina"):
     return salida
 
 
+@_memo
 def items_compra(categoria="maquina"):
     """Quienes buscan comprar: avisos «Busco comprar» y publicaciones importadas que piden una máquina."""
     from avisos.models import Aviso
@@ -238,11 +339,12 @@ def items_compra(categoria="maquina"):
             c = clasificar(texto)
             if not c["compra"] or c["extranjero"]:
                 continue
-            salida.append(Item(clave=f"p{p.pk}-{i}", titulo=_resumen_compra(texto), url=f"{p.get_absolute_url()}#producto-{i + 1}",
+            salida.append(Item(clave=f"p{p.pk}-{i}", titulo=_resumen_compra(texto), url=f"/maquinas/ver/{slug_publicacion(p.pk, e)}/",
                                tipos=c["tipos"], marca=c["marca"], estado=c["estado"],
                                zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
                                fecha=_fecha_enlace(e), vendedor="particular", vendedor_nombre="", perfil=p,
-                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(texto)))
+                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {' '.join(c['tipos'])}"),
+                               texto_completo=texto, url_publicacion=e.get("url") or ""))
     return salida
 
 
@@ -303,8 +405,91 @@ def _item_aviso(a):
                 estado=a.estado_item, precio=a.precio, zona=a.zona.nombre if a.zona_id else "",
                 zona_slug=a.zona.slug if a.zona_id else "", foto=a.imagen.url if a.imagen else _media(a.foto),
                 fecha=a.creado, vendedor=vendedor, vendedor_nombre=(a.perfil.nombre if a.perfil_id else a.autor.primer_nombre if a.autor_id else ""),
-                aviso=a, perfil=a.perfil, tiene_whatsapp=True, texto=plano(f"{a.titulo} {a.detalle} {a.marca} {a.que_es}"),
-                destacado=a.destacado)
+                aviso=a, perfil=a.perfil, tiene_whatsapp=True,
+                texto=plano(f"{a.titulo} {a.detalle} {a.marca} {a.que_es} {' '.join(tipos)} {a.zona.nombre if a.zona_id else ''}"),
+                destacado=a.destacado, texto_completo=a.detalle)
+
+
+# --- Buscador: entiende cómo escribe la gente del rubro (Claude 28-11-2026) -----------------------------------------
+# Antes «overlock», «collareta», «juky» o «máquinas rectas» daban 0 porque se buscaba la palabra tal cual en el anuncio.
+# Ahora la búsqueda se lee como una máquina (tipo, marca, estado) y solo lo que sobra se busca en el texto.
+
+SINONIMOS = {
+    "overlock": "remalladora", "overlok": "remalladora", "owerlock": "remalladora", "remalle": "remalladora",
+    "remalles": "remalladora", "remalla": "remalladora", "remallo": "remalladora", "fileteadora": "remalladora",
+    "remalladoras": "remalladora", "collareta": "collaretera", "collaretas": "collaretera", "colleretera": "collaretera",
+    "recubridor": "recubridora", "rectas": "recta", "planas": "recta", "plana": "recta", "ojal": "ojaladora",
+    "atraque": "atracadora", "bordado": "bordadora", "bordadoras": "bordadora", "segunda": "usada", "usado": "usada",
+    "repuestos": "repuesto", "pretina": "pretinadora", "tapete": "tapetera", "elastiquera": "multiagujas",
+    "cortadoras": "cortadora", "planchas": "plancha", "usadas": "usada", "nuevas": "nueva", "semi": "seminueva",
+}
+# palabras que no dicen qué máquina buscas
+_STOP = {"maquina", "maquinas", "de", "del", "para", "en", "la", "el", "las", "los", "un", "una", "y", "o", "con",
+         "venta", "vendo", "busco", "compro", "industrial", "industriales", "coser", "costura", "textil", "que", "se",
+         "vende", "precio", "oferta", "ocasion", "lima", "a", "x", "por", "mi", "mano"}
+# «barata», «económica»: no filtran, ordenan por menor precio (council UX)
+_BARATA = {"barata", "baratas", "barato", "baratos", "economica", "economicas", "economico", "economicos"}
+# palabras que ya entendió el tipo de máquina («remalladora 5 hilos», «recta corta hilo»)
+_DEL_TIPO = {"hilo", "hilos", "mecanica", "electronica", "automatica", "corta", "ahorradora", "puntada", "seguridad",
+             "cinco", "cuatro", "tres", "codo", "pata", "gallo", "circular", "vertical", "disco", "casera", "familiar",
+             "domestica", "pedal", "servo", "computarizada", "mellicera", "camisera", "aguja", "agujas", "cover",
+             "3", "4", "5", "1"}
+_ZONA_ALIAS = {"sjl": "san juan de lurigancho", "smp": "san martin de porres", "sjm": "san juan de miraflores",
+               "vmt": "villa maria del triunfo", "ves": "villa el salvador", "olivos": "los olivos"}
+_MARCAS_PLANO = {m.lower(): m for m in MARCAS}
+
+
+class Consulta:
+    """Lo que escribió la persona, leído como una máquina: tipos, marca, estado y las palabras que sobran."""
+
+    def __init__(self, q):
+        self.q = plano(q)[:80]
+        palabras = []
+        for w in re.findall(r"[a-z0-9]+", self.q):
+            w = SINONIMOS.get(w, w)
+            if len(w) >= 4 and w not in _STOP and w not in _DEL_TIPO and not _solo_tipo(w):
+                parecida = difflib.get_close_matches(w, list(_MARCAS_PLANO), n=1, cutoff=0.74)
+                if parecida:  # «juky» → juki, «siruva» → siruba
+                    w = parecida[0]
+            palabras.append(w)
+        texto = " ".join(palabras)
+        c = clasificar(texto)
+        self.tipos, self.marca = c["tipos"], c["marca"]
+        self.estado = c["estado"] if re.search(r"\b(usad|nuev|seminuev|reacond)", texto) else ""
+        self.barata = any(w in _BARATA for w in palabras)
+        self.resto = []
+        for w in palabras:
+            if w in _BARATA:
+                continue
+            if w in _STOP or (self.tipos and w in _DEL_TIPO) or len(w) < 2:
+                continue
+            solo = clasificar(w)
+            if solo["tipos"] or solo["marca"] or w in {"usada", "usado", "nueva", "nuevo", "seminueva", "reacondicionada"}:
+                continue
+            if len(w) > 5 and w[-4:] in ("itas", "itos"):  # «pesaditas» → «pesadas»
+                w = w[:-4] + w[-2:]
+            elif len(w) > 5 and w[-3:] in ("ita", "ito"):  # «pesadita» → «pesada»
+                w = w[:-3] + w[-1]
+            self.resto.append(_ZONA_ALIAS.get(w, w))
+        self.vacia = not (self.tipos or self.marca or self.estado or self.resto)
+
+    def pasa(self, i, tipos_de, con_resto=True):
+        if self.tipos and not (set(i.tipos) & tipos_de(self.tipos)):
+            return False
+        if self.marca and i.marca != self.marca and self.marca.lower() not in i.texto:
+            return False
+        if self.estado and i.estado != self.estado:
+            return False
+        if con_resto:
+            for w in self.resto:  # «pesada», «jeans», «gamarra»: en el texto (singular o plural)
+                raiz = w[:-1] if len(w) > 4 and w.endswith("s") else w
+                if raiz not in i.texto:
+                    return False
+        return True
+
+
+def _solo_tipo(w):
+    return bool(clasificar(w)["tipos"])
 
 
 # --- Filtros ------------------------------------------------------------------------------------------------------
@@ -314,17 +499,41 @@ PRECIOS = [("hasta-500", "Hasta S/ 500", 0, 500), ("500-1500", "S/ 500 a 1,500",
 ESTADOS = [("nueva", "Nueva"), ("usada", "Usada"), ("reacondicionada", "Reacondicionada")]
 VENDEDORES = [("tienda", "Tienda o vendedor"), ("particular", "Persona (vende la suya)")]
 ORDENES = [("recientes", "Más recientes"), ("precio-asc", "Menor precio"), ("precio-desc", "Mayor precio")]
+# Claude 28-11-2026: «Mostrar solo» lo que sirve para decidir rápido
+CON = [("precio", "Con precio"), ("foto", "Con foto"), ("contacto", "Con WhatsApp o mensaje")]
+# zonas agrupadas como se habla en Lima; elegir el grupo marca todos sus distritos
+AREAS = [
+    ("area-centro", "Gamarra y Lima Centro", {"gamarra", "gamarra-qa", "la-victoria", "cercado-de-lima", "brena", "rimac",
+                                              "san-luis", "surquillo"}),
+    ("area-norte", "Lima Norte", {"san-martin-de-porres", "los-olivos", "comas", "puente-piedra", "carabayllo",
+                                  "independencia"}),
+    ("area-este", "Lima Este", {"san-juan-de-lurigancho", "ate", "santa-anita", "el-agustino", "chaclacayo",
+                                "lurigancho-chosica"}),
+    ("area-sur", "Lima Sur", {"villa-el-salvador", "villa-maria-del-triunfo", "san-juan-de-miraflores", "chorrillos"}),
+    ("area-callao", "Callao", {"callao"}),
+]
+_AREA_DE = {z: a for a, _, zs in AREAS for z in zs}
+# íconos de los mosaicos de tipo (los que trae el juego de íconos del sitio)
+ICONOS_TIPO = {"cortadora-vertical": "ph-scissors", "cortadora-circular": "ph-scissors", "bordadora": "ph-sparkle",
+               "repuestos-y-motores": "ph-wrench", "plancha-industrial": "ph-drop", "estampadora": "ph-paint-brush",
+               "multiagujas": "ph-stack", "familiar": "ph-house"}
 
 
 class FiltroMaquinas:
-    """Filtros de /maquinas/ con conteos que respetan los demás filtros elegidos (como en Talleres)."""
-    CLAVES = ("tipo", "marca", "estado", "zona", "precio", "vendedor")
+    """Filtros de /maquinas/ con conteos que respetan los demás filtros elegidos (como en Talleres).
+    Claude 28-11-2026: el tipo se elige con mosaicos de un toque (uno a la vez) y el subtipo aparece después;
+    «Mostrar solo» con precio / foto / contacto; zonas agrupadas; opciones en 0 ocultas."""
+    CLAVES = ("tipo", "marca", "estado", "zona", "precio", "vendedor", "con")
 
     def __init__(self, get, items):
         from .models import TipoMaquina, Zona
         self.get = get
-        self.q = plano(get.get("q", ""))[:80]
+        self.consulta = Consulta(get.get("q", ""))
+        self.q = self.consulta.q
         self.orden = get.get("orden") if get.get("orden") in dict(ORDENES) else "recientes"
+        self.orden_por_barata = self.consulta.barata and not get.get("orden")
+        if self.orden_por_barata:
+            self.orden = "precio-asc"
         self.valores = {c: [v for v in get.getlist(c) if v] for c in self.CLAVES}
         tipos = list(TipoMaquina.objects.filter(activo=True).select_related("padre"))
         self.tipos = {t.slug: t for t in tipos}
@@ -334,7 +543,16 @@ class FiltroMaquinas:
                 self.hijos.setdefault(t.padre.slug, set()).add(t.slug)
         self.zonas = dict(Zona.objects.filter(activo=True).values_list("slug", "nombre"))
         self.todos = items
-        self.resultados = self._ordenar([i for i in items if self._pasa(i)])
+        self.con_resto = True
+        self.aviso_q = ""
+        resultados = [i for i in items if self._pasa(i)]
+        if not resultados and self.consulta.resto and not self.consulta.vacia:
+            # «recta pesadita»: no encontramos «pesadita», pero sí rectas → se muestran y se avisa
+            self.con_resto = False
+            resultados = [i for i in items if self._pasa(i)]
+            if resultados:
+                self.aviso_q = " ".join(self.consulta.resto)
+        self.resultados = self._ordenar(resultados)
 
     # un tipo padre («recta») incluye a sus hijos («recta-automatica»…) y los anuncios que solo dicen «recta»
     def _tipos_de(self, slugs):
@@ -344,9 +562,16 @@ class FiltroMaquinas:
             salida |= self.hijos.get(s, set())
         return salida
 
+    def _zonas_de(self, valores):
+        salida = set()
+        for v in valores:
+            area = next((zs for a, _, zs in AREAS if a == v), None)
+            salida |= area if area is not None else {v}
+        return salida
+
     def _pasa(self, i, sin=None):
         v = self.valores
-        if self.q and not all(p in i.texto for p in self.q.split() if len(p) >= 2):
+        if not self.consulta.vacia and not self.consulta.pasa(i, self._tipos_de, self.con_resto):
             return False
         if sin != "tipo" and v["tipo"] and not (set(i.tipos) & self._tipos_de(v["tipo"])):
             return False
@@ -354,10 +579,17 @@ class FiltroMaquinas:
             return False
         if sin != "estado" and v["estado"] and i.estado not in v["estado"]:
             return False
-        if sin != "zona" and v["zona"] and i.zona_slug not in v["zona"]:
+        if sin != "zona" and v["zona"] and i.zona_slug not in self._zonas_de(v["zona"]):
             return False
         if sin != "vendedor" and v["vendedor"] and i.vendedor not in v["vendedor"]:
             return False
+        if sin != "con" and v["con"]:
+            if "precio" in v["con"] and not i.precio:
+                return False
+            if "foto" in v["con"] and not i.foto:
+                return False
+            if "contacto" in v["con"] and i.contacto not in ("aviso", "whatsapp"):
+                return False
         if sin != "precio" and v["precio"]:
             rango = next((r for r in PRECIOS if r[0] == v["precio"][0]), None)
             if rango and (i.precio is None or i.precio < rango[2] or (rango[3] is not None and i.precio > rango[3])):
@@ -370,8 +602,13 @@ class FiltroMaquinas:
         if self.orden == "precio-desc":
             return sorted(lista, key=lambda i: (i.precio is None, -(i.precio or 0)))
         lejos = timezone.make_aware(datetime(2000, 1, 1))
-        # destacados primero; luego los que dicen precio y foto (dicen más), luego lo más nuevo
-        return sorted(lista, key=lambda i: (not i.destacado, i.fecha is None, -(i.fecha or lejos).timestamp()))
+
+        def clave(i):
+            f = i.fecha or lejos
+            dia = timezone.localtime(f).date().toordinal() if timezone.is_aware(f) else f.date().toordinal()
+            # destacados primero; luego lo del día más nuevo y, dentro del mismo día, lo que dice más (foto, precio…)
+            return (not i.destacado, i.fecha is None, -dia, -i.completo, -f.timestamp())
+        return sorted(lista, key=clave)
 
     def _contar(self, clave, valor_de):
         base = [i for i in self.todos if self._pasa(i, sin=clave)]
@@ -382,52 +619,135 @@ class FiltroMaquinas:
                     cuentas[v] = cuentas.get(v, 0) + 1
         return cuentas
 
+    # --- enlaces que cambian un filtro (mosaicos y subtipos: uno a la vez, se reemplaza) ---
+    def url_con(self, **cambios):
+        from django.http import QueryDict
+        q = QueryDict(mutable=True)
+        for k in list(self.get.keys()):
+            if k in ("pagina", "conteo"):
+                continue
+            q.setlist(k, [x for x in self.get.getlist(k) if x])
+        for k, v in cambios.items():
+            if v:
+                q.setlist(k, v if isinstance(v, list) else [v])
+            elif k in q:
+                del q[k]
+        texto = q.urlencode()
+        return f"?{texto}" if texto else "?"
+
+    def tipos_mosaico(self):
+        """Mosaicos «¿Qué máquina buscas?»: tipos principales con máquinas (cuentan a sus hijos), del que más tiene."""
+        elegidos = set(self.valores["tipo"])
+        raiz_elegida = {self.tipos[s].padre.slug if s in self.tipos and self.tipos[s].padre_id else s for s in elegidos}
+        base = [i for i in self.todos if self._pasa(i, sin="tipo")]
+        salida = []
+        for t in self.tipos.values():
+            if t.padre_id:
+                continue
+            familia = self._tipos_de([t.slug])
+            n = sum(1 for i in base if set(i.tipos) & familia)
+            activa = t.slug in raiz_elegida
+            if n or activa:
+                salida.append({"valor": t.slug, "etiqueta": t.nombre.split(" (")[0], "n": n, "activa": activa,
+                               "icono": ICONOS_TIPO.get(t.slug, "ph-needle"),
+                               "url": self.url_con(tipo=None) if activa else self.url_con(tipo=t.slug)})
+        total = {s: sum(1 for i in self.todos if set(i.tipos) & self._tipos_de([s])) for s in (o["valor"] for o in salida)}
+        return sorted(salida, key=lambda o: (-total[o["valor"]], o["etiqueta"]))
+
+    def subtipos(self):
+        """Si eligió un tipo con variantes (Recta, Remalladora): «Todas · Mecánica · Electrónica · Automática»."""
+        elegidos = self.valores["tipo"]
+        if not elegidos or elegidos[0] not in self.tipos:
+            return None
+        t = self.tipos[elegidos[0]]
+        padre = t.padre if t.padre_id else t
+        hijos = sorted((self.tipos[h] for h in self.hijos.get(padre.slug, ())), key=lambda h: (h.orden, h.nombre))
+        if not hijos:
+            return None
+        base = [i for i in self.todos if self._pasa(i, sin="tipo")]
+        n_padre = sum(1 for i in base if set(i.tipos) & self._tipos_de([padre.slug]))
+        opciones = [{"etiqueta": "Todas", "n": n_padre, "activa": elegidos[0] == padre.slug, "url": self.url_con(tipo=padre.slug)}]
+        for h in hijos:
+            n = sum(1 for i in base if h.slug in i.tipos)
+            corto = h.nombre.replace(padre.nombre, "").strip() or h.nombre
+            if n or h.slug in elegidos:
+                opciones.append({"etiqueta": corto[:1].upper() + corto[1:], "n": n, "activa": h.slug in elegidos,
+                                 "url": self.url_con(tipo=h.slug)})
+        sin_detalle = n_padre - sum(o["n"] for o in opciones[1:])
+        falta = {"recta": "si son mecánicas, electrónicas o automáticas",
+                 "remalladora": "cuántos hilos tienen"}.get(padre.slug, f"qué {padre.nombre.lower()} es")
+        return {"padre": padre.nombre, "opciones": opciones, "sin_detalle": max(sin_detalle, 0), "falta": falta}
+
     def grupos(self):
-        """Para el panel de filtros y las pastillas rápidas: [{clave, titulo, multiple, opciones:[{valor, etiqueta, n, activa, nivel}]}]."""
+        """Panel lateral: [{clave, titulo, multiple, opciones:[{valor, etiqueta, n, activa, nivel}]}]. El tipo va en
+        los mosaicos de arriba. Las opciones en 0 no se muestran (salvo que estén elegidas)."""
         v = self.valores
         g = []
-        # tipo: padres con sus hijos debajo; un padre cuenta también lo de sus hijos
-        directos = self._contar("tipo", lambda i: i.tipos)
-        opciones = []
-        padres = [t for t in self.tipos.values() if not t.padre_id]
-        for t in sorted(padres, key=lambda t: (t.orden, t.nombre)):
-            hijos = sorted((self.tipos[h] for h in self.hijos.get(t.slug, ())), key=lambda h: (h.orden, h.nombre))
-            n = sum(1 for i in self.todos if self._pasa(i, sin="tipo") and set(i.tipos) & self._tipos_de([t.slug]))
-            opciones.append({"valor": t.slug, "etiqueta": t.nombre, "n": n, "activa": t.slug in v["tipo"], "nivel": 0})
-            for h in hijos:
-                opciones.append({"valor": h.slug, "etiqueta": h.nombre, "n": directos.get(h.slug, 0),
-                                 "activa": h.slug in v["tipo"], "nivel": 1})
-        g.append({"clave": "tipo", "titulo": "Tipo de máquina", "multiple": True, "opciones": opciones})
+
+        def visibles(opciones):
+            return [o for o in opciones if o["n"] or o["activa"]]
+
+        con = self._contar("con", lambda i: [k for k, ok in (("precio", i.precio), ("foto", i.foto),
+                                                            ("contacto", i.contacto in ("aviso", "whatsapp"))) if ok])
+        g.append({"clave": "con", "titulo": "Mostrar solo", "multiple": True, "opciones": visibles([
+            {"valor": s, "etiqueta": e, "n": con.get(s, 0), "activa": s in v["con"], "nivel": 0} for s, e in CON])})
         marcas = self._contar("marca", lambda i: [i.marca])
-        g.append({"clave": "marca", "titulo": "Marca", "multiple": True, "opciones": [
+        g.append({"clave": "marca", "titulo": "Marca", "multiple": True, "opciones": visibles([
             {"valor": m, "etiqueta": m, "n": n, "activa": m.lower() in {x.lower() for x in v["marca"]}, "nivel": 0}
-            for m, n in sorted(marcas.items(), key=lambda x: (-x[1], x[0]))]})
+            for m, n in sorted(marcas.items(), key=lambda x: (-x[1], x[0]))] +
+            [{"valor": m, "etiqueta": m, "n": 0, "activa": True, "nivel": 0} for m in v["marca"] if m not in marcas])})
         estados = self._contar("estado", lambda i: [i.estado])
-        g.append({"clave": "estado", "titulo": "Estado", "multiple": True, "opciones": [
-            {"valor": s, "etiqueta": e, "n": estados.get(s, 0), "activa": s in v["estado"], "nivel": 0} for s, e in ESTADOS]})
+        g.append({"clave": "estado", "titulo": "Estado", "multiple": True, "opciones": visibles([
+            {"valor": s, "etiqueta": e, "n": estados.get(s, 0), "activa": s in v["estado"], "nivel": 0} for s, e in ESTADOS])})
         precios = self._contar("precio", lambda i: [r[0] for r in PRECIOS if i.precio is not None and i.precio >= r[2]
                                                     and (r[3] is None or i.precio <= r[3])])
-        g.append({"clave": "precio", "titulo": "Precio", "multiple": False, "neutro": "Cualquier precio", "opciones": [
-            {"valor": s, "etiqueta": e, "n": precios.get(s, 0), "activa": s in v["precio"], "nivel": 0} for s, e, _, _ in PRECIOS]})
+        base_precio = [i for i in self.todos if self._pasa(i, sin="precio")]
+        g.append({"clave": "precio", "titulo": "Precio", "multiple": False, "neutro": "Cualquier precio",
+                  "nota": f"Solo {sum(1 for i in base_precio if i.precio)} de {len(base_precio)} dicen su precio; "
+                          "elegir un rango esconde las demás.",
+                  "opciones": visibles([{"valor": s, "etiqueta": e, "n": precios.get(s, 0), "activa": s in v["precio"],
+                                         "nivel": 0} for s, e, _, _ in PRECIOS])})
         zonas = self._contar("zona", lambda i: [i.zona_slug])
-        g.append({"clave": "zona", "titulo": "Zona", "multiple": True, "opciones": [
-            {"valor": s, "etiqueta": self.zonas.get(s, s), "n": n, "activa": s in v["zona"], "nivel": 0}
-            for s, n in sorted(zonas.items(), key=lambda x: (-x[1], self.zonas.get(x[0], x[0])))]})
+        opciones = []
+        elegidas = set(v["zona"])
+        for a, nombre, distritos in AREAS:
+            hijos = sorted(((z, n) for z, n in zonas.items() if z in distritos), key=lambda x: (-x[1], self.zonas.get(x[0], x[0])))
+            n_area = sum(n for _, n in hijos)
+            if not (n_area or a in elegidas):
+                continue
+            opciones.append({"valor": a, "etiqueta": nombre, "n": n_area, "activa": a in elegidas, "nivel": 0})
+            if len(hijos) > 1 or (hijos and self.zonas.get(hijos[0][0], "") != nombre):
+                opciones += [{"valor": z, "etiqueta": self.zonas.get(z, z), "n": n, "activa": z in elegidas, "nivel": 1}
+                             for z, n in hijos]
+        otras = sorted(((z, n) for z, n in zonas.items() if z not in _AREA_DE), key=lambda x: -x[1])
+        opciones += [{"valor": z, "etiqueta": self.zonas.get(z, z), "n": n, "activa": z in elegidas, "nivel": 0} for z, n in otras]
+        g.append({"clave": "zona", "titulo": "Zona", "multiple": True, "opciones": opciones})
         vend = self._contar("vendedor", lambda i: [i.vendedor])
-        g.append({"clave": "vendedor", "titulo": "Quién vende", "multiple": True, "opciones": [
-            {"valor": s, "etiqueta": e, "n": vend.get(s, 0), "activa": s in v["vendedor"], "nivel": 0} for s, e in VENDEDORES]})
+        if sum(1 for s, _ in VENDEDORES if vend.get(s)) > 1 or v["vendedor"]:  # con un solo tipo de vendedor no sirve
+            g.append({"clave": "vendedor", "titulo": "Quién vende", "multiple": True, "opciones": visibles([
+                {"valor": s, "etiqueta": e, "n": vend.get(s, 0), "activa": s in v["vendedor"], "nivel": 0} for s, e in VENDEDORES])})
         return g
 
     def chips(self, grupos):
-        return [{"clave": g["clave"], "valor": o["valor"], "texto": o["etiqueta"]}
-                for g in grupos for o in g["opciones"] if o["activa"]]
+        """Filtros elegidos (para quitarlos uno por uno). Incluye el tipo, que no está en el panel."""
+        salida = [{"clave": "tipo", "valor": s, "texto": self.tipos[s].nombre if s in self.tipos else s}
+                  for s in self.valores["tipo"]]
+        return salida + [{"clave": g["clave"], "valor": o["valor"], "texto": o["etiqueta"]}
+                         for g in grupos for o in g["opciones"] if o["activa"]]
 
-    def rapidos(self, grupos):
-        """Pastillas a la vista: los tipos principales con más máquinas + Usada/Nueva (lo que más se pregunta)."""
-        tipo = next(g for g in grupos if g["clave"] == "tipo")
-        top = sorted((o for o in tipo["opciones"] if o["nivel"] == 0 and (o["n"] or o["activa"])), key=lambda o: -o["n"])[:6]
-        estado = next(g for g in grupos if g["clave"] == "estado")
-        return [{"clave": "tipo", **o} for o in top] + [{"clave": "estado", **o} for o in estado["opciones"][:2] if o["n"] or o["activa"]]
+    def sugerencias(self):
+        """Para el buscador (datalist): tipos y marcas que hay ahora, con cuántas máquinas."""
+        salida, vistos = [], set()
+        for t in self.tipos.values():
+            n = sum(1 for i in self.todos if set(i.tipos) & self._tipos_de([t.slug]))
+            if n:
+                salida.append((t.nombre.split(" (")[0], n))
+        marcas = {}
+        for i in self.todos:
+            if i.marca:
+                marcas[i.marca] = marcas.get(i.marca, 0) + 1
+        salida += sorted(marcas.items(), key=lambda x: -x[1])
+        return [(s, n) for s, n in salida if not (s in vistos or vistos.add(s))]
 
     @property
     def hay_filtros(self):

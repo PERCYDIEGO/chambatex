@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ item.titulo|sin_gritos }}{% if item.precio %} · {{ item.precio|soles }}{% endif %}{% if item.zona %} en {{ item.zona }}{% endif %}{% endblock %}
+{% block descripcion %}{{ item.titulo|sin_gritos }}{% if item.zona %} en {{ item.zona }}{% endif %}. {{ item.detalle|default:item.titulo|sin_gritos }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,follow">{% endblock %}
+{% block contenido %}
+{% comment %} Claude 28-11-2026: página de una máquina importada. Antes la tarjeta llevaba a la ficha del vendedor y muchas decían
+   «Aún sin número» sin otra salida. Aquí: foto grande, anuncio completo y la mejor forma de escribirle. {% endcomment %}
+<p class="volver"><a href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% elif tipo_slug %}?tipo={{ tipo_slug }}{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if ver == "compra" %}Volver a Buscan comprar{% else %}Volver a Máquinas{% endif %}</a></p>
+<div class="maq-detalle">
+  <div class="maq-detalle-foto{% if not item.foto %} sin-foto{% endif %}" {% if item.foto %}style="--img:url('{{ item.foto }}')"{% endif %}>
+    {% if item.foto %}<a href="{{ item.foto }}" target="_blank" rel="noopener"><img src="{{ item.foto }}" alt="Foto del anuncio: {{ item.titulo }}" decoding="async"><span class="sr-only"> (abre la foto en grande)</span></a>
+    {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph ph-gear icono"></i><span class="rotulo">El anuncio no trae foto</span></span>{% endif %}
+  </div>
+  <div class="maq-detalle-info">
+    <p class="kicker">{% if ver == "compra" %}Busca comprar{% else %}En venta{% endif %}{% if item.cuando %} · publicado {{ item.cuando }}{% endif %}</p>
+    <h1>{{ item.titulo|sin_gritos }}</h1>
+    <p class="maq-detalle-precio">{% if item.precio %}{% if ver == "compra" %}Hasta {% endif %}{{ item.precio|soles }}{% else %}<span class="muted">{% if ver == "compra" %}Presupuesto a conversar{% else %}Precio a consultar{% endif %}</span>{% endif %}</p>
+    <p class="maq-datos">{% if item.marca %}<span class="maq-dato"><i class="ph ph-tag" aria-hidden="true"></i>{{ item.marca }}</span>{% endif %}{% if item.estado %}<span class="maq-dato maq-estado maq-{{ item.estado }}">{% if item.estado == "nueva" %}Nueva{% elif item.estado == "usada" %}Usada{% else %}Reacondicionada{% endif %}</span>{% endif %}<span class="maq-dato"><i class="ph ph-map-pin" aria-hidden="true"></i>{{ item.zona|default:"Lima" }}</span></p>
+
+    <div class="maq-detalle-contacto panel">
+      {% with c=item.contacto %}
+      {% if c == "whatsapp" %}
+        <h2>Pregúntale por esta máquina</h2>
+        {% url 'directorio:contactar_perfil' item.perfil.pk as ruta_wa %}
+        {% if user.is_authenticated %}<form method="post" action="{{ ruta_wa }}" target="_blank" rel="noopener nofollow">{% csrf_token %}{% if item.sobre and ver != "compra" %}<input type="hidden" name="sobre" value="{{ item.sobre }}">{% endif %}<button class="btn btn-wa btn-block btn-grande" type="submit">{% icono_whatsapp %}Escribir por WhatsApp<span class="sr-only"> (se abre aparte)</span></button></form>
+        <p class="small muted">Le llega «Hola, vi tu anuncio de {{ item.sobre|default:item.titulo }}. ¿Sigue disponible?».</p>
+        {% else %}<a class="btn btn-wa btn-block btn-grande" href="{% url 'cuentas:entrar' %}?next={{ ruta_wa|urlencode }}{% if item.sobre and ver != 'compra' %}%3Fsobre%3D{{ item.sobre|urlencode|urlencode }}{% endif %}" rel="nofollow">{% icono_whatsapp %}Entrar y escribir por WhatsApp</a>
+        <p class="small muted">Entras gratis con tu celular; así frenamos a quien junta números.</p>{% endif %}
+      {% elif c == "publicacion" or c == "facebook" %}
+        <h2>Escríbele en su publicación</h2>
+        <p class="small">Su anuncio no trae número. Escríbele por mensaje o comentario donde lo publicó.</p>
+        {% if item.url_publicacion %}<a class="btn btn-primary btn-block btn-grande" href="{{ item.url_publicacion }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver publicación y escribirle<span class="sr-only"> (se abre aparte)</span></a>{% endif %}
+        {% if item.perfil.tiene_facebook %}{% url 'directorio:contactar_facebook' item.perfil.pk as ruta_fb %}{% if user.is_authenticated %}<form method="post" action="{{ ruta_fb }}">{% csrf_token %}<button class="btn btn-fb btn-block" type="submit"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Mandarle un mensaje por Facebook</button></form>{% else %}<a class="btn btn-fb btn-block" href="{% url 'cuentas:entrar' %}?next={{ ruta_fb|urlencode }}" rel="nofollow"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Entrar y escribirle por Facebook</a>{% endif %}{% endif %}
+      {% else %}
+        <h2>Su anuncio no trae cómo escribirle</h2>
+        <p class="small">Publica gratis que buscas {% if item.tipos %}una {{ item.titulo|lower }}{% else %}una máquina{% endif %}: los vendedores te escriben a ti.</p>
+        <a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina"><i class="ph ph-shopping-bag" aria-hidden="true"></i>Publicar que busco una</a>
+      {% endif %}
+      {% endwith %}
+      {% if item.perfil %}<a class="btn-link small" href="{{ item.perfil.get_absolute_url }}">Ver al vendedor{% if item.total_vendedor > 1 %} y sus {{ item.total_vendedor }} máquinas{% endif %}</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if item.texto_completo %}
+<section class="maq-detalle-texto" aria-labelledby="t-anuncio">
+  <h2 id="t-anuncio">Lo que dice su anuncio</h2>
+  <p class="anuncio-texto">{{ item.texto_completo|texto_anuncio }}</p>
+  <p class="small muted">Lo copiamos de su publicación pública; los números de contacto se ocultan. ¿Es tu anuncio y no quieres que salga? <a href="{% url 'privacidad' %}#retirar">Pide que lo quitemos</a>.</p>
+</section>
+{% endif %}
+
+{% if del_vendedor %}
+<section aria-labelledby="t-vendedor">
+  <h2 id="t-vendedor" class="maq-detalle-h2">Más de este vendedor</h2>
+  <ul class="grid grid-maq" role="list">{% for item in del_vendedor %}<li>{% include "includes/tarjeta_maquina.html" %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if parecidas %}
+<section aria-labelledby="t-parecidas">
+  <div class="maq-detalle-cab"><h2 id="t-parecidas" class="maq-detalle-h2">Parecidas</h2>{% if tipo_slug %}<a class="btn-link" href="{% url 'directorio:maquinas' %}?tipo={{ tipo_slug }}">Ver todas <i class="ph ph-caret-right" aria-hidden="true"></i></a>{% endif %}</div>
+  <ul class="grid grid-maq" role="list">{% for item in parecidas %}<li>{% include "includes/tarjeta_maquina.html" %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

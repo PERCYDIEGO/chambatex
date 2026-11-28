@@ -37,7 +37,10 @@
 {% if modo_prueba %}<div class="aviso-prueba" role="note"><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: puede tener errores y los datos podrían reiniciarse. Cuéntanos qué mejorar.</div>{% endif %}
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="/" aria-label="{{ sitio.nombre_sitio }}, inicio">{% include "includes/logo.svg" %}{{ sitio.nombre_sitio }}</a>
+    <div class="marca">
+      <a class="logo" href="/" aria-label="{{ sitio.nombre_sitio }}, inicio">{% include "includes/logo.svg" %}{{ sitio.nombre_sitio }}</a>
+      {% if leads_actualizado.fin %}<p class="leads-al-dia" title="Última actualización de los leads: {{ leads_actualizado.txt }}"><i class="ph ph-clock-clockwise" aria-hidden="true"></i><span class="lad-largo">Leads actualizados <time datetime="{{ leads_actualizado.fin|date:'c' }}">{{ leads_actualizado.txt }}</time></span><span class="lad-corto" aria-hidden="true">{{ leads_actualizado.corto }}</span></p>{% endif %}
+    </div>
     {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
     <nav class="nav" aria-label="Principal">
       <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Buscar</a>

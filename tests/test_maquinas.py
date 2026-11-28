@@ -36,17 +36,17 @@ class DuplicadosTests(TestCase):
                                      "Vendo Remalladora mellicera PEGASUS en buen estado SjL",
                                      "Vendo recta Juki 500 soles"], zona=self.zona)
         html = self.client.get("/maquinas/").content.decode()
-        self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 2)
+        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 2)
 
     def test_misma_foto_en_dos_fichas_es_un_solo_anuncio(self):
         a = tienda("Vendedor A", ["Recta Juki 900 soles"], imgs=["anuncios/igual.webp"], zona=self.zona)
         b = tienda("Vendedor B", ["Recta Juki 900 soles operativa"], imgs=["anuncios/igual.webp"], zona=self.zona)
         html = self.client.get("/maquinas/").content.decode()
-        self.assertEqual(html.count("#producto-"), 1)
+        self.assertEqual(html.count('href="/maquinas/ver/'), 1)
 
     def test_dos_maquinas_distintas_del_mismo_vendedor_si_salen(self):
         p = tienda("Taller cierra", ["Remalladora Siruba 1200 soles", "Recta Juki 600 soles"], zona=self.zona)
-        self.assertEqual(self.client.get("/maquinas/").content.decode().count(f'{p.get_absolute_url()}#producto-'), 2)
+        self.assertEqual(self.client.get("/maquinas/").content.decode().count(f'href="/maquinas/ver/{p.pk}-'), 2)
 
 
 class VendoBuscoTests(TestCase):
@@ -84,3 +84,108 @@ class VendoBuscoTests(TestCase):
         a = Aviso.objects.get(autor=self.u)
         self.assertContains(self.client.get("/maquinas/", {"ver": "compra"}), f"/avisos/{a.pk}/")
         self.assertNotContains(self.client.get("/maquinas/"), f"/avisos/{a.pk}/")
+
+
+class BuscadorMaquinasTests(TestCase):
+    """Claude 28-11-2026 (Percy: «que sea rápido, la búsqueda, la selección de filtros, todo intuitivo»)."""
+
+    def setUp(self):
+        self.zona = Zona.objects.filter(slug="san-juan-de-lurigancho").first() or Zona.objects.create(nombre="SJL", slug="sjl")
+        self.p = tienda("Vendedor SJL", ["Vendo remalladora Pegasus mellicera 800 soles",
+                                         "Vendo maquina plana cobalt pesada de 1/4 todo ok 1500 soles",
+                                         "Collaretera Siruba operativa", "Recta Juki usada en buen estado 700 soles"],
+                        zona=self.zona)
+
+    def n(self, **params):
+        return self.client.get("/maquinas/", params).content.decode().count(f'href="/maquinas/ver/{self.p.pk}-')
+
+    def test_entiende_sinonimos_plurales_y_errores(self):
+        self.assertEqual(self.n(q="overlock"), 1)        # overlock = remalladora
+        self.assertEqual(self.n(q="remalle"), 1)
+        self.assertEqual(self.n(q="collareta"), 1)       # collareta = collaretera
+        self.assertEqual(self.n(q="maquinas rectas"), 2)  # plana y recta, en plural
+        self.assertEqual(self.n(q="juky"), 1)            # error de tipeo de la marca
+        self.assertEqual(self.n(q="recta juki"), 1)
+        self.assertEqual(self.n(q="recta sjl"), 2)       # abreviatura de la zona
+
+    def test_palabra_desconocida_no_deja_vacio_y_avisa(self):
+        html = self.client.get("/maquinas/", {"q": "recta brillosa"}).content.decode()
+        self.assertIn("No encontramos «brillosa»", html)
+        self.assertEqual(html.count(f'href="/maquinas/ver/{self.p.pk}-'), 2)
+
+    def test_titulo_dice_la_maquina_y_la_frase_va_debajo(self):
+        html = self.client.get("/maquinas/").content.decode()
+        self.assertIn("Recta Cobalt", html)
+        self.assertIn("Maquina plana cobalt pesada", html)
+
+    def test_mosaicos_de_tipo_subtipos_y_mostrar_solo(self):
+        html = self.client.get("/maquinas/").content.decode()
+        self.assertIn("Tipo de máquina", html)
+        self.assertIn('href="?tipo=recta"', html)
+        self.assertIn("Con precio", html)
+        self.assertNotIn("Quién vende", html)  # todos son tiendas: el filtro no serviría
+        html = self.client.get("/maquinas/", {"tipo": "remalladora"}).content.decode()
+        self.assertIn("4 hilos", html)  # subtipo aparece después de elegir el tipo
+        self.assertEqual(self.n(con="precio"), 3)
+
+    def test_zona_agrupada(self):
+        self.assertEqual(self.n(zona="area-este"), 4)
+        self.assertEqual(self.n(zona="area-norte"), 0)
+
+    def test_rifas_no_son_ventas(self):
+        rifa = tienda("Rifa", ["Recta Singer se parte de este gran sorteo con solo 2 soles"], zona=self.zona)
+        self.assertNotIn(f'/maquinas/ver/{rifa.pk}-', self.client.get("/maquinas/").content.decode())
+
+    def test_buscador_global_lleva_maquinas_a_maquinas_y_personas_a_personal(self):
+        self.assertIn("/maquinas/", self.client.get("/buscar/", {"q": "remalladora"})["Location"])
+        self.assertIn("/maquinas/", self.client.get("/buscar/", {"q": "overlock"})["Location"])
+        self.assertNotIn("/maquinas/", self.client.get("/buscar/", {"q": "remalladorista"})["Location"])
+
+    def test_detalle_de_la_maquina_con_contacto(self):
+        import re
+        html = self.client.get("/maquinas/").content.decode()
+        url = re.search(rf'href="(/maquinas/ver/{self.p.pk}-[0-9a-f]+/)"', html).group(1)
+        d = self.client.get(url)
+        self.assertEqual(d.status_code, 200)
+        self.assertContains(d, "Lo que dice su anuncio")
+        self.assertContains(d, "noindex")
+        # sin número ni publicación: ofrece publicar que busca una (nunca un callejón sin salida)
+        self.assertContains(d, "Publicar que busco una")
+        # un anuncio que ya no está lleva a la ficha del vendedor
+        r = self.client.get(f"/maquinas/ver/{self.p.pk}-00000000/")
+        self.assertRedirects(r, self.p.get_absolute_url(), fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/maquinas/ver/999999-00000000/").status_code, 404)
+
+    def test_cabecera_dice_cuando_se_actualizaron_los_anuncios(self):
+        from django.utils import timezone
+
+        from sitio.models import Actualizacion
+        Actualizacion.objects.create(estado="ok", fin=timezone.now())
+        html = self.client.get("/maquinas/").content.decode()
+        self.assertIn("Anuncios actualizados", html)
+        self.assertIn("hoy a la", html)
+
+
+class CouncilMaquinasTests(TestCase):
+    """Claude 28-11-2026: hallazgos del council (UX y accesibilidad)."""
+
+    def test_maquina_con_motor_servo_no_es_repuesto(self):
+        from directorio.maquinas import clasificar
+        self.assertEqual(clasificar("Recubridora siruba con motor servo")["tipos"], ["recubridora"])
+        self.assertIn("repuestos-y-motores", clasificar("Vendo motor servo para recta")["tipos"])
+        self.assertIn("repuestos-y-motores", clasificar("Repuestos para recta juki")["tipos"])
+
+    def test_palabras_del_taller(self):
+        from django.http import QueryDict
+
+        from directorio.maquinas import Consulta, FiltroMaquinas
+        self.assertEqual(Consulta("maquina de segunda").estado, "usada")
+        self.assertEqual(Consulta("recta pesadita").resto, ["pesada"])
+        self.assertTrue(FiltroMaquinas(QueryDict("q=recta+barata"), []).orden_por_barata)
+        self.assertEqual(FiltroMaquinas(QueryDict("q=recta+barata&orden=recientes"), []).orden, "recientes")
+
+    def test_misma_foto_publicada_dos_veces_tiene_dos_direcciones(self):
+        from directorio.maquinas import slug_publicacion
+        a = {"img": "anuncios/x.webp", "texto": "Recta Juki 500 soles", "fecha": "2026-11-27 09:00"}
+        b = {"img": "anuncios/x.webp", "texto": "Remalladora Siruba 900 soles", "fecha": "2026-11-27 10:00"}
+        self.assertNotEqual(slug_publicacion(1, a), slug_publicacion(1, b))

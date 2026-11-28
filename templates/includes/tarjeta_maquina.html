@@ -1,17 +1,28 @@
-{% load chambatex %}{# Percy 27-11-2026: una máquina = una tarjeta. Nombre y precio nombran el enlace; lo demás es descripción. #}
-<a class="card card-producto card-maquina" href="{{ item.url }}" aria-labelledby="mq-{{ item.clave }} mp-{{ item.clave }}">
+{% load chambatex %}{% comment %} Percy 27-11-2026: una máquina = una tarjeta.
+   Claude 28-11-2026: el título es la máquina (tipo + marca, igual en todas para comparar), debajo la frase del vendedor,
+   y el contacto en la misma tarjeta (WhatsApp, Mensajes o su publicación). Toda la tarjeta abre el detalle; el botón de
+   contacto queda encima (no va un botón dentro de un enlace). El celular nunca va en el HTML: pasa por /contactar/. {% endcomment %}
+<article class="card card-producto card-maquina{% if not item.foto %} card-sin-foto{% endif %}" aria-labelledby="mq-{{ item.clave }}">
     <div class="thumb{% if item.foto %} thumb-anuncio{% else %} sin-foto{% endif %}" {% if item.foto %}style="--img:url('{{ item.foto }}')"{% else %}style="--h:220"{% endif %}>
       {% if item.foto %}<img src="{{ item.foto }}" alt="" loading="lazy" decoding="async">{% if not item.aviso %}<span class="thumb-fuente" aria-hidden="true">Foto de su anuncio</span>{% endif %}
-      {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph ph-gear icono"></i><span class="rotulo">{% if ver == "compra" %}Busca comprar{% else %}Sin foto{% endif %}</span></span>{% endif %}
-      {% if item.destacado %}<span class="badge badge-accent thumb-badge">Destacado</span>{% endif %}
+      {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph ph-gear icono"></i><span class="rotulo">Sin foto</span></span>{% endif %}
+      {% if item.destacado %}<span class="badge badge-brand thumb-badge"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>{% endif %}
     </div>
     <div class="card-body">
-      <h3 class="card-title" id="mq-{{ item.clave }}">{{ item.titulo|sin_gritos|default:"Máquina en venta" }}</h3>
-      <p class="card-precio" id="mp-{{ item.clave }}">{% if item.precio %}{% if ver == "compra" %}Hasta {% endif %}{{ item.precio|soles }}{% else %}<span class="muted">{% if ver == "compra" %}Presupuesto a conversar{% else %}Precio a consultar{% endif %}</span>{% endif %}</p>
-      <p class="maq-datos">{% if item.marca %}<span class="maq-dato"><i class="ph ph-tag" aria-hidden="true"></i>{{ item.marca }}</span>{% endif %}{% if item.estado %}<span class="maq-dato maq-estado maq-{{ item.estado }}">{% if item.estado == "nueva" %}Nueva{% elif item.estado == "usada" %}Usada{% else %}Reacondicionada{% endif %}</span>{% endif %}</p>
-      <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ item.zona|default:"Lima" }} · {% if item.vendedor == "particular" %}{% if ver == "compra" %}Comprador{% else %}Persona{% endif %}{% else %}Tienda o vendedor{% endif %}</p>
-      {% if item.total_vendedor > 1 %}<p class="meta"><i class="ph ph-storefront" aria-hidden="true"></i> Este vendedor tiene {{ item.total_vendedor }} en venta</p>{% endif %}
-      {% if item.fecha %}<p class="meta"><i class="ph ph-clock" aria-hidden="true"></i> Publicado el <time datetime="{{ item.fecha|date:'c' }}">{{ item.fecha|date:"j M"|lower }}</time></p>{% endif %}
-      {% if item.tiene_whatsapp %}<p class="card-chips"><span class="chip-wa">{% icono_whatsapp %}{% if item.aviso %}Escríbele por Mensajes o WhatsApp{% else %}Tiene WhatsApp{% endif %}</span></p>{% endif %}
+      <h3 class="card-title" id="mq-{{ item.clave }}"><a class="card-enlace" href="{{ item.url }}">{{ item.titulo|sin_gritos|default:"Máquina en venta" }}</a></h3>
+      <p class="card-precio">{% if item.precio %}{% if ver == "compra" %}Hasta {% endif %}{{ item.precio|soles }}{% else %}<span class="muted">{% if ver == "compra" %}Presupuesto a conversar{% else %}Precio a consultar{% endif %}</span>{% endif %}</p>
+      {% if item.detalle %}<p class="maq-frase">«{{ item.detalle|sin_gritos }}»</p>{% endif %}
+      {% if item.marca or item.estado %}<p class="maq-datos">{% if item.marca and item.marca|lower not in item.titulo|lower %}<span class="maq-dato"><i class="ph ph-tag" aria-hidden="true"></i>{{ item.marca }}</span>{% endif %}{% if item.estado %}<span class="maq-dato maq-estado maq-{{ item.estado }}">{% if item.estado == "nueva" %}Nueva{% elif item.estado == "usada" %}Usada{% else %}Reacondicionada{% endif %}</span>{% endif %}</p>{% endif %}
+      <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ item.zona|default:"Lima" }}{% if item.vendedor == "particular" %} · {% if ver == "compra" %}Comprador{% else %}Persona{% endif %}{% endif %}{% if item.cuando %} · <time datetime="{{ item.fecha|date:'c' }}">{{ item.cuando }}</time>{% endif %}</p>
+      <div class="maq-contacto">
+        {% with c=item.contacto %}
+        {% if c == "aviso" %}<span class="btn btn-primary btn-sm maq-solo-vista" aria-hidden="true"><i class="ph ph-chat-circle-text"></i>Ver y escribirle</span>
+        {% elif c == "whatsapp" %}{% url 'directorio:contactar_perfil' item.perfil.pk as ruta_wa %}{% if user.is_authenticated %}<form method="post" action="{{ ruta_wa }}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}{% if item.sobre and ver != "compra" %}<input type="hidden" name="sobre" value="{{ item.sobre }}">{% endif %}<button class="btn btn-wa btn-sm" type="submit">{% icono_whatsapp %}WhatsApp<span class="sr-only">: {{ item.titulo }} (se abre aparte)</span></button></form>{% else %}<a class="btn btn-wa btn-sm" href="{% url 'cuentas:entrar' %}?next={{ ruta_wa|urlencode }}{% if item.sobre and ver != 'compra' %}%3Fsobre%3D{{ item.sobre|urlencode|urlencode }}{% endif %}" rel="nofollow">{% icono_whatsapp %}Entrar y escribir<span class="sr-only"> por WhatsApp: {{ item.titulo }}</span></a>{% endif %}
+        {% elif c == "publicacion" %}<a class="btn btn-sm" href="{{ item.url_publicacion }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver publicación<span class="sr-only">: {{ item.titulo }} (se abre aparte; escríbele por ahí)</span></a>
+        {% elif c == "facebook" %}{% url 'directorio:contactar_facebook' item.perfil.pk as ruta_fb %}{% if user.is_authenticated %}<form method="post" action="{{ ruta_fb }}" class="inline-form">{% csrf_token %}<button class="btn btn-fb btn-sm" type="submit"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Escribir por Facebook</button></form>{% else %}<a class="btn btn-fb btn-sm" href="{% url 'cuentas:entrar' %}?next={{ ruta_fb|urlencode }}" rel="nofollow"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Entrar y escribir por Facebook</a>{% endif %}
+        {% endif %}
+        {% endwith %}
+        {% if item.total_vendedor > 1 %}<span class="small muted">Tiene {{ item.total_vendedor }} en venta</span>{% endif %}
+      </div>
     </div>
-</a>
+</article>

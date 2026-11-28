@@ -186,6 +186,54 @@ def _anotar_publicada(destino, esta):
         (_PUBLICADAS.add if esta else _PUBLICADAS.discard)(destino)
 
 
+# 28-11-2026 (Percy: máquinas de Marketplace con foto de yates y motos): la foto se publica con el MISMO nombre
+# aunque Hipertex la corrija después, y antes nunca se volvía a subir. Ahora se guarda la huella (md5) de cada foto
+# publicada en datos/fotos_huellas_<bd>.json; si la foto local cambió, se vuelve a limpiar y subir. Una foto sin
+# huella guardada (las publicadas antes de esto) se da por buena. Hipertex puede poner «rehacer» como huella para
+# forzar que se rehaga en la próxima carga.
+_HUELLAS = None
+
+
+def _ruta_huellas():
+    import sys
+    # en las pruebas, al lado del MEDIA_ROOT temporal (config/settings.py): no ensucian datos/ real
+    base = Path(settings.MEDIA_ROOT).parent if len(sys.argv) > 1 and sys.argv[1] == "test" else Path(settings.BASE_DIR) / "datos"
+    return base / f"fotos_huellas_{_destino_bd()}.json"
+
+
+def _huellas():
+    global _HUELLAS
+    if _HUELLAS is None:
+        try:
+            _HUELLAS = json.loads(_ruta_huellas().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _HUELLAS = {}
+    return _HUELLAS
+
+
+def _md5(ruta):
+    return hashlib.md5(Path(ruta).read_bytes()).hexdigest()
+
+
+def foto_cambio(nombre, carpeta=MINIATURAS):
+    """¿La foto local es distinta de la que se publicó? (solo si hay huella guardada)."""
+    previa = _huellas().get(nombre)
+    origen = Path(carpeta) / nombre
+    return bool(previa) and origen.is_file() and previa != _md5(origen)
+
+
+def _anotar_huella(nombre, origen):
+    try:
+        _huellas()[nombre] = _md5(origen)
+        ruta = _ruta_huellas()
+        ruta.parent.mkdir(exist_ok=True)
+        tmp = ruta.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_HUELLAS), encoding="utf-8")
+        os.replace(tmp, ruta)
+    except OSError:
+        pass
+
+
 def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
     """Publica la foto del anuncio en media/anuncios/<nombre>.webp (640 px), ya limpia: sin el nombre del autor,
     sin comentarios de terceros y con los celulares difuminados (directorio/fotos_anuncio.py).
@@ -202,9 +250,9 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
     destino = f"anuncios/{nombre.rsplit('.', 1)[0]}.webp"
     if destino in _REHECHAS:  # la misma foto en varias fichas: se limpia una sola vez por corrida
         return _REHECHAS[destino]
-    if foto_publicada(destino) and not rehacer:
-        return destino
     origen = Path(carpeta) / nombre
+    if foto_publicada(destino) and not rehacer and not foto_cambio(nombre, carpeta):
+        return destino
     if not origen.is_file() or cajas is None:
         return ""
     try:
@@ -216,6 +264,7 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
         _anotar_publicada(destino, False)
     if im is None:
         _REHECHAS[destino] = ""
+        _anotar_huella(nombre, origen)
         return ""
     im.thumbnail((640, 640))
     buf = BytesIO()
@@ -223,6 +272,7 @@ def subir_foto(nombre, carpeta=MINIATURAS, cajas=None, rehacer=False):
     try:
         _REHECHAS[destino] = default_storage.save(destino, ContentFile(buf.getvalue()))
         _anotar_publicada(_REHECHAS[destino], True)
+        _anotar_huella(nombre, origen)
     except OSError as e:  # 19-11-2026: un 400 de Supabase con UNA foto tumbaba toda la importación
         detalle = e.read()[:200].decode("utf-8", "replace") if hasattr(e, "read") else str(e)
         print(f"  foto {destino} no se subió: {detalle}")
@@ -236,7 +286,7 @@ def ocr_pendientes(filas, carpeta=MINIATURAS, rehacer=False):
 
     nombres = {str((e or {}).get("img") or "") for f in filas for e in (f.get("enlaces") or [])[:4]}
     nombres = {n for n in nombres if FOTO_OK.match(n) and (Path(carpeta) / n).is_file()
-               and (rehacer or not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
+               and (rehacer or foto_cambio(n, carpeta) or not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
     if not nombres:
         return {}
     por_ruta = ocr_cajas([str(Path(carpeta) / n) for n in sorted(nombres)])

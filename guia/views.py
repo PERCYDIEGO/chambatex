@@ -1,3 +1,5 @@
+import re
+
 from django.core.cache import cache
 from django.db.models import Count, Prefetch, Q
 from django.http import QueryDict
@@ -142,11 +144,17 @@ def buscar(request):
     get["q"] = q
     conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
     # Percy 27-11-2026: las máquinas tienen su sección; «juki» o «recta automática» llevan a /maquinas/
-    from directorio.maquinas import FiltroMaquinas, clasificar, items_venta
-    c = clasificar(q)
-    if c["marca"] or any("-" in t for t in c["tipos"]):  # una marca o un subtipo es claramente una máquina
+    from directorio.maquinas import FiltroMaquinas, items_venta
+    from directorio.maquinas import Consulta, plano
+    c = Consulta(q)
+    # Claude 28-11-2026: «remalladora» u «overlock» es una máquina (antes llevaba a Personal). Va a Personal solo si
+    # nombra a la persona: «remalladorista», «maquinista de recta», «busco operario»…
+    persona = re.search(r"\b(\w*ista|maquinist\w*|operari\w*|costurer\w*|personal|chamba|trabajo|"
+                                      r"puesto|necesito|se necesita|cortador(es)?)\b", plano(q))
+    if (c.marca or c.tipos) and not persona:
         return redirect(f"/maquinas/?{get.urlencode()}")
-    conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
+    if not persona:  # «remalladorista» busca personas, aunque «remall…» también nombre una máquina
+        conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
     ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)
     return redirect(f"/{ruta}/?{get.urlencode()}")

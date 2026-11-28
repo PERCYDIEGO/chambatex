@@ -112,8 +112,10 @@ def cargar(*, tipo, texto, zona, whatsapp="", enlace="", foto=None, rubros=()):
     for m in maqs:
         MaquinaPerfil.objects.get_or_create(perfil=perfil, tipo=m)
     esp = Especialidad.objects.filter(activo=True, slug__in={MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None})
-    if persona and not perfil.especialidad_id:
-        perfil.especialidad = esp.first()
+    if persona:
+        if not perfil.especialidad_id:
+            perfil.especialidad = esp.first()
+        perfil.otros_oficios.set([e for e in esp if e != perfil.especialidad])
     if tipo == PERSONAL:
         perfil.busca_personal.add(*esp)
     perfil.activo, perfil.oculto_por = True, ""  # la cargó el equipo a propósito: se muestra

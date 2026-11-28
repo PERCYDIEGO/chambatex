@@ -1,6 +1,10 @@
+import secrets
+
+from django.conf import settings
 from django.core.cache import cache
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import models, transaction
+from django.db.models import F
 from django.utils import timezone
 
 celular_valido = RegexValidator(r"^9\d{8}$", "Escribe un celular de 9 dígitos que empiece con 9.")
@@ -117,3 +121,119 @@ class Actualizacion(models.Model):
             m = int((self.fin - self.inicio).total_seconds() // 60)
             return f"{m} min" if m else "menos de 1 min"
         return ""
+
+
+class Beneficio(models.Model):
+    """Percy 27-11-2026: créditos reales de bienvenida y referidos. Nunca inventa clientes: solo permite
+    usar leads existentes y guarda cuántos se gastaron."""
+
+    class Tipo(models.TextChoices):
+        CONTACTOS = "contactos", "Clientes o consultas"
+        POSTULACIONES = "postulaciones", "Postulaciones destacadas"
+        AVISOS = "avisos", "Avisos extra"
+        DESTACADO = "destacado", "Días destacado"
+
+    class Origen(models.TextChoices):
+        BIENVENIDA = "bienvenida", "Bienvenida"
+        REFERIDO = "referido", "Referido"
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="beneficios")
+    tipo = models.CharField(max_length=16, choices=Tipo.choices, db_index=True)
+    cantidad = models.PositiveSmallIntegerField()
+    usados = models.PositiveSmallIntegerField(default=0)
+    creado = models.DateTimeField(default=timezone.now)
+    vence = models.DateTimeField()
+    origen = models.CharField(max_length=10, choices=Origen.choices, default=Origen.BIENVENIDA)
+    invitador = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="beneficios_entregados")
+
+    class Meta:
+        verbose_name = "beneficio de bienvenida o referido"
+        verbose_name_plural = "beneficios de bienvenida y referidos"
+        constraints = [models.UniqueConstraint(fields=["usuario", "tipo", "origen", "invitador"],
+                                               name="beneficio_unico_por_origen")]
+        indexes = [models.Index(fields=["usuario", "tipo", "vence"])]
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} · {self.restantes}/{self.cantidad} · {self.usuario}"
+
+    @property
+    def restantes(self):
+        return max(0, self.cantidad - self.usados)
+
+    @property
+    def vigente(self):
+        return self.vence > timezone.now() and self.restantes > 0
+
+    @classmethod
+    def otorgar(cls, usuario, tipo, cantidad, dias=30, origen=Origen.BIENVENIDA, invitador=None):
+        if not usuario or not getattr(usuario, "is_authenticated", False) or usuario.is_staff or usuario.is_superuser:
+            return None
+        if invitador_id := getattr(invitador, "pk", None):
+            if invitador_id == usuario.pk:
+                return None
+        ahora = timezone.now()
+        from datetime import timedelta
+        _, creado = cls.objects.get_or_create(
+            usuario=usuario, tipo=tipo, origen=origen, invitador=invitador,
+            defaults={"cantidad": cantidad, "vence": ahora + timedelta(days=dias)})
+        return creado
+
+    @classmethod
+    def disponibles(cls, usuario, tipo):
+        if not usuario or not getattr(usuario, "is_authenticated", False):
+            return 0
+        return sum(b.restantes for b in cls.objects.filter(
+            usuario=usuario, tipo=tipo, vence__gt=timezone.now(), usados__lt=F("cantidad")))
+
+    @classmethod
+    @transaction.atomic
+    def consumir(cls, usuario, tipo):
+        if not usuario or not getattr(usuario, "is_authenticated", False):
+            return None
+        cls.usuario.field.model.objects.select_for_update().filter(pk=usuario.pk).first()  # un solo gasto a la vez
+        beneficio = (cls.objects.select_for_update()
+                     .filter(usuario=usuario, tipo=tipo, vence__gt=timezone.now(), usados__lt=F("cantidad"))
+                     .order_by("vence", "pk").first())
+        if beneficio is None:
+            return None
+        beneficio.usados += 1
+        beneficio.save(update_fields=["usados"])
+        return beneficio
+
+    @classmethod
+    def resumen(cls, usuario):
+        return list(cls.objects.filter(usuario=usuario, vence__gt=timezone.now()).order_by("tipo", "vence"))
+
+
+class Invitacion(models.Model):
+    """Código que el invitador comparte. Se marca cuando el invitado confirma su celular."""
+
+    codigo = models.CharField(max_length=10, unique=True)
+    invitador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="invitaciones")
+    creado = models.DateTimeField(default=timezone.now)
+    usado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="invitacion_usada")
+    usado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "invitación de referido"
+        verbose_name_plural = "invitaciones de referido"
+
+    def __str__(self):
+        return f"{self.codigo} · {self.invitador}"
+
+    @classmethod
+    def crear(cls, usuario):
+        for _ in range(8):
+            codigo = "CT" + secrets.token_hex(3).upper()
+            if not cls.objects.filter(codigo=codigo).exists():
+                return cls.objects.create(codigo=codigo, invitador=usuario)
+        return cls.objects.filter(invitador=usuario, usado_por__isnull=True).first()
+
+    @classmethod
+    def valida(cls, codigo):
+        if not codigo:
+            return None
+        # Claude 27-11-2026: el enlace se comparte en grupos; sirve para TODOS los invitados, no solo para el primero
+        return cls.objects.filter(codigo=str(codigo).strip().upper()).first()

@@ -63,6 +63,16 @@ def url_sin_valor(context, clave, valor):
     return "?" + q.urlencode() if q else "?"
 
 
+@register.simple_tag(takes_context=True)
+def url_con_valor(context, clave, valor):
+    """Agrega un valor a un filtro de varios valores sin quitar los otros (pastillas de /maquinas/, 27-11-2026)."""
+    q = context["request"].GET.copy()
+    valores = [v for v in q.getlist(clave) if v != str(valor)] + [str(valor)]
+    q.setlist(clave, valores)
+    q.pop("pagina", None)
+    return "?" + q.urlencode()
+
+
 WHATSAPP = open(__file__.rsplit("sitio", 1)[0] + "static/icons/whatsapp.svg", encoding="utf-8").read()
 WHATSAPP = WHATSAPP.replace('<svg role="img"', '<svg class="ico-wa" aria-hidden="true" focusable="false"').replace("<title>WhatsApp</title>", "")
 
@@ -550,3 +560,14 @@ def miles(valor):
 def split(valor, sep=","):
     """"a,b"|split:"," → ["a", "b"] (para listas fijas en plantillas)."""
     return str(valor).split(sep)
+
+
+@register.filter
+def titulo_eco(titulo, detalle) -> bool:
+    """Claude 27-11-2026 (Percy: lead «como en Hipertex»): True si el título solo repite el comienzo del texto
+    (aviso importado: título = primeras palabras + «…»). Así no se muestra dos veces lo mismo."""
+    import re
+    def plano(t):
+        return re.sub(r"[^a-z0-9ñáéíóúü]+", " ", str(t or "").lower()).strip()
+    t, d = plano(str(titulo or "").rstrip("…. ")), plano(detalle)
+    return bool(t) and d.startswith(t[: max(12, len(t) - 3)])

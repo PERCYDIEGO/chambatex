@@ -9,3 +9,28 @@ register = template.Library()
 def nombre_chat(usuario):
     """Nombre de la otra persona en el chat: nunca «Tú» (council UX 25-11-2026)."""
     return nombre_de(usuario)
+
+
+@register.filter
+def dia_chat(momento):
+    """Separador de día en la conversación (Claude 27-11-2026): «Hoy», «Ayer», «lun 24 nov» o «24 nov 2025»."""
+    from django.utils import timezone
+    from django.utils.formats import date_format
+    if not momento:
+        return ""
+    dia = timezone.localtime(momento).date()
+    hoy = timezone.localdate()
+    if dia == hoy:
+        return "Hoy"
+    if (hoy - dia).days == 1:
+        return "Ayer"
+    if dia.year == hoy.year:
+        return date_format(dia, "D j M").lower()
+    return date_format(dia, "j M Y").lower()
+
+
+@register.filter
+def iniciales_chat(usuario):
+    nombre = nombre_de(usuario) or "?"
+    partes = [p for p in nombre.split() if p[:1].isalpha()]
+    return ("".join(p[0] for p in partes[:2]) or nombre[:1]).upper()

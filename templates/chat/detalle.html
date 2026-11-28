@@ -2,194 +2,221 @@
 {% block titulo %}{{ nombre_ui }}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
 {% block contenido %}
+{# Claude 27-11-2026 (Percy: «mejora UX/UI del chat, más amigable e intuitivo» + council UI/UX): pantalla de mensajería #}
+{# a toda la altura, como WhatsApp: cabecera compacta (quién y sobre qué), mensajes con separadores por día y la barra   #}
+{# de escribir siempre visible. Propuesta y WhatsApp se abren en hojas desde la barra; en el celular no hay menú inferior. #}
 <style>
-/* .card es la tarjeta de resultados (en celular es una grilla 56/104 px): aquí solo se usa como superficie */
-.card.chat-sobre{display:flex;flex-direction:row;align-items:center;text-align:left;padding:12px 16px;grid-template-columns:none}
-.card.chat-sobre>span:last-child{min-width:0;flex:1}
-.card.chat-box{display:flex;flex-direction:column;grid-template-columns:none;padding:16px}
-.card.chat-form{display:grid;grid-template-columns:minmax(0,1fr);padding:12px}
-.card.chat-panel{display:block;padding:0}
-.card.chat-wa{display:grid;grid-template-columns:minmax(0,1fr);padding:16px}
-.chat-panel>summary>span{flex:1;min-width:0}
-.chat-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px}
-.chat-head h1{margin:0}
-.chat-salir{display:flex;justify-content:flex-end;margin-top:16px}
-.chat-salir .btn-link{min-height:44px;color:var(--text-2);font-weight:500;font-size:14px;text-decoration:none}
-.chat-salir .btn-link:hover{color:var(--danger);text-decoration:underline}
-.chat-volver{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.chat-sobre{display:flex;align-items:center;gap:12px;padding:12px 16px;margin:0 0 12px;text-decoration:none;color:var(--text)}
-.chat-sobre:hover{border-color:var(--border-strong)}
-.chat-sobre .ico{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-md);background:var(--accent-soft);color:var(--accent-soft-fg);font-size:22px}
-.chat-sobre b{display:block;overflow-wrap:anywhere}
-.chat-sobre .small{color:var(--text-2)}
-.chat-consejo{margin:0 0 12px}
-.chat-box:has(#chat-vacio){height:auto!important;min-height:140px;justify-content:center;align-items:center;text-align:center}
-#chat-vacio{display:grid;justify-items:center;gap:8px;margin:0;color:var(--text-2)}
-#chat-vacio i{font-size:32px;color:var(--accent-soft-fg)}
-.chat-consejo .mas{display:none}
-@media(min-width:720px){.chat-consejo .mas{display:inline}}
-@media(max-width:719px){.chat-box{height:min(50dvh,520px)}}
-.chat-box{padding:16px;height:min(56vh,600px);height:min(56dvh,600px);min-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.chat-msg{max-width:85%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-lg);align-self:flex-start;background:var(--surface-2);color:var(--text)}
-.chat-msg.propio{align-self:flex-end;background:var(--accent-soft);color:var(--accent-soft-fg);border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
-.chat-meta{font-size:13px;color:var(--text-2);margin-bottom:4px}
-.chat-msg.propio .chat-meta{color:inherit;opacity:.85}
-.chat-texto{white-space:pre-wrap;overflow-wrap:anywhere}
-.chat-adj{margin-top:4px}.chat-adj a{display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.chat-reportar{font-size:13px;min-height:44px;color:var(--text-2)}
-.chat-sistema{align-self:center;max-width:92%;display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--border);color:var(--text-2);font-size:14px;text-align:left}
-.chat-sistema.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--text)}
+body:has(.chat-app){height:100vh;height:100dvh;min-height:0;padding-bottom:0;overflow:hidden}
+body:has(.chat-app) footer,body:has(.chat-app) nav.bottom{display:none}
+.chat-app [hidden]{display:none!important}
+@media(max-width:899px){body:has(.chat-app) header.top{display:none}}
+/* council a11y/UX: con el teclado del celular la altura sigue al área visible (JS pone --vvh) */
+body:has(.chat-app){height:var(--vvh,100dvh)}
+.chat-app :focus-visible{border-radius:inherit}
+body:has(.chat-app) main{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
+.chat-app{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:920px;margin:0 auto;background:var(--surface);border-inline:1px solid var(--border)}
+@media(min-width:900px){.chat-app{margin:16px auto;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm)}}
+/* cabecera */
+.chat-top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface);flex:none}
+.chat-atras{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;color:var(--text);font-size:22px;text-decoration:none;flex:none}
+.chat-atras:hover{background:var(--surface-2)}
+.chat-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:700;font-size:15px}
+.chat-quien{flex:1;min-width:0;line-height:1.25}
+.chat-quien h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-quien a,.chat-quien span.sobre{display:block;font-size:13px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.chat-quien a:hover{text-decoration:underline}
+.chat-acc{display:flex;align-items:center;gap:4px;flex:none}
+.chat-acc .btn{min-height:44px;padding:0 14px}
+.chat-acc .btn-wa .ico-wa{width:18px;height:18px;fill:currentColor}
+.chat-menu{position:relative}
+.chat-menu>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;cursor:pointer;font-size:22px;color:var(--text-2)}
+.chat-menu>summary::-webkit-details-marker{display:none}
+.chat-menu>summary:hover{background:var(--surface-2)}
+.tres-puntos{font-size:24px;font-weight:700;line-height:1}
+.chat-menu .menu-hoja{position:absolute;right:0;top:48px;z-index:20;min-width:230px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow)}
+.chat-menu .menu-hoja a,.chat-menu .menu-hoja button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer}
+.chat-menu .menu-hoja a:hover,.chat-menu .menu-hoja button:hover{background:var(--surface-2)}
+.chat-menu .menu-hoja .peligro{color:var(--danger)}
+.chat-menu form{margin:0}
+@media(max-width:480px){.chat-acc .btn-wa span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.chat-acc .btn-wa{width:44px;padding:0;justify-content:center}}
+.chat-quien a{padding-block:4px}
+/* mensajes */
+.chat-box{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:16px 12px;background:var(--bg)}
+.chat-box:focus-visible{outline-offset:-3px}
+.chat-consejo{align-self:center;max-width:560px;display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface);border:1px dashed var(--border-strong);color:var(--text-2);font-size:13px;line-height:1.45}
+.chat-consejo i{color:var(--warn);font-size:18px;flex:none}
+.chat-dia{align-self:center;margin:12px 0 4px;padding:4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-2)}
+#chat-vacio{margin:auto;display:grid;justify-items:center;gap:8px;max-width:340px;text-align:center;color:var(--text-2)}
+#chat-vacio i{font-size:36px;color:var(--accent-soft-fg)}
+.chat-msg{position:relative;max-width:min(80%,560px);padding:8px 12px 4px;border-radius:18px 18px 18px 6px;align-self:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.chat-msg.propio{align-self:flex-end;border-radius:18px 18px 6px 18px;background:var(--accent-soft);color:var(--accent-soft-fg);border-color:color-mix(in srgb,var(--accent) 22%,transparent)}
+.chat-texto{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.chat-pie{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:2px 0 0;font-size:12px;color:var(--text-2);line-height:1}
+.chat-msg.propio .chat-pie{color:inherit;opacity:.85}
+.chat-adj{margin-top:4px}.chat-adj a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.chat-sistema{align-self:center;max-width:min(92%,560px);display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface);border:1px dashed var(--border-strong);color:var(--text-2);font-size:13px;line-height:1.45}
+.chat-sistema.ok{background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);color:var(--text)}
 .chat-sistema.ok i{color:var(--ok)}
 .chat-sistema span{flex:1;min-width:0}
 .chat-sistema i{font-size:18px;color:var(--accent-soft-fg);flex:none}
+.chat-sistema .ico-wa{width:18px;height:18px;flex:none;fill:var(--wa)}
 .chat-sistema time{font-size:12px;color:var(--text-2);white-space:nowrap;align-self:flex-end}
-.chat-prop{width:min(100%,420px);max-width:100%;background:var(--surface);color:var(--text);border-width:2px}
+/* propuesta */
+.chat-prop{width:min(100%,400px);max-width:min(100%,400px);padding:12px 12px 8px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:14px}
 .chat-prop.propio{background:var(--surface);color:var(--text)}
-.chat-prop.prop-aceptada{border-color:var(--ok)}
-.chat-prop.prop-retirada,.chat-prop.prop-rechazada{border-style:dashed;border-color:var(--border-strong)}
+.chat-prop.propio .chat-pie{color:var(--text-2)}
+.chat-prop.prop-aceptada{border-left-color:var(--ok)}
+.chat-prop.prop-retirada,.chat-prop.prop-rechazada,.chat-prop.prop-cambio{border-left-color:var(--border-strong);border-style:dashed}
 .chat-prop.prop-retirada .prop-que,.chat-prop.prop-rechazada .prop-que{text-decoration:line-through;text-decoration-thickness:1px}
-.prop-titulo{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
+.prop-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-weight:700;font-size:14px}
 .prop-titulo>i{font-size:20px;color:var(--accent-soft-fg)}
-.prop-que{margin:6px 0;font-weight:600;overflow-wrap:anywhere}
-.prop-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0}
-.prop-datos div{padding:6px 8px;border-radius:var(--r-sm);background:var(--surface-2)}
+.prop-que{margin:6px 0 8px;font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.prop-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0}
+.prop-datos div{padding:4px 0;border-radius:var(--r-sm)}
 .prop-datos dt{font-size:12px;color:var(--text-2)}
-.prop-datos dd{margin:0;font-variant-numeric:tabular-nums}
-.prop-datos .prop-total{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.prop-datos dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.prop-datos .prop-total{grid-column:1/-1;padding:8px 10px;margin-bottom:4px;background:var(--accent-soft);color:var(--accent-soft-fg)}
+.prop-datos .prop-total dd{font-size:20px}
 .prop-datos .prop-total dt{color:inherit}
 .prop-nota{margin:8px 0 0;font-size:14px;color:var(--text-2);overflow-wrap:anywhere}
-.prop-acciones{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:10px}
+.prop-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .prop-acciones form{margin:0}
 .prop-cambio>summary{list-style:none;cursor:pointer;min-height:44px}
 .prop-cambio>summary::-webkit-details-marker{display:none}
 .prop-cambio[open]{flex-basis:100%;order:3}
 .prop-cambio .field{margin-top:8px}
 .prop-acciones .btn,.prop-acciones .btn-link{min-height:44px}
-.prop-espera{margin:8px 0 0;color:var(--text-2)}
-.prop-espera a{display:inline-flex;align-items:center;min-height:44px}
-.chat-rapidas{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
-.chat-rapidas button{flex:none;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border-input);background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;scroll-snap-align:start}
-.chat-rapidas button:hover{border-color:var(--border-strong)}
-.chat-form{padding:12px;margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.chat-barra>span{display:block;min-width:0}
-[hidden]{display:none!important}
-.chat-barra{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:end}
-.chat-barra textarea{width:100%;min-height:48px;max-height:160px;resize:none;border:1px solid var(--border-input);background:var(--surface);color:var(--text);border-radius:var(--r-md);padding:12px;font:inherit;line-height:1.4}
-.chat-barra textarea[aria-invalid=true]{border-color:var(--danger)}
-.chat-clip{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border:1px solid var(--border-input);border-radius:var(--r-md);background:var(--surface);color:var(--text);cursor:pointer;font-size:22px}
+.prop-acciones>form:first-child,.prop-acciones>.prop-cambio:not([open]){flex:1}
+.prop-acciones>form:first-child .btn,.prop-cambio:not([open])>summary{width:100%;justify-content:center}
+.prop-acciones .btn-link{font-size:14px;color:var(--text-2);text-decoration:none}
+.prop-acciones .btn-link:hover{color:var(--danger);text-decoration:underline}
+.prop-espera{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:var(--text-2)}
+.prop-espera a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+/* barra de escribir */
+.chat-form{flex:none;display:grid;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+.chat-atajos{display:flex;gap:8px;align-items:center}
+.chat-rapidas{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.chat-rapidas::-webkit-scrollbar{display:none}
+.chat-atajos button,.chat-atajos label{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border-input);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chat-atajos button:hover,.chat-atajos label:hover{border-color:var(--border-strong)}
+.chat-atajos .atajo-prop{background:var(--surface);color:var(--accent);border-color:var(--accent)}
+.chat-atajos .atajo-prop i,.chat-atajos label i{font-size:18px}
+.chat-atajos .rapida{font-weight:500}
+.chat-clip{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:999px;border:1px solid var(--border-input);background:var(--surface);color:var(--text);font-size:22px;cursor:pointer}
 .chat-clip:hover{border-color:var(--border-strong)}
 .chat-file:focus-visible+.chat-clip{outline:3px solid var(--focus);outline-offset:2px}
-button.chat-clip{font:inherit;font-size:22px}
-@media (max-width:480px){.chat-enviar{width:48px;padding:0;justify-content:center}.chat-enviar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-.chat-enviar{min-height:48px;display:inline-flex;align-items:center;gap:8px}
-.chat-archivo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-2)}
+@media(max-width:899px){.chat-form:has(textarea:focus) .chat-atajos{display:none}}
+@media(max-height:480px){.chat-atajos,.chat-ayuda{display:none}}
+.chat-barra{display:flex;align-items:flex-end;gap:8px}
+.chat-barra textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;border:1px solid var(--border-input);background:var(--surface);color:var(--text);border-radius:24px;padding:12px 16px;font:inherit;line-height:1.4}
+.chat-barra textarea:focus{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.chat-barra textarea[aria-invalid=true]{border-color:var(--danger)}
+.chat-enviar{flex:none;width:48px;height:48px;padding:0;border-radius:999px;justify-content:center;font-size:20px}
+.chat-enviar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chat-archivo{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r-md);background:var(--surface-2);font-size:14px;color:var(--text)}
+.chat-archivo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat-archivo .btn-link{min-height:44px}
-.chat-ayuda{margin:0;font-size:13px;color:var(--text-3)}
-.chat-error{margin:0;color:var(--danger)}
-.chat-aviso{margin:0;padding:12px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--warn)}
-.chat-extras{display:grid;gap:12px;margin-top:12px}
-@media(min-width:900px){.chat-extras{grid-template-columns:3fr 2fr;align-items:start}}
-.chat-panel{padding:0}
-.chat-panel>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 16px;cursor:pointer;font-weight:700;list-style:none}
-.chat-panel>summary::-webkit-details-marker{display:none}
-.chat-panel>summary:focus-visible{outline-offset:-3px;border-radius:var(--r-lg)}
-.chat-panel>summary i{font-size:22px;color:var(--accent-soft-fg)}
-.chat-panel>summary .small{font-weight:400;color:var(--text-2);display:block}
-.chat-panel>summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
-.chat-panel[open]>summary::after{transform:rotate(-135deg)}
-.chat-panel .cuerpo{padding:0 16px 16px;display:grid;gap:12px}
+.chat-ayuda{margin:0;font-size:12px;color:var(--text-3)}
+.chat-error{margin:0;color:var(--danger);font-size:14px}
+.chat-aviso{flex:none;margin:0;padding:12px 16px;background:var(--warn-soft);color:var(--text);border-top:1px solid var(--border)}
+@media(pointer:coarse){.chat-solo-teclado{display:none}}
+/* hojas */
+.hoja-chat .dlg-body{display:grid;gap:12px}
 .prop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .prop-grid .ancho{grid-column:1/-1}
 .field .error{color:var(--danger);font-size:14px;margin:0}
 .field [aria-invalid=true]{border-color:var(--danger)!important}
-.chat-wa{padding:16px;display:grid;gap:10px}
-.chat-wa p{margin:0}
-.chat-wa .btn{min-height:48px;justify-content:center}
-@media (pointer:coarse){.chat-solo-teclado{display:none}}
-@media (prefers-reduced-motion:reduce){.chat-panel>summary::after{transition:none}}
+.hoja-chat .chat-wa{display:grid;gap:10px}
+.hoja-chat .chat-wa p{margin:0}
+.hoja-chat .chat-wa .btn{min-height:48px;justify-content:center}
+dialog.hoja-chat:not([open]){display:none}
+@media (prefers-reduced-motion:no-preference){.chat-msg{animation:chatEntra .18s ease-out}@keyframes chatEntra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
 </style>
-<section class="page-head chat-head">
-  <div>
-    <p style="margin:0"><a class="chat-volver" href="{% url 'chat:bandeja' %}"><i class="ph ph-arrow-u-up-left" aria-hidden="true"></i>Mensajes</a></p>
-    <h1>{{ nombre_ui }}</h1>
-  </div>
-</section>
 
-{% if conv.aviso %}
-<a class="card chat-sobre" href="{% url 'avisos:lista' %}?tipo={{ conv.aviso.tipo }}#aviso-{{ conv.aviso.pk }}">
-  <span class="ico"><i class="ph {% if conv.aviso.tipo == 'taller' %}ph-t-shirt{% else %}ph-megaphone{% endif %}" aria-hidden="true"></i></span>
-  <span><span class="small">Sobre el aviso · {{ conv.aviso.get_tipo_display }}</span><b>{{ conv.aviso.titulo }}</b>
-  <span class="small">{% if conv.aviso.zona %}{{ conv.aviso.zona.nombre }} · {% endif %}{{ conv.aviso.pago|default:"Pago a conversar" }}</span></span>
-</a>
-{% elif conv.perfil %}
-<a class="card chat-sobre" href="{{ conv.perfil.get_absolute_url }}">
-  <span class="ico"><i class="ph {{ conv.perfil|icono_tipo }}" aria-hidden="true"></i></span>
-  <span><span class="small">Sobre la ficha · {{ conv.perfil|nombre_tipo }}</span><b>{{ conv.perfil.nombre }}</b>
-  <span class="small">{{ conv.perfil.zona.nombre|default:"Lima" }}{% if conv.perfil.num_resenas %} · {{ conv.perfil.promedio|puntaje }} ★ ({{ conv.perfil.num_resenas }}){% endif %}</span></span>
-</a>
-{% endif %}
-
-<div class="note info chat-consejo" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span><b>No des adelanto sin ver una muestra.</b> ChambaTex no cobra ni recibe pagos<span class="mas">; deja el acuerdo en una propuesta para que quede claro para los dos</span>.</span></div>
-
-<div class="card chat-box" id="chat-box" role="log" aria-live="polite" aria-label="Mensajes de la conversación" tabindex="0">
-  {% for m in mensajes %}{% include "chat/_mensaje.html" %}
-  {% empty %}
-  <p id="chat-vacio"><i class="ph ph-chats-circle" aria-hidden="true"></i>{% if preguntas %}Aún no hay mensajes. Toca una pregunta de abajo para empezar o escribe la tuya.{% else %}Aún no hay mensajes. Escribe el primero.{% endif %}</p>
-  {% endfor %}
-</div>
-<p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
-<span id="fin"></span>
-
-{% if bloqueado %}
-<p class="chat-aviso" style="margin-top:12px">No pueden escribirse en esta conversación porque hay un bloqueo.</p>
-{% else %}
-<form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="card chat-form" id="chat-form">
-  {% csrf_token %}
-  {% if preguntas %}<div class="chat-rapidas" role="group" aria-label="Preguntas rápidas: se copian al mensaje">
-    {% for q in preguntas %}<button type="button" data-rapida="{{ q }}">{{ q }}</button>{% endfor %}
-  </div>{% endif %}
-  <div class="chat-barra">
-    <span>
-      <input type="file" name="adjunto" id="id_adjunto" class="sr-only chat-file" accept=".jpg,.jpeg,.png,.webp,.pdf">
-      <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 5 MB)"><i class="ph ph-paperclip" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 5 MB</span></label>
-    </span>
-    <span><button type="button" class="chat-clip" data-abrir-propuesta title="Enviar propuesta con precio y fecha"><i class="ph ph-handshake" aria-hidden="true"></i><span class="sr-only">Enviar propuesta con precio y fecha</span></button></span>
-    <span><label for="id_texto" class="sr-only">Mensaje</label>
-      <textarea name="texto" id="id_texto" rows="1" maxlength="4000" placeholder="Escribe…" aria-describedby="chat-error chat-ayuda"></textarea></span>
-    <button class="btn btn-primary chat-enviar" type="submit" id="chat-enviar"><i class="ph ph-paper-plane-right" aria-hidden="true"></i><span>Enviar</span></button>
-  </div>
-  <div class="chat-archivo" id="chat-archivo" hidden><i class="ph ph-file" aria-hidden="true"></i><span id="chat-archivo-nombre"></span><button type="button" class="btn-link" id="chat-quitar">Quitar</button></div>
-  <p class="chat-error" id="chat-error" role="alert" hidden></p>
-  <p class="chat-ayuda chat-solo-teclado" id="chat-ayuda">Enter envía · Shift+Enter nueva línea</p>
-</form>
-
-<div class="chat-extras">
-  <details class="card chat-panel" id="panel-propuesta"{% if abrir_propuesta %} open{% endif %}>
-    <summary><i class="ph ph-handshake" aria-hidden="true"></i><span>Enviar propuesta<span class="small">Precio, cantidad y fecha para cerrar el trato</span></span></summary>
-    <form method="post" action="{% url 'chat:proponer' conv.pk %}" class="cuerpo" novalidate>{% csrf_token %}
-      {% if propuesta_form.non_field_errors %}<p class="error" role="alert">{{ propuesta_form.non_field_errors|join:" " }}</p>{% endif %}
-      <div class="prop-grid">
-        {% for campo in propuesta_form %}
-        <div class="field{% if campo.name == 'que' or campo.name == 'nota' %} ancho{% endif %}">
-          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo|widget }}{% if campo.errors %}<p class="error" id="{{ campo.auto_id }}-error">{{ campo.errors|join:" " }}</p>{% endif %}
+<div class="chat-app">
+  <header class="chat-top">
+    <a class="chat-atras" href="{% url 'chat:bandeja' %}" aria-label="Volver" data-volver><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+    <span class="chat-av" aria-hidden="true">{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
+    <div class="chat-quien">
+      <h1>{{ nombre_ui }}</h1>
+      {% if conv.aviso %}<a href="{% url 'avisos:detalle' conv.aviso.pk %}">Sobre: {{ conv.aviso.titulo }}</a>
+      {% elif conv.perfil %}<a href="{{ conv.perfil.get_absolute_url }}">{{ conv.perfil|nombre_tipo }} · {{ conv.perfil.zona.nombre|default:"Lima" }}{% if conv.perfil.num_resenas %} · {{ conv.perfil.promedio|puntaje }} ★{% endif %}</a>
+      {% elif ficha_otro %}<a href="{{ ficha_otro.get_absolute_url }}">Ver su ficha</a>{% endif %}
+    </div>
+    <div class="chat-acc">
+      {% if not bloqueado %}<button class="btn btn-wa" type="button" data-abrir="dlg-wa" title="Seguir por WhatsApp (solo si los dos aceptan)">{% icono_whatsapp %}<span>WhatsApp</span></button>{% endif %}
+      <details class="chat-menu">
+        <summary aria-label="Más opciones"><span class="tres-puntos" aria-hidden="true">⋮</span></summary>
+        <div class="menu-hoja">
+          {% if ficha_otro %}<a href="{{ ficha_otro.get_absolute_url }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Ver su ficha</a>{% endif %}
+          {% if conv.aviso %}<a href="{% url 'avisos:detalle' conv.aviso.pk %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver el aviso</a>{% endif %}
+          <a href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
+          {% if ultimo_del_otro %}<form method="post" action="{% url 'chat:reportar' ultimo_del_otro.id %}" class="chat-form-reporte" data-confirmar="¿Reportar a {{ otro|nombre_chat }}? El equipo de ChambaTex revisará la conversación.">{% csrf_token %}<input type="hidden" name="motivo" value="Reporte desde el menú de la conversación">
+            <button type="submit"><i class="ph ph-warning-circle" aria-hidden="true"></i>Reportar a {{ otro|nombre_chat }}</button></form>{% endif %}
+          {% if otro and not bloqueado %}<form method="post" action="{% url 'chat:bloquear' otro.id %}" data-confirmar="¿Bloquear a {{ otro|nombre_chat }}? Ya no podrán escribirse.">{% csrf_token %}
+            <button class="peligro" type="submit"><i class="ph ph-prohibit" aria-hidden="true"></i>Bloquear a {{ otro|nombre_chat }}</button></form>{% endif %}
         </div>
-        {% endfor %}
-      </div>
-      <p class="small muted" style="margin:0">Con el precio por unidad y la cantidad calculamos el total. La otra persona podrá aceptar, pedir cambios o decir que no.</p>
-      <button class="btn btn-primary" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>Enviar propuesta</button>
-    </form>
-  </details>
+      </details>
+    </div>
+  </header>
 
-  <div class="card chat-wa" id="chat-wa">{% include "chat/_wa.html" %}</div>
-</div>
-{% endif %}
-<div class="chat-salir">{% if otro and not bloqueado %}
-  <form method="post" action="{% url 'chat:bloquear' otro.id %}" data-confirmar="¿Bloquear a {{ otro|nombre_chat }}? Ya no podrán escribirse.">{% csrf_token %}
-    <button class="btn-link" type="submit"><i class="ph ph-prohibit" aria-hidden="true"></i> Bloquear a {{ otro|nombre_chat }}</button>
+  <div class="chat-box" id="chat-box" role="log" aria-relevant="additions" aria-label="Mensajes con {{ nombre_ui }}" tabindex="0">
+    <p class="chat-consejo" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span><b>No des adelanto sin ver una muestra.</b> ChambaTex no cobra ni recibe pagos.</span></p>
+    {% for m in mensajes %}{% ifchanged m.creado|date:"Ymd" %}<p class="chat-dia"><time datetime="{{ m.creado|date:'Y-m-d' }}">{{ m.creado|dia_chat }}</time></p>{% endifchanged %}{% include "chat/_mensaje.html" %}
+    {% empty %}
+    <p id="chat-vacio"><i class="ph ph-chats-circle" aria-hidden="true"></i>{% if preguntas %}Aún no hay mensajes. Toca una pregunta de abajo para empezar o escribe la tuya.{% else %}Aún no hay mensajes. Escribe el primero.{% endif %}</p>
+    {% endfor %}
+  </div>
+  <p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
+
+  {% if bloqueado %}
+  <p class="chat-aviso">No pueden escribirse en esta conversación porque hay un bloqueo.</p>
+  {% else %}
+  <form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="chat-form" id="chat-form">
+    {% csrf_token %}
+    <div class="chat-atajos" role="group" aria-label="Acciones rápidas">
+      <button type="button" class="atajo-prop" data-abrir-propuesta><i class="ph ph-handshake" aria-hidden="true"></i>Cotizar precio y fecha</button>
+      {% if preguntas %}<div class="chat-rapidas">{% for q in preguntas %}<button type="button" class="rapida" data-rapida="{{ q }}">{{ q }}</button>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="chat-archivo" id="chat-archivo" hidden><i class="ph ph-paperclip" aria-hidden="true"></i><span id="chat-archivo-nombre"></span><button type="button" class="btn-link" id="chat-quitar">Quitar</button></div>
+    <div class="chat-barra">
+      <input type="file" name="adjunto" id="id_adjunto" class="sr-only chat-file" accept=".jpg,.jpeg,.png,.webp,.pdf">
+      <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 5 MB)"><i class="ph ph-camera" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 5 MB</span></label>
+      <label for="id_texto" class="sr-only">Mensaje para {{ nombre_ui }}</label>
+      <textarea name="texto" id="id_texto" rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-describedby="chat-error chat-ayuda"></textarea>
+      <button class="btn btn-primary chat-enviar" type="submit" id="chat-enviar"><i class="ph ph-paper-plane-right" aria-hidden="true"></i><span>Enviar</span></button>
+    </div>
+    <p class="chat-error" id="chat-error" role="alert" hidden></p>
+    <p class="chat-ayuda chat-solo-teclado" id="chat-ayuda">Enter envía · Shift+Enter nueva línea · máx. 5 MB por archivo</p>
   </form>
   {% endif %}
 </div>
+
+{% if not bloqueado %}
+<dialog id="panel-propuesta"{% if abrir_propuesta %} open{% endif %} class="hoja hoja-chat" aria-labelledby="t-prop">
+  <div class="dlg-head"><h2 id="t-prop">Cotizar precio y fecha</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <form method="post" action="{% url 'chat:proponer' conv.pk %}" class="dlg-body" novalidate>{% csrf_token %}
+    <p class="small muted" style="margin:0">Pon qué, cuánto y para cuándo. {{ nombre_ui }} podrá aceptar, pedir cambios o decir que no. Si acepta, queda en «Mis tratos».</p>
+    {% if propuesta_form.non_field_errors %}<p class="error" role="alert">{{ propuesta_form.non_field_errors|join:" " }}</p>{% endif %}
+    <div class="prop-grid">
+      {% for campo in propuesta_form %}
+      <div class="field{% if campo.name == 'que' or campo.name == 'nota' %} ancho{% endif %}">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo|widget }}{% if campo.errors %}<p class="error" id="{{ campo.auto_id }}-error">{{ campo.errors|join:" " }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="small muted" style="margin:0">Con el precio por unidad y la cantidad calculamos el total.</p>
+    <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>Enviar propuesta</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-wa" class="hoja hoja-chat" aria-labelledby="t-wa">
+  <div class="dlg-head"><h2 id="t-wa">Seguir por WhatsApp</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="dlg-body"><div class="chat-wa" id="chat-wa">{% include "chat/_wa.html" %}</div></div>
+</dialog>
+{% endif %}
+
 {{ conv.pk|json_script:"chat-conv-id" }}
 <script src="{% static 'vendor/supabase/supabase.min.js' %}?v=2.119.2" defer></script>
 <script>
@@ -209,7 +236,7 @@ button.chat-clip{font:inherit;font-size:22px}
     e.preventDefault();
     try{
       var r=await fetch(f.action,{method:'POST',body:new FormData(f),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
-      if(r.ok){ var b=f.querySelector('button'); b.textContent='Reportado'; b.disabled=true; decir('Reporte enviado. Gracias por avisarnos.'); }
+      if(r.ok){ var b=f.querySelector('button'); b.innerHTML='<i class="ph ph-check" aria-hidden="true"></i>Reportado'; b.setAttribute('aria-disabled','true'); f.onsubmit=function(ev){ ev.preventDefault(); }; decir('Reporte enviado. Gracias por avisarnos.'); }
     }catch(x){ f.submit(); }
   });
 
@@ -225,8 +252,12 @@ button.chat-clip{font:inherit;font-size:22px}
     var cerca=box.scrollHeight-box.scrollTop-box.clientHeight<120;
     box.appendChild(nodo(m.html)); if(cerca||m.propio) box.scrollTop=box.scrollHeight;
   }
+  // council UX: si ya hay una actualización en curso, la siguiente queda en cola (antes se saltaba y el mensaje
+  // recién enviado podía tardar hasta 1 min en aparecer, y la persona lo reenviaba)
+  var enCola=null;
   async function poll(){
-    if(enCurso) return; enCurso=true;
+    if(enCurso){ if(!enCola) enCola=new Promise(function(ok){ var t=setInterval(function(){ if(!enCurso){ clearInterval(t); enCola=null; poll().then(ok); } },120); }); return enCola; }
+    enCurso=true;
     try{ var r=await fetch('?desde='+last+(document.visibilityState==='visible'?'&visible=1':''),{headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
       if(r.ok){ var d=await r.json(); (d.mensajes||[]).forEach(addMsg);
         if(d.wa_html){ var wa=document.getElementById('chat-wa'); if(wa){ wa.innerHTML=d.wa_html; } } } }catch(e){}
@@ -242,9 +273,13 @@ button.chat-clip{font:inherit;font-size:22px}
     var file=document.getElementById('id_adjunto'), chip=document.getElementById('chat-archivo'), chipNombre=document.getElementById('chat-archivo-nombre');
     var EXT=/\.(jpe?g|png|webp|pdf)$/i, MAX=5*1024*1024, tecladoFisico=matchMedia('(pointer:fine)').matches;
     function error(t){ err.textContent=t; err.hidden=!t; if(t){ txt.setAttribute('aria-invalid','true'); } else { txt.removeAttribute('aria-invalid'); } }
-    function crecer(){ txt.style.height='auto'; txt.style.height=Math.min(txt.scrollHeight+2,160)+'px'; }
+    function crecer(){ txt.style.height='auto'; txt.style.height=Math.min(txt.scrollHeight+2,140)+'px'; }
     txt.addEventListener('input', function(){ crecer(); if(!err.hidden) error(''); });
     txt.addEventListener('keydown',function(e){ if(tecladoFisico && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); form.requestSubmit(); } });
+    // Al abrir el teclado del celular, que el último mensaje siga a la vista.
+    txt.addEventListener('focus', function(){ setTimeout(function(){ box.scrollTop=box.scrollHeight; }, 250); });
+    // council a11y: tocar «Enviar» no le quita el foco al campo (en iOS el teclado se cerraba y no volvía a abrirse)
+    btn.addEventListener('pointerdown', function(e){ if(document.activeElement===txt) e.preventDefault(); });
     // Preguntas rápidas: se copian al campo para que la persona las ajuste antes de enviar.
     form.querySelectorAll('[data-rapida]').forEach(function(b){ b.addEventListener('click', function(){
       txt.value=(txt.value.trim()? txt.value.trim()+'\n' : '')+b.dataset.rapida; crecer(); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length); error('');
@@ -254,31 +289,58 @@ button.chat-clip{font:inherit;font-size:22px}
       if(!f){ chip.hidden=true; return; }
       if(!EXT.test(f.name)){ file.value=''; chip.hidden=true; error('Solo fotos (JPG, PNG, WEBP) o PDF.'); return; }
       if(f.size>MAX){ file.value=''; chip.hidden=true; error('El archivo pesa '+(f.size/1048576).toFixed(1)+' MB. El máximo es 5 MB.'); return; }
-      chipNombre.textContent=f.name; chip.hidden=false;
+      chipNombre.textContent=f.name; chip.hidden=false; txt.focus();
     });
     document.getElementById('chat-quitar').addEventListener('click', function(){ file.value=''; chip.hidden=true; file.focus(); });
     form.addEventListener('submit', async function(e){
       e.preventDefault();
       if(!txt.value.trim() && !file.files.length){ error('Escribe un mensaje o adjunta una foto o PDF.'); txt.focus(); return; }
-      error(''); btn.disabled=true; form.setAttribute('aria-busy','true'); btn.lastElementChild.textContent='Enviando…';
+      if(btn.getAttribute('aria-disabled')==='true') return;
+      error(''); btn.setAttribute('aria-disabled','true'); form.setAttribute('aria-busy','true'); btn.lastElementChild.textContent='Enviando…'; decir('Enviando…');
       try{
         var r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
         var d=await r.json();
         if(d.ok){ form.reset(); chip.hidden=true; crecer(); await poll(); txt.focus(); }
         else { error((d.errores||['No se pudo enviar. Intenta de nuevo.']).join(' ')); txt.focus(); }
       }catch(x){ error('No se pudo enviar. Revisa tu conexión e intenta de nuevo.'); }
-      btn.disabled=false; form.removeAttribute('aria-busy'); btn.lastElementChild.textContent='Enviar';
+      btn.removeAttribute('aria-disabled'); form.removeAttribute('aria-busy'); btn.lastElementChild.textContent='Enviar';
     });
   }
-  // «Enviar propuesta» desde la barra o desde «Enviar nueva propuesta»: abre el panel y lleva el foco al primer campo.
+  // «Propuesta de precio» (barra) y «Enviar nueva propuesta» (tarjeta): abren la hoja con el foco en el primer campo.
+  var panel=document.getElementById('panel-propuesta');
+  function abrirPropuesta(){
+    if(!panel) return;
+    if(panel.open && !panel.matches(':modal')) panel.close();
+    if(!panel.open) panel.showModal();
+    var primero=panel.querySelector('[aria-invalid=true]')||panel.querySelector('input,textarea'); if(primero) primero.focus();
+  }
   document.addEventListener('click', function(e){
     var b=e.target.closest('[data-abrir-propuesta]'); if(!b) return;
-    var panel=document.getElementById('panel-propuesta'); if(!panel) return;
-    e.preventDefault(); panel.open=true; panel.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-    var primero=panel.querySelector('input'); if(primero) primero.focus({preventScroll:true});
+    e.preventDefault(); abrirPropuesta();
+    var menu=document.querySelector('.chat-menu[open]'); if(menu) menu.removeAttribute('open');
   });
-  // Con error en la propuesta, se abre el panel y el foco va al primer campo con error.
-  var malo=document.querySelector('#panel-propuesta [aria-invalid=true]'); if(malo){ malo.focus(); }
+  // Llegó con ?proponer=1 o con errores en la propuesta: la hoja ya viene abierta; se pasa a modal (fondo oscuro, Esc cierra).
+  if(panel && panel.open){ abrirPropuesta(); }
+  // Menú ⋮: se cierra al tocar fuera, con Esc (el foco vuelve a «Más opciones») y al salir con Tab.
+  var menu=document.querySelector('.chat-menu');
+  document.addEventListener('click', function(e){ if(menu && menu.open && !menu.contains(e.target)) menu.removeAttribute('open'); });
+  if(menu){
+    menu.addEventListener('keydown', function(e){ if(e.key==='Escape' && menu.open){ menu.removeAttribute('open'); menu.querySelector('summary').focus(); } });
+    menu.addEventListener('focusout', function(e){ if(menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) menu.removeAttribute('open'); });
+  }
+  // «Volver»: si llegaste desde otra página de ChambaTex (un aviso, una ficha), vuelve ahí; si no, a Mensajes.
+  var volver=document.querySelector('[data-volver]');
+  if(volver){ volver.addEventListener('click', function(e){
+    try{ var ref=document.referrer && new URL(document.referrer); if(ref && ref.origin===location.origin && ref.pathname!==location.pathname && history.length>1){ e.preventDefault(); history.back(); } }catch(x){}
+  }); }
+  // Teclado del celular: la pantalla del chat mide lo que queda visible (si no, el teclado tapaba la barra de escribir).
+  var vista=document.querySelector('meta[name=viewport]');
+  if(vista && vista.content.indexOf('interactive-widget')===-1){ vista.content+=', interactive-widget=resizes-content'; }
+  if(window.visualViewport){
+    var ajustar=function(){ document.documentElement.style.setProperty('--vvh', window.visualViewport.height+'px'); window.scrollTo(0,0); };
+    window.visualViewport.addEventListener('resize', function(){ var cerca=box.scrollHeight-box.scrollTop-box.clientHeight<120; ajustar(); if(cerca) box.scrollTop=box.scrollHeight; });
+    ajustar();
+  }
 
   // Realtime (Supabase Broadcast): el aviso no trae texto, solo dispara el sondeo a Django.
   async function startRealtime(){

@@ -450,9 +450,14 @@ class PortadaEInformacionTest(TestCase):
         from directorio.models import Rubro
         t = Perfil.objects.create(tipo="tienda", nombre="Máquinas Sur", zona=Zona.objects.first())
         t.rubros.set(Rubro.objects.filter(slug="maquinas-de-coser"))
-        r = self.client.get("/tiendas/", {"rubro": "maquinas-de-coser"})
-        self.assertContains(r, "Máquinas Sur")
         self.assertContains(self.client.get(t.get_absolute_url()), "Máquinas de coser")
+        # Percy 27-11-2026: /tiendas/ es Telas e insumos; la tienda de máquinas no sale ahí ni su rubro en el filtro
+        r = self.client.get("/tiendas/")
+        self.assertNotContains(r, "Máquinas Sur")
+        self.assertNotContains(r, 'value="maquinas-de-coser"')
+        h = Perfil.objects.create(tipo="tienda", nombre="Hilos Norte", zona=Zona.objects.first())
+        h.rubros.set(Rubro.objects.filter(slug="hilos"))
+        self.assertContains(self.client.get("/tiendas/", {"rubro": "hilos"}), "Hilos Norte")
 
     def test_precios_muestran_soles_y_marcan_ejemplos(self):
         from guia.models import PrecioReferencia
@@ -487,10 +492,11 @@ class PortadaEInformacionTest(TestCase):
         r = self.client.get(reverse("directorio:mi_ficha"))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Primero, ¿qué eres?")
-        self.assertContains(r, "Maquinista u oficio")
+        self.assertContains(r, "Maquinista, muestrista u otro oficio")
         self.assertContains(r, "Cliente o marca")
         self.assertNotContains(r, "avatar-field")
-        self.assertEqual(Aviso.TIPOS_POR_ROL["cliente"], [Aviso.Tipo.TALLER])
+        # Percy 27-11-2026: cualquiera puede vender su máquina o buscar comprar una
+        self.assertEqual(Aviso.TIPOS_POR_ROL["cliente"], [Aviso.Tipo.TALLER, Aviso.Tipo.VENTA, Aviso.Tipo.COMPRA])
 
     def test_taller_sin_ficha_ve_crear_ficha_sin_reventar(self):
         u = Usuario.objects.create_user("955555556", "Taller Sin Ficha", rol="taller", celular_verificado=True)
@@ -520,7 +526,32 @@ class TipoFichaMiFichaTests(TestCase):
 
         r = self.client.get(self.url)
         self.assertContains(r, "avatar-field")
-        self.assertContains(r, "Elige lo que haces")
+        self.assertContains(r, "Elige tu oficio principal")
+
+    def test_tienda_guarda_maquinas_con_marca_y_estado(self):
+        from directorio.models import MaquinaPerfil, Rubro, TipoMaquina
+        u = Usuario.objects.create_user("955111009", "Vendedor Máquinas", rol="tienda", celular_verificado=True)
+        self.client.force_login(u)
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
+        rubro = Rubro.objects.get(slug="maquinas-de-coser")
+        tipo = TipoMaquina.objects.get(slug="recta")
+
+        r = self.client.post(self.url, {
+            "nombre": "Vendedor Máquinas", "zona": zona.pk, "rubros": [rubro.pk],
+            "maquinas-TOTAL_FORMS": "1", "maquinas-INITIAL_FORMS": "0",
+            "maquinas-MIN_NUM_FORMS": "0", "maquinas-MAX_NUM_FORMS": "1000",
+            "maquinas-0-tipo": tipo.pk, "maquinas-0-marca": "Juki",
+            "maquinas-0-estado": "usada", "maquinas-0-cantidad": "2",
+        })
+        self.assertEqual(r.status_code, 302)
+        maquina = MaquinaPerfil.objects.get(perfil__dueno=u)
+        self.assertEqual((maquina.tipo_id, maquina.marca, maquina.estado, maquina.cantidad),
+                         (tipo.pk, "Juki", "usada", 2))
+
+        html = self.client.get(self.url).content.decode()
+        self.assertIn("Más máquinas", html)
+        self.assertIn('value="Juki"', html)
+        self.assertIn("data-maquina-anadir", html)
 
     def test_elegir_no_oculta_la_ficha_y_se_puede_recuperar(self):
         u = Usuario.objects.create_user("955111002", "Taller Oculto", rol="taller", celular_verificado=True)
@@ -553,7 +584,7 @@ class TipoFichaMiFichaTests(TestCase):
         Perfil.objects.create(tipo="proveedor", nombre="Bordados Sol", dueno=u)
         self.client.force_login(u)
         r = self.client.get(self.url)
-        for texto in ("Maquinista u oficio", "Taller", "Doy un servicio", "Vendo máquinas, telas o insumos", "Cliente o marca"):
+        for texto in ("Maquinista, muestrista u otro oficio", "Taller", "Doy un servicio", "Vendo máquinas, telas o insumos", "Cliente o marca"):
             self.assertContains(r, texto)
         # su tipo actual aparece marcado: así no se cambia a taller o maquinista sin querer
         self.assertContains(r, 'id="tipo-proveedor" value="proveedor" checked')
@@ -632,7 +663,7 @@ class PublicarAvisoWebTest(TestCase):
         html = self.client.get("/avisos/nuevo/").content.decode()
         self.assertRegex(html, r'name="tipo" value="personal"[^>]*checked')
         self.assertIn(f'value="{zona.pk}" selected', html)
-        self.assertIn("Cuatro datos rápidos", html)
+        self.assertIn("Datos rápidos", html)
         self.assertIn("puedes dejarlo vacío", html)
         self.assertLess(html.index('name="zona"'), html.index('name="detalle"'))
         self.assertLess(html.index('name="detalle"'), html.index('name="pago"'))
@@ -964,6 +995,7 @@ class SegmentosImportadosTests(TestCase):
         self.assertEqual(tienda.tipo, "tienda")
         self.assertTrue(tienda.rubros.filter(slug="maquinas-de-coser").exists())
         self.assertEqual((maq.tipo, maq.especialidad.slug, maq.activo), ("maquinista", "remalladora", True))
+        self.assertEqual(list(maq.otros_oficios.values_list("slug", flat=True)), ["rectista"])
         self.assertEqual(maq.nombre, "Maquinista de recta y remalle en Ate")
         self.assertEqual(tienda.nombre, "Venta de remalladora en Lima")
 
@@ -1112,6 +1144,55 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         self.assertTrue(self.p.da_servicio)
         self.assertContains(self.client.get("/talleres/"), self.p.get_absolute_url())
 
+    def test_no_repite_aviso_igual_y_dice_cuando_no_hay_enlace(self):
+        import io, json, tempfile
+        from django.core.management import call_command
+        from django.utils import timezone
+        fecha = timezone.localtime().strftime("%Y-%m-%d %H:%M")
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
+        json.dump([{"tipo": "taller", "clave": "k1", "tel": "949282666", "da_servicio": False,
+                    "personal": [{"url": "", "fecha": fecha, "img": "uno.jpg", "texto": "Se busca remalladora en San Juan de Lurigancho", "id": "d1"},
+                                 {"url": "", "fecha": fecha, "img": "dos.jpg", "texto": "Se busca remalladora en San Juan de Lurigancho", "id": "d2"}]}], f)
+        f.close()
+        call_command("importar_avisos_personal", archivo=f.name, stdout=io.StringIO())
+        self.assertEqual(Aviso.objects.filter(perfil=self.p, tipo="personal").count(), 1)
+        html = self.client.get(self.p.get_absolute_url()).content.decode()
+        self.assertEqual(html.count('class="lead-resumen"'), 1)
+        self.assertIn("no trae enlace", html)
+
+    def test_lead_muestra_foto_enlazada_antes_del_texto(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        ahora = timezone.now()
+        a = Aviso.objects.create(perfil=self.p, tipo="personal", titulo="Busco remallador",
+                                 detalle="Se necesita remallador en Huachipa",
+                                 enlace="https://www.facebook.com/groups/costureros/posts/88/",
+                                 foto="anuncios/prueba.jpg", creado=ahora, vence=ahora + timedelta(days=14))
+        html = self.client.get(self.p.get_absolute_url()).content.decode()
+        self.assertLess(html.index("lead-imagen"), html.index("lead-resumen"))
+        self.assertNotIn("lead-thumb", html)
+        self.assertIn('href="https://www.facebook.com/groups/costureros/posts/88/"', html)
+        self.assertIn('<article class="aviso-mini lead-fila"', html)
+        self.assertNotIn('<details class="aviso-mini lead-fila"', html)
+        self.assertNotIn("lead-flecha", html)
+        self.assertIn("Ver publicación", html)
+
+    def test_no_ofrece_crear_perfil_si_el_visitante_ya_tiene_ficha(self):
+        from directorio.models import Especialidad
+        esp = Especialidad.objects.filter(slug="remalladora").first() or Especialidad.objects.create(nombre="Remalladora", slug="remalladora")
+        self.p.busca_personal.add(esp)
+        url = self.p.get_absolute_url()
+        self.assertIn("Crear mi perfil gratis", self.client.get(url).content.decode())
+        u = Usuario.objects.create_user(celular="955000997", nombre="Percy", rol="maquinista")
+        Perfil.objects.create(tipo="maquinista", nombre="Mi ficha", dueno=u, activo=True)
+        self.client.force_login(u)
+        html = self.client.get(url).content.decode()
+        self.assertNotIn("Crear mi perfil gratis", html)
+        self.assertIn("Ya tienes tu ficha creada", html)
+        self.assertIn("Ver mi ficha", html)
+        Perfil.objects.filter(dueno=u).update(activo=False)
+        self.assertIn("Activar mi ficha", self.client.get(url).content.decode())
+
     def test_discriminatorio_queda_para_revision_y_reclamada_sigue_en_talleres(self):
         import io, json, tempfile
         from django.core.management import call_command
@@ -1125,6 +1206,25 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         self.assertNotIn("chamorros", self.client.get("/avisos/").content.decode())
         Perfil.objects.filter(pk=self.p.pk).update(tiene_dueno=True)
         self.assertContains(self.client.get("/talleres/"), self.p.get_absolute_url())
+
+    def test_postulante_no_se_vuelve_aviso_de_personal(self):
+        import io, json, tempfile
+        from django.core.management import call_command
+        from django.utils import timezone
+
+        texto = ("Buenas tardes Busco laborar como habilitadora, manual, etc. Cuento con experiencia en otros rubros "
+                 "Me encuentro en Gamarra, si me dejan su número de teléfono o diréccion para acercarme")
+        Aviso.objects.create(perfil=self.p, tipo="personal", titulo="Busco laborar como habilitadora en Gamarra",
+                             detalle=texto, origen="importado", estado="activo",
+                             creado=timezone.now(), vence=timezone.now())
+        f = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8")
+        json.dump([{"tipo": "taller", "clave": "k1", "tel": "949282666", "da_servicio": False,
+                    "personal": [{"url": "", "fecha": timezone.localtime().strftime("%Y-%m-%d %H:%M"), "img": "",
+                                  "texto": texto, "id": "postulante"}]}], f)
+        f.close()
+        call_command("importar_avisos_personal", archivo=f.name, stdout=io.StringIO())
+        self.assertEqual(Aviso.objects.filter(perfil=self.p, tipo="personal").count(), 1)
+        self.assertEqual(Aviso.objects.get(perfil=self.p, tipo="personal").estado, "oculto")
 
 
 class CatalogoTiendaTests(TestCase):
@@ -1158,16 +1258,62 @@ class CatalogoTiendaTests(TestCase):
                   "Venta de cortadora esda precio 750 soles"]
         p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
                                   ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
-        html = self.client.get("/tiendas/").content.decode()
+        # Percy 27-11-2026: las máquinas salen en /maquinas/ (ya no en /tiendas/, que es Telas e insumos)
+        html = self.client.get("/maquinas/").content.decode()
         self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 3)
         for precio in ("S/ 950.00", "S/ 1,100.00", "S/ 750.00"):
             self.assertIn(precio, html)
-        self.assertIn("3 publicaciones en venta", html)
+        self.assertIn("3 máquinas en venta", html)
+        self.assertNotIn(f'href="{p.get_absolute_url()}#producto-', self.client.get("/tiendas/").content.decode())
         # con búsqueda solo sale la máquina que la menciona
-        html = self.client.get("/tiendas/", {"q": "recubridora"}).content.decode()
+        html = self.client.get("/maquinas/", {"q": "recubridora"}).content.decode()
         self.assertEqual(html.count(f'href="{p.get_absolute_url()}#producto-'), 1)
         self.assertIn(f'#producto-2"', html)
         self.assertIn('id="producto-3"', self.client.get(p.get_absolute_url()).content.decode())
+
+    def test_filtros_de_maquinas_por_tipo_marca_y_estado(self):
+        from directorio.models import MaquinaPerfil, TipoMaquina
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
+        a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona)
+        b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona)
+        MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada")
+        MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva")
+
+        # Percy 27-11-2026: los filtros de máquinas viven en /maquinas/ y miran cada máquina (no la tienda)
+        def ver(**f):
+            return self.client.get("/maquinas/", f).content.decode()
+        self.assertIn(a.get_absolute_url(), ver(tipo="recta"))
+        self.assertNotIn(b.get_absolute_url(), ver(tipo="recta"))
+        self.assertIn(b.get_absolute_url(), ver(marca="siruba"))  # sin importar mayúsculas
+        self.assertNotIn(a.get_absolute_url(), ver(marca="siruba"))
+        self.assertIn(a.get_absolute_url(), ver(estado="usada"))
+        self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
+        # «Recta» incluye a sus hijos (recta automática…)
+        c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona)
+        MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack")
+        self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
+        self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
+
+        panel = ver()
+        for nombre in ("Tipo de máquina", "Marca", "Estado", "Precio", "Quién vende"):
+            self.assertIn(nombre, panel)
+        self.assertIn('name="tipo" value="recta"', panel)
+        self.assertIn('name="estado" value="usada"', panel)
+        self.assertNotIn('name="maquina"', self.client.get("/tiendas/").content.decode())
+
+    def test_portada_separa_maquinas_de_telas_e_insumos(self):
+        from directorio.models import MaquinaPerfil, Rubro, TipoMaquina
+        zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
+        tienda = Perfil.objects.create(tipo="tienda", nombre="Máquinas y telas Lima", origen="registro", zona=zona)
+        MaquinaPerfil.objects.create(perfil=tienda, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada")
+        tienda.rubros.set(Rubro.objects.filter(slug="telas"))
+
+        html = self.client.get("/").content.decode()
+        self.assertIn('id="t-maquinas"', html)
+        self.assertIn('id="t-insumos"', html)
+        self.assertIn('/maquinas/?tipo=recta', html)
+        self.assertIn('?rubro=telas', html)
+        self.assertLess(html.index('id="t-maquinas"'), html.index('id="t-insumos"'))
 
 
 class ClaveTests(TestCase):

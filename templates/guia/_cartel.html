@@ -1,8 +1,9 @@
-{% load chambatex %}{# Aviso pegado en el mural de la portada (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un periódico»): hoja de color con chinche y tiritas para arrancar (decorativas; el número nunca va en el HTML). El clic lleva al anuncio. #}
-<a href="{{ perfil.get_absolute_url }}">
+{% load chambatex %}{# Aviso pegado en el mural de la portada (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un periódico»): hoja de color con chinche y tiritas para arrancar (decorativas; el número nunca va en el HTML). El clic lleva al anuncio exacto, resaltado dentro de la ficha del taller. #}
+{# Percy 27-11-2026 (opción 2): oficio en grande; zona y título del aviso en la meta; sin nombre de taller porque puede venir de la publicación #}
+{% with aviso=perfil.avisos_personal.0 o=perfil.busca_personal.all.0 %}<a href="{{ perfil.get_absolute_url }}{% if aviso %}#aviso-{{ aviso.pk }}{% else %}#t-busca{% endif %}">
   <small class="cartel-kicker" aria-hidden="true">Se necesita</small>
-  <b class="cartel-oficio">{% with o=perfil.busca_personal.all.0 %}{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}{% endwith %}</b>
-  <span class="cartel-meta">{% with pr=perfil.prendas.all.0 %}Taller{% if pr %} de {{ pr.nombre|lower }}{% endif %}{% endwith %} en {{ perfil.zona.nombre|default:"Lima" }}.</span>
-  <span class="cartel-pie">{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time datetime="{{ m.iso }}">{{ m.fecha }}, {{ m.hora }}</time>{% endif %}{% endwith %}{% if perfil.tiene_whatsapp %}<span class="cartel-wa">{% icono_whatsapp %}Tiene WhatsApp</span>{% endif %}</span>
+  <b class="cartel-oficio">{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}</b>
+  <span class="cartel-meta">en {% if aviso.zona %}{{ aviso.zona.nombre }}{% elif perfil.zona %}{{ perfil.zona.nombre }}{% else %}Lima{% endif %}{% if aviso %} · {{ aviso.titulo|sin_gritos }}{% else %}.{% endif %}</span>
+  <span class="cartel-pie">{% if aviso %}<time datetime="{{ aviso.creado|date:'c' }}">{{ aviso.creado|date:"j M, g:i a"|lower }}</time>{% else %}{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time datetime="{{ m.iso }}">{{ m.fecha }}{% if m.hora %}, {{ m.hora }}{% endif %}</time>{% endif %}{% endwith %}{% endif %}{% if perfil.tiene_whatsapp %}<span class="cartel-wa">{% icono_whatsapp %}Tiene WhatsApp</span>{% endif %}</span>
   <span class="cartel-tiras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-</a>
+</a>{% endwith %}

@@ -1,0 +1,17 @@
+{% load chambatex %}{# Percy 27-11-2026: una máquina = una tarjeta. Nombre y precio nombran el enlace; lo demás es descripción. #}
+<a class="card card-producto card-maquina" href="{{ item.url }}" aria-labelledby="mq-{{ item.clave }} mp-{{ item.clave }}">
+    <div class="thumb{% if item.foto %} thumb-anuncio{% else %} sin-foto{% endif %}" {% if item.foto %}style="--img:url('{{ item.foto }}')"{% else %}style="--h:220"{% endif %}>
+      {% if item.foto %}<img src="{{ item.foto }}" alt="" loading="lazy" decoding="async">{% if not item.aviso %}<span class="thumb-fuente" aria-hidden="true">Foto de su anuncio</span>{% endif %}
+      {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph ph-gear icono"></i><span class="rotulo">{% if ver == "compra" %}Busca comprar{% else %}Sin foto{% endif %}</span></span>{% endif %}
+      {% if item.destacado %}<span class="badge badge-accent thumb-badge">Destacado</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <h3 class="card-title" id="mq-{{ item.clave }}">{{ item.titulo|sin_gritos|default:"Máquina en venta" }}</h3>
+      <p class="card-precio" id="mp-{{ item.clave }}">{% if item.precio %}{% if ver == "compra" %}Hasta {% endif %}{{ item.precio|soles }}{% else %}<span class="muted">{% if ver == "compra" %}Presupuesto a conversar{% else %}Precio a consultar{% endif %}</span>{% endif %}</p>
+      <p class="maq-datos">{% if item.marca %}<span class="maq-dato"><i class="ph ph-tag" aria-hidden="true"></i>{{ item.marca }}</span>{% endif %}{% if item.estado %}<span class="maq-dato maq-estado maq-{{ item.estado }}">{% if item.estado == "nueva" %}Nueva{% elif item.estado == "usada" %}Usada{% else %}Reacondicionada{% endif %}</span>{% endif %}</p>
+      <p class="meta"><i class="ph ph-map-pin" aria-hidden="true"></i> {{ item.zona|default:"Lima" }} · {% if item.vendedor == "particular" %}{% if ver == "compra" %}Comprador{% else %}Persona{% endif %}{% else %}Tienda o vendedor{% endif %}</p>
+      {% if item.total_vendedor > 1 %}<p class="meta"><i class="ph ph-storefront" aria-hidden="true"></i> Este vendedor tiene {{ item.total_vendedor }} en venta</p>{% endif %}
+      {% if item.fecha %}<p class="meta"><i class="ph ph-clock" aria-hidden="true"></i> Publicado el <time datetime="{{ item.fecha|date:'c' }}">{{ item.fecha|date:"j M"|lower }}</time></p>{% endif %}
+      {% if item.tiene_whatsapp %}<p class="card-chips"><span class="chip-wa">{% icono_whatsapp %}{% if item.aviso %}Escríbele por Mensajes o WhatsApp{% else %}Tiene WhatsApp{% endif %}</span></p>{% endif %}
+    </div>
+</a>

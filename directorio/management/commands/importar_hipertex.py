@@ -458,7 +458,7 @@ class Command(BaseCommand):
             previos = {}
             for p in (Perfil.objects.filter(origen_ref__in=[c[3] for c in lote]).order_by("pk")
                       .select_related("zona", "especialidad")
-                      .prefetch_related("prendas", "servicios", "rubros", "busca_personal", "maquinas__tipo")):
+                      .prefetch_related("prendas", "servicios", "rubros", "busca_personal", "maquinas__tipo", "otros_oficios")):
                 previos.setdefault(p.origen_ref, p)
             listas = []
             with transaction.atomic():
@@ -559,8 +559,10 @@ class Command(BaseCommand):
         esp = {MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None}
         if perfil.tipo == "maquinista":  # su especialidad = la primera máquina que nombra (19-11-2026)
             orden = [MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m]
-            orden = [e for e in orden if e and e in esp_slug]
-            perfil.especialidad = esp_slug[orden[0]] if orden else None
+            orden = list(dict.fromkeys(e for e in orden if e and e in esp_slug))
+            principal = esp_slug[orden[0]] if orden else None
+            perfil.especialidad = principal
+            _poner(perfil, "otros_oficios", [esp_slug[s] for s in orden[1:] if s in esp_slug and esp_slug[s] != principal], nuevo)
         _poner(perfil, "busca_personal", [esp_slug[s] for s in esp if s in esp_slug] if f.get("busca_personal") else [], nuevo)
         # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
         con_datos = bool(perfil.zona_id or prendas_f or servs or rubros_f or perfil.especialidad_id)

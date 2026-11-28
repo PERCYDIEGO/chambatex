@@ -13,3 +13,23 @@ def publicar_al_verificar(sender, instance, update_fields=None, **kwargs):
     if Aviso.objects.filter(autor=instance, estado=Aviso.Estado.ESPERA).exists():
         from .servicios import publicar_en_espera
         publicar_en_espera(instance)
+    from sitio.beneficios import otorgar_por_verificacion
+    otorgar_por_verificacion(instance)
+
+
+@receiver(post_save, sender="avisos.Aviso", dispatch_uid="avisos.espera_telegram")
+def avisar_espera_telegram(sender, instance, created, **kwargs):
+    """Claude 27-11-2026 (Percy «ok»): si un aviso queda esperando que confirmen el celular, avisa al equipo por Telegram
+    con el enlace para confirmar la cuenta. Así no depende de que la persona escriba por WhatsApp. Sin celulares en el texto."""
+    from .models import Aviso
+    if not created or instance.estado != Aviso.Estado.ESPERA or not instance.autor_id:
+        return
+    from django.db import transaction
+    from sitio.notificaciones import avisar_telegram, enlace_admin
+    texto = (
+        "⏳ Aviso esperando confirmar celular en ChambaTex\n"
+        f"Aviso #{instance.pk} · {instance.get_tipo_display()} · «{instance.titulo[:60]}»\n"
+        f"Cuenta #{instance.autor_id}: confírmala y el aviso se publica solo\n"
+        f"{enlace_admin('cuentas', 'usuario', instance.autor_id)}"
+    )
+    transaction.on_commit(lambda: avisar_telegram(texto))

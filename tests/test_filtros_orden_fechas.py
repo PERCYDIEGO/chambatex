@@ -23,14 +23,17 @@ class FiltrosYOrdenDirectorioTests(TestCase):
         self.assertContains(r, "Buscan personal ahora")
         self.assertContains(r, "Zona: Gamarra")
         self.assertContains(r, "?zona=gamarra")
-        self.assertContains(r, "?orden=nuevos")
+        # Claude 27-11-2026 (laterales + council): «Ordenar» es un selector que se aplica al elegir
+        self.assertContains(r, '<option value="nuevos">')
         self.assertContains(r, 'name="orden" value="mejor"')
+        self.assertContains(r, 'aria-labelledby="t-filtros-lat"')  # barra lateral de filtros en escritorio
 
     def test_quitar_un_pill_no_borra_los_otros_valores(self):
         r = self.client.get(self.url, {"zona": ["gamarra", "ate"]})
         html = r.content.decode()
-        self.assertIn('href="?zona=ate" aria-current="page" aria-label="Quitar filtro Zona: Gamarra"', html)
-        self.assertIn('href="?zona=gamarra" aria-current="page" aria-label="Quitar filtro Zona: Ate"', html)
+        # council a11y: un filtro activo no es «la página actual» → aria-current="true"
+        self.assertIn('href="?zona=ate" aria-current="true" aria-label="Quitar filtro Zona: Gamarra"', html)
+        self.assertIn('href="?zona=gamarra" aria-current="true" aria-label="Quitar filtro Zona: Ate"', html)
 
     def test_elegir_nuevos_cambia_el_orden(self):
         viejo = Perfil.objects.create(tipo="taller", nombre="Viejo", zona=self.zona,

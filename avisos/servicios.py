@@ -1,12 +1,13 @@
 """Reglas de planes, cupos y pagos (probadas en tests/test_avisos.py)."""
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
 from sitio.limites import sin_limite
+from sitio.models import Beneficio
 
 from .models import Aviso, Pago, Plan, Suscripcion
 
@@ -43,9 +44,15 @@ def cupo(usuario) -> Cupo:
     paquete = min((s for s in vigentes), key=lambda s: (s.vence or timezone.now() + timedelta(days=3650)), default=None)
     if paquete:
         return Cupo(True, paquete, f"Te quedan {paquete.avisos_restantes} avisos de tu paquete", paquete.plan.dias_aviso)
+    oferta = Beneficio.disponibles(usuario, Beneficio.Tipo.AVISOS)
+    if oferta:
+        return Cupo(True, None, f"Te quedan {oferta} avisos de tus ofertas", 15)
     gratis = plan_gratis()
     limite = (gratis.avisos or 1) if gratis else 1
-    usados = Aviso.vigentes().filter(autor=usuario, suscripcion__isnull=True).count()
+    usados = Aviso.vigentes().filter(autor=usuario, suscripcion__isnull=True, beneficio__isnull=True).count()
+    # el aviso que dejó escrito en el alta (espera a que confirme el celular) también usa el cupo gratis (27-11-2026)
+    usados += Aviso.objects.filter(autor=usuario, suscripcion__isnull=True, beneficio__isnull=True,
+                                   estado=Aviso.Estado.ESPERA).count()
     if usados < limite:
         return Cupo(True, None, "Tienes 1 aviso gratis disponible", gratis.dias_aviso if gratis else 15)
     return Cupo(False, None, "Ya tienes tu aviso gratis publicado. Cuando venza o lo pauses, puedes publicar otro gratis.")
@@ -63,8 +70,11 @@ def publicar(usuario, **datos) -> Aviso:
             avisos_restantes=F("avisos_restantes") - 1)
         if not actualizadas:  # otro aviso se publicó al mismo tiempo y gastó el último
             raise PermissionError("Se acabaron los avisos de tu paquete.")
+    beneficio = None
+    if c.suscripcion is None:
+        beneficio = Beneficio.consumir(usuario, Beneficio.Tipo.AVISOS)
     ahora = timezone.now()
-    return Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion, creado=ahora,
+    return Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion, beneficio=beneficio, creado=ahora,
                                 vence=ahora + timedelta(days=c.dias_aviso), **datos)
 
 
@@ -166,6 +176,18 @@ ROLES_PEDIDOS = ("taller", "proveedor")  # a los clientes que buscan taller solo
 PEDIDOS_GRATIS_SEMANA = 1
 PEDIDOS_SEMANA_PAQUETE = 3  # paquete de avisos, prueba gratis o pago por Yape esperando revisión (hasta 24 h)
 HORAS_SIN_RESPUESTA = 48  # pedido sin ningún taller después de 48 h: se libera gratis (que el cliente reciba respuesta)
+# Modo lanzamiento (Percy 27-11-2026, «okey está bien»): que los talleres nuevos vean clientes antes de chocar con el cupo.
+# Hasta esta fecha (incluida) la cuenta sin plan tiene PEDIDOS_GRATIS_LANZAMIENTO por semana. None = apagado.
+LANZAMIENTO_HASTA = date(2026, 12, 27)
+PEDIDOS_GRATIS_LANZAMIENTO = 3
+
+
+def en_lanzamiento() -> bool:
+    return bool(LANZAMIENTO_HASTA) and timezone.localdate() <= LANZAMIENTO_HASTA
+
+
+def pedidos_gratis_semana() -> int:
+    return PEDIDOS_GRATIS_LANZAMIENTO if en_lanzamiento() else PEDIDOS_GRATIS_SEMANA
 
 
 @dataclass
@@ -175,6 +197,8 @@ class AccesoPedidos:
     restantes: int | None = None  # None = sin tope semanal (Ilimitado pagado)
     tope: int | None = None
     vuelve: object = None  # cuándo se libera el próximo cupo (si se acabó)
+    beneficio: bool = False  # el permiso viene de una oferta, no del cupo semanal
+    lanzamiento: object = None  # fecha fin del regalo de lanzamiento si el tope gratis viene de ahí
 
 
 def _cuentas_del_dispositivo(request, usuario) -> list[int]:
@@ -204,17 +228,22 @@ def acceso_pedidos(usuario, request=None) -> AccesoPedidos:
     vigentes = list(suscripciones_vigentes(usuario))
     if any(s.avisos_restantes is None and not s.es_prueba for s in vigentes):  # Ilimitado pagado
         return AccesoPedidos(True)
+    oferta = Beneficio.disponibles(usuario, Beneficio.Tipo.CONTACTOS)
+    if oferta:
+        return AccesoPedidos(True, "", oferta, None, None, True)
     from .models import Pago, PedidoContacto
     pago_en_revision = Pago.objects.filter(usuario=usuario, estado=Pago.Estado.PENDIENTE,
                                            creado__gte=timezone.now() - timedelta(hours=24)).exists()
-    tope = PEDIDOS_SEMANA_PAQUETE if (vigentes or pago_en_revision) else PEDIDOS_GRATIS_SEMANA
+    con_plan = bool(vigentes or pago_en_revision)
+    tope = PEDIDOS_SEMANA_PAQUETE if con_plan else pedidos_gratis_semana()
+    lanzamiento = LANZAMIENTO_HASTA if (not con_plan and en_lanzamiento()) else None
     desde = timezone.now() - timedelta(days=7)
     usados = list(PedidoContacto.objects.filter(usuario_id__in=_cuentas_del_dispositivo(request, usuario), creado__gte=desde,
-                                                gratis_sin_respuesta=False)
+                                                 gratis_sin_respuesta=False, beneficio__isnull=True)
                   .order_by("creado").values_list("creado", flat=True))
     restantes = max(0, tope - len(usados))
     vuelve = usados[len(usados) - tope] + timedelta(days=7) if not restantes and usados else None
-    return AccesoPedidos(restantes > 0, "" if restantes else "cupo", restantes, tope, vuelve)
+    return AccesoPedidos(restantes > 0, "" if restantes else "cupo", restantes, tope, vuelve, False, lanzamiento)
 
 
 def pedido_sin_respuesta(pedido) -> bool:
@@ -225,7 +254,7 @@ def pedido_sin_respuesta(pedido) -> bool:
 
 def puede_reactivar(usuario, aviso) -> Cupo:
     """Reactivar un aviso pausado no puede saltarse el cupo gratis (pausar A, publicar B y reactivar A)."""
-    if sin_limite(usuario) or aviso.suscripcion_id or not aviso.autor_id:
+    if sin_limite(usuario) or aviso.suscripcion_id or aviso.beneficio_id or not aviso.autor_id:
         return Cupo(True)
     gratis = plan_gratis()
     limite = (gratis.avisos or 1) if gratis else 1
@@ -247,3 +276,18 @@ def prueba_usada_en_dispositivo(request, usuario) -> bool:
     from directorio.models import Perfil
     return (Suscripcion.objects.filter(usuario_id__in=otras, es_prueba=True).exists()
             or Perfil.objects.filter(dueno_id__in=otras, prueba_usada__isnull=False).exists())
+
+
+def publicar_en_espera(usuario) -> int:
+    """Al confirmar el celular, el aviso que dejó escrito en el alta sale publicado desde ahora (Claude 27-11-2026).
+    Si tiene más de 7 días queda pausado (un pedido viejo ya no sirve: lo reactiva si quiere). El update condicionado
+    a estado=espera evita publicarlo dos veces si dos guardados llegan juntos."""
+    ahora, n = timezone.now(), 0
+    for aviso in Aviso.objects.filter(autor=usuario, estado=Aviso.Estado.ESPERA):
+        if aviso.creado < ahora - timedelta(days=7):
+            Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ESPERA).update(estado=Aviso.Estado.PAUSADO)
+            continue
+        dias = max(1, (aviso.vence - aviso.creado).days) if aviso.vence and aviso.creado else 15
+        n += Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ESPERA).update(
+            estado=Aviso.Estado.ACTIVO, creado=ahora, vence=ahora + timedelta(days=dias))
+    return n

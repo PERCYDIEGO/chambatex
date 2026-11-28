@@ -102,7 +102,10 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
             "propuesta_form": propuesta_form or PropuestaForm(initial=_inicial_propuesta(conv)),
             "abrir_propuesta": propuesta_form is not None or request.GET.get("proponer") == "1",
             "yo_comparto": bool(yo and yo.comparte_whatsapp), "otro_comparte": bool(otro and otro.comparte_whatsapp),
-            "ficha_otro": ficha_otro, "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists()}
+            "ficha_otro": ficha_otro, "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
+            # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
+            "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
+                                .order_by("-creado", "-id").first() if otro_u else None)}
 
 
 @login_required

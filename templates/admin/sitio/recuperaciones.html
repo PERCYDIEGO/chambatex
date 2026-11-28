@@ -1,26 +1,80 @@
 {% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}
+<style>
+.ct-rec { max-width: 1160px; margin: 24px auto 0; }
+.ct-card { padding: 24px; border: 1px solid var(--ct-line); border-radius: var(--ct-radius); background: var(--ct-surface); box-shadow: var(--ct-shadow); }
+.ct-card h2 { margin: 0 0 8px; font-size: 19px; }
+.ct-lead { margin: 0; color: var(--ct-muted); font-size: 14px; }
+.ct-aviso { margin: 18px 0 0; padding: 12px 14px; border-left: 4px solid var(--ct-primary); border-radius: 10px; background: var(--ct-surface-2); font-size: 13.5px; }
+.ct-resumen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin: 16px 0 0; }
+.ct-resumen strong { font-size: 14px; }
+.ct-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.ct-filtros .button { min-height: 44px; padding: 0 13px; font-size: 13px; }
+.ct-tabla-wrap { width: 100%; max-width: 100%; margin-top: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ct-tabla { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+.ct-tabla th, .ct-tabla td { padding: 12px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--ct-line); }
+.ct-tabla th { color: var(--ct-muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.ct-tabla tbody tr:hover { background: var(--ct-surface-2); }
+.ct-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ct-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ct-pill.pendiente { color: var(--ct-warn); background: var(--ct-soft-accent); }
+.ct-pill.atendido { color: var(--ct-ok); background: var(--ct-soft-primary); }
+.ct-numero { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.ct-vacio { margin-top: 22px; padding: 32px 20px; border: 1px dashed var(--ct-line); border-radius: 12px; text-align: center; }
+.ct-vacio strong { display: block; font-size: 15px; }
+.ct-vacio span { display: block; margin-top: 5px; color: var(--ct-muted); font-size: 13px; }
+.ct-tabla form { margin: 0; }
+.ct-tabla .button { min-height: 44px; padding: 0 12px; font-size: 12.5px; }
+@media (max-width: 620px) {
+  .ct-rec { margin-top: 16px; }
+  .ct-card { padding: 17px 16px; }
+  .ct-card h2 { font-size: 17px; }
+  .ct-tabla-wrap { overflow: visible; }
+  .ct-tabla { min-width: 0; display: block; }
+  .ct-tabla thead { display: none; }
+  .ct-tabla tbody { display: grid; gap: 10px; }
+  .ct-tabla tr { display: block; padding: 10px 12px; border: 1px solid var(--ct-line); border-radius: 12px; }
+  .ct-tabla td { display: flex; gap: 12px; padding: 6px 0; border: 0; }
+  .ct-tabla td::before { content: attr(data-label); flex: 0 0 74px; color: var(--ct-muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+}
+</style>
+{% endblock %}
 {% block content %}
-<div style="max-width:1000px">
-  <p class="help">Antes de dar una clave temporal, confirma por WhatsApp que quien te escribe es el dueño del celular. Abre la cuenta y usa la acción «Dar contraseña temporal»; el pedido se marca atendido cuando se entrega la clave.</p>
-  {% if not filas %}
-  <p>No hay pedidos de contraseña todavía.</p>
-  {% else %}
-  <table style="width:100%;border-collapse:collapse">
-    <caption class="sr-only">Pedidos de recuperación de contraseña</caption>
-    <thead><tr><th scope="col">Fecha</th><th scope="col">Nombre</th><th scope="col">Celular</th><th scope="col">Detalle</th><th scope="col">Estado</th><th scope="col"></th></tr></thead>
-    <tbody>
-      {% for pedido, usuario in filas %}
-      <tr>
-        <td>{{ pedido.creado|date:"d/m/Y H:i" }}</td>
-        <td>{{ pedido.nombre }}</td>
-        <td>{{ pedido.celular|slice:":3" }}***{{ pedido.celular|slice:"-3:" }}</td>
-        <td>{{ pedido.detalle|truncatechars:70 }}</td>
-        <td>{% if pedido.atendido %}Atendido{% else %}Pendiente{% endif %}</td>
-        <td>{% if usuario %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ pedido.pk }}"><button type="submit" class="button" aria-label="Abrir cuenta de {{ pedido.nombre|default:pedido.celular }}">Abrir cuenta</button></form>{% else %}Sin cuenta{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% endif %}
+<div class="ct-rec">
+  <section class="ct-card" aria-labelledby="t-recuperaciones">
+    <p class="ct-eyebrow">Atención al cliente</p>
+    <h2 id="t-recuperaciones">Pedidos de contraseña</h2>
+    <p class="ct-lead">Confirma por WhatsApp que quien te escribe es el dueño del celular antes de dar una clave temporal. Abre la cuenta y usa la acción «Dar contraseña temporal»; el pedido se marca atendido cuando se entrega la clave.</p>
+    <p class="ct-aviso" role="note">Los números aparecen tapados a propósito. Nunca compartas la clave temporal en un chat que no sea el de la cuenta.</p>
+    <div class="ct-resumen">
+      <strong>{{ pendientes }} pendiente{{ pendientes|pluralize }} de {{ total }} pedido{{ total|pluralize }}</strong>
+      <div class="ct-filtros">
+        <a class="button{% if not solo_pendientes %} default{% endif %}" href="{% url 'sitio_recuperaciones' %}"{% if not solo_pendientes %} aria-current="page"{% endif %}>Ver todos</a>
+        <a class="button{% if solo_pendientes %} default{% endif %}" href="{% url 'sitio_recuperaciones' %}?pendientes=1"{% if solo_pendientes %} aria-current="page"{% endif %}>Solo pendientes</a>
+      </div>
+    </div>
+    {% if not filas %}
+    <div class="ct-vacio"><strong>{% if solo_pendientes %}No quedan pedidos pendientes.{% else %}No hay pedidos de contraseña todavía.{% endif %}</strong><span>{% if solo_pendientes %}Cuando llegue una solicitud, aparecerá aquí.{% else %}Cuando llegue una solicitud, aparecerá aquí.{% endif %}</span></div>
+    {% else %}
+    <div class="ct-tabla-wrap">
+      <table class="ct-tabla">
+        <caption class="sr-only">Pedidos de recuperación de contraseña</caption>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Nombre</th><th scope="col">Celular</th><th scope="col">Detalle</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Acción</span></th></tr></thead>
+        <tbody>
+        {% for pedido, usuario in filas %}
+          <tr>
+            <td data-label="Fecha">{{ pedido.creado|date:"d/m/Y H:i" }}</td>
+            <td data-label="Nombre">{{ pedido.nombre|default:"—" }}</td>
+            <td class="ct-numero" data-label="Celular">{{ pedido.celular|slice:":3" }}•••{{ pedido.celular|slice:"-3:" }}</td>
+            <td data-label="Detalle">{{ pedido.detalle|truncatechars:70 }}</td>
+            <td data-label="Estado">{% if pedido.atendido %}<span class="ct-pill atendido">Atendido</span>{% else %}<span class="ct-pill pendiente">Pendiente</span>{% endif %}</td>
+            <td data-label="Acción">{% if usuario %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ pedido.pk }}"><button type="submit" class="button" aria-label="Abrir cuenta de {{ pedido.nombre|default:pedido.celular }}">Abrir cuenta</button></form>{% else %}<span class="help">Sin cuenta: confirma el número por WhatsApp y pídele que cree una.</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

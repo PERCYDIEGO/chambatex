@@ -2,6 +2,8 @@
 from datetime import timedelta
 
 from django.core.cache import cache
+from unittest import mock
+
 from django.test import TestCase
 from django.utils import timezone
 
@@ -32,6 +34,7 @@ def taller(cel, rol="taller"):
     return u
 
 
+@mock.patch.object(servicios, "LANZAMIENTO_HASTA", None)  # reglas normales; el lanzamiento se prueba aparte
 class PedidosConPlanTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -57,7 +60,7 @@ class PedidosConPlanTests(TestCase):
         self.assertTrue(self.abre(a).startswith("https://wa.me/"))  # al que ya le escribió puede volver
         html = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Escríbele con el plan Ilimitado", html)
-        self.assertIn("Ya usaste tu cliente gratis de esta semana", html)
+        self.assertIn("Ya tomaste tu cliente gratis de esta semana", html)
         self.assertIn("Tendrás otro el", html)
 
     def test_ilimitado_escribe_a_todos(self):
@@ -206,3 +209,43 @@ class ChatCuentaComoContactoTests(TestCase):
             excede_usuario(self.marca, "wa", MAX_POR_DIA, 86400)
         self.client.post(f"/chat/iniciar/perfil/{self.perfil.pk}/")
         self.assertFalse(Conversacion.objects.exists())
+
+
+class ModoLanzamientoTests(TestCase):
+    """Percy 27-11-2026: durante el lanzamiento la cuenta sin plan tiene 3 clientes por semana, y luego vuelve a 1."""
+    def setUp(self):
+        cache.clear()
+        self.zona = Zona.objects.get_or_create(nombre="Gamarra", defaults={"slug": "gamarra-l"})[0]
+
+    def pedido(self, n):
+        return PedidoVisto.objects.create(ref=f"l{n}", prendas="polos", publicado=timezone.now() - timedelta(hours=2),
+                                          whatsapp="987654321", enlace=POST, zona=self.zona)
+
+    def test_en_lanzamiento_tres_clientes_y_texto_de_regalo(self):
+        hoy = timezone.localdate()
+        with mock.patch.object(servicios, "LANZAMIENTO_HASTA", hoy):
+            u = taller("955300001")
+            acc = servicios.acceso_pedidos(u)
+            self.assertEqual((acc.tope, acc.lanzamiento), (3, hoy))
+            self.client.force_login(u)
+            ps = [self.pedido(i) for i in range(4)]
+            self.assertIn("Por el lanzamiento te regalamos 3 clientes por semana",
+                          self.client.get("/avisos/?tipo=taller").content.decode())
+            for p in ps[:3]:
+                self.assertTrue(self.client.post(f"/contactar/pedido/{p.pk}/")["Location"].startswith("https://wa.me/"))
+            self.assertEqual(self.client.post(f"/contactar/pedido/{ps[3].pk}/")["Location"], "/avisos/planes/")
+            self.assertIn("Ya tomaste tus 3 clientes de regalo de esta semana",
+                          self.client.get("/avisos/?tipo=taller").content.decode())
+
+    def test_despues_del_lanzamiento_vuelve_a_uno(self):
+        with mock.patch.object(servicios, "LANZAMIENTO_HASTA", timezone.localdate() - timedelta(days=1)):
+            acc = servicios.acceso_pedidos(taller("955300002"))
+            self.assertEqual((acc.tope, acc.lanzamiento), (1, None))
+
+    def test_con_plan_no_cambia(self):
+        from avisos.models import Pago
+        u = taller("955300003")
+        Pago.objects.create(usuario=u, plan=Plan.objects.get(codigo="ilimitado"), monto=30, captura="pagos/x.webp")
+        with mock.patch.object(servicios, "LANZAMIENTO_HASTA", timezone.localdate()):
+            acc = servicios.acceso_pedidos(u)
+            self.assertEqual((acc.tope, acc.lanzamiento), (3, None))

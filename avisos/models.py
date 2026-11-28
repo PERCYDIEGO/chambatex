@@ -108,29 +108,40 @@ class Aviso(models.Model):
         TRABAJO = "trabajo", "Ofrezco mi trabajo"
         SERVICIO = "servicio", "Ofrezco un servicio"
         TALLER = "taller", "Busco taller para mi confección"
+        # Percy 27-11-2026: quien solo vende su máquina (o telas, hilos) y quien solo quiere comprar
+        VENTA = "venta", "Vendo"
+        COMPRA = "compra", "Busco comprar"
+
+    class Categoria(models.TextChoices):
+        MAQUINA = "maquina", "Una máquina o repuesto"
+        INSUMO = "insumo", "Telas, hilos o insumos"
+
+    class EstadoItem(models.TextChoices):
+        NUEVA = "nueva", "Nueva"
+        USADA = "usada", "Usada"
+        REACONDICIONADA = "reacondicionada", "Reacondicionada"
 
     class Estado(models.TextChoices):
         ACTIVO = "activo", "Activo"
         PAUSADO = "pausado", "Pausado"
         OCULTO = "oculto", "Oculto por moderación"
+        # Claude 27-11-2026 (onboarding): el cliente escribe su pedido antes de confirmar el celular; se publica solo al confirmarlo
+        ESPERA = "espera", "Se publica al confirmar tu celular"
 
+    # Percy 27-11-2026: cualquiera puede vender su máquina o buscar comprar una (Vendo / Busco comprar al final)
     TIPOS_POR_ROL = {
-        "taller": [Tipo.PERSONAL, Tipo.TALLER, Tipo.SERVICIO],
-        "maquinista": [Tipo.TRABAJO],
-        "proveedor": [Tipo.SERVICIO],
-        "tienda": [Tipo.SERVICIO, Tipo.PERSONAL],
-        "marca": [Tipo.TALLER],
-        "cliente": [Tipo.TALLER],
+        "taller": [Tipo.PERSONAL, Tipo.TALLER, Tipo.SERVICIO, Tipo.VENTA, Tipo.COMPRA],
+        "maquinista": [Tipo.TRABAJO, Tipo.VENTA, Tipo.COMPRA],
+        "proveedor": [Tipo.SERVICIO, Tipo.VENTA, Tipo.COMPRA],
+        "tienda": [Tipo.VENTA, Tipo.SERVICIO, Tipo.PERSONAL, Tipo.COMPRA],
+        "marca": [Tipo.TALLER, Tipo.VENTA, Tipo.COMPRA],
+        "cliente": [Tipo.TALLER, Tipo.VENTA, Tipo.COMPRA],
+        "particular": [Tipo.VENTA, Tipo.COMPRA],
     }
-    TIPOS_POR_FICHA = {
-        "taller": [Tipo.PERSONAL, Tipo.TALLER, Tipo.SERVICIO],
-        "maquinista": [Tipo.TRABAJO],
-        "proveedor": [Tipo.SERVICIO],
-        "tienda": [Tipo.SERVICIO, Tipo.PERSONAL],
-        "marca": [Tipo.TALLER],
-        "cliente": [Tipo.TALLER],
-    }
-    ICONOS = {Tipo.PERSONAL: "ph-users-three", Tipo.TRABAJO: "ph-hand-waving", Tipo.SERVICIO: "ph-wrench", Tipo.TALLER: "ph-storefront"}
+    TIPOS_POR_FICHA = TIPOS_POR_ROL
+    TIPOS_COMERCIO = (Tipo.VENTA, Tipo.COMPRA)
+    ICONOS = {Tipo.PERSONAL: "ph-users-three", Tipo.TRABAJO: "ph-hand-waving", Tipo.SERVICIO: "ph-wrench", Tipo.TALLER: "ph-storefront",
+              Tipo.VENTA: "ph-tag", Tipo.COMPRA: "ph-shopping-bag"}
 
     class Origen(models.TextChoices):
         REGISTRO = "registro", "Publicado en ChambaTex"
@@ -147,10 +158,22 @@ class Aviso(models.Model):
     titulo = models.CharField(max_length=90)
     detalle = models.TextField(max_length=1200)
     pago = models.CharField("pago o precio", max_length=60, blank=True)
+    # Vendo / Busco comprar (Percy 27-11-2026): qué es, para los filtros de /maquinas/ y de Telas e insumos
+    categoria = models.CharField("qué vendes o buscas", max_length=8, choices=Categoria.choices, blank=True, db_default="")
+    tipo_maquina = models.ForeignKey("directorio.TipoMaquina", null=True, blank=True, on_delete=models.SET_NULL,
+                                     verbose_name="tipo de máquina")
+    marca = models.CharField("marca", max_length=40, blank=True, db_default="")
+    estado_item = models.CharField("estado", max_length=16, choices=EstadoItem.choices, blank=True, db_default="")
+    precio = models.DecimalField("precio (S/)", max_digits=9, decimal_places=2, null=True, blank=True,
+                                 help_text="En «Busco comprar» es el presupuesto máximo")
+    rubro = models.ForeignKey("directorio.Rubro", null=True, blank=True, on_delete=models.SET_NULL, verbose_name="rubro")
+    imagen = models.ImageField("foto", upload_to="avisos/%Y/%m/", blank=True, db_default="")
     zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     suscripcion = models.ForeignKey(Suscripcion, null=True, blank=True, on_delete=models.SET_NULL, related_name="avisos",
                                     help_text="Vacío = aviso del plan gratis")
+    beneficio = models.ForeignKey("sitio.Beneficio", null=True, blank=True, on_delete=models.SET_NULL, related_name="avisos")
+    destacado_hasta = models.DateTimeField("destacado hasta", null=True, blank=True)
     creado = models.DateTimeField(default=timezone.now)
     vence = models.DateTimeField()
 
@@ -170,6 +193,20 @@ class Aviso(models.Model):
     def vigente(self):
         return self.estado == self.Estado.ACTIVO and self.vence > timezone.now()
 
+    @property
+    def destacado(self):
+        return bool(self.destacado_hasta and self.destacado_hasta > timezone.now())
+
+    @property
+    def postulantes(self):
+        from directorio.models import Contacto
+        return Contacto.objects.filter(aviso_id=self.pk)
+
+    @property
+    def num_postulantes(self):
+        """Personas distintas que respondieron (una persona que toca dos veces cuenta una)."""
+        return self.postulantes.values("usuario_id").distinct().count()
+
     @classmethod
     def vigentes(cls):
         # un aviso importado cuya ficha se borró no tiene a quién escribirle: no se muestra (council 19-11-2026)
@@ -177,11 +214,28 @@ class Aviso(models.Model):
         from directorio.models import DIAS_RECIENTES
         return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now())
                 .exclude(autor__isnull=True, perfil__isnull=True)
+                .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
                 .exclude(autor__isnull=True, creado__lt=timezone.now() - timedelta(days=DIAS_RECIENTES)))
+
+    @property
+    def es_comercio(self):
+        return self.tipo in (self.Tipo.VENTA, self.Tipo.COMPRA)
+
+    @property
+    def que_es(self):
+        """«Recta automática Juki · usada» o «Hilos»: lo que se vende o se busca, en corto."""
+        if self.categoria == self.Categoria.MAQUINA:
+            partes = [self.tipo_maquina.nombre if self.tipo_maquina_id else "Máquina", self.marca]
+        else:
+            partes = [self.rubro.nombre if self.rubro_id else "Telas, hilos o insumos"]
+        texto = " ".join(p for p in partes if p)
+        return f"{texto} · {self.get_estado_item_display().lower()}" if self.estado_item else texto
 
     def save(self, *args, **kwargs):
         if not self.vence:
             self.vence = timezone.now() + timedelta(days=15)
+        if self.imagen and not getattr(self.imagen, "_committed", True) and not self.imagen.name.endswith(".webp"):
+            self.imagen = limpiar(self.imagen.file)  # sin EXIF (ubicación del celular) y liviana
         super().save(*args, **kwargs)
 
 
@@ -252,6 +306,7 @@ class PedidoContacto(models.Model):
     """Qué taller abrió el WhatsApp de qué pedido: limita a MAX_TALLERES por pedido y frena a quien recolecta."""
     pedido = models.ForeignKey(PedidoVisto, on_delete=models.CASCADE, related_name="contactos")
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    beneficio = models.ForeignKey("sitio.Beneficio", null=True, blank=True, on_delete=models.SET_NULL, related_name="pedidos")
     creado = models.DateTimeField(default=timezone.now)
     gratis_sin_respuesta = models.BooleanField(default=False, db_default=False,
                                                help_text="Le escribió gratis porque nadie le había escrito en 48 h (no gasta su cupo)")

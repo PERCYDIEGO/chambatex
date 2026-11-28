@@ -51,6 +51,7 @@ entrega la plataforma. Es lo único con cupo. Contactar fichas y avisos sigue gr
 - Pedido **sin ningún taller en 48 h**: se libera gratis y no gasta cupo (el cliente siempre recibe respuesta).
 - El cliente que publica su pedido **en ChambaTex** recibe mensajes sin tope: empuja a que el contenido nazca en la web.
 - Constantes en `avisos/servicios.py` (`PEDIDOS_GRATIS_SEMANA`, `PEDIDOS_SEMANA_PAQUETE`, `HORAS_SIN_RESPUESTA`).
+- **Modo lanzamiento (Percy 27-11-2026):** hasta `LANZAMIENTO_HASTA` (27-12-2026) la cuenta sin plan tiene `PEDIDOS_GRATIS_LANZAMIENTO` = 3 por semana y el texto lo presenta como regalo con fecha de fin. Para apagarlo antes: `LANZAMIENTO_HASTA = None`.
 
 ## Dónde se pide la cuenta (registro en el momento justo)
 - Página 2 en adelante de cualquier lista (talleres, maquinistas, servicios, tiendas, avisos, buscador): en lugar de

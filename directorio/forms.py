@@ -4,7 +4,7 @@ from django.utils.safestring import mark_safe
 from sitio.avatar import ETIQUETAS_NEGOCIO, GRUPOS_NEGOCIO, MUESTRAS, MUESTRAS_NEGOCIO, NEGOCIOS
 from sitio.imagenes import cuadrar
 
-from .models import Perfil, Tipo
+from .models import MaquinaPerfil, Perfil, Tipo
 
 AVATAR_FIELDS = ("av_piel", "av_genero", "av_lentes", "av_pelo", "av_peinado", "av_accesorio", "av_ropa", "av_fondo", "av_sonrisa")
 AVATAR_GRUPOS = (
@@ -21,13 +21,13 @@ AVATAR_GRUPOS = (
 
 CAMPOS_POR_TIPO = {
     Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "prendas", "capacidad_semana", "pedido_minimo", "anios_experiencia", "busca_personal", *AVATAR_FIELDS],
-    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
+    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
     Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "prendas", "pedido_minimo", "entrega", "anios_experiencia", *AVATAR_FIELDS],
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia", *AVATAR_FIELDS],
 }
 
 TIPO_FICHA_OPCIONES = (  # mismos tipos e íconos que «¿Qué haces en el rubro?» de la bienvenida
-    ("maquinista", "Maquinista u oficio", "ph-needle", "Recta, remalle, corte, muestras…"),
+    ("maquinista", "Maquinista, muestrista u otro oficio", "ph-needle", "Recta, remalle, corte, muestras…"),
     ("taller", "Taller", "ph-factory", "Confecciones para marcas y emprendedores"),
     ("proveedor", "Doy un servicio", "ph-scissors", "Bordado, estampado, corte, ojal y botón…"),
     ("tienda", "Vendo máquinas, telas o insumos", "ph-storefront", "Tienda o vendedor"),
@@ -57,15 +57,17 @@ class PerfilForm(forms.ModelForm):
         model = Perfil
         fields = sorted({c for campos in CAMPOS_POR_TIPO.values() for c in campos})
         widgets = {"prendas": forms.CheckboxSelectMultiple, "servicios": forms.CheckboxSelectMultiple,
-                   "rubros": forms.CheckboxSelectMultiple,
+                   "rubros": forms.CheckboxSelectMultiple, "otros_oficios": forms.CheckboxSelectMultiple,
                     "busca_personal": forms.CheckboxSelectMultiple, "descripcion": forms.Textarea(attrs={"rows": 4}),
-                    "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
-                    **{campo: forms.RadioSelect for campo in AVATAR_FIELDS}}
+                     "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+                     **{campo: forms.RadioSelect for campo in AVATAR_FIELDS}}
         labels = {"nombre": "Nombre que verán los demás", "descripcion": "Cuéntanos de ti",
+                  "especialidad": "Tu oficio principal",
+                  "otros_oficios": "Otros oficios que también haces",
                   "busca_personal": "¿Buscas personal ahora?"}
 
     # Council móvil 18-11-2026: lo mínimo arriba; el resto se abre en «Completa tu ficha».
-    BASICOS = ("avatar", "nombre", "zona", "especialidad", "servicios", "rubros", "prendas")
+    BASICOS = ("avatar", "nombre", "zona", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
 
     def __init__(self, *args, tipo, **kwargs):
         super().__init__(*args, **kwargs)
@@ -78,7 +80,9 @@ class PerfilForm(forms.ModelForm):
         if "zona" in self.fields:
             self.fields["zona"].empty_label = "Elige tu distrito"
         if "especialidad" in self.fields:
-            self.fields["especialidad"].empty_label = "Elige lo que haces"
+            self.fields["especialidad"].empty_label = "Elige tu oficio principal"
+        if "disponibilidad" in self.fields:  # council 27-11-2026: sin el «---------» de Django
+            self.fields["disponibilidad"].choices = [("", "Sin indicar")] + [c for c in self.fields["disponibilidad"].choices if c[0]]
         textos = {"descripcion": ("¿Qué haces mejor?", "Ej.: polos en algodón, remalle fino, entregas a tiempo."),
                   "capacidad_semana": ("¿Cuántas prendas sacas a la semana?", ""),
                   "pedido_minimo": ("¿Desde cuántas prendas aceptas un pedido?", ""),
@@ -100,6 +104,17 @@ class PerfilForm(forms.ModelForm):
             self.fields["rubros"].queryset = self.fields["rubros"].queryset.filter(activo=True)
         if "prendas" in self.fields:
             self.fields["prendas"].queryset = self.fields["prendas"].queryset.filter(activo=True)
+            if tipo == Tipo.MAQUINISTA:
+                self.fields["prendas"].label = "¿En qué prendas eres experto?"
+                self.fields["prendas"].help_text = "Toca una o más. Así los talleres te encuentran por lo que sabes hacer."
+                self.fields["prendas"].widget.attrs.update({"class": "tags-prenda"})
+        if "otros_oficios" in self.fields:
+            # council 27-11-2026: todos los oficios; el JS oculta el principal actual y clean_otros_oficios lo quita
+            self.fields["otros_oficios"].queryset = self.fields["otros_oficios"].queryset.filter(activo=True)
+            self.fields["otros_oficios"].required = False
+            self.fields["otros_oficios"].label = "¿Haces otros oficios?"
+            self.fields["otros_oficios"].help_text = "Toca todos los que también sabes hacer. Tu oficio principal ya cuenta y no sale aquí."
+            self.fields["otros_oficios"].widget.attrs.update({"class": "tags-prenda oficios-extra"})
 
     def basicos(self):
         return [self[c] for c in self.fields if c in self.BASICOS and c != "avatar"]
@@ -143,6 +158,35 @@ class PerfilForm(forms.ModelForm):
         if foto and hasattr(foto, "content_type"):
             return cuadrar(foto)
         return foto
+
+    def clean_otros_oficios(self):
+        otros = self.cleaned_data["otros_oficios"]
+        principal = self.cleaned_data.get("especialidad")
+        if principal is None and self.instance:
+            principal = self.instance.especialidad
+        if principal:
+            otros = [o for o in otros if o.pk != principal.pk]
+        return otros
+
+
+class MaquinaPerfilForm(forms.ModelForm):
+    class Meta:
+        model = MaquinaPerfil
+        fields = ["tipo", "marca", "estado", "cantidad"]
+        labels = {"tipo": "Tipo de máquina", "marca": "Marca", "estado": "Estado", "cantidad": "Cantidad"}
+        widgets = {"cantidad": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cantidad"].required = False
+
+    def clean_cantidad(self):
+        return self.cleaned_data["cantidad"] or 1
+
+
+MaquinaFormSet = forms.inlineformset_factory(
+    Perfil, MaquinaPerfil, form=MaquinaPerfilForm, extra=1, can_delete=True,
+)
 
 
 class ReclamoForm(forms.Form):

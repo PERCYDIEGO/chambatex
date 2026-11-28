@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from avisos.models import Aviso
 from sitio.limites import excede_usuario
-from sitio.models import Configuracion
+from sitio.models import Beneficio, Configuracion
 
 from .models import Contacto, Perfil
 
@@ -100,13 +100,23 @@ def aviso(request, pk):
     freno = _freno(request, "/avisos/")
     if freno:
         return freno
-    Contacto.objects.create(usuario=request.user, perfil_id=a.perfil_id, aviso_id=a.pk)
+    beneficio = None
+    # Claude 27-11-2026: volver a tocar «Postular» en el MISMO aviso no gasta otra postulación destacada
+    if (a.tipo == Aviso.Tipo.PERSONAL and getattr(request.user, "rol", "") == "maquinista"
+            and not Contacto.objects.filter(usuario=request.user, aviso_id=a.pk).exists()):
+        beneficio = Beneficio.consumir(request.user, Beneficio.Tipo.POSTULACIONES)
+    Contacto.objects.create(usuario=request.user, perfil_id=a.perfil_id, aviso_id=a.pk,
+                            beneficio=beneficio, destacada=bool(beneficio))
     sitio = Configuracion.actual().nombre_sitio
     if a.autor_id:
         texto = f"Hola, vi tu aviso «{a.titulo}» en {sitio}."
         if a.tipo == Aviso.Tipo.PERSONAL:
             texto = (f"Hola, vi tu aviso de {a.titulo.lower()} en {sitio}. "
                      "Tengo experiencia y estoy disponible. ¿Sigue el puesto?")
+        elif a.tipo == Aviso.Tipo.VENTA:  # Percy 27-11-2026: Vendo / Busco comprar
+            texto = f"Hola, vi en {sitio} que vendes «{a.titulo}». ¿Sigue disponible? ¿Dónde la puedo ver?"
+        elif a.tipo == Aviso.Tipo.COMPRA:
+            texto = f"Hola, vi en {sitio} que buscas «{a.titulo}». Tengo una que te puede servir. ¿Te paso fotos y precio?"
         return _whatsapp(celular, texto)
     return _whatsapp(celular, f"Hola, vi tu anuncio «{a.titulo}». Tengo experiencia y estoy disponible. "
                               f"¿Sigue el puesto? (Te encontré en {sitio})")
@@ -134,8 +144,15 @@ def _tomar_pedido(request, p):
             messages.warning(request, f"A este cliente ya le escribieron {PedidoVisto.MAX_TALLERES} talleres. Prueba con otro.")
             return redirect(volver)
         acceso = avisos_srv.acceso_pedidos(request.user, request)
+        beneficio = None
+        if acceso.beneficio:
+            beneficio = Beneficio.consumir(request.user, Beneficio.Tipo.CONTACTOS)
+            if beneficio is None:
+                messages.info(request, "Tus ofertas ya se usaron. Con el plan Ilimitado les escribes a todos ahora.")
+                return redirect("avisos:planes")
         # con tope semanal (no Ilimitado), escribirle a un cliente que nadie atendió no gasta el cupo
-        sin_respuesta = acceso.motivo in ("", "cupo") and acceso.restantes is not None and avisos_srv.pedido_sin_respuesta(p)
+        sin_respuesta = (not acceso.beneficio and acceso.motivo in ("", "cupo") and acceso.restantes is not None
+                         and avisos_srv.pedido_sin_respuesta(p))
         if not acceso.puede and not sin_respuesta:
             if acceso.motivo == "rol":
                 messages.info(request, "Estos clientes buscan taller: solo les escriben talleres y servicios. "
@@ -154,7 +171,7 @@ def _tomar_pedido(request, p):
         if freno:
             return freno
         PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user,
-                                             defaults={"gratis_sin_respuesta": sin_respuesta})
+                                             defaults={"gratis_sin_respuesta": sin_respuesta, "beneficio": beneficio})
     return None
 
 

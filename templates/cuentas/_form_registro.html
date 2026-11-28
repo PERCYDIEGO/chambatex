@@ -1,6 +1,7 @@
 {% load chambatex %}{# Formulario de crear cuenta. Se usa en /cuenta/crear-cuenta/ y en el corte de «ver más». #}
 <form method="post" action="{% url 'cuentas:registro' %}" class="form" novalidate>{% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
+  {% if ref %}<input type="hidden" name="ref" value="{{ ref }}">{% endif %}
   {% include "includes/errores_form.html" %}
   {% include "includes/campo.html" with campo=form.celular %}
   {% include "includes/campo.html" with campo=form.clave %}

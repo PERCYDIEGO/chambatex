@@ -7,7 +7,9 @@
     {% if verificado %}
       <p>Ya puedes publicar, chatear, reseñar y reclamar tu ficha.</p>
     {% else %}
+      {% if en_espera %}<p><b>Tu aviso ya está guardado.</b> Apenas confirmes tu celular se publica solo; no tienes que volver a escribirlo.</p>{% endif %}
       <p>Para publicar, chatear, reseñar o reclamar una ficha confirmamos que el celular es tuyo. Así no entran cuentas falsas.</p>
+      {% if regalo %}<p class="regalo-nota"><i class="ph-fill ph-sparkle" aria-hidden="true"></i> <span><b>Al confirmarlo te regalamos</b> {{ regalo }}.</span></p>{% endif %}
     {% endif %}
   </div>
   {% if not verificado %}

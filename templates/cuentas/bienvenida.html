@@ -4,12 +4,7 @@
 {% block contenido %}
 {# Percy 25-11-2026: primero «¿Qué haces en el rubro?»: de eso sale el tipo de ficha y su avatar (persona o local) #}
 <div class="form-page" data-onboarding-journey="bienvenida">
-  {# Onboarding: tres pasos visibles desde el inicio; el primero siempre es «tu rol». #}
-  <ol class="bi-pasos" data-bi-pasos aria-label="Tus primeros pasos">
-    <li class="actual" data-bi-paso="1" aria-current="step"><span class="bi-num">1</span><span><b>Qué haces</b><small>Lo que haces</small></span></li>
-    <li data-bi-paso="2"><span class="bi-num">2</span><span><b>Tu nombre</b><small>Cómo te verán</small></span></li>
-    <li data-bi-paso="3"><span class="bi-num">3</span><span><b>Listo</b><small>Tu ficha o avisos</small></span></li>
-  </ol>
+  {% if alta %}{% include "cuentas/_pasos_alta.html" with n=2 %}{% endif %}
   <div class="page-head" style="padding-top:12px"><h1>¿Qué haces aquí?</h1><p>Elige una opción: con eso definimos si tienes ficha, qué avisos ves y cuáles puedes publicar. Lo puedes cambiar después.</p></div>
   <form method="post" class="form form-bienvenida" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
@@ -31,6 +26,6 @@
     <p class="bi-vista" data-bi-vista aria-live="polite"><i class="ph ph-book-open-text" aria-hidden="true"></i><span data-bi-mensaje>Aquí verás qué harás con tu ficha.</span></p>
     <button class="btn btn-primary btn-block" type="submit">Continuar</button>
   </form>
-  <p class="bi-guia" data-onboarding><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Luego te muestro <a href="{% url 'inicio' %}?tour=buscar">cómo buscar información</a>.</span><button class="btn-link" type="button" data-onboarding-replay="ficha">Ver guía de mi ficha</button></p>
+  {% if not alta %}<p class="bi-guia" data-onboarding><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>Luego te muestro <a href="{% url 'inicio' %}?tour=buscar">cómo buscar información</a>.</span><button class="btn-link" type="button" data-onboarding-replay="ficha">Ver guía de mi ficha</button></p>{% endif %}
 </div>
 {% endblock %}

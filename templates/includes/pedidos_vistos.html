@@ -16,12 +16,17 @@
       <p class="small"><b>Completa tu ficha para escribir a estos clientes</b>: con una foto o una descripción el cliente sabe quién le escribe.</p>
       <span class="row"><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-arrow-right" aria-hidden="true"></i>Completar mi ficha</a></span>
     {% elif es_taller %}
+      {% if beneficios_contactos %}<p class="small"><b>Tienes {{ beneficios_contactos }} clientes de tus ofertas.</b> Se gastan solo al abrir un WhatsApp nuevo; no suman al cupo semanal.</p>{% endif %}
       {% if acceso.restantes is None %}
       <p class="small">Destaca tu ficha para salir primero cuando busquen {{ resumen.prendas.0.0|default:"tu prenda" }}.</p>
       {% elif acceso.restantes %}
-      <p class="small"><b>{% if acceso.tope == 1 %}Sin plan puedes escribir a 1 cliente gratis por semana.{% else %}Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} de {{ acceso.tope }} clientes esta semana.{% endif %}</b> Escribirle o ver su publicación cuenta como 1. Con el plan Ilimitado les escribes a todos.</p>
+      {% if acceso.lanzamiento %}{# modo lanzamiento 27-11-2026: primero el regalo, el plan al final #}
+      <p class="small"><b>Por el lanzamiento te regalamos {{ acceso.tope }} clientes por semana</b> hasta el {{ acceso.lanzamiento|date:"j/n" }}. Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} esta semana: escribirle o ver su publicación cuenta como 1.</p>
       {% else %}
-      <p class="small"><b>{% if acceso.tope == 1 %}Ya usaste tu cliente gratis de esta semana.{% else %}Ya usaste tus {{ acceso.tope }} clientes de esta semana.{% endif %}</b>{% if acceso.vuelve %} Tendrás otro el {{ acceso.vuelve|date:"l j/n"|lower }}.{% endif %} Con el plan Ilimitado les escribes a todos ahora.</p>
+      <p class="small"><b>{% if acceso.tope == 1 %}Sin plan puedes escribir a 1 cliente gratis por semana.{% else %}Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} de {{ acceso.tope }} clientes esta semana.{% endif %}</b> Escribirle o ver su publicación cuenta como 1. Con el plan Ilimitado les escribes a todos.</p>
+      {% endif %}
+      {% else %}
+      <p class="small"><b>{% if acceso.tope == 1 %}Ya tomaste tu cliente gratis de esta semana.{% else %}Ya tomaste tus {{ acceso.tope }} clientes {% if acceso.lanzamiento %}de regalo {% endif %}de esta semana.{% endif %}</b>{% if acceso.vuelve %} El {{ acceso.vuelve|date:"l j/n"|lower }} tienes otro.{% endif %} Si no quieres esperar, con el plan Ilimitado les escribes a todos hoy.</p>
       {% endif %}
       {% if acceso.restantes is not None %}<p class="small muted">A quien nadie le escribió en 48 horas le puedes escribir gratis.</p>{% endif %}
       <span class="row">

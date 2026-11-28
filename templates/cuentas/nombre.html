@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Mi nombre{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head">
+    <h1>Mi nombre</h1>
+    <p>Es el nombre de tu cuenta: con él te saludamos y lo ven en el chat. Tu celular <b>{{ user.celular|slice:":3" }} ••• •{{ user.celular|slice:"7:" }}</b> no cambia.</p>
+  </div>
+  <form method="post" class="form" novalidate>{% csrf_token %}
+    {% include "includes/errores_form.html" %}
+    {% include "includes/campo.html" with campo=form.nombre %}
+    <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Guardar mi nombre</button>
+  </form>
+  {% if ficha %}<p class="small muted" style="margin-top:16px"><i class="ph ph-identification-card" aria-hidden="true"></i> Tu ficha se llama <b>{{ ficha.nombre }}</b>. <a href="{% url 'directorio:mi_ficha' %}">Cambiar el nombre de la ficha</a></p>{% endif %}
+</div>
+{% endblock %}

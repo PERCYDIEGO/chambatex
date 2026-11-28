@@ -1,23 +1,24 @@
 {% load chambatex %}{% with t=campo.widget_type %}
 {% if t == "checkboxselectmultiple" or t == "radioselect" %}
-<fieldset class="field" {% if campo.errors or campo.help_text %}aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}-ayuda {% endif %}{% if campo.errors %}{{ campo.auto_id }}-error{% endif %}"{% endif %}>
-  <legend class="field-label">{{ campo.label }}{% if not campo.field.required %} <span class="muted small">(opcional)</span>{% endif %}</legend>
-  <div class="{% if t == 'radioselect' %}radios{% else %}checks{% endif %}">
+<fieldset class="field"{% if campo.field.mostrar_si %} data-mostrar-si="{{ campo.field.mostrar_si }}"{% endif %} {% if campo.errors or campo.help_text %}aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}-ayuda {% endif %}{% if campo.errors %}{{ campo.auto_id }}-error{% endif %}"{% endif %}>
+  <legend class="field-label">{{ campo.label }}{% if not campo.field.required and not campo.field.obligatorio_si_se_ve %} <span class="muted small">(opcional)</span>{% endif %}</legend>
+  {% if campo.help_text and "tags-prenda" in campo.field.widget.attrs.class|default:"" %}<span class="hint" id="{{ campo.auto_id }}-ayuda">{{ campo.help_text }}</span>{% endif %}
+  <div class="{% if t == 'radioselect' %}radios{% else %}checks{% endif %} {{ campo.field.widget.attrs.class|default:'' }}">
     {% for op in campo %}
-      <label for="{{ op.id_for_label }}">{% if campo.errors %}<input type="{% if t == 'radioselect' %}radio{% else %}checkbox{% endif %}" name="{{ campo.html_name }}" value="{{ op.data.value }}" id="{{ op.id_for_label }}" aria-invalid="true" aria-describedby="{% if campo.help_text %}{{ campo.auto_id }}-ayuda {% endif %}{{ campo.auto_id }}-error" {% if campo.field.required %}required{% endif %} {% if op.data.selected %}checked{% endif %}>{% else %}{{ op.tag }}{% endif %} {{ op.choice_label }}</label>
+      <label for="{{ op.id_for_label }}">{% if campo.errors %}<input type="{% if t == 'radioselect' %}radio{% else %}checkbox{% endif %}" name="{{ campo.html_name }}" value="{{ op.data.value }}" id="{{ op.id_for_label }}" aria-invalid="true"{% if t == 'radioselect' and campo.field.required %} required{% endif %} {% if op.data.selected %}checked{% endif %}>{% else %}{{ op.tag }}{% endif %} {{ op.choice_label }}</label>
     {% endfor %}
   </div>
-  {% if campo.help_text %}<span class="hint" id="{{ campo.auto_id }}-ayuda">{{ campo.help_text }}</span>{% endif %}
+  {% if campo.help_text and not "tags-prenda" in campo.field.widget.attrs.class|default:"" %}<span class="hint" id="{{ campo.auto_id }}-ayuda">{{ campo.help_text }}</span>{% endif %}
   {% if campo.errors %}<div id="{{ campo.auto_id }}-error">{% for e in campo.errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}</div>{% endif %}
 </fieldset>
 {% elif t == "checkbox" %}
-<div class="field">
+<div class="field"{% if campo.field.mostrar_si %} data-mostrar-si="{{ campo.field.mostrar_si }}"{% endif %}>
   <label class="check-line">{{ campo|widget }} {{ campo.label }}</label>
   {% if campo.errors %}<div id="{{ campo.auto_id }}-error">{% for e in campo.errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}</div>{% endif %}
 </div>
 {% else %}
-<div class="field">
-  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="muted small">(opcional)</span>{% endif %}</label>
+<div class="field"{% if campo.field.mostrar_si %} data-mostrar-si="{{ campo.field.mostrar_si }}"{% endif %}>
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required and not campo.field.obligatorio_si_se_ve %} <span class="muted small">(opcional)</span>{% endif %}</label>
   {{ campo|widget }}
   {% if campo.help_text %}<span class="hint" id="{{ campo.auto_id }}-ayuda">{{ campo.help_text }}</span>{% endif %}
   {% if campo.errors %}<div id="{{ campo.auto_id }}-error">{% for e in campo.errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}</div>{% endif %}

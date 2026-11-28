@@ -5,7 +5,8 @@
 {% block contenido %}
 <div class="form-page">
   {% include "cuentas/_entrar_para.html" with paso_registro=True %}
-  <div class="page-head"><h1>Crea tu cuenta</h1><p>Gratis. Solo tu celular y una contraseña. Después nos dices si eres taller, maquinista, proveedor…</p></div>
+  {% include "cuentas/_pasos_alta.html" with n=1 %}
+  <div class="page-head"><h1>Crea tu cuenta</h1><p>Gratis. Solo tu celular y una contraseña. En el paso 2 nos dices qué haces.</p></div>
   {% include "cuentas/_gratis.html" %}
   {% include "cuentas/_form_registro.html" %}
   <div class="entrar-alterna">

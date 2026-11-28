@@ -4,10 +4,12 @@
 {% block contenido %}
 <div class="form-page" data-onboarding-journey="ficha">
   <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p><button class="btn-link onboarding-replay" type="button" data-onboarding-replay="ficha"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Cómo lleno mi ficha?</button></div>
-  <form method="post" class="form" style="margin-bottom:16px" data-tipo-ficha>{% csrf_token %}
+  {# Claude 27-11-2026 (Percy: no repetir): ya lo eligió en Bienvenida; con ficha creada queda plegado y se abre para cambiarlo #}
+  {% if perfil %}<details class="tipo-ficha-plegado"{% if tipo_form.tipo.errors %} open{% endif %}><summary>{% for op in tipo_form.opciones %}{% if op.marcado %}<i class="ph-fill {{ op.icono }}" aria-hidden="true"></i><span>Tu ficha: <b>{{ perfil.get_tipo_display }}</b>{% if perfil.especialidad %} · {{ perfil.especialidad }}{% endif %}</span>{% endif %}{% empty %}<span>Elige el tipo de tu ficha</span>{% endfor %}<span class="btn-link"><span class="si-cerrado">Cambiar</span><span class="si-abierto">Cerrar</span></span></summary>{% endif %}
+  <form method="post" class="form"{% if not perfil %} style="margin-bottom:16px"{% endif %} data-tipo-ficha>{% csrf_token %}
     <input type="hidden" name="tipo_ficha" value="1">
     <fieldset class="que-haces{% if tipo_form.tipo.errors %} con-error{% endif %}" data-tour="ficha-tipo"{% if tipo_form.tipo.errors %} aria-describedby="tipo-ficha-error"{% endif %}>
-      <legend class="field-label">Primero, ¿qué eres?</legend><span class="small muted">Al elegir, se aplica al instante.</span>
+      <legend class="field-label">{% if perfil %}Cambiar tipo de ficha{% else %}Primero, ¿qué eres?{% endif %}</legend><span class="small muted">Al elegir, se aplica al instante.</span>
       <div class="que-haces-opciones">
         {% for op in tipo_form.opciones %}
         <label class="que-haces-op" for="tipo-{{ op.valor }}">
@@ -21,6 +23,7 @@
     </fieldset>
     <noscript><button class="btn" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Aplicar tipo de ficha</button></noscript>
   </form>
+  {% if perfil %}</details>{% endif %}
   {% if not form %}<p class="hint" style="margin-bottom:16px">Elige una opción y te armamos el formulario para crear tu ficha. Si eres cliente o marca, no necesitas ficha: publica lo que necesitas y los talleres te escriben.</p>{% endif %}
   {% if perfil %}<p style="margin-bottom:16px"><a href="{{ perfil.get_absolute_url }}">Ver mi ficha publicada</a></p>{% endif %}
   {% if perfil %}{% include "directorio/_numeros.html" %}{% endif %}
@@ -52,7 +55,27 @@
       {% if campo.errors %}<span class="error" id="{{ campo.auto_id }}-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ campo.errors|join:" " }}</span>{% endif %}
       {% include "directorio/_avatar_editor.html" with grupos=form.avatar_grupos con_foto=perfil.avatar negocio=form.es_negocio %}
     </div>{% endwith %}{% endif %}
-    {% for campo in form.basicos %}{% include "includes/campo.html" %}{% endfor %}
+    {# Guía «Mi ficha» paso 3 (claude 26-11-2026): nombre y zona juntos para poder señalarlos #}
+    <div class="form" data-tour="ficha-datos">{% for campo in form.basicos %}{% if campo.name == "nombre" or campo.name == "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
+    {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
+    {% if maquinas %}
+    <fieldset class="maquinas-editor" data-tour="ficha-maquinas">
+      <legend class="field-label">Más máquinas <span class="muted small">(opcional)</span></legend>
+      <p class="hint">Si tienes varias, agrégalas: tipo, marca y estado ayudan a que te encuentren.</p>
+      {{ maquinas.management_form }}
+      {% for e in maquinas.non_form_errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
+      <div class="maquinas-list" data-maquinas>
+        {% for maq in maquinas %}
+        <div class="maquina-fila">
+          {% for e in maq.non_field_errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
+          <div class="maquina-campos">{% for campo in maq %}{% if campo.name != "DELETE" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
+          {% if maq.instance.pk %}<label class="check-line small maquina-borrar">{{ maq.DELETE }} Quitar</label>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-ghost" type="button" data-maquina-anadir><i class="ph ph-plus" aria-hidden="true"></i>Agregar otra máquina</button>
+    </fieldset>
+    {% endif %}
     <details class="mas-datos" {% if perfil or form.errors %}open{% endif %}>
       <summary class="btn btn-block"><i class="ph ph-plus-circle" aria-hidden="true"></i>Completa tu ficha (opcional)</summary>
       <p class="hint" style="margin:8px 0 4px">Mientras más datos, más te escriben. Puedes llenarlo después.</p>
@@ -73,5 +96,30 @@
     <div class="stack"><div class="thumb"><img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }}"></div>
       <form method="post" action="{% url 'directorio:borrar_foto' f.pk %}">{% csrf_token %}<button class="btn btn-block" type="submit"><i class="ph ph-trash" aria-hidden="true"></i>Quitar foto</button></form></div>{% endfor %}
   </div>{% endif %}
-</div>
+  <script>
+  (() => {
+    const boton = document.querySelector("[data-maquina-anadir]");
+    if (!boton) return;
+    const lista = document.querySelector("[data-maquinas]");
+    const total = document.querySelector("#id_maquinas-TOTAL_FORMS");
+    boton.addEventListener("click", () => {
+      const filas = lista.querySelectorAll(".maquina-fila");
+      const clon = filas[filas.length - 1].cloneNode(true);
+      const indice = Number(total.value);
+      clon.innerHTML = clon.innerHTML.replace(/maquinas-\d+-/g, `maquinas-${indice}-`);
+      clon.querySelectorAll("[id], [name], [for]").forEach(el => {
+        for (const attr of ["id", "name", "for"]) {
+          if (el.getAttribute(attr)) el.setAttribute(attr, el.getAttribute(attr).replace(/maquinas-\d+-/, `maquinas-${indice}-`));
+        }
+      });
+      clon.querySelectorAll("input, select").forEach(el => {
+        if (el.type === "checkbox") el.checked = false;
+        else if (el.type !== "hidden") el.value = "";
+      });
+      lista.appendChild(clon);
+      total.value = String(indice + 1);
+    });
+  })();
+  </script>
+  </div>
 {% endblock %}

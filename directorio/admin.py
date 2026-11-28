@@ -19,6 +19,7 @@ class ServicioAdmin(CatalogoAdmin):
 
 class MaquinaInline(admin.TabularInline):
     model = MaquinaPerfil
+    fields = ["tipo", "marca", "estado", "cantidad"]
     extra = 0
 
 
@@ -34,7 +35,7 @@ class PerfilAdmin(admin.ModelAdmin):
     search_fields = ["nombre", "slug", "dueno__celular", "dueno__nombre"]
     raw_id_fields = ["dueno"]
     readonly_fields = ["num_resenas", "num_verificadas", "promedio", "promedio_verificado", "promedios_dim", "puntaje_orden", "vistas", "celular_huella", "creado", "actualizado"]
-    filter_horizontal = ["prendas", "servicios", "busca_personal"]
+    filter_horizontal = ["prendas", "servicios", "busca_personal", "otros_oficios"]
     inlines = [MaquinaInline, FotoInline]
     actions = ["ocultar", "mostrar"]
 

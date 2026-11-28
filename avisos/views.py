@@ -5,14 +5,15 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import Case, F, IntegerField, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from directorio.models import Zona
+from directorio.models import Contacto, Zona
 from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede_usuario, sin_limite
+from sitio.models import Beneficio
 
 from . import servicios
 from cuentas.verificacion import celular_verificado, pedir_verificacion
@@ -29,12 +30,22 @@ CRITERIOS_AVISOS = {
 }
 
 
+# Percy 27-11-2026: campos de «Vendo» / «Busco comprar». Cada uno dice cuándo se muestra (data-mostrar-si en campo.html)
+COMERCIO = "tipo=venta,compra"
+MOSTRAR_SI = {"categoria": COMERCIO, "tipo_maquina": COMERCIO + ";categoria=maquina", "marca": COMERCIO + ";categoria=maquina",
+              "estado_item": "tipo=venta;categoria=maquina", "rubro": COMERCIO + ";categoria=insumo", "precio": COMERCIO,
+              "imagen": COMERCIO, "pago": "tipo=personal,trabajo,servicio,taller"}
+
+
 class AvisoForm(forms.ModelForm):
     class Meta:
         model = Aviso
-        fields = ["tipo", "titulo", "zona", "detalle", "pago"]
+        fields = ["tipo", "categoria", "tipo_maquina", "marca", "estado_item", "rubro", "titulo", "zona", "detalle",
+                  "precio", "imagen", "pago"]
         labels = {"tipo": "¿Qué necesitas?", "titulo": "Título del aviso", "zona": "¿Dónde?",
-                  "detalle": "Cuéntanos un poco más", "pago": "Remuneración"}
+                  "detalle": "Cuéntanos un poco más", "pago": "Remuneración", "categoria": "¿Qué vendes o buscas?",
+                  "tipo_maquina": "Tipo de máquina", "marca": "Marca", "estado_item": "Estado", "rubro": "¿Qué es?",
+                  "precio": "Precio en soles", "imagen": "Una foto"}
         help_texts = {
             "tipo": "Ya marcamos la opción según tu cuenta.",
             "titulo": "Una línea: qué necesitas y, si aplica, para qué prenda.",
@@ -47,7 +58,11 @@ class AvisoForm(forms.ModelForm):
                                                     "placeholder": "Ej.: Personal con experiencia en confección de polos. "
                                                                    "Destajo o jornal, horario a coordinar."}),
                    "pago": forms.TextInput(attrs={"placeholder": "Ej.: S/ 35 por día"}),
-                   "tipo": forms.RadioSelect}
+                   "tipo": forms.RadioSelect, "categoria": forms.RadioSelect, "estado_item": forms.RadioSelect,
+                   "marca": forms.TextInput(attrs={"placeholder": "Ej.: Juki, Siruba, Jack", "list": "marcas-maquina",
+                                                   "autocomplete": "off"}),
+                   "precio": forms.NumberInput(attrs={"inputmode": "decimal", "min": "0", "step": "10", "placeholder": "Ej.: 1500"}),
+                   "imagen": forms.FileInput(attrs={"accept": "image/*"})}
 
     def __init__(self, *args, rol=None, perfil=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -64,6 +79,61 @@ class AvisoForm(forms.ModelForm):
         self.fields["zona"].empty_label = "Elige el distrito"
         if perfil and perfil.zona_id:
             self.fields["zona"].initial = perfil.zona_id
+        # Vendo / Busco comprar: opcionales en el formulario; clean() exige lo que corresponde según el tipo
+        from directorio.models import Rubro, TipoMaquina
+        from directorio.busqueda import RUBROS_MAQUINA
+        tm = self.fields["tipo_maquina"]
+        tm.queryset = TipoMaquina.objects.filter(activo=True).select_related("padre").order_by("orden", "nombre")
+        tm.label_from_instance = lambda t: f"— {t.nombre}" if t.padre_id else t.nombre
+        tm.empty_label = "Elige el tipo"
+        tm.help_text = "Si no sabes si es mecánica o electrónica, elige solo «Recta»."
+        self.fields["rubro"].queryset = Rubro.objects.filter(activo=True).exclude(RUBROS_MAQUINA)
+        self.fields["rubro"].empty_label = "Elige qué es"
+        self.fields["categoria"].choices = list(Aviso.Categoria.choices)
+        self.fields["estado_item"].choices = list(Aviso.EstadoItem.choices)
+        self.fields["precio"].help_text = "Vacío = «a conversar». En «Busco comprar» es lo máximo que pagarías."
+        self.fields["imagen"].help_text = "Con foto te escriben mucho más. Se le quitan los datos de ubicación."
+        self.fields["marca"].help_text = "Si no sabes, déjalo vacío."
+        for nombre, regla in MOSTRAR_SI.items():
+            if nombre in self.fields:
+                self.fields[nombre].mostrar_si = regla
+                if nombre != "pago":
+                    self.fields[nombre].required = False
+        for nombre in ("categoria", "tipo_maquina"):  # clean() los exige cuando se ven: no decir «(opcional)»
+            self.fields[nombre].obligatorio_si_se_ve = True
+
+    def clean_imagen(self):
+        foto = self.cleaned_data.get("imagen")
+        if foto and hasattr(foto, "content_type"):
+            from sitio.imagenes import limpiar
+            return limpiar(foto)  # valida que sea imagen y le quita EXIF
+        return foto
+
+    def clean_precio(self):
+        precio = self.cleaned_data.get("precio")
+        if precio is not None and not (10 <= precio <= 500000):
+            raise forms.ValidationError("Escribe el precio en soles, entre S/ 10 y S/ 500,000.")
+        return precio
+
+    def clean(self):
+        datos = super().clean()
+        tipo = datos.get("tipo")
+        if tipo in (Aviso.Tipo.VENTA, Aviso.Tipo.COMPRA):
+            cat = datos.get("categoria")
+            if not cat:
+                self.add_error("categoria", "Elige si es una máquina o telas, hilos e insumos.")
+            elif cat == Aviso.Categoria.MAQUINA:
+                if not datos.get("tipo_maquina"):
+                    self.add_error("tipo_maquina", "Elige el tipo de máquina: así te encuentran en los filtros.")
+                datos["rubro"] = None
+            else:
+                datos["tipo_maquina"], datos["marca"], datos["estado_item"] = None, "", ""
+            if tipo == Aviso.Tipo.COMPRA:
+                datos["estado_item"] = ""
+            datos["pago"] = ""
+        else:  # los demás avisos no llevan datos de venta
+            datos.update(categoria="", tipo_maquina=None, marca="", estado_item="", rubro=None, precio=None, imagen=None)
+        return datos
 
     def clean_titulo(self):
         return self._sin_celular("titulo", self.cleaned_data["titulo"])
@@ -104,13 +174,23 @@ def lista(request):
     orden = request.GET.get("orden")
     if orden not in CRITERIOS_AVISOS:
         orden = "recientes"
-    avisos = avisos.order_by(*CRITERIOS_AVISOS[orden])
+    if orden == "recientes":
+        avisos = (avisos.annotate(destacado_oferta=Case(
+            When(destacado_hasta__gt=timezone.now(), then=1), default=0, output_field=IntegerField()))
+            .order_by("-destacado_oferta", *CRITERIOS_AVISOS[orden]))
+    else:
+        avisos = avisos.order_by(*CRITERIOS_AVISOS[orden])
     if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis
         return corte(request, titulo="Avisos", total=avisos.count(), por_pagina=20, que="avisos")
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     pedidos = contexto_pedidos(request, "lista") if tipo == Aviso.Tipo.TALLER and not request.GET.get("mios") else {}
+    # Claude 27-11-2026 (laterales): cuántos avisos vigentes hay de cada tipo, para la barra lateral de Avisos
+    from django.db.models import Count
+    conteo_tipos = dict(Aviso.vigentes().values_list("tipo").annotate(n=Count("id")))
+    tipos_lateral = [(v, e, conteo_tipos.get(v, 0)) for v, e in Aviso.Tipo.choices]
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
+                                                 "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
                                                  "ordenes": ORDENES_AVISOS, "orden": orden,
                                                  "oferta": _oferta(request) if request.GET.get("mios") else None})
 
@@ -135,9 +215,23 @@ def contexto_pedidos(request, modo):
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
     acceso = servicios.acceso_pedidos(u, request)  # Ilimitado: todos; paquete/prueba: 3 por semana; sin plan: 1
     return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,
-            "acceso": acceso, "gratis_semana": servicios.PEDIDOS_GRATIS_SEMANA,
+            "acceso": acceso, "gratis_semana": servicios.pedidos_gratis_semana(),
+            "beneficios_contactos": Beneficio.disponibles(u, Beneficio.Tipo.CONTACTOS) if u.is_authenticated else 0,
             "es_taller": rol in ("taller", "proveedor"), "es_maquinista": rol == "maquinista", "es_visitante": not u.is_authenticated,
             "es_equipo": u.is_authenticated and u.is_staff}
+
+
+@login_required
+def postulantes(request, pk):
+    """Quién postuló a mi aviso. Sin celulares: la conversación sigue en Mensajes o WhatsApp."""
+    aviso = get_object_or_404(Aviso.objects.select_related("perfil", "autor"),
+                              Q(autor=request.user) | Q(perfil__dueno=request.user), pk=pk)
+    posts, vistos = [], set()  # una fila por persona aunque haya tocado varias veces (Claude 27-11-2026)
+    for c in (Contacto.objects.filter(aviso_id=aviso.pk).select_related("usuario").order_by("-destacada", "-creado")):
+        if c.usuario_id not in vistos:
+            vistos.add(c.usuario_id)
+            posts.append(c)
+    return render(request, "avisos/postulantes.html", {"aviso": aviso, "postulantes": posts})
 
 
 def _oferta(request):
@@ -163,10 +257,12 @@ def nuevo(request):
         messages.info(request, cupo.texto + " Elige un plan para seguir publicando.")
         return redirect("avisos:planes")
     perfil = request.user.perfiles.first() if request.user.tiene_ficha_propia else None
-    form = AvisoForm(request.POST or None, rol=request.user.rol, perfil=perfil)
+    form = AvisoForm(request.POST or None, request.FILES or None, rol=request.user.rol, perfil=perfil)
     pedido = request.GET.get("tipo", "")  # 25-11-2026: «Tengo un taller y busco personal» llega con ?tipo=personal
     if request.method == "GET" and pedido in {v for v, _ in form.fields["tipo"].choices}:
         form.fields["tipo"].initial = pedido
+    if request.method == "GET" and request.GET.get("categoria") in Aviso.Categoria.values:  # «Vender mi máquina»
+        form.fields["categoria"].initial = request.GET["categoria"]
     if request.method == "POST" and form.is_valid():
         if excede_usuario(request.user, "aviso", 20, 3600):
             form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
@@ -178,7 +274,21 @@ def nuevo(request):
                 return redirect("avisos:planes")
             messages.success(request, "Tu aviso ya está publicado.")
             return redirect("/avisos/?mios=1&nuevo=1")
-    return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo})
+    from directorio.maquinas import MARCAS
+    return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS})
+
+
+def detalle(request, pk):
+    """Un aviso solo, con su enlace propio (Claude 27-11-2026): antes se enlazaba a /avisos/?tipo=…#aviso-N y si no
+    estaba en la página 1 de la lista caía arriba de todo. Lo usan las tarjetas de /maquinas/ y los «Vendo»."""
+    from django.http import Http404
+    aviso = get_object_or_404(Aviso.objects.select_related("perfil", "zona", "autor", "tipo_maquina", "rubro"), pk=pk)
+    es_mio = request.user.is_authenticated and (aviso.autor_id == request.user.id
+                                                 or (aviso.perfil_id and aviso.perfil.dueno_id == request.user.id))
+    if not (aviso.vigente or es_mio) or aviso.estado == Aviso.Estado.OCULTO:
+        raise Http404
+    volver = ("/maquinas/" if aviso.categoria == Aviso.Categoria.MAQUINA else "/tiendas/") if aviso.es_comercio         else f"/avisos/?tipo={aviso.tipo}"
+    return render(request, "avisos/detalle.html", {"a": aviso, "volver": volver})
 
 
 @login_required

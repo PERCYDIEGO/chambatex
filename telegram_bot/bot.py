@@ -83,6 +83,7 @@ def leer_estado():
 
 
 ESTADO = leer_estado()
+ESPERA_MAX = 10 * 60  # segundos que el bot espera la respuesta a «Verificar»/«Buscar»
 
 
 def guardar_estado():
@@ -466,6 +467,7 @@ def cmd_verificar(chat, texto=""):
     celular = normalizar_celular(texto)
     if len(celular) != 9 or not celular.startswith("9"):
         ESTADO["esperando"] = "verificar"
+        ESTADO["esperando_desde"] = time.time()
         ESTADO.pop("verificar", None)
         guardar_estado()
         enviar(chat, "<b>✅ Verificar celular</b>\n\n"
@@ -509,6 +511,7 @@ def cmd_cancelar(chat, _=""):
 def manejar_verificacion(chat, mensaje, accion):
     if accion == "pedir":
         ESTADO["esperando"] = "verificar"
+        ESTADO["esperando_desde"] = time.time()
         ESTADO.pop("verificar", None)
         guardar_estado()
         editar(chat, mensaje, "<b>✅ Verificar celular</b>\n\n"
@@ -563,6 +566,7 @@ def cmd_logs(chat, _=""):
 def cmd_buscar(chat, texto=""):
     if not texto.strip():
         ESTADO["esperando"] = "buscar"
+        ESTADO["esperando_desde"] = time.time()
         guardar_estado()
         enviar(chat, "🔎 Escribe lo que buscas (nombre, prenda o zona).")
         return
@@ -770,13 +774,29 @@ def manejar_texto(chat, mensaje):
     if texto in ("/cancelar", "/cancel"):
         cmd_cancelar(chat)
         return
-    if ESTADO.get("esperando") == "verificar":
+    esperando = ESTADO.get("esperando")
+    if esperando:
+        # La espera es de UN solo mensaje y caduca: antes quedaba pegada (también tras
+        # reiniciar) y cualquier texto o botón volvía a pedir «Verificar celular».
+        vencida = time.time() - ESTADO.get("esperando_desde", 0) > ESPERA_MAX
+        es_orden = texto.startswith("/") or texto in BOTONES_TEXTO
+        if vencida or es_orden or not texto:
+            ESTADO.pop("esperando", None)
+            ESTADO.pop("esperando_desde", None)
+            guardar_estado()
+            esperando = None
+    if esperando == "verificar":
         ESTADO.pop("esperando", None)
+        ESTADO.pop("esperando_desde", None)
         guardar_estado()
-        if texto:
+        celular = normalizar_celular(texto)
+        if len(celular) == 9 and celular.startswith("9"):
             cmd_verificar(chat, texto)
+        else:
+            enviar(chat, "Eso no es un celular de 9 dígitos, así que salí de «Verificar celular». "
+                   "Si querías verificar, toca ✅ Verificar otra vez.", MAIN_KB)
         return
-    if ESTADO.get("esperando") == "buscar":
+    if esperando == "buscar":
         ESTADO.pop("esperando", None)
         guardar_estado()
         cmd_buscar(chat, texto)

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load chambatex %}
+{% block titulo %}Mis ofertas{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+{# Claude 27-11-2026: resumen por tipo (antes se repetía cada crédito y el destacado decía «7 de 7» para siempre) #}
+<div class="page-head"><h1>Mis ofertas</h1><p>Tu regalo de bienvenida y lo que ganas invitando, en un solo lugar. Los clientes son personas reales que buscan chamba textil: nunca inventamos contactos.</p></div>
+<div class="layout-2">
+  <div class="list">
+    {% if pendiente %}
+    <article class="item oferta-item oferta-pendiente"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><div>
+      <h2>Tu regalo te espera</h2><p>Confirma tu celular por WhatsApp y recibes {{ regalo }}.</p>
+      <a class="btn btn-primary" href="{% url 'cuentas:verificar_celular' %}?next={% url 'cuentas:beneficios' %}">Confirmar mi celular</a></div></article>
+    {% endif %}
+    {% if contactos_libres %}<article class="item oferta-item"><i class="ph-fill ph-users-three" aria-hidden="true"></i><div>
+      <h2>Te quedan {{ contactos_libres }} cliente{{ contactos_libres|pluralize }}</h2>
+      <p>Se usa uno cada vez que abres el WhatsApp de un cliente nuevo que busca taller. Volver a abrir el mismo no cuesta nada.</p>
+      <a class="btn" href="/avisos/?tipo=taller">Ver clientes que buscan taller</a></div></article>{% endif %}
+    {% if postulaciones_libres %}<article class="item oferta-item"><i class="ph-fill ph-arrow-fat-up" aria-hidden="true"></i><div>
+      <h2>Te quedan {{ postulaciones_libres }} postulaci{{ postulaciones_libres|pluralize:"ón destacada,ones destacadas" }}</h2>
+      <p>Cuando respondes un aviso de «Busco personal», sales primero en la lista de postulantes del taller. Tocar dos veces el mismo aviso no gasta otra.</p>
+      <a class="btn" href="/avisos/?tipo=personal">Ver talleres que buscan personal</a></div></article>{% endif %}
+    {% if avisos_libres %}<article class="item oferta-item"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><div>
+      <h2>Tienes {{ avisos_libres }} aviso{{ avisos_libres|pluralize }} extra</h2>
+      <p>Publícalos además de tu aviso gratis.</p><a class="btn" href="{% url 'avisos:nuevo' %}">Publicar un aviso</a></div></article>{% endif %}
+    {% if destacado_hasta %}<article class="item oferta-item"><i class="ph-fill ph-star" aria-hidden="true"></i><div>
+      <h2>Destacado hasta el {{ destacado_hasta|date:"j \d\e F" }}</h2>
+      <p>Tu ficha y tus avisos salen primero en su lista hasta esa fecha.</p></div></article>{% endif %}
+    {% if not pendiente and not contactos_libres and not postulaciones_libres and not avisos_libres and not destacado_hasta %}
+    <article class="item"><p>No tienes ofertas activas ahora. Invita a otros del rubro y ganas {{ premio }} por cada uno que confirme su celular.</p></article>
+    {% endif %}
+  </div>
+  <aside class="panel invita">
+    <h2>Invita y ganan los dos</h2>
+    <p>Tu invitado recibe su regalo de bienvenida y tú ganas <b>{{ premio }}</b> por cada uno que confirme su celular. Con 3 confirmados, además: 10 avisos extra y 7 días destacado.</p>
+    {% if enlace %}
+    <label class="small" for="enlace-ref"><b>Tu enlace</b> (sirve para todos los que invites)</label>
+    <div class="copiar-fila"><input id="enlace-ref" type="text" readonly value="{{ enlace }}" onclick="this.select()">
+      <button class="btn" type="button" data-copiar="{{ enlace }}" data-copiado="Enlace copiado"><i class="ph ph-copy" aria-hidden="true"></i>Copiar<span class="copiado-aviso sr-live" aria-live="polite"></span></button></div>
+    <a class="btn btn-wa btn-block" href="{{ wa_compartir }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Compartir por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
+    <p class="small muted">Invitaste a {{ invitados }}; {{ verificados }} confirm{{ verificados|pluralize:"ó,aron" }} su celular.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

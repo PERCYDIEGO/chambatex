@@ -7,6 +7,7 @@ app_name = "directorio"
 TIPOS = "talleres|maquinistas|proveedores|tiendas"
 urlpatterns = [
     path("mi-ficha/", views.mi_ficha, name="mi_ficha"),
+    path("maquinas/", views.maquinas, name="maquinas"),
     path("contactar/ficha/<int:pk>/", contacto.perfil, name="contactar_perfil"),
     path("contactar/aviso/<int:pk>/", contacto.aviso, name="contactar_aviso"),
     path("contactar/facebook/<int:pk>/", contacto.facebook, name="contactar_facebook"),

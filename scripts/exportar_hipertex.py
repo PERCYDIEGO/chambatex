@@ -31,7 +31,8 @@ AVISOS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl")
 RE_MAQUINISTA = re.compile(r"\b(busco (trabajo|chamba|empleo)|buscó trabajo|me ofrezco|soy (costurer|operari|rectist|remallador|recubridor|tapeter|maquinist)\w*"
                            r"|se manejar|s[eé] manejar|manejo (de )?(recta|remall|recubr|tapet|plana|maquinas|varias)|tengo experiencia (en|base en) (recta|remall|recubr|tapet|plana|costura))", re.I)
 RE_CONTRATA = re.compile(r"\b(se necesita|se requiere|se rekiere|necesito|requiero|busco (costurer|remallador|operari|personal|maquinist|ayudante|cuellero)\w*"
-                         r"|buscamos|contratamos|se busca|vacantes?)\b", re.I)
+                          r"|buscamos|contratamos|se busca|vacantes?)\b", re.I)
+RE_POSTULANTE = re.compile(r"\b(busco|buscando|quiero|deseo) (laborar|trabajar|empleo|chamba)\b|\bme ofrezco\b", re.I)
 # Percy 19-11-2026: «un maquinista busca dar su servicio de saber usar recta, remalle; no tiene máquinas pero sí el
 # conocimiento». Quien TIENE máquinas, local (Gamarra, galería) o «brinda servicio» es TALLER («cuento con recta,
 # remalle… hacemos polos» = taller; «se brinda servicio… nos encontramos en Gamarra» = taller). Corte, ojal y botón,
@@ -129,7 +130,7 @@ def _publicaciones_personal(avisos, maximo=6):
     for a in sorted(avisos, key=lambda a: a.get("fecha") or "", reverse=True):
         texto = (a.get("texto") or "").strip()
         firma = _plano(texto)[:90]
-        if not texto or firma in vistos:
+        if not texto or firma in vistos or RE_POSTULANTE.search(texto):
             continue
         vistos.add(firma)
         url = (a.get("url") or "").split("?")[0]

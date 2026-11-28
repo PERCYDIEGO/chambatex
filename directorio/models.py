@@ -58,6 +58,11 @@ class Servicio(Catalogo):
 
 
 class TipoMaquina(Catalogo):
+    # Percy 27-11-2026: «Recta» agrupa recta mecánica / electrónica / automática; «Remalladora» sus 3, 4 y 5 hilos.
+    # Filtrar por el padre trae también a sus hijos (directorio/maquinas.py).
+    padre = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="hijos",
+                              help_text="Vacío = tipo principal. Ej.: «Recta automática» tiene de padre a «Recta».")
+
     class Meta(Catalogo.Meta):
         verbose_name = "tipo de máquina"
         verbose_name_plural = "tipos de máquina"
@@ -159,6 +164,9 @@ class Perfil(models.Model):
     busca_personal = models.ManyToManyField(Especialidad, blank=True, related_name="talleres_que_buscan")
     # maquinista
     especialidad = models.ForeignKey(Especialidad, null=True, blank=True, on_delete=models.SET_NULL, related_name="maquinistas")
+    otros_oficios = models.ManyToManyField(Especialidad, blank=True, related_name="maquinistas_adicionales",
+                                           verbose_name="otros oficios",
+                                            help_text="Oficios adicionales que también ejerce esta persona.")
     modalidad = models.CharField(max_length=40, blank=True, help_text="Destajo, jornal, mensual…")
     tarifa = models.CharField(max_length=60, blank=True, help_text="Ej.: S/ 0.35 por prenda")
     disponibilidad = models.CharField(max_length=10, choices=Disponibilidad.choices, blank=True)
@@ -222,6 +230,30 @@ class Perfil(models.Model):
     def __str__(self):
         return self.nombre
 
+    @property
+    def oficios(self):
+        if self.tipo != Tipo.MAQUINISTA:
+            return []
+        nombres, vistos = [], set()
+        if self.especialidad_id:
+            vistos.add(self.especialidad_id)
+            nombres.append(self.especialidad.nombre)
+        if self.pk:
+            for oficio in self.otros_oficios.all():
+                if oficio.pk not in vistos:
+                    vistos.add(oficio.pk)
+                    nombres.append(oficio.nombre)
+        return nombres
+
+    @property
+    def oficios_texto(self):
+        nombres = self.oficios
+        if not nombres:
+            return ""
+        if len(nombres) > 2:
+            return f"{nombres[0]}, {nombres[1]} +{len(nombres) - 2}"
+        return " y ".join(nombres)
+
     REDES = {"facebook": "Facebook", "tiktok": "TikTok", "whatsapp": "grupos de WhatsApp"}
 
     @property
@@ -283,8 +315,17 @@ class Perfil(models.Model):
     def avisos_personal(self):
         """Sus avisos «busca personal» vigentes (propios o importados de sus anuncios públicos), del más nuevo."""
         from avisos.models import Aviso
-        return list(self.avisos.filter(tipo=Aviso.Tipo.PERSONAL, estado=Aviso.Estado.ACTIVO,
-                                       vence__gt=timezone.now()).order_by("-creado")[:6])
+        vistos, salida = set(), []
+        for a in (self.avisos.filter(tipo=Aviso.Tipo.PERSONAL, estado=Aviso.Estado.ACTIVO,
+                                     vence__gt=timezone.now()).order_by("-creado", "-pk")[:18]):
+            clave = (a.creado, a.titulo, a.detalle)
+            if clave in vistos:
+                continue
+            vistos.add(clave)
+            salida.append(a)
+            if len(salida) == 6:
+                break
+        return salida
 
     @property
     def primer_enlace(self):
@@ -358,13 +399,28 @@ class Perfil(models.Model):
         nombres = [self.REDES.get(r, r) for r in self.redes.split(",") if r]
         return " y ".join([", ".join(nombres[:-1]), nombres[-1]] if len(nombres) > 1 else nombres)
 
+    def _slug_libre(self):
+        base = slugify(self.nombre)[:90] or self.tipo
+        slug, n = base, 2
+        while (Perfil.objects.filter(slug=slug).exclude(pk=self.pk).exists()
+               or SlugAnterior.objects.filter(slug=slug).exclude(perfil_id=self.pk).exists()):
+            slug, n = f"{base}-{n}", n + 1
+        return slug
+
+    def renombrar_direccion(self):
+        """Claude 27-11-2026 (Percy): si el dueño cambia el nombre, la dirección también cambia y la antigua redirige."""
+        nuevo = self._slug_libre()
+        if not self.pk or nuevo == self.slug or slugify(self.nombre)[:90] == self.slug:
+            return False
+        SlugAnterior.objects.get_or_create(slug=self.slug, defaults={"perfil": self})
+        SlugAnterior.objects.filter(slug=nuevo, perfil=self).delete()  # volvió a un nombre que ya tuvo
+        self.slug = nuevo
+        Perfil.objects.filter(pk=self.pk).update(slug=nuevo)
+        return True
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            base = slugify(self.nombre)[:90] or self.tipo
-            slug, n = base, 2
-            while Perfil.objects.filter(slug=slug).exclude(pk=self.pk).exists():
-                slug, n = f"{base}-{n}", n + 1
-            self.slug = slug
+            self.slug = self._slug_libre()
         self.tiene_dueno = self.dueno_id is not None
         if kwargs.get("update_fields") and "dueno" in kwargs["update_fields"]:
             kwargs["update_fields"] = list(kwargs["update_fields"]) + ["tiene_dueno"]
@@ -393,12 +449,17 @@ class Perfil(models.Model):
             servicio = next(iter(self.servicios.all()), None)
             return f"{servicio.nombre}{donde}" if servicio else f"Proveedor textil{donde}"
         if self.tipo == Tipo.MAQUINISTA:  # persona: su oficio, nunca su nombre (19-11-2026)
-            if self.especialidad and self.especialidad.slug in ("cortador", "planchador", "bordador"):
-                return f"{self.especialidad.nombre}{donde}"
             # en palabras del taller: «maquinista de recta y remalle» (council 19-11-2026)
-            oficio = {"remalladora": "remalle", "recubridora": "recubierto", "tapetera": "tapete", "collaretera": "collareta"}
+            oficio = {"rectista": "recta", "remalladora": "remalle", "recubridora": "recubierto", "tapetera": "tapete",
+                      "collaretera": "collareta", "cortador": "corte", "muestrista": "muestras"}
+            if (self.especialidad and self.especialidad.slug in ("cortador", "planchador", "bordador")
+                    and len(self.oficios) < 2):
+                return f"{self.especialidad.nombre}{donde}"
             maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas.all())[:2])
-            return f"Maquinista de {maquinas}{donde}" if maquinas else f"{self.especialidad.nombre if self.especialidad else 'Maquinista'}{donde}"
+            if maquinas:
+                return f"Maquinista de {maquinas}{donde}"
+            labores = [oficio.get(n.lower(), n.lower()) for n in self.oficios]
+            return f"Maquinista de {' y '.join(labores[:2])}{donde}" if labores else f"Maquinista{donde}"
         prendas = ", ".join(p.nombre.lower() for p in list(self.prendas.all())[:2])
         if prendas:
             return f"Taller de {prendas}{donde}"
@@ -425,8 +486,15 @@ class Perfil(models.Model):
 
 
 class MaquinaPerfil(models.Model):
+    class Estado(models.TextChoices):
+        NUEVA = "nueva", "Nueva"
+        USADA = "usada", "Usada"
+        REACONDICIONADA = "reacondicionada", "Reacondicionada"
+
     perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="maquinas")
     tipo = models.ForeignKey(TipoMaquina, on_delete=models.PROTECT)
+    marca = models.CharField("marca", max_length=40, blank=True)
+    estado = models.CharField("estado", max_length=16, choices=Estado.choices, blank=True, db_index=True)
     cantidad = models.PositiveSmallIntegerField(default=1)
 
     class Meta:
@@ -479,6 +547,20 @@ class Reclamo(models.Model):
         super().save(*args, **kwargs)
 
 
+class SlugAnterior(models.Model):
+    """Dirección que tuvo una ficha antes de renombrarse: /talleres/<slug-viejo>/ redirige a la nueva (27-11-2026)."""
+    perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="slugs_anteriores")
+    slug = models.SlugField(max_length=110, unique=True)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "dirección anterior"
+        verbose_name_plural = "direcciones anteriores"
+
+    def __str__(self):
+        return self.slug
+
+
 class VistaDia(models.Model):
     """Visitas de una ficha por día (para las estadísticas del dueño). Se llena al volcar las visitas."""
     perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="vistas_dia")
@@ -497,6 +579,8 @@ class Contacto(models.Model):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="contactos")
     perfil = models.ForeignKey(Perfil, null=True, blank=True, on_delete=models.CASCADE, related_name="contactos")
     aviso_id = models.PositiveBigIntegerField(null=True, blank=True)
+    beneficio = models.ForeignKey("sitio.Beneficio", null=True, blank=True, on_delete=models.SET_NULL, related_name="contactos")
+    destacada = models.BooleanField("postulación destacada", default=False, db_default=False)
     creado = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:

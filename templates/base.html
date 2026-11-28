@@ -20,7 +20,7 @@
 <meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-chambatex.png' %}{% endblock %}">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var t=localStorage.getItem("chambatex-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<script>try{var g=localStorage.getItem("chambatex-onboarding-activo");document.documentElement.setAttribute("data-onboarding",g==="0"?"0":"1")}catch(e){document.documentElement.setAttribute("data-onboarding","1")}document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("onboarding-toggle");if(!b)return;var on=document.documentElement.getAttribute("data-onboarding")!=="0";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("data-estado",on?"sí":"no");b.setAttribute("aria-label",on?"Guías: sí. Toca para desactivar":"Guías: no. Toca para activar");var t=b.querySelector("[data-onboarding-toggle-txt]");if(t)t.textContent=on?"Guías: sí":"Guías: no";});</script>
+<script>try{var g=localStorage.getItem("chambatex-onboarding-activo");document.documentElement.setAttribute("data-onboarding",g==="0"?"0":"1")}catch(e){document.documentElement.setAttribute("data-onboarding","1")}document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("onboarding-toggle");if(!b)return;var on=document.documentElement.getAttribute("data-onboarding")!=="0";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("data-estado",on?"sí":"no");b.classList.toggle("apagado",!on);});</script>
 <link rel="icon" href="{% static 'icons/favicon-32.png' %}" sizes="32x32" type="image/png">
 <link rel="icon" href="{% static 'favicon.ico' %}" sizes="16x16 32x32">
 <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
@@ -50,7 +50,7 @@
     <div class="top-actions">
       {% if user.is_authenticated %}<a class="btn btn-ghost btn-icon btn-contador" href="{% url 'chat:bandeja' %}" aria-label="Mensajes{% if chat_sin_leer %}: {{ chat_sin_leer }} conversaci{{ chat_sin_leer|pluralize:'ón,ones' }} con mensajes nuevos{% endif %}" {% if request.resolver_match.app_name == "chat" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i><span class="btn-contador-txt" aria-hidden="true">Mensajes</span>{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span>{% endif %}</a>{% endif %}
       <button class="btn btn-ghost btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button>
-      <button class="btn btn-ghost btn-icon onboarding-toggle" id="onboarding-toggle" type="button" aria-pressed="true" data-onboarding-toggle aria-label="Guías: sí. Toca para desactivar" data-estado="sí" title="Activar o desactivar guías"><i class="ph ph-book-open-text" aria-hidden="true"></i><span class="onboarding-toggle-txt" data-onboarding-toggle-txt>Guías: sí</span></button>
+      <button class="btn btn-ghost onboarding-toggle" id="onboarding-toggle" type="button" aria-pressed="true" data-onboarding-toggle aria-label="Guías" data-estado="sí" title="Guías paso a paso: prender o apagar"><i class="ph ph-book-open-text" aria-hidden="true"></i><span class="onboarding-toggle-txt" aria-hidden="true">Guías</span><span class="onboarding-switch" aria-hidden="true"></span></button>
       <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
       {% if user.is_authenticated %}
       <details class="menu">
@@ -59,10 +59,12 @@
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% endif %}
           <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
           <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
+          <a href="{% url 'cuentas:beneficios' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Mis ofertas</a>
           <a href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Mensajes{% if chat_sin_leer %} ({{ chat_sin_leer }} nuevo{{ chat_sin_leer|pluralize }}){% endif %}</a>
           <a href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
           <a href="{% url 'avisos:planes' %}"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
           <a class="only-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+          <a href="{% url 'cuentas:nombre' %}"><i class="ph ph-user" aria-hidden="true"></i>Mi nombre</a>
           <a href="{% url 'cuentas:clave' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>{% if user.has_usable_password %}Cambiar mi contraseña{% else %}Crear mi contraseña{% endif %}</a>
           <a href="{% url 'cuentas:eliminar' %}"><i class="ph ph-user-minus" aria-hidden="true"></i>Eliminar mi cuenta</a>
           {% if user.is_staff %}<a href="{% url 'admin:index' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Administración</a>{% endif %}
@@ -80,9 +82,14 @@
 {% if user.is_authenticated and not user.has_usable_password and not user.is_staff and request.resolver_match.url_name != "clave" and request.resolver_match.url_name != "bienvenida" %}
 <div class="aviso-clave" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><p>Ya no usamos el código en pantalla. <b>Crea tu contraseña</b> para volver a entrar desde cualquier celular.</p><a class="btn" href="{% url 'cuentas:clave' %}?next={{ request.get_full_path|urlencode }}">Crear contraseña</a></div>
 {% endif %}
+{% if aviso_en_espera %}<div class="aviso-clave" role="note"><i class="ph ph-hourglass" aria-hidden="true"></i><p><b>Tu aviso está guardado</b> y se publica apenas confirmes tu celular por WhatsApp.</p><a class="btn" href="{% url 'cuentas:verificar_celular' %}?next=/avisos/%3Fmios%3D1">Confirmar celular</a></div>{% endif %}
 {% if resenas_pendientes %}<div class="aviso-clave" role="note"><i class="ph ph-star" aria-hidden="true"></i><p><b>Cierra el círculo:</b> tienes {{ resenas_pendientes }} trato{{ resenas_pendientes|pluralize }} esperando tu reseña. Tu opinión hace que otros encuentren talleres y maquinistas confiables.</p><a class="btn" href="{% url 'chat:tratos' %}">Ir a Mis tratos</a></div>{% endif %}
 {% if user.is_authenticated and not user.is_staff and user.has_usable_password and user.nombre|slice:":8" == "Usuario " and request.resolver_match.url_name in "inicio,mi_ficha,lista,planes" %}
 <div class="aviso-clave" role="note"><i class="ph ph-user-circle" aria-hidden="true"></i><p><b>Cuéntanos quién eres</b> para que talleres y clientes sepan con quién hablan.</p><a class="btn" href="{% url 'cuentas:bienvenida' %}?next={{ request.get_full_path|urlencode }}">Poner mi nombre</a></div>
+{% elif user.is_authenticated and not user.is_staff and user.tiene_ficha_propia and request.resolver_match.url_name == "inicio" %}{% with mi=user.perfiles.first %}{% if mi and not mi.zona_id %}
+{# Claude 27-11-2026: quien dejó el paso 3 para después ve qué le falta para salir en las búsquedas #}
+<div class="aviso-clave" role="note"><i class="ph ph-map-pin" aria-hidden="true"></i><p><b>Te falta un paso:</b> pon tu zona para salir en las búsquedas.</p><a class="btn" href="{% url 'cuentas:empecemos' %}">Completar</a></div>
+{% endif %}{% endwith %}
 {% endif %}
 {% block contenido %}{% endblock %}
 </main>

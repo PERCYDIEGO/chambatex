@@ -6,25 +6,33 @@
 <div class="form-page alta-paso3">
   {% include "cuentas/_pasos_alta.html" with n=3 %}
   <div class="page-head" style="padding-top:12px">
-    {% if modo == "pedido" %}
+    {% if modo == "comercio" %}
+      <h1>¿Qué vendes o qué buscas?</h1>
+      <p>Una máquina, telas o hilos. Con foto y precio te escriben más rápido. Es gratis.</p>
+    {% elif modo == "pedido" %}
       <h1>¿Qué necesitas confeccionar?</h1>
       <p>Escribe tu pedido y los talleres te escriben. Es gratis.</p>
     {% elif modo == "personal" %}
       <h1>¿A quién buscas?</h1>
       <p>Tu ficha de taller ya está creada. Ahora publica tu aviso «Busco personal».</p>
     {% elif perfil.tipo == "maquinista" %}
-      <h1>Tu oficio y tu zona</h1>
-      <p>Con esto los talleres te encuentran cuando buscan personal.</p>
-    {% else %}
+      <h1>Tus oficios y tu zona</h1>
+      <p>Elige tu oficio principal y toca los demás que haces y las prendas que dominas. Así te encuentran cuando buscan personal.</p>
+    {% elif perfil.tipo == "tienda" %}
       <h1>Tu zona y una foto</h1>
       <p>Tu ficha ya está creada. Con tu zona sales en las búsquedas de quienes están cerca.</p>
+    {% else %}
+      <h1>Tu zona y qué haces</h1>
+      <p>Tu ficha ya está creada. Con tu zona sales en las búsquedas, y con una línea de lo que haces (o una foto) ya puedes escribirles a los clientes.</p>
     {% endif %}
   </div>
   <form method="post" class="form" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% if modo == "comercio" %}<datalist id="marcas-maquina">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>{% endif %}
     {% if que %}<input type="hidden" name="que" value="{{ que }}">{% endif %}
     {% include "includes/errores_form.html" %}
+    {# Claude 27-11-2026 (Percy): oficios y prendas como etiquetas para tocar, todo a la vista #}
     {% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
-    {% if modo == "pedido" or modo == "personal" %}
+    {% if modo == "pedido" or modo == "personal" or modo == "comercio" %}
       {% if not user.celular_verificado %}<p class="hint"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i> Luego confirmas tu celular por WhatsApp y tu aviso se publica solo.</p>{% endif %}
       <button class="btn btn-primary btn-block" type="submit">{% if user.celular_verificado %}Publicar mi {% if modo == "pedido" %}pedido{% else %}aviso{% endif %}{% else %}Guardar mi {% if modo == "pedido" %}pedido{% else %}aviso{% endif %}{% endif %}</button>
     {% else %}

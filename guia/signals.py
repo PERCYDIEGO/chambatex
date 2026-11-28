@@ -8,4 +8,4 @@ from directorio.models import Perfil
 
 @receiver([post_save, post_delete], sender=Perfil)
 def limpiar_conteos(**kwargs):
-    cache.delete_many(["guia:secciones", "guia:zonas", "guia:zonas_top", "pestanas"])
+    cache.delete_many(["guia:secciones", "guia:zonas", "guia:zonas_top", "pestanas", "pestanas:v5"])

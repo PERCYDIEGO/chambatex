@@ -2,52 +2,43 @@
 {% block titulo %}Avisos: trabajo textil, personal y servicios{% endblock %}
 {% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=1">{% endif %}{% endblock %}
 {% block contenido %}
-<div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Clientes que buscan taller{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Los avisos con ficha muestran su calificación; los de clientes y marcas no.{% endif %}</p></div>
+<div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Clientes que buscan taller{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Los avisos con ficha muestran su calificación; los de clientes y marcas no.{% endif %}</p></div>
 {% if oferta == "nuevo" %}<div class="oferta" role="note"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><p><b>¿Quieres que más gente lo vea?</b> Con un plan, si tienes ficha sale primero en su lista; además publicas más avisos y ves cuántos te escriben cada día.</p><a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver planes</a></div>
 {% elif oferta == "vencido" %}<div class="oferta" role="note"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i><p><b>Se venció tu aviso.</b> Vuelve a publicarlo gratis cuando quieras, o con un plan publicas varios a la vez y salen 30 días.</p><span class="row"><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}">Publicar gratis</a><a class="btn" href="{% url 'avisos:planes' %}">Ver planes</a></span></div>{% endif %}
-<div class="layout-2">
-  <div>
+{# Claude 27-11-2026 (laterales + council): en escritorio, tipos de aviso con conteo y orden a la izquierda; a la #}
+{# derecha publicar + ayuda. En el celular siguen las pastillas de arriba. #}
+<div class="avisos-layout{% if request.GET.mios %} sin-lateral{% endif %}">
+  {% if not request.GET.mios %}
+  <aside class="avisos-lateral side-card" aria-labelledby="t-tipos-aviso">
+    <h2 id="t-tipos-aviso">Tipo de aviso</h2>
+    <nav aria-label="Tipo de aviso (lista)">
+      <ul class="lista-tipos" role="list">
+        <li><a href="{% url_con tipo=None %}" {% if not tipo %}aria-current="true"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}</span></a></li>
+        {% for v, e, n in tipos_lateral %}<li><a href="{% url_con tipo=v %}" {% if tipo == v %}aria-current="true"{% endif %}{% if not n %} class="cero"{% endif %}><i class="ph {% if v == 'personal' %}ph-users-three{% elif v == 'trabajo' %}ph-hand-waving{% elif v == 'servicio' %}ph-wrench{% elif v == 'taller' %}ph-storefront{% elif v == 'venta' %}ph-tag{% else %}ph-shopping-bag{% endif %}" aria-hidden="true"></i><span>{{ e }}</span><span class="n">{{ n }}<span class="sr"> avisos</span></span></a></li>{% endfor %}
+      </ul>
+    </nav>
+    <form class="ordenar ordenar-lateral" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos (lateral)">
+      {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+      <label for="sel-orden-avisos">Ordenar</label>
+      <select id="sel-orden-avisos" name="orden" data-autoenviar>{% for v, e in ordenes %}<option value="{{ v }}"{% if orden == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+      <noscript><button class="btn" type="submit">Ordenar</button></noscript>
+    </form>
+  </aside>
+  {% endif %}
+  <div class="avisos-centro">
     {% if not request.GET.mios %}
-    <nav class="pills" aria-label="Tipo de aviso">
+    <nav class="pills pills-tipos" aria-label="Tipo de aviso">
       <a class="pill" href="{% url_con tipo=None %}" {% if not tipo %}aria-current="page"{% endif %}>Todos</a>
       {% for v, e in tipos %}<a class="pill" href="{% url_con tipo=v %}" {% if tipo == v %}aria-current="page"{% endif %}>{{ e }}</a>{% endfor %}
     </nav>
     {% endif %}
-    {% if pagina.object_list or not resumen.total %}<nav class="pills pills-wrap" aria-label="Ordenar avisos">
+    {% if tipo == "venta" or tipo == "compra" %}<p class="note info"><i class="ph ph-gear" aria-hidden="true"></i><span>¿Máquinas? En <a href="/maquinas/{% if tipo == 'compra' %}?ver=compra{% endif %}">Máquinas</a> las filtras por tipo, marca, estado y precio.</span></p>{% endif %}
+    {% if pagina.object_list or not resumen.total %}<nav class="pills pills-wrap pills-orden" aria-label="Ordenar avisos">
       <span class="small muted">Ordenar:</span>
       {% for v, e in ordenes %}<a class="pill" href="{% url_con orden=v %}" {% if orden == v %}aria-current="page" aria-label="Ordenar por {{ e }}, activo"{% endif %}>{{ e }}</a>{% endfor %}
     </nav>{% endif %}
     <div class="list">{% for a in pagina %}
-      <article class="item" id="aviso-{{ a.pk }}">
-        <div class="item-top"><span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_tipo_display }}</span>
-          <span class="small muted">Publicado el <time datetime="{{ a.creado|date:'Y-m-d' }}" title="{{ a.creado|date:'j M Y' }}">{{ a.creado|date:"j M y" }}</time>{% if a.perfil %} · Datos de la ficha actualizados <time datetime="{{ a.perfil.actualizado|date:'Y-m-d' }}" title="{{ a.perfil.actualizado|date:'j M Y' }}">{{ a.perfil.actualizado|date:"j M y" }}</time>{% endif %}{% if a.zona %} · {{ a.zona.nombre }}{% endif %}</span>
-          {% if request.GET.mios and not a.vigente %}<span class="badge badge-warn">{% if a.estado == "pausado" %}Pausado{% else %}Vencido{% endif %}</span>{% endif %}{% if request.GET.mios and a.vence %}<span class="small muted">Vence el {{ a.vence|date:"j M Y" }}</span>{% endif %}</div>
-        <h2>{{ a.titulo|sin_gritos }}</h2>
-        {% if a.foto %}<a class="aviso-foto anuncio-foto" href="{{ a.foto|media_url }}" target="_blank" rel="noopener"><img src="{{ a.foto|media_url }}" alt="Afiche del aviso «{{ a.titulo }}»" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endif %}
-        {% if a.origen == "importado" %}<p class="anuncio-texto anuncio-texto-corto" id="txt-{{ a.pk }}" data-plegable>{{ a.detalle|texto_anuncio }}</p>{% else %}<p class="muted">{{ a.detalle|linebreaksbr }}</p>{% endif %}
-        {% if a.origen == "importado" %}<p class="small muted aviso-origen"><i class="ph ph-info" aria-hidden="true"></i> Tomado de un anuncio público. ¿Es tu anuncio? <a href="{% url 'privacidad' %}#retirar">Pide que lo quitemos</a></p>{% endif %}
-        {% if a.enlace %}<p class="small"><a href="{{ a.enlace }}" target="_blank" rel="noopener nofollow ugc external">Ver publicación <i class="ph ph-arrow-square-out" aria-hidden="true"></i><span class="sr-only"> (se abre aparte)</span></a></p>{% endif %}
-        <div class="item-foot">
-          {% if a.perfil %}<a class="by" href="{{ a.perfil.get_absolute_url }}"><span class="avatar" style="background:hsl({{ a.perfil.slug|tono }} 30% 36%)" aria-hidden="true">{{ a.perfil.nombre|iniciales }}</span><span><b>{{ a.perfil.nombre }}</b><br>{% if a.perfil.num_resenas %}<span class="rating"><i class="ph-fill ph-star" aria-hidden="true"></i>{{ a.perfil.promedio|puntaje }} <span class="muted">({{ a.perfil.num_resenas }} reseña{{ a.perfil.num_resenas|pluralize }})</span></span>{% else %}<span class="muted">Sin reseñas aún</span>{% endif %}</span></a>
-          {% else %}<span class="by"><span class="avatar" style="background:hsl({{ a.autor.nombre|tono }} 30% 36%)" aria-hidden="true">{{ a.autor.nombre|iniciales }}</span><span><b>{{ a.autor.nombre }}</b><br><span class="muted">Cliente o marca (sin ficha)</span></span></span>{% endif %}
-          <span class="row"><b>{{ a.pago|default:"A conversar" }}</b>
-            {% if request.GET.mios %}
-              <form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if a.estado == "pausado" %}Volver a mostrar{% else %}Pausar{% endif %}</button></form>
-            {% elif not a.autor_id and not a.perfil.tiene_whatsapp %}
-              <a class="btn" href="{{ a.perfil.get_absolute_url }}">Ver taller</a>
-            {% elif a.autor_id and a.autor_id == user.id %}
-              <a class="small" href="?mios=1" style="min-height:44px;display:inline-flex;align-items:center">Es tu aviso · Mis avisos</a>
-            {% elif a.autor_id %}{# aviso con cuenta: el chat va primero (cotizar y cerrar con propuesta); WhatsApp queda de respaldo #}
-              {% if user.is_authenticated %}<form method="post" action="{% url 'chat:iniciar_aviso' a.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensaje</button></form>
-              <form method="post" action="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">{% icono_whatsapp %}WhatsApp<span class="sr-only"> (se abre aparte)</span></button></form>
-              {% else %}<a class="btn btn-primary" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Entrar y escribir</a>{% endif %}
-            {% elif user.is_authenticated %}
-              <form method="post" action="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">{% icono_whatsapp %}Responder</button></form>
-            {% else %}
-              <a class="btn" href="{% url 'cuentas:entrar' %}?next={{ request.get_full_path|urlencode }}">{% icono_whatsapp %}Responder</a>
-            {% endif %}</span>
-        </div>
-      </article>
+      {% include "avisos/_aviso_item.html" with enlazar=True %}
     {% empty %}
       {% if tipo == "taller" and not request.GET.mios %}{% if resumen.total %}{% else %}<div class="empty" role="status"><i class="ph ph-storefront" aria-hidden="true"></i><p>Todavía ningún cliente publicó su pedido en ChambaTex esta semana.</p>{% if not es_taller %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>{% endif %}</div>{% endif %}
       {% else %}<div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>{% endif %}
@@ -55,11 +46,27 @@
     {% if tipo == "taller" and not request.GET.mios %}{% include "includes/pedidos_vistos.html" %}{% endif %}
     {% include "includes/paginacion.html" with con_cuenta=True %}
   </div>
-  <aside class="panel">
-    <h2>Publica tu aviso</h2>
-    {% if cupo %}<p class="small">{{ cupo.texto }}</p>{% else %}<p class="muted small">1 aviso gratis activo a la vez. Para más, eliges un paquete.</p>{% endif %}
-    {% if pagina.object_list %}<a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>{% endif %}
-    <a class="small" href="{% url 'avisos:planes' %}" style="min-height:44px;display:inline-flex;align-items:center">Ver planes</a>
+  <aside class="avisos-derecha" aria-label="Publicar y ayuda">
+    <div class="panel">
+      <h2>Publica tu aviso</h2>
+      {% if cupo %}<p class="small">{{ cupo.texto }}</p>{% else %}<p class="muted small">1 aviso gratis activo a la vez. Para más, eliges un paquete.</p>{% endif %}
+      {% if pagina.object_list %}<a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>{% endif %}
+      <div class="panel-enlaces">
+        <a class="btn btn-block" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Ver planes</a>
+        {% if user.is_authenticated %}<a class="btn btn-block" href="{% url 'cuentas:beneficios' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Mis ofertas</a>{% endif %}
+      </div>
+    </div>
+    {% if not request.GET.mios %}
+    <div class="panel panel-atajos">
+      <h2>¿Qué buscas hoy?</h2>
+      <ul class="lista-atajos" role="list">
+        <li><a href="/avisos/?tipo=personal"><i class="ph ph-users-three" aria-hidden="true"></i><span><b>Chamba</b><span class="small">Talleres que buscan personal</span></span></a></li>
+        <li><a href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i><span><b>Clientes</b><span class="small">Marcas que buscan taller</span></span></a></li>
+        <li><a href="{% url 'directorio:maquinas' %}"><i class="ph ph-gear" aria-hidden="true"></i><span><b>Máquinas</b><span class="small">En venta y quién busca comprar</span></span></a></li>
+      </ul>
+      <p class="small muted">No pongas tu celular en el texto: te escriben por Mensajes o con «Responder».</p>
+    </div>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

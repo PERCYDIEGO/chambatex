@@ -12,7 +12,12 @@ from .models import SolicitudDatos
 def recuperaciones(request):
     if not request.user.has_perm("sitio.change_solicituddatos"):
         raise PermissionDenied
-    pedidos = SolicitudDatos.objects.filter(detalle__icontains="Recuperar contraseña").order_by("-creado")
+    solicitudes = SolicitudDatos.objects.filter(detalle__icontains="Recuperar contraseña")
+    pendientes = solicitudes.filter(atendido=False).count()
+    total = solicitudes.count()
+    solo_pendientes = request.GET.get("pendientes") == "1"
+    visibles = solicitudes.filter(atendido=False) if solo_pendientes else solicitudes
+    pedidos = visibles.order_by("atendido", "-creado")
     filas = []
     for pedido in pedidos:
         usuario = Usuario.objects.filter(celular=normalizar_celular(pedido.celular)).first()
@@ -31,4 +36,7 @@ def recuperaciones(request):
         **admin.site.each_context(request),
         "title": "Pedidos de contraseña",
         "filas": filas,
+        "pendientes": pendientes,
+        "total": total,
+        "solo_pendientes": solo_pendientes,
     })

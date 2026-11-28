@@ -36,7 +36,7 @@
     if (cp && navigator.clipboard) {
       navigator.clipboard.writeText(cp.getAttribute("data-copiar")).then(function () {
         var aviso = cp.querySelector(".copiado-aviso");
-        if (aviso) aviso.textContent = "Número copiado";
+        if (aviso) aviso.textContent = cp.getAttribute("data-copiado") || "Número copiado";
         setTimeout(function () { if (aviso) aviso.textContent = ""; }, 2000);
       });
       return;
@@ -546,44 +546,48 @@
   var boton = dialog.querySelector("[data-tour-siguiente]");
   var botonTexto = dialog.querySelector("[data-tour-boton]");
   var atras = dialog.querySelector("[data-tour-atras]");
+  var anuncio = dialog.querySelector("[data-tour-anuncio]");
   // Council UX 25-11-2026: 2 pasos que bajan a contenido real (una ficha y qué hacer si no hay WhatsApp).
   // Un solo selector por paso: con varios, querySelectorAll los devuelve en orden de página y marcaba otra tarjeta.
   var FICHA = "#car-recientes .card";
   var FICHA_TALLER = '#car-recientes .card[data-tipo="taller"]';
   var FICHA_SERVICIO = '#car-recientes .card[data-tipo="proveedor"]';
+  // Claude 26-11-2026 (council UX + marca): cada texto usa las palabras que se ven en pantalla y cada paso
+  // ilumina lo que nombra. `ancla: "abajo"`: en celular, si no cabe entero, se ve su parte de abajo.
   var PASOS = {
     cuenta: [
-      { para: "Crear mi cuenta", titulo: "Entra y crea tu cuenta", texto: "Arriba está «Entrar». Al cerrar esta guía, tócalo y elige «Crear mi cuenta gratis». Solo te pedimos tu celular y una clave.", sel: '[data-tour="entrar"]' },
-      { para: "Crear mi cuenta", titulo: "Elige qué haces", texto: "Después te preguntamos: maquinista, taller, taller que busca personal, servicio, tienda, marca o buscar taller. Eso decide qué ves y qué avisos puedes publicar.", sel: null },
-      { para: "Crear mi cuenta", titulo: "Después ves tu ficha y tus avisos", texto: "Talleres, servicios y tiendas completan su ficha. Maquinistas ven trabajos; clientes y marcas publican pedidos sin ficha.", sel: '[data-tour="publicar"]', alt: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
+      // Claude 27-11-2026 (Percy: «primero crear una cuenta»): 2 pasos en el orden real. El tipo se elige una sola
+      // vez, en Bienvenida, justo después de crear la cuenta (antes había un paso «Elige qué haces» sin nada que marcar).
+      { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Arriba está «Entrar». Ahí creas tu cuenta gratis: solo tu celular y una contraseña.", sel: '[data-tour="entrar"]' },
+      { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="publicar"]', alt: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
     ],
     buscar: [
       { para: "Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
-      { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco taller», «Busco trabajo» o «Busco servicio». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: '[data-tour="taller"]', alt: '[data-tour="chamba"]', cta: "Ver talleres", ir: "/talleres/" }
+      { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco trabajo», «Busco taller», «Busco servicio» o «Publicar aviso». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: ".atajos", alt: '[data-tour="taller"]', cta: "Entendido" }
     ],
     chamba: [
       { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
-      { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si dejó WhatsApp, le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
+      { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si el aviso dice «Tiene WhatsApp», le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: ".pizarra-lista .cartel-wa", alt: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
-      { para: "Busco taller", titulo: "Así se ve una ficha de taller", texto: "Ves qué hace, en qué zona está, sus fotos y lo que dice la gente. Entra para ver más y escribirle.", sel: FICHA_TALLER, alt: '[data-tour="taller"]' },
+      { para: "Busco taller", titulo: "Así se ve una ficha de taller", texto: "Ves qué hace, en qué zona está y cuándo anunció. Tócala para ver sus fotos, reseñas y escribirle.", sel: FICHA_TALLER, alt: '[data-tour="taller"]', ancla: "abajo" },
       { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     servicio: [
-      { para: "Busco servicio", titulo: "Así se ve una ficha de servicio", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y sus fotos.", sel: '[data-tour="servicio"]', alt: FICHA_SERVICIO },
+      { para: "Busco servicio", titulo: "Así se ve una ficha de servicio", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y cuándo anunció. Tócala para ver más.", sel: FICHA_SERVICIO, alt: '[data-tour="servicio"]', ancla: "abajo" },
       { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     publicar: [
-      { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, clientes o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
-      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Así se ve quien te responde: su ficha dice el oficio, la zona y las fotos. Contestas por Mensajes, sin dar tu número.", sel: FICHA, cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+      { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, un taller o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
+      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Así se ve quien te responde: su ficha dice qué hace y en qué zona está. Contestas por Mensajes, sin dar tu número.", sel: FICHA_TALLER, alt: FICHA, ancla: "abajo", cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
     ],
     ficha: [
-      { para: "Mi ficha", titulo: "Primero dices qué eres", texto: "Elige taller, servicio, tienda o maquinista. Con eso se arma tu ficha y cambia el dibujo.", sel: '[data-tour="ficha-tipo"]' },
-      { para: "Mi ficha", titulo: "Pon tu zona y una foto", texto: "La zona y la foto son lo que la gente ve primero en las búsquedas. Sin foto sale tu personaje.", sel: '[data-tour="ficha-foto"]' },
-      { para: "Mi ficha", titulo: "Guarda y mira cómo te ven", texto: "«Guardar» publica tu ficha. Después puedes verla y, si quieres, destacarla con un plan.", sel: '[data-tour="ficha-guardar"]', cta: "Entendido" }
+      { para: "Mi ficha", titulo: "Pon una foto o tu logo", texto: "Es lo primero que ve la gente. Toca «Subir foto o logo»; si no tienes, usa el botón de al lado para cambiar tu dibujo hasta que te guste.", sel: '[data-tour="ficha-foto"]' },
+      { para: "Mi ficha", titulo: "Elige tu zona", texto: "Tu nombre ya está puesto (cámbialo si quieres). Con la zona te encuentran quienes buscan cerca.", sel: '[data-tour="ficha-datos"]' },
+      { para: "Mi ficha", titulo: "Guarda y mira cómo te ven", texto: "Las prendas y «Completa tu ficha» son opcionales: puedes llenarlos después. Toca el botón azul «Guardar» y tu ficha sale en las búsquedas; luego puedes destacarla con un plan.", sel: '[data-tour="ficha-guardar"]', cta: "Entendido" }
     ],
     verificar: [
-      { para: "Confirmar celular", titulo: "Confirma por WhatsApp", texto: "Escríbenos desde este número y el equipo lo marca como confirmado. Publicar y chatear pide este paso.", sel: ".verificar-card .btn-wa" }
+      { para: "Confirmar celular", titulo: "Confirma por WhatsApp", texto: "Toca el botón verde y mándanos el mensaje desde tu celular. El equipo lo confirma y te avisa por el mismo chat. Sin esto no puedes publicar ni chatear.", sel: ".verificar-card .btn-wa", cta: "Entendido" }
     ]
   };
   var ruta = null, paso = 0, ultimo = null, activo = true, journey = "", cerro = false;
@@ -608,44 +612,86 @@
       localStorage.setItem("chambatex-onboarding-eventos", JSON.stringify(registro));
     } catch (e) {}
   }
+  function aviso(txt) {
+    var zona = document.querySelector(".toasts");
+    if (!zona) return;
+    var t = document.createElement("div");
+    t.className = "toast toast-js";
+    t.innerHTML = '<i class="ph ph-book-open-text" aria-hidden="true"></i><span></span>';
+    t.querySelector("span").textContent = txt;
+    zona.appendChild(t);
+    setTimeout(function () { t.classList.add("saliendo"); setTimeout(function () { t.remove(); }, 300); }, 4200);
+  }
   function pintarToggle() {
     var b = document.getElementById("onboarding-toggle");
     if (b) {
       b.setAttribute("aria-pressed", activo ? "true" : "false");
-      b.setAttribute("aria-label", activo ? "Guías: sí. Toca para desactivar" : "Guías: no. Toca para activar");
       b.setAttribute("data-estado", activo ? "sí" : "no");
       b.classList.toggle("apagado", !activo);
-      var t = b.querySelector("[data-onboarding-toggle-txt]");
-      if (t) t.textContent = activo ? "Guías: sí" : "Guías: no";
     }
     document.documentElement.setAttribute("data-onboarding", activo ? "1" : "0");
     document.body.setAttribute("data-onboarding", activo ? "1" : "0");
   }
   function elegir() {
     journey = ""; ruta = null; paso = 0;
-    dialog.removeAttribute("data-paso");
+    dialog.removeAttribute("data-paso"); dialog.removeAttribute("data-sin-objetivo"); marcarObjetivo(null);
+    caja.classList.remove("tour-caja-arriba");
     panelElegir.hidden = false; panelPasos.hidden = true;
     foco.style.opacity = "";
-    if (window.innerWidth < 600) {
-      caja.classList.add("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
-    } else {
-      caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
-    }
+    modoCaja();
+  }
+  // Celular y tableta vertical (<900 px): caja pegada abajo. Escritorio: caja al lado del objeto.
+  function modoCaja() {
+    caja.classList.toggle("tour-caja-movil", esMovil());
+    if (!esMovil()) caja.classList.remove("tour-caja-arriba");
+    caja.style.left = ""; caja.style.top = "";
+  }
+  // Espacio extra al pie mientras la guía está abierta en celular: así la página siempre puede subir lo
+  // suficiente para que el objeto no quede bajo la caja (council QA 26-11-2026).
+  function espacioPie(on) {
+    document.body.style.paddingBottom = on && esMovil() ? (caja.offsetHeight + 24) + "px" : "";
   }
   function enfocar() {
     try { titulo.focus({ preventScroll: true }); } catch (e) { titulo.focus(); }
   }
+  // Claude 26-11-2026 (Percy: «que los cuadros no tapen lo que muestra la guía; si hace falta, scroll»).
+  // Celular: la caja va abajo pegada al borde y la página se desplaza para que el objeto quede entero
+  // entre la cabecera y la caja. Si es más alto que ese hueco, se ve su parte importante (arriba, o abajo
+  // si el paso dice `ancla: "abajo"`, p. ej. una tarjeta cuya info está al pie). Si la página ya no puede
+  // bajar más, la caja sube arriba. Escritorio: la caja va al costado libre, o debajo/encima.
+  function esMovil() { return window.innerWidth < 900; }
+  function altoCabecera() {
+    var h = document.querySelector("header.top");
+    return h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) : 64;
+  }
+  function marcarObjetivo(el) {  // el objeto que señala el paso queda marcado (pruebas y estilos)
+    var previo = document.querySelector("[data-tour-activo]");
+    if (previo && previo !== el) previo.removeAttribute("data-tour-activo");
+    if (el) el.setAttribute("data-tour-activo", "");
+  }
+  function pasoActual() { return (ruta && PASOS[ruta] && PASOS[ruta][paso]) || {}; }
   function traer(objetivo, conFoco) {
     var carrusel = objetivo.closest ? objetivo.closest("#car-recientes") : null;
     if (carrusel) {
       var cr = carrusel.getBoundingClientRect(), rr = objetivo.getBoundingClientRect();
       carrusel.scrollLeft += rr.left - cr.left - 8;
     }
-    var movil = window.innerWidth < 600;
+    var movil = esMovil(), H = window.innerHeight;
+    if (movil) { caja.classList.add("tour-caja-movil"); caja.classList.remove("tour-caja-arriba"); caja.style.left = ""; caja.style.top = ""; }
+    espacioPie(true);
     var r = objetivo.getBoundingClientRect();
     var fijo = objetivo.closest && objetivo.closest("header.top");
     if (!fijo) {
-      var y = r.top + window.pageYOffset - (movil ? 76 : (window.innerHeight - r.height) / 2);
+      var hdr = altoCabecera(), y;
+      if (movil) {
+        var libre = H - hdr - (caja.offsetHeight || 260) - 36;
+        if (r.height > libre && pasoActual().ancla === "abajo") y = r.bottom + window.pageYOffset - (hdr + 12 + libre);
+        else y = r.top + window.pageYOffset - hdr - 12;
+      } else if (r.height > H - hdr - 48) {
+        y = r.top + window.pageYOffset - hdr - 12;
+      } else {
+        y = r.top + window.pageYOffset - (H - r.height) / 2;
+      }
       window.scrollTo({ top: Math.max(0, y), behavior: "auto" });
     }
     requestAnimationFrame(function () {
@@ -664,34 +710,43 @@
   function colocar(el) {
     var r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;
-    var enCabecera = !!(el.closest && el.closest("header.top")) || r.top < 70;
-    var arriba = enCabecera ? 4 : 76, abajo = 76;
-    var w = Math.min(r.width + 16, window.innerWidth - 16);
-    var h = Math.min(r.height + 16, Math.max(80, window.innerHeight - arriba - abajo - 12));
+    var W = window.innerWidth, H = window.innerHeight, movil = esMovil();
+    var enCabecera = !!(el.closest && el.closest("header.top"));  // si no está en la cabecera, el marco no la pisa
+    var hdr = altoCabecera();
+    var arriba = enCabecera ? 4 : hdr + 4, abajo = 12, altoC = caja.offsetHeight || 220;
+    if (movil) {
+      caja.classList.add("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
+      // La página no pudo bajar más y el objeto quedaría bajo la caja: la caja sube.
+      var subir = !enCabecera && r.bottom > H - altoC - 24 && r.top - hdr >= altoC + 24;
+      caja.classList.toggle("tour-caja-arriba", subir);
+      if (subir) arriba = hdr + altoC + 20; else abajo = altoC + 20;
+    }
+    var w = Math.min(r.width + 16, W - 16);
+    var h = Math.min(r.height + 16, Math.max(48, H - arriba - abajo));
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    x = Math.max(w / 2 + 8, Math.min(window.innerWidth - w / 2 - 8, x));
-    y = Math.max(arriba + h / 2, Math.min(window.innerHeight - abajo - h / 2, y));
+    x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, x));
+    y = Math.max(arriba + h / 2, Math.min(H - abajo - h / 2, y));
     foco.style.left = x + "px";
     foco.style.top = y + "px";
     foco.style.width = w + "px";
     foco.style.height = h + "px";
-    var movil = window.innerWidth < 600;
-    caja.classList.toggle("tour-caja-movil", movil);
-    if (movil) { caja.style.left = ""; caja.style.top = ""; return; }
-    var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220, x, y;
-    var derecha = window.innerWidth - r.right, izquierda = r.left;
+    if (movil) return;
+    caja.classList.remove("tour-caja-movil", "tour-caja-arriba");
+    var ancho = caja.offsetWidth || 360, alto = caja.offsetHeight || 220, cx, cy;
+    var derecha = W - r.right, izquierda = r.left;
     if (!enCabecera && (derecha >= ancho + 48 || izquierda >= ancho + 48)) {  // al costado libre, para no tapar lo que se señala
-      x = derecha >= izquierda ? r.right + 24 + ancho / 2 : r.left - 24 - ancho / 2;
-      y = r.top + r.height / 2;
+      cx = derecha >= izquierda ? r.right + 24 + ancho / 2 : r.left - 24 - ancho / 2;
+      cy = r.top + r.height / 2;
     } else {
-      x = Math.max(ancho / 2 + 12, Math.min(window.innerWidth - ancho / 2 - 12, r.left + r.width / 2));
-      y = r.bottom + alto / 2 + 24;
-      if (y + alto / 2 > window.innerHeight - 12) y = r.top - alto / 2 - 24;
+      cx = Math.max(ancho / 2 + 12, Math.min(W - ancho / 2 - 12, r.left + r.width / 2));
+      cy = r.bottom + alto / 2 + 24;
+      if (cy + alto / 2 > H - 12) cy = r.top - alto / 2 - 24;
     }
-    y = Math.max(alto / 2 + 12, Math.min(window.innerHeight - alto / 2 - 12, y));
-    caja.style.left = x + "px"; caja.style.top = y + "px";
+    var tope = alto + hdr + 20 <= H ? hdr + 8 : 12;  // la caja no pisa la cabecera si cabe debajo de ella
+    cy = Math.max(alto / 2 + tope, Math.min(H - alto / 2 - 12, cy));
+    caja.style.left = cx + "px"; caja.style.top = cy + "px";
   }
-  function mostrar(i) {
+  function mostrar(i, focoTitulo) {
     var lista = PASOS[ruta];
     if (!lista) return;
     paso = Math.max(0, Math.min(lista.length - 1, i));
@@ -703,24 +758,26 @@
     document.body.setAttribute("data-onboarding-journey", journey);
     num.textContent = "Paso " + (paso + 1) + " de " + lista.length;
     avisar("paso");
-    var barra = dialog.querySelector(".tour-linea i");
-    if (barra) barra.style.width = Math.round((paso + 1) / lista.length * 100) + "%";
     for (var k = 0; k < puntos.length; k++) { puntos[k].classList.toggle("actual", k === paso); puntos[k].hidden = k >= lista.length; }
-    para.textContent = p.para; titulo.textContent = p.titulo; texto.textContent = p.texto;
-    botonTexto.textContent = paso === lista.length - 1 ? (p.cta || "Empezar") : "Siguiente";
+    para.textContent = p.para; titulo.textContent = p.titulo; texto.textContent = p.texto;    var ultimoPaso = paso === lista.length - 1;
+    botonTexto.textContent = ultimoPaso ? (p.cta || "Empezar") : "Siguiente";
+    var flecha = boton.querySelector("i");
+    if (flecha) flecha.hidden = ultimoPaso && !p.ir;  // «Entendido» solo cierra: sin flecha de ir a otra página
+    var volverASiguiente = atras.contains(document.activeElement) && paso === 0;
     atras.hidden = paso === 0;
+    if (volverASiguiente) boton.focus();
+    if (anuncio) anuncio.textContent = num.textContent + ". " + p.titulo + ". " + p.texto;
     var objetivo = visible(p.sel) || (p.alt && visible(p.alt));
+    dialog.toggleAttribute("data-sin-objetivo", !objetivo);
+    marcarObjetivo(objetivo);
+    caja.classList.remove("tour-caja-arriba");
     if (objetivo) {
       foco.style.opacity = "";
-      traer(objetivo, true);
+      traer(objetivo, focoTitulo);
     } else {
       foco.style.opacity = "0";
-      if (window.innerWidth < 600) {
-        caja.classList.add("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
-      } else {
-        caja.classList.remove("tour-caja-movil"); caja.style.left = ""; caja.style.top = "";
-      }
-      enfocar();
+      modoCaja();
+      if (focoTitulo) enfocar();
     }
   }
   function iniciar(r) {
@@ -732,7 +789,7 @@
     dialog.setAttribute("data-onboarding-journey", journey);
     document.body.setAttribute("data-onboarding-journey", journey);
     if (!dialog.open) dialog.showModal();
-    mostrar(0);
+    mostrar(0, true);
     avisar("inicio");
   }
   function abrir() {
@@ -742,7 +799,20 @@
     if (nota) {
       var visibles = 0, caps = dialog.querySelectorAll(".tour-capitulo");
       for (var i = 0; i < caps.length; i++) if (caps[i].offsetParent) visibles++;
-      nota.textContent = visibles + " guías y 4 atajos";
+      nota.textContent = visibles + (visibles === 1 ? " guía" : " guías") + " y 4 atajos";
+    }
+    // Con sesión no se habla de crear la cuenta y las guías se numeran desde 1 (council UX 26-11-2026).
+    var conCuenta = document.body.getAttribute("data-autenticado") === "1";
+    var tt = dialog.querySelector(".tour-elegir .tour-titulo"), tx = dialog.querySelector(".tour-elegir .tour-texto");
+    if (tt && tx) {
+      if (!tt.dataset.original) { tt.dataset.original = tt.textContent; tx.dataset.original = tx.textContent; }
+      tt.textContent = conCuenta ? "¿Qué quieres aprender?" : tt.dataset.original;
+      tx.textContent = conCuenta ? "Elige una guía corta o entra directo a lo que buscas." : tx.dataset.original;
+    }
+    var n = 0, caps2 = dialog.querySelectorAll(".tour-capitulo");
+    for (var k = 0; k < caps2.length; k++) {
+      var c = caps2[k].querySelector(".tour-capitulo-num");
+      if (c && caps2[k].offsetParent) c.textContent = String(++n);
     }
     var t = dialog.querySelector('.tour-elegir .tour-titulo');
     if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
@@ -756,6 +826,8 @@
       pintarToggle();
       avisar(activo ? "activar" : "desactivar");
       if (!activo && dialog.open) { cerro = true; dialog.close(); }
+      aviso(activo ? "Guías prendidas. Te las mostramos al entrar a cada sección." :
+        "Guías apagadas. Para verlas otra vez, toca el libro de arriba.");
       return;
     }
     var rp = e.target.closest("[data-onboarding-replay]");
@@ -775,7 +847,7 @@
       return;
     }
     var b = e.target.closest("[data-ruta]");
-    if (b && PASOS[b.getAttribute("data-ruta")] && (dialog.contains(b) || b.closest("[data-onboarding]"))) {
+    if (b && PASOS[b.getAttribute("data-ruta")] && dialog.contains(b)) {
       if (!ultimo) ultimo = b;
       iniciar(b.getAttribute("data-ruta"));
       return;
@@ -786,13 +858,13 @@
   dialog.addEventListener("click", function (e) {
     if (e.target.closest("[data-tour-saltar]")) { avisar("saltar"); marcar(); cerro = true; dialog.close(); }
     else if (e.target.closest("[data-tour-elegir]")) abrir();
-    else if (e.target.closest("[data-tour-atras]")) mostrar(paso - 1);
+    else if (e.target.closest("[data-tour-atras]")) mostrar(paso - 1, false);
     else if (e.target.closest("[data-tour-siguiente]")) {
       var p = PASOS[ruta] && PASOS[ruta][paso];
       if (paso === PASOS[ruta].length - 1) {
         avisar("final"); marcar(); cerro = true;
         if (p && p.ir) window.location.href = p.ir; else dialog.close();
-      } else mostrar(paso + 1);
+      } else mostrar(paso + 1, false);
     }
   });
   dialog.addEventListener("close", function () {
@@ -801,18 +873,33 @@
     if (volver) volver.focus();
     ultimo = null;
     document.body.setAttribute("data-onboarding-journey", "");
+    marcarObjetivo(null);
+    espacioPie(false);
   });
-  var tamanioPendiente = 0;
+  // Council QA 26-11-2026: al desplazar la página con la guía abierta, el marco y la caja siguen al objeto
+  // (sin volver a desplazar). Al girar o cambiar de tamaño se recalcula el modo de la caja; solo se vuelve a
+  // desplazar si cambió entre celular y escritorio. No se escucha el zoom de pellizco, para no pelear con él.
+  var tamanioPendiente = 0, eraMovil = esMovil();
+  function objetivoActual() {
+    var pp = pasoActual();
+    return visible(pp.sel) || (pp.alt && visible(pp.alt)) || null;
+  }
   function recolocar() {
-    if (!dialog.open || !ruta || panelPasos.hidden !== false) return;
+    if (!dialog.open) return;
     cancelAnimationFrame(tamanioPendiente);
     tamanioPendiente = requestAnimationFrame(function () {
-      var pp = PASOS[ruta][paso], objetivo = visible(pp.sel) || (pp.alt && visible(pp.alt));
-      if (objetivo) traer(objetivo, false);
+      var cambio = eraMovil !== esMovil(); eraMovil = esMovil();
+      if (!ruta || panelPasos.hidden) { modoCaja(); return; }
+      var objetivo = objetivoActual();
+      dialog.toggleAttribute("data-sin-objetivo", !objetivo);
+      marcarObjetivo(objetivo);
+      if (!objetivo) { foco.style.opacity = "0"; modoCaja(); return; }
+      foco.style.opacity = "";
+      if (cambio) traer(objetivo, false); else colocar(objetivo);
     });
   }
   window.addEventListener("resize", recolocar);
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", recolocar);
+  window.addEventListener("scroll", function () { if (dialog.open && ruta) recolocar(); }, { passive: true });
 
   // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
   // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
@@ -896,9 +983,10 @@
 /* Bienvenida: el primer paso ya está marcado; al elegir rol avanza la cartilla y dice qué pasa después. */
 (function () {
   "use strict";
-  var pasos = document.querySelector("[data-bi-pasos]");
-  if (!pasos) return;
-  var items = pasos.querySelectorAll("[data-bi-paso]");
+  var form = document.querySelector(".form-bienvenida");
+  if (!form) return;
+  var pasos = document.querySelector("[data-bi-pasos]");  // solo en el alta (cuenta nueva)
+  var items = pasos ? pasos.querySelectorAll("[data-bi-paso]") : [];
   var vista = document.querySelector("[data-bi-vista]");
   var mensaje = document.querySelector("[data-bi-mensaje]");
   var replayFicha = document.querySelector('[data-onboarding-replay="ficha"]');
@@ -933,18 +1021,200 @@
       }
     });
   });
-  if (nombre) {
-    if (nombre.value.trim()) marcar(2);
-    nombre.addEventListener("input", function () { marcar(nombre.value.trim() ? 2 : 1); });
-  }
+  // Claude 27-11-2026: en el alta esta pantalla es el paso 2 de 3 (la cuenta ya está hecha). Al enviar pasa al paso 3,
+  // que tiene su propia pantalla: ya no se abre la guía de Mi ficha encima.
+  try { localStorage.removeItem("chambatex-rol-elegido"); } catch (e) {}
   pintarReplay();
-  var form = pasos.parentElement && pasos.parentElement.querySelector("form");
-  if (form) form.addEventListener("submit", function () {
-    marcar(3);
-    var elegido = document.querySelector('.que-haces input[name="rol"]:checked');
-    var valor = elegido && elegido.value;
-    if (tieneFicha(valor)) {
-      try { localStorage.setItem("chambatex-onboarding-pendiente", "ficha"); } catch (e) {}
+})();
+
+/* Claude 27-11-2026: el oficio principal no se repite entre las etiquetas «¿Haces otros oficios?» (paso 3 y Mi ficha). */
+(function () {
+  "use strict";
+  var grupo = document.querySelector("div.oficios-extra");
+  var formulario = grupo && grupo.closest("form");
+  var principal = formulario && formulario.querySelector('select[name="especialidad"]');
+  if (!principal) return;
+  function actualizar() {
+    grupo.querySelectorAll('input[name="otros_oficios"]').forEach(function (op) {
+      var mismo = op.value === principal.value;
+      /* council 27-11-2026: si deja de ser el principal, vuelve como estaba (no se pierde lo que marcó) */
+      if (mismo && !op.disabled) { op.dataset.estaba = op.checked ? "1" : "0"; op.checked = false; }
+      if (!mismo && op.disabled && op.dataset.estaba) { op.checked = op.dataset.estaba === "1"; }
+      op.disabled = mismo;
+      var et = op.closest("label");
+      if (et) et.hidden = mismo;
+    });
+  }
+  principal.addEventListener("change", actualizar);
+  actualizar();
+})();
+
+/* Claude 27-11-2026 (council UX): listas largas (prendas y filtros) muestran 6 y «Ver N más»; lo ya elegido siempre se ve. */
+(function () {
+  "use strict";
+  var VISIBLES = 6;
+  document.querySelectorAll("div.checks.tags-prenda:not(.oficios-extra), .lista-larga").forEach(function (grupo) {
+    var etiquetas = Array.prototype.slice.call(grupo.querySelectorAll(":scope > label"));
+    if (etiquetas.length <= VISIBLES + 2) return;
+    var plegables = etiquetas.filter(function (et, i) {
+      var input = et.querySelector("input");
+      return i >= VISIBLES && !(input && input.checked);
+    });
+    if (!plegables.length) return;
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "tags-mas";
+    var abierto = false;
+    function pintar() {
+      plegables.forEach(function (et) { et.hidden = !abierto; });
+      boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+      boton.innerHTML = (abierto ? "Ver menos" : "Ver " + plegables.length + " más") + ' <i class="ph ph-caret-down" aria-hidden="true"></i>';
     }
+    boton.addEventListener("click", function () {
+      abierto = !abierto;
+      if (!abierto) {  /* lo que marcó mientras estaba abierto no se esconde */
+        plegables = plegables.filter(function (et) {
+          var x = et.querySelector("input");
+          if (x && x.checked) { et.hidden = false; return false; }
+          return true;
+        });
+      }
+      pintar();
+      if (abierto && plegables[0]) { var primera = plegables[0].querySelector("input"); if (primera) primera.focus(); }
+    });
+    pintar();
+    grupo.appendChild(boton);
+  });
+})();
+
+/* Claude 27-11-2026: si llegas desde el mural (#aviso-N), resalta y enfoca ese aviso (ya viene abierto). */
+(function () {
+  "use strict";
+  function abrir() {
+    if (!/^#aviso-\d+$/.test(location.hash)) return;
+    var li = document.getElementById(location.hash.slice(1));
+    var tarjeta = li && li.querySelector("article.lead-fila");
+    if (!tarjeta) return;
+    document.querySelectorAll(".avisos-mini li.lead-abierto-mural").forEach(function (otro) { otro.classList.remove("lead-abierto-mural"); });
+    li.classList.add("lead-abierto-mural");
+    setTimeout(function () { tarjeta.focus({ preventScroll: true }); }, 60);
+  }
+  abrir();
+  window.addEventListener("hashchange", abrir);
+})();
+
+/* Claude 27-11-2026 (Percy: Vendo / Busco comprar): un campo con data-mostrar-si="tipo=venta,compra;categoria=maquina"
+   se ve solo si se cumplen todas las condiciones. Sin JS se ven todos los campos y el servidor ignora los que no tocan. */
+(function () {
+  var campos = document.querySelectorAll("[data-mostrar-si]");
+  if (!campos.length) return;
+  var form = campos[0].closest("form");
+  function valor(nombre) {
+    var els = form.querySelectorAll('[name="' + nombre + '"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if ((el.type === "radio" || el.type === "checkbox")) { if (el.checked) return el.value; }
+      else return el.value;
+    }
+    return "";
+  }
+  function aplicar() {
+    campos.forEach(function (c) {
+      var ok = c.getAttribute("data-mostrar-si").split(";").every(function (regla) {
+        var p = regla.split("="), vale = valor(p[0]);
+        return p[1].split(",").indexOf(vale) !== -1;
+      });
+      c.hidden = !ok;
+    });
+  }
+  form.addEventListener("change", aplicar);
+  aplicar();
+})();
+
+/* Claude 27-11-2026: en el celular la fila de pestañas (Talleres, Personal, Servicios, Máquinas…) se desliza; la pestaña
+   activa quedaba fuera de la vista. Se centra sola al cargar, sin mover la página. */
+(function () {
+  var activa = document.querySelector(".tabs [aria-current='page']");
+  if (!activa) return;
+  var fila = activa.parentElement;
+  if (fila.scrollWidth <= fila.clientWidth) return;
+  fila.scrollLeft = activa.offsetLeft - (fila.clientWidth - activa.offsetWidth) / 2;
+})();
+
+/* Claude 27-11-2026 (Percy: «aprovechar los laterales para los filtros» + council UI/UX/a11y).
+   Un solo formulario de filtros (#form-filtros): en escritorio vive en la barra lateral y se aplica al marcar SIN
+   recargar (se cambian los resultados y la URL; el foco se queda en la casilla y se anuncia «N resultados»).
+   En el celular se mueve a la hoja «Filtros» y se aplica con «Ver N». Sin JS, la barra lateral funciona como form GET. */
+(function () {
+  var form = document.querySelector("form[data-en-vivo]");
+  var lateral = document.querySelector("[data-filtros-lateral]");
+  var hoja = document.querySelector("[data-filtros-movil]");
+  var vivo = document.getElementById("conteo-vivo");
+  // «Ordenar» (select): se aplica al elegir
+  document.querySelectorAll("select[data-autoenviar]").forEach(function (s) {
+    s.addEventListener("change", function () { s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit(); });
+  });
+  if (!form || !lateral || !hoja) return;
+  document.documentElement.classList.add("js-filtros");
+  var ancho = matchMedia("(min-width:1100px)");
+  function ubicar() {
+    var destino = ancho.matches ? lateral : hoja;
+    if (form.parentElement !== destino) destino.appendChild(form);
+    if (ancho.matches) { var d = document.getElementById("dlg-filtros"); if (d && d.open) d.close(); }
+  }
+  ubicar();
+  if (ancho.addEventListener) ancho.addEventListener("change", ubicar); else ancho.addListener(ubicar);
+
+  var resultados = document.querySelector("[data-resultados]");
+  var timer, pedido = 0;
+  function decir(t) { if (!vivo) return; vivo.textContent = ""; setTimeout(function () { vivo.textContent = t; }, 60); }
+  function aplicar() {
+    var datos = new URLSearchParams();
+    new FormData(form).forEach(function (v, k) { if (v !== "" && k !== "pagina") datos.append(k, v); });  // URL limpia
+    var url = form.action + (datos.toString() ? "?" + datos.toString() : "");
+    var n = ++pedido;
+    resultados.setAttribute("aria-busy", "true");
+    fetch(url, { headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+      .then(function (html) {
+        if (n !== pedido) return;  // llegó una respuesta vieja: se ignora
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var nuevo = doc.querySelector("[data-resultados]");
+        if (!nuevo) { location.href = url; return; }
+        resultados.innerHTML = nuevo.innerHTML;
+        // conteos de cada opción, sin reemplazar el formulario (el foco sigue en la casilla)
+        doc.querySelectorAll("#form-filtros input").forEach(function (inp) {
+          var mio = form.querySelector('input[name="' + inp.name + '"][value="' + CSS.escape(inp.value) + '"]');
+          if (!mio) return;
+          var lbl = mio.closest(".opcion"), lblNuevo = inp.closest(".opcion");
+          if (!lbl || !lblNuevo) return;
+          var n1 = lbl.querySelector("[data-n]"), n2 = lblNuevo.querySelector("[data-n]");
+          if (n1 && n2) n1.innerHTML = n2.innerHTML;
+          lbl.classList.toggle("cero", lblNuevo.classList.contains("cero"));
+        });
+        var cabNueva = doc.querySelector(".filtros-cab"), cab = document.querySelector(".filtros-cab");
+        if (cabNueva && cab) cab.innerHTML = cabNueva.innerHTML;
+        history.replaceState(null, "", url);
+        var titulo = resultados.querySelector("#t-resultados");
+        decir(titulo ? titulo.textContent.trim() : "Resultados actualizados");
+        resultados.querySelectorAll("select[data-autoenviar]").forEach(function (s) {
+          s.addEventListener("change", function () { s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit(); });
+        });
+        // si la persona había bajado, vuelve al inicio de los resultados (sin animación si pidió menos movimiento)
+        var top = resultados.getBoundingClientRect().top;
+        if (top < 0) window.scrollBy({ top: top - 80, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      })
+      .catch(function () { location.href = url; })
+      .then(function () { resultados.removeAttribute("aria-busy"); });
+  }
+  form.addEventListener("change", function () {
+    if (!ancho.matches) return;  // en el celular se aplica con «Ver N» (conteo en vivo de arriba)
+    clearTimeout(timer);
+    timer = setTimeout(aplicar, 500);
+  });
+  form.addEventListener("submit", function (e) {
+    var d = document.getElementById("dlg-filtros");
+    if (ancho.matches) { e.preventDefault(); clearTimeout(timer); aplicar(); return; }
+    if (d && d.open) d.close();  // en el celular se navega normal; se cierra antes para no dejar la hoja abierta al volver
   });
 })();

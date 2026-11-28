@@ -42,9 +42,17 @@ def sitio(request):
 
     url_name = getattr(request.resolver_match, "url_name", "")
     pendientes = 0 if url_name in {"tratos", "escribir"} else pendientes_de(getattr(request, "user", None))
+    u = getattr(request, "user", None)
+
+    def _en_espera():  # Claude 27-11-2026: aviso guardado en el alta que espera la confirmación del celular
+        if not (u and u.is_authenticated) or u.celular_verificado or u.is_staff or url_name == "verificar_celular":
+            return 0
+        from avisos.models import Aviso
+        return Aviso.objects.filter(autor=u, estado=Aviso.Estado.ESPERA).count()
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
+            "aviso_en_espera": SimpleLazyObject(_en_espera),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
             "qr_yape_repo": _qr_repo(), "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}

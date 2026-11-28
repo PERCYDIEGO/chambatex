@@ -1,0 +1,30 @@
+{
+  "id": "chambatex-usuarios-clientes",
+  "_nota": "Prueba de ChambaTex (proyecto aparte): copia solo la mecánica de publicación en grupos. Sin marcas ni contactos ajenos. CTA directo a la web. NO copiar a hipertex-publicar ni publicar sin OK de Percy.",
+  "tipo": "servicios",
+  "version": "corto",
+  "cartel": "fijo",
+  "whatsapp_fotos": 1,
+  "redes": ["facebook", "whatsapp", "tiktok"],
+  "solo_redes": ["facebook", "whatsapp", "tiktok"],
+  "imagenes": [
+    "D:\\proyectos\\chambatex\\publicidad\\imagenes\\chambatex-tiktok-vertical.jpg",
+    "D:\\proyectos\\chambatex\\publicidad\\imagenes\\chambatex-fb-01.jpg",
+    "D:\\proyectos\\chambatex\\publicidad\\imagenes\\chambatex-fb-02.jpg"
+  ],
+  "caption": "Si no encuentras trabajo de costura 🧵 o necesitas un taller para tu corte o confección 👕, únete a ChambaTex: reunimos en un solo lugar avisos de Facebook, WhatsApp y TikTok. Encuentra recta, remalle y habilitación en Gamarra y Lima, compara talleres y postula o cotiza gratis, según lo que busques. #ChambaTex #Gamarra #costura #confeccion #Lima chambatex.vercel.app",
+  "datos": {
+    "plantilla": "texto_libre",
+    "web": "https://chambatex.vercel.app",
+    "zona": "Gamarra y Lima",
+    "mensajes": [
+      "Si no encuentras *trabajo de costura* 🧵 o necesitas un *taller para tu corte o confección* 👕, únete a *ChambaTex*: reunimos en *un solo lugar* avisos de Facebook, WhatsApp y TikTok. Encuentra *recta, remalle y habilitación* en Gamarra y Lima y *postula o cotiza gratis*, según lo que busques: chambatex.vercel.app",
+      "Talleres y proveedores 👕 para tus arreglos o pedidos: mira reseñas de la comunidad, elige y cotiza gratis: chambatex.vercel.app",
+      "Tu pedido textil 👕 merece un buen taller: en ChambaTex compara opciones en Gamarra y Lima y cotiza gratis: chambatex.vercel.app",
+      "Deja de buscar en grupos 👕: en ChambaTex mira talleres con reseñas de la comunidad y cotiza gratis: chambatex.vercel.app"
+    ]
+  },
+  "_origen": "opencode",
+  "_creado": "2026-11-26T07:52:00",
+  "_actualizado": "2026-11-26T12:15:16"
+}

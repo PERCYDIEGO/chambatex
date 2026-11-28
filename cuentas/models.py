@@ -49,6 +49,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         TIENDA = "tienda", "Tienda de máquinas, telas o insumos"
         MARCA = "marca", "Marca o emprendimiento"
         CLIENTE = "cliente", "Cliente: busco quién me confeccione"
+        PARTICULAR = "particular", "Compro o vendo (sin tienda)"
 
     celular = models.CharField(max_length=9, unique=True, validators=[celular_valido])
     email = models.EmailField("correo", blank=True)
@@ -63,6 +64,9 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     debe_cambiar_clave = models.BooleanField("debe cambiar su contraseña", default=False,
                                              help_text="Se marca al darle una contraseña temporal desde el Admin.")
     clave_temporal_hasta = models.DateTimeField("la contraseña temporal vence", null=True, blank=True)
+    invitado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="invitados")
+    ofertas_pendientes = models.BooleanField("ofertas de bienvenida por entregar", default=False)
 
     objects = UsuarioManager()
     USERNAME_FIELD = "celular"
@@ -78,7 +82,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     def primer_nombre(self):
         return (self.nombre or "").split(" ")[0] or "Tú"
 
-    ROLES_SIN_FICHA = ("marca", "cliente")
+    ROLES_SIN_FICHA = ("marca", "cliente", "particular")
 
     @property
     def tiene_ficha_propia(self):

@@ -16,6 +16,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from avisos.models import Aviso
@@ -73,6 +74,9 @@ RE_PUERTA = re.compile(r"\b((?:jr|jir[oó]n|av|avenida|calle|ca|psje|pasaje|prol
 RE_REVISAR = re.compile(r"\b(cham[oa]s?|chamorr\w*|venezolan\w*|extranjer\w*|buena presencia|solo peruan\w*)\b", re.I)
 # un cliente que pide servicio no es «busca personal»; y tiene que ser del rubro
 RE_PIDE_SERVICIO = re.compile(r"\b(busco|necesito|se busca|requiero)\s+(un\s+)?(servicio|taller)\b", re.I)
+RE_POSTULANTE = re.compile(
+    r"\b(busco|buscando|quiero|deseo) (laborar|trabajar|empleo|chamba)\b|\bme ofrezco\b|"
+    r"\bsi me dejan (su|sus) (n[uú]mero|tel[eé]fono|direcci[oó]n)\b", re.I)
 RE_RUBRO = re.compile(r"(costur|remall|rect[aeio]|recub|destaj|polo|confecc|taller|prenda|habilit|baster|planch|cort[ae]|operari"
                       r"|maquin|atraca|bordad|estamp|jean|gamarra|textil|tela|overlock|collaret|tapet|pantal|casaca|buzo|blusa"
                       r"|camis|bolsill|cuell|ojal|muestr|patron|ayudante|aprendiz|empaque|doblad|acabad)", re.I)
@@ -109,13 +113,15 @@ class Command(BaseCommand):
         limite = timezone.now() - timedelta(days=DIAS_VIGENCIA)
         carpeta = Path(o["miniaturas"])
         cajas = self._ocr(filas, carpeta, o["max_fotos"])  # fuera de cualquier transacción (council QA)
-        n = {"creados": 0, "actualizados": 0, "sin_cambios": 0, "solo_personal": 0, "revision": 0, "descartados": 0}
+        n = {"creados": 0, "actualizados": 0, "sin_cambios": 0, "duplicados": 0, "solo_personal": 0, "revision": 0,
+             "descartados": 0, "postulantes": 0, "postulantes_ocultados": 0}
         # 25-11-2026: las fichas se leen de 500 en 500, no una consulta por taller (cada una son ~0.1 s en la nube)
         refs = {id(f): ref_privada(f"hipertex:taller:{f.get('clave') or normalizar_celular(f.get('tel'))}") for f in filas}
         lista, perfiles = sorted(set(refs.values())), {}
         for i in range(0, len(lista), 500):
             for p in Perfil.objects.filter(origen_ref__in=lista[i:i + 500]).select_related("zona").order_by("pk"):
                 perfiles.setdefault(p.origen_ref, p)
+        refs_nuevos = set()
         for f in filas:
             perfil = perfiles.get(refs[id(f)])
             if perfil is None or perfil.reclamado:
@@ -127,6 +133,9 @@ class Command(BaseCommand):
                 if cuando is None or cuando < limite:
                     continue
                 crudo = str(p.get("texto") or "")
+                if RE_POSTULANTE.search(crudo):
+                    n["postulantes"] += 1
+                    continue
                 if RE_PIDE_SERVICIO.search(crudo) or not RE_RUBRO.search(crudo):
                     n["descartados"] += 1
                     continue
@@ -139,7 +148,9 @@ class Command(BaseCommand):
                 url = str(p.get("url") or "").split("?")[0]
                 url = url if ENLACE_OK.match(url) else ""
                 clave = url or nombre or texto[:90]  # lo más estable primero (council QA)
-                listos.append((cuando, crudo, texto, foto, url, "hx:" + hashlib.sha1(clave.encode()).hexdigest()[:40]))
+                ref = "hx:" + hashlib.sha1(clave.encode()).hexdigest()[:40]
+                refs_nuevos.add(ref)
+                listos.append((cuando, crudo, texto, foto, url, ref))
             with transaction.atomic():
                 da = bool(f.get("da_servicio"))
                 if perfil.da_servicio != da:
@@ -151,6 +162,11 @@ class Command(BaseCommand):
                              "titulo": titulo_aviso(perfil, texto or ""), "detalle": (texto or "Mira la foto del anuncio.")[:1200],
                              "zona": perfil.zona, "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
                              "enlace": url, "foto": foto}
+                    if (Aviso.objects.filter(perfil=perfil, creado=cuando, titulo=datos["titulo"],
+                                             detalle=datos["detalle"], estado=Aviso.Estado.ACTIVO)
+                            .exclude(origen_ref=ref).exists()):
+                        n["duplicados"] += 1
+                        continue
                     aviso = Aviso.objects.filter(origen_ref=ref).first()
                     if aviso is None:
                         revisar = bool(RE_REVISAR.search(crudo))
@@ -169,10 +185,17 @@ class Command(BaseCommand):
                         aviso.zona = zona
                         aviso.save()
                         n["actualizados"] += 1
+        ocultos = Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO,
+                                       estado=Aviso.Estado.ACTIVO).exclude(origen_ref__in=refs_nuevos).filter(
+            Q(detalle__icontains="busco laborar") | Q(detalle__icontains="busco trabajar")
+            | Q(detalle__icontains="busco empleo") | Q(detalle__icontains="busco chamba")
+            | Q(detalle__icontains="me ofrezco"))
+        n["postulantes_ocultados"] = ocultos.update(estado=Aviso.Estado.OCULTO)
         self.stdout.write(self.style.SUCCESS(
             f"Avisos de personal: creados {n['creados']} ({n['revision']} para revisar en el admin), actualizados "
-            f"{n['actualizados']} (sin cambios {n['sin_cambios']}), descartados {n['descartados']} (no son de personal o del rubro); talleres que solo "
-            f"buscan personal (fuera del listado de talleres): {n['solo_personal']}"))
+            f"{n['actualizados']} (sin cambios {n['sin_cambios']}), duplicados {n['duplicados']}, descartados {n['descartados']} (no son de personal o del rubro), "
+            f"postulantes {n['postulantes']}; talleres que solo "
+            f"buscan personal (fuera del listado de talleres): {n['solo_personal']}; postulantes mal importados ocultos {n['postulantes_ocultados']}"))
 
     def _ocr(self, filas, carpeta, maximo=0):
         """OCR en una pasada de las fotos que faltan limpiar (recorta nombres y comentarios; sin OCR no se publica).

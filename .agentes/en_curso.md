@@ -13,9 +13,18 @@
 
 2026-11-26 21:53 | opencode | Percy: «simulemos, yo escaneo el QR y quiero ver qué sigue». Preparo simulación en esquema dev de Supabase: copio número/titular de Yape de prod a dev, creo usuario de prueba con clave, levanto servidor en 0.0.0.0:8100 (192.168.1.100) para que Percy lo abra desde su celular. Dos rondas de council de pagos aplicadas y verificadas (QR 320px móvil, pasos numerados, copy sin jerga, SLA honesto, a11y de errores/radios). Reinicié SOLO mi :8100 (PID 171216) con pooler 6543 porque el de sesión 5432 agotó 15 clientes. Sigo esperando la captura real de Percy para aprobar el Pago id 1 y verificar la suscripción. NO toco prod, bots, tareas ni :8000 | BD Supabase dev, proceso :8100, .agentes\\* | *.bak.20261126simuloyape, *.bak.20261126consejopagos, *.bak.20261126counciluxui
 
-2026-11-26 22:43 | opencode | Percy: «donde aparezca mi número, pon el link de WhatsApp con su símbolo; profesional; UX/UI y council». Revisión y cambio SOLO de plantillas/publicidad del número de atención; no toco BD, pagos, bots, tareas ni :8000 | templates/base.html y plantillas donde se muestra el número, includes/CSS si hace falta, .agentes\\* | *.bak.20261126wa
 
 
-2026-11-26 23:05 | opencode | Percy: «no estás aprovechando todo el espacio… no respetas mobile/desktop» y «ver el QR y cómo llega a Telegram». Rediseño SOLO `templates/avisos/pagar.html` con CSS scoped: ancho 1176, 2 columnas en >=900 (pasos+QR izq / form+WhatsApp der) y 1 columna abajo; council encontró y corregí regresión de `.pasos` en 3 columnas por CSS global. Telegram: el token está en `telegram_bot\.env`, no en `.env`; mi :8100 se reinició (PID 195296) con `TELEGRAM_CHAT_ID=OWNER_ID` y un Pago temporal id 5 disparó `aviso Telegram enviado` (id 4 borrado). NO toqué CSS/JS globales, bots, prod, tareas ni :8000; dejo el Pago id 5 hasta que Percy confirme el mensaje. | templates\avisos\pagar.html, proceso :8100, .agentes\* | *.bak.20261126desktop, *.bak.20261126councilayout, *.bak.20261126layouttelegram
 
-2026-11-26 23:17 | opencode | Percy: «pásale UX/UI y council a todo la parte de /panel» + confirmó que es el admin (ruta ofuscada) y pidió deploy. Rediseño del admin de Django y sus 3 pantallas propias (base_site, login, index, actualizar leads, recuperaciones, clave temporal), con council de 4 roles y capturas 1440/390/claro/oscuro. NO toco CSS/JS globales, bots, tareas, :8000, :8100 ni `publicidad/`; uso servidor propio :8126 contra SQLite local y usuario staff temporal que borro al terminar. | templates\admin\**, .agentes\* | *.bak.20261126admin
+
+2026-11-26 23:49 | opencode | Túnel cloudflared abierto en `https://candles-children-charge-give.trycloudflare.com` para que Percy abra el Pago 1 desde Telegram. Link mágico dev-only (`sitio\views.py:45`, `config\urls.py:38`) verificado 2/2 + 300/300 y ya incluido en el deploy integral `dpl_5Ja8AubARP9c5azUQCkpN4AQWU5G`; en prod da 404. Envié captura real del Pago 1 como foto y un link nuevo al último mensaje de Telegram. NO toqué BD de negocio, bots, tareas ni :8000 | proceso :8100, túnel cloudflared, .agentes\* | *.bak.20261126reabretunnel, *.bak.20261126magiclink, *.bak.20261127deploytotal
+
+
+
+
+
+
+
+
+
+2026-11-27 17:45 | claude | Percy «okey todo eso»: Mi nombre (cuenta), URL de ficha nueva al renombrar con redirección, alertas S/5 para maquinistas, plan del taller (destacado en mural, ver postulantes, avisar coincidentes), invitación al taller importado. Migraciones + council + deploy | cuentas/*, directorio/{models,views,forms}.py, avisos/*, templates (base, ficha, mi_ficha, avisos/*, cuentas/*), static, tests, migraciones nuevas

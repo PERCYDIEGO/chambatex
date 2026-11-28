@@ -1,24 +1,113 @@
 {% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}
+<style>
+.ct-clave { max-width: 720px; margin: 24px auto 0; }
+.ct-card { padding: 26px 28px; border: 1px solid var(--ct-line); border-radius: var(--ct-radius); background: var(--ct-surface); box-shadow: var(--ct-shadow); }
+.ct-card h2 { margin: 0 0 6px; font-size: 20px; }
+.ct-lead { margin: 0 0 20px; color: var(--ct-muted); font-size: 14px; }
+.ct-pasos { margin: 0 0 22px; padding: 0; list-style: none; counter-reset: ctpaso; display: grid; gap: 10px; }
+.ct-pasos li { counter-increment: ctpaso; position: relative; padding: 11px 14px 11px 46px; border-radius: 10px; background: var(--ct-surface-2); font-size: 13.5px; }
+.ct-pasos li::before {
+  content: counter(ctpaso);
+  position: absolute; left: 12px; top: 10px;
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 7px; background: var(--ct-primary); color: var(--ct-on-primary);
+  font-size: 11px; font-weight: 800;
+}
+.ct-error { margin: 0 0 18px; padding: 12px 14px; border-left: 4px solid var(--ct-danger); border-radius: 10px; background: var(--ct-error-soft); color: var(--ct-danger); font-size: 13.5px; }
+.ct-form { display: grid; gap: 14px; }
+.ct-form label { display: block; margin-bottom: 6px; font-size: 13px; }
+.ct-form input[type=text] { width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+.ct-form .ct-confirmar { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid var(--ct-line); border-radius: 10px; font-weight: 400; font-size: 13.5px; }
+.ct-form .ct-confirmar input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
+.ct-form .ct-confirmar label { margin: 0; }
+.ct-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
+.ct-acciones a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 650; }
+.ct-secreto { margin: 0 0 18px; padding: 20px; border: 1px dashed var(--ct-primary); border-radius: 12px; background: var(--ct-soft-primary); text-align: center; }
+.ct-secreto strong { display: block; margin-bottom: 10px; font-size: 14px; }
+.ct-secreto code { display: block; font: 800 30px/1.2 "Cascadia Code", Consolas, monospace; letter-spacing: .16em; color: var(--ct-primary); word-break: break-all; }
+.ct-secreto button { margin-top: 14px; }
+.ct-secreto [role="status"] { display: block; margin-top: 6px; color: var(--ct-muted); font-size: 12px; }
+.ct-nota { margin: 0; font-size: 13px; color: var(--ct-muted); }
+@media (max-width: 620px) {
+  .ct-clave { margin-top: 16px; }
+  .ct-card { padding: 18px 16px; }
+  .ct-card h2 { font-size: 17px; }
+  .ct-secreto code { font-size: 24px; }
+}
+</style>
+{% endblock %}
 {% block content %}
-<div style="max-width:560px">
-  <h2>{{ usuario.nombre }} · {{ usuario.celular|slice:":3" }} ••• •{{ usuario.celular|slice:"7:" }}</h2>
-  {% if temporal %}
-    <p>Contraseña temporal (cópiala y cierra esta página; no la dejes en el historial. Vence en 24 horas):</p>
-    <p style="font:700 28px/1.2 monospace;letter-spacing:2px">{{ temporal }}</p>
-    <p>Mándasela por WhatsApp <b>al mismo número de la cuenta</b>, no al del remitente. Al entrar tendrá que crear su propia contraseña.</p>
-    <p><a href="{% url 'admin:cuentas_usuario_changelist' %}">Volver a usuarios</a></p>
-  {% else %}
-    <p id="verificar-clave">Confirma por WhatsApp que quien te escribe es el dueño: pide los 4 últimos dígitos y comprueba que el chat salga de ese número. Los 4 dígitos que puso en la web no prueban nada.</p>
-    {% if error %}<p class="errornote" id="ultimos4-error" role="alert">{{ error }}</p>{% endif %}
-    <form method="post">{% csrf_token %}
-      <input type="hidden" name="action" value="{{ accion }}">
-      <input type="hidden" name="_selected_action" value="{{ usuario.pk }}">
-      <input type="hidden" name="confirmar" value="1">
-      <p><label for="ultimos4">4 últimos dígitos: </label><input id="ultimos4" name="ultimos4" inputmode="numeric" maxlength="4" autocomplete="off" required aria-describedby="verificar-clave{% if error %} ultimos4-error{% endif %}"></p>
-      <p><input type="hidden" name="confirmo" value="0"><label for="confirmo"><input type="checkbox" id="confirmo" name="confirmo" value="1" required> El chat desde el que me escribió es el celular de esta cuenta</label></p>
-      <p><input type="submit" class="default" value="Dar contraseña temporal">
-         <a href="{% url 'admin:cuentas_usuario_changelist' %}" style="margin-left:12px">Cancelar</a></p>
-    </form>
-  {% endif %}
+<div class="ct-clave">
+  <section class="ct-card" aria-labelledby="t-clave">
+    <p class="ct-eyebrow">{% if temporal %}Recuperación verificada{% else %}Verificación de identidad{% endif %}</p>
+    <h2 id="t-clave">{{ usuario.nombre }} · {{ usuario.celular|slice:":3" }}•••{{ usuario.celular|slice:"-3:" }}</h2>
+    <p class="ct-lead">Esta clave sirve por 24 horas y la persona tendrá que crear la suya al entrar.</p>
+    {% if temporal %}
+      <div class="ct-secreto">
+        <strong>Contraseña temporal</strong>
+        <code>{{ temporal }}</code>
+        <button type="button" class="button default" data-copiar="{{ temporal }}" aria-label="Copiar clave">Copiar clave</button>
+        <span id="ct-copia-estado" role="status" aria-live="polite"></span>
+      </div>
+      <p class="ct-nota">Cópiala y cierra esta página; no la dejes en el historial. Envíasela por WhatsApp <b>al mismo número de la cuenta</b>, no al del remitente.</p>
+      <p class="ct-acciones"><a href="{% url 'admin:cuentas_usuario_changelist' %}">Volver a usuarios</a></p>
+    {% else %}
+      <ol class="ct-pasos" id="pasos-verificacion">
+        <li>Pide los 4 últimos dígitos y comprueba que el chat salga de ese número.</li>
+        <li>Confirma que quien te escribe es el dueño del celular.</li>
+        <li>Genera la clave temporal y envíala por WhatsApp.</li>
+      </ol>
+      {% if error %}<p class="ct-error" id="ultimos4-error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" class="ct-form">{% csrf_token %}
+        <input type="hidden" name="action" value="{{ accion }}">
+        <input type="hidden" name="_selected_action" value="{{ usuario.pk }}">
+        <input type="hidden" name="confirmar" value="1">
+        <div>
+          <label for="ultimos4">4 últimos dígitos</label>
+          <input id="ultimos4" name="ultimos4" inputmode="numeric" maxlength="4" autocomplete="off" required value="{{ request.POST.ultimos4|default:'' }}" aria-describedby="pasos-verificacion verificar-clave{% if error %} ultimos4-error{% endif %}"{% if error %} aria-invalid="true"{% endif %}>
+          <p class="help" id="verificar-clave">Los 4 dígitos que puso en la web no prueban nada por sí solos.</p>
+        </div>
+        <div class="ct-confirmar">
+          <input type="hidden" name="confirmo" value="0">
+          <input type="checkbox" id="confirmo" name="confirmo" value="1" required aria-describedby="texto-confirmo"{% if request.POST.confirmo == "1" %} checked{% endif %}>
+          <label id="texto-confirmo" for="confirmo">El chat desde el que me escribió es el celular de esta cuenta</label>
+        </div>
+        <div class="ct-acciones">
+          <input type="submit" class="button default" value="Dar contraseña temporal">
+          <a href="{% url 'admin:cuentas_usuario_changelist' %}">Cancelar</a>
+        </div>
+      </form>
+    {% endif %}
+  </section>
 </div>
+<script>
+  (function () {
+    var estado = document.getElementById("ct-copia-estado");
+    function mostrar(valor) { if (estado) estado.textContent = valor; }
+    document.querySelectorAll("[data-copiar]").forEach(function (boton) {
+      boton.addEventListener("click", function () {
+        var texto = boton.dataset.copiar;
+        function alterno() {
+          var area = document.createElement("textarea");
+          area.value = texto;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(area);
+          mostrar(ok ? "Copiada" : "Selecciónala y cópiala manualmente");
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(function () { mostrar("Copiada"); }, alterno);
+        } else {
+          alterno();
+        }
+      });
+    });
+  })();
+</script>
 {% endblock %}

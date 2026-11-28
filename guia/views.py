@@ -7,7 +7,7 @@ from django.utils import timezone
 from avisos.models import Aviso
 from comunidad.models import Post, Respuesta, rango_precios
 from directorio.busqueda import Busqueda
-from directorio.models import RUTA_TIPO, Perfil, Tipo, Zona, q_reciente
+from directorio.models import RUTA_TIPO, Perfil, Rubro, Tipo, TipoMaquina, Zona, q_reciente
 from directorio.views import TITULOS
 
 from .models import Articulo, PrecioReferencia
@@ -55,6 +55,11 @@ def _portada_real():
             "servicios_top": list(Servicio.objects.filter(activo=True)
                                   .annotate(n=Count("proveedores", filter=q_reciente("proveedores__")))
                                   .filter(n__gt=0).order_by("-n")[:8]),
+            "maquinas_top": maquinas_top(),  # Percy 27-11-2026: cuenta máquinas en venta (no tiendas), como /maquinas/
+            "insumos_top": list(Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
+                                .annotate(n=Count("tiendas", filter=q_reciente("tiendas__")
+                                                  & Q(tiendas__tipo=Tipo.TIENDA)))
+                                .filter(n__gt=0).order_by("-n")[:8]),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
 
@@ -136,6 +141,12 @@ def buscar(request):
     get = QueryDict(mutable=True)
     get["q"] = q
     conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
+    # Percy 27-11-2026: las máquinas tienen su sección; «juki» o «recta automática» llevan a /maquinas/
+    from directorio.maquinas import FiltroMaquinas, clasificar, items_venta
+    c = clasificar(q)
+    if c["marca"] or any("-" in t for t in c["tipos"]):  # una marca o un subtipo es claramente una máquina
+        return redirect(f"/maquinas/?{get.urlencode()}")
+    conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
     ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)
     return redirect(f"/{ruta}/?{get.urlencode()}")
@@ -211,3 +222,16 @@ def zonas(request):
         return filas
     filas = cache.get_or_set("guia:zonas", calcular, 300)
     return render(request, "guia/zonas.html", {"filas": filas, "vacias": [f["zona"].nombre for f in filas if not f["total"]]})
+
+def maquinas_top():
+    """Tipos principales con más máquinas en venta ahora (un padre suma a sus hijos: «Recta» = todas las rectas)."""
+    from directorio.maquinas import items_venta
+    tipos = list(TipoMaquina.objects.filter(activo=True).select_related("padre"))
+    raiz = {t.slug: (t.padre.slug if t.padre_id else t.slug) for t in tipos}
+    nombres = {t.slug: t.nombre for t in tipos if not t.padre_id}
+    cuentas = {}
+    for i in items_venta("maquina"):
+        for slug in {raiz.get(s, s) for s in i.tipos}:
+            cuentas[slug] = cuentas.get(slug, 0) + 1
+    return [{"slug": s, "nombre": nombres.get(s, s), "n": n}
+            for s, n in sorted(cuentas.items(), key=lambda x: -x[1]) if s in nombres][:8]

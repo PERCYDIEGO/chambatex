@@ -1,0 +1,115 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{% if ver == "compra" %}Buscan comprar máquinas de coser{% else %}Máquinas de coser en venta en Gamarra y Lima{% endif %}{% endblock %}
+{% block descripcion %}Máquinas de coser industriales en venta en Gamarra y Lima: recta mecánica, electrónica y automática, remalladora, recubridora y más. Filtra por marca, estado, precio y zona.{% endblock %}
+{% block meta %}{% if f.hay_filtros or not pagina.paginator.count or ver == "compra" %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block contenido %}
+{# Percy 27-11-2026: Máquinas separada de Telas e insumos, con filtros por máquina (directorio/maquinas.py) #}
+<section class="hero hero-lista">
+  <p class="kicker">Máquinas · {{ n_venta }} en venta</p>
+  <h1>Máquinas de coser en venta</h1>
+  <p>Rectas, remalladoras, recubridoras y más, nuevas y usadas, de tiendas y de personas que venden la suya. Filtra por tipo, marca, estado y precio.</p>
+  <form class="search" role="search" action="{% url 'directorio:maquinas' %}" method="get">
+    <label><span>Qué buscas</span><input type="search" enterkeyhint="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Recta Juki, remalladora 5 hilos, Siruba…" autocomplete="off" aria-label="Qué máquina buscas"></label>
+    {% if ver == "compra" %}<input type="hidden" name="ver" value="compra">{% endif %}
+    {% for c in chips %}<input type="hidden" name="{{ c.clave }}" value="{{ c.valor }}">{% endfor %}
+    <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
+  </form>
+</section>
+
+<nav class="tabs" aria-label="Qué quieres ver">
+  {% for r, t, n in pestanas %}
+  <a class="tab{% if not n %} tab-vacia{% endif %}" href="/{{ r }}/" {% if r == ruta %}aria-current="page"{% endif %}>
+    <i class="ph {% if r == 'maquinas' %}ph-gear{% else %}{{ r|icono_tipo }}{% endif %}" aria-hidden="true"></i>{{ t }} {% if n %}<span class="count">{{ n }}</span>{% endif %}</a>
+  {% endfor %}
+  <a class="tab{% if not clientes_n and not pedidos_n %} tab-vacia{% endif %}" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes {% if clientes_n or pedidos_n %}<span class="count">{{ clientes_n|add:pedidos_n }}</span>{% endif %}</a>
+</nav>
+
+<div class="maq-cabecera">
+  <nav class="segmentado" aria-label="Vender o comprar">
+    <a href="{% url 'directorio:maquinas' %}" {% if ver == "venta" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>En venta <span class="count">{{ n_venta }}</span></a>
+    <a href="{% url 'directorio:maquinas' %}?ver=compra" {% if ver == "compra" %}aria-current="page"{% endif %}><i class="ph ph-shopping-bag" aria-hidden="true"></i>Buscan comprar <span class="count">{{ n_compra }}</span></a>
+  </nav>
+  <div class="maq-acciones">
+    <a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina"><i class="ph ph-plus" aria-hidden="true"></i>Vender mi máquina</a>
+    <a class="btn" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina"><i class="ph ph-shopping-bag" aria-hidden="true"></i>Busco una máquina</a>
+  </div>
+</div>
+
+<div class="lista-layout">
+  <a class="saltar-resultados" href="#resultados">Saltar a los resultados</a>
+  <aside class="filtros-lateral" id="filtros" aria-labelledby="t-filtros-lat" data-filtros-lateral>
+    <div class="filtros-cab"><h2 id="t-filtros-lat">Filtros</h2>{% if chips or f.q %}<a class="btn-link" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Limpiar</a>{% endif %}</div>
+    <form class="filtros-form" id="form-filtros" action="{% url 'directorio:maquinas' %}" method="get" data-en-vivo>
+      {% if f.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
+      {% if ver == "compra" %}<input type="hidden" name="ver" value="compra">{% endif %}
+      <input type="hidden" name="orden" value="{{ f.orden }}">
+      {% for g in grupos %}{% if g.opciones %}
+      <fieldset class="filtros-grupo">
+        <legend>{{ g.titulo }}</legend>
+        <div {% if g.opciones|length > 8 %}class="lista-larga" tabindex="0" role="group" aria-label="{{ g.titulo }}, lista con desplazamiento"{% endif %}>
+        {% if not g.multiple %}<label class="opcion"><input type="radio" name="{{ g.clave }}" value="" {% if not request.GET|get_item:g.clave %}checked{% endif %}>{{ g.neutro }}</label>{% endif %}
+        {% for o in g.opciones %}
+          <label class="opcion{% if o.nivel %} opcion-hija{% endif %}{% if not o.n and not o.activa %} cero{% endif %}">
+            <input type="{% if g.multiple %}checkbox{% else %}radio{% endif %}" name="{{ g.clave }}" value="{{ o.valor }}" {% if o.activa %}checked{% endif %}>
+            {{ o.etiqueta }}<span class="sr">,</span> <span class="n" data-n>{{ o.n }}<span class="sr"> resultados</span></span>
+          </label>
+        {% endfor %}
+        </div>
+        {% if g.clave == "tipo" %}<p class="hint">«Recta» incluye mecánica, electrónica y automática.</p>{% endif %}
+      </fieldset>
+      {% endif %}{% endfor %}
+      <div class="filtros-pie">
+        <a class="btn btn-ghost" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Limpiar</a>
+        <button class="btn btn-primary" type="submit" data-ver data-unidad="máquina,máquinas">Ver {{ pagina.paginator.count }} máquina{{ pagina.paginator.count|pluralize }}</button>
+      </div>
+    </form>
+  </aside>
+
+  <section class="lista-resultados" id="resultados" tabindex="-1" aria-labelledby="t-resultados" data-resultados>
+    <div class="bar">
+      <h2 id="t-resultados" class="bar-titulo">{{ pagina.paginator.count }} {% if ver == "compra" %}persona{{ pagina.paginator.count|pluralize }} busca{{ pagina.paginator.count|pluralize:"n" }} comprar{% else %}máquina{{ pagina.paginator.count|pluralize }} en venta{% endif %}{% if f.q %} para «{{ request.GET.q }}»{% endif %}</h2>
+      <div class="bar-right">
+        <button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if chips %} ({{ chips|length }}){% endif %}</button>
+        <form class="ordenar" method="get" action="{% url 'directorio:maquinas' %}" aria-label="Ordenar resultados">
+          {% for c in chips %}<input type="hidden" name="{{ c.clave }}" value="{{ c.valor }}">{% endfor %}
+          {% if f.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% endif %}
+          {% if ver == "compra" %}<input type="hidden" name="ver" value="compra">{% endif %}
+          <label for="sel-orden">Ordenar</label>
+          <select id="sel-orden" name="orden" data-autoenviar>{% for v, e in ordenes %}<option value="{{ v }}"{% if f.orden == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+          <noscript><button class="btn" type="submit">Ordenar</button></noscript>
+        </form>
+      </div>
+    </div>
+    {% if rapidos %}
+    <nav class="pills pills-wrap pills-rapidas" aria-label="Filtros rápidos">
+      {% for o in rapidos %}{% if o.activa %}<a class="pill" href="{% url_sin_valor o.clave o.valor %}" aria-current="true" aria-label="Quitar filtro {{ o.etiqueta }}">{{ o.etiqueta }} <i class="ph ph-x" aria-hidden="true"></i></a>
+      {% else %}<a class="pill" href="{% url_con_valor o.clave o.valor %}">{{ o.etiqueta }} <span class="muted">{{ o.n }}<span class="sr"> resultados</span></span></a>{% endif %}{% endfor %}
+    </nav>
+    {% endif %}
+    {% if chips or f.q %}
+    <div class="chips" aria-label="Filtros activos">
+      {% if f.q %}<a class="chip" href="{% url_con q=None %}" aria-label="Quitar búsqueda {{ request.GET.q }}">Búsqueda: {{ request.GET.q }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endif %}
+      {% for c in chips %}<a class="chip" href="{% url_sin_valor c.clave c.valor %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}
+      <a class="btn-link" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Limpiar filtros</a>
+    </div>
+    {% endif %}
+
+    {% if pagina.object_list %}
+    <div class="grid">{% for item in pagina %}{% include "includes/tarjeta_maquina.html" %}{% endfor %}</div>
+    {% include "includes/paginacion.html" with con_cuenta=True %}
+    {% elif f.hay_filtros %}
+    <div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>No hay máquinas con esos filtros. Quita alguno o publica que buscas una: los vendedores te escriben.</p><a class="btn" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Quitar filtros</a><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina">Publicar que busco una</a></div>
+    {% elif ver == "compra" %}
+    <div class="empty"><i class="ph ph-shopping-bag" aria-hidden="true"></i><p>Nadie publicó que busca comprar una máquina esta semana. ¿Buscas una? Publícalo gratis y los vendedores te escriben.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina">Busco una máquina</a></div>
+    {% else %}
+    <div class="empty"><i class="ph ph-gear" aria-hidden="true"></i><p>Todavía no hay máquinas en venta. ¿Vendes la tuya? Publícala gratis con foto y precio.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina">Vender mi máquina</a></div>
+    {% endif %}
+  </section>
+</div>
+<p class="sr" id="conteo-vivo" role="status" aria-live="polite"></p>
+
+<dialog id="dlg-filtros" class="hoja" aria-labelledby="t-filtros">
+  <div class="dlg-head"><h2 id="t-filtros" tabindex="-1">Filtros</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="dlg-body" data-filtros-movil></div>
+</dialog>
+{% endblock %}

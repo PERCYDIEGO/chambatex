@@ -37,7 +37,7 @@
         <a class="atajo" href="{% url 'avisos:nuevo' %}" data-tour="publicar">
           <i class="ph-fill ph-megaphone" aria-hidden="true"></i>
           <b>Publicar aviso</b>
-          <span>Gratis: pide personal o clientes</span>
+          <span>Gratis: pide personal, taller o servicio</span>
         </a>
       </nav>
       <p class="guia-link"><button class="btn-link" type="button" data-abrir="tour-chambatex" data-onboarding-replay="elegir" aria-haspopup="dialog"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Primera vez? Mira cómo funciona (30 s)</button></p>
@@ -52,7 +52,7 @@
     <aside class="pizarra" aria-labelledby="pz-t" data-pizarra>
       <header class="pizarra-cab">
         <h2 id="pz-t" class="pizarra-titulo">Mural de avisos</h2>
-        <p class="pizarra-ayuda">Toca un aviso para ver el taller</p>
+        <p class="pizarra-ayuda">Toca un aviso para verlo en el taller</p>
         <p class="pizarra-seccion"><span><span class="punto-vivo" aria-hidden="true"></span><span>{{ n_chamba|intcomma }} talleres buscan personal<span class="pz-semana"> esta semana</span></span></span><button class="btn-link pizarra-pausa" type="button" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span data-pausa-txt>Pausar</span><span class="sr-only"> avisos</span></button></p>
       </header>
       <ol class="pizarra-lista" role="list">
@@ -94,7 +94,7 @@
 {% endif %}
 
 {% if prendas_top %}
-{% include "includes/unete.html" %}
+{% if not user.is_authenticated %}{% include "includes/unete.html" %}{% endif %}
 
 <section class="hub-sect" aria-labelledby="t-prendas" data-revelar>
   <h2 id="t-prendas" class="hub-h2">¿Qué prenda quieres hacer?</h2>
@@ -117,6 +117,34 @@
     {% for s in servicios_top %}
     <a class="chip-grande" href="{% url 'directorio:explorar' 'proveedores' %}?servicio={{ s.slug }}">
       <i class="ph {{ s.icono }}" aria-hidden="true"></i><b>{{ s.nombre }}</b><span class="muted">{{ s.n|intcomma }}<span class="sr-only"> servicios</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if maquinas_top %}
+<section class="hub-sect" aria-labelledby="t-maquinas" data-revelar>
+  <div class="hub-head"><h2 id="t-maquinas" class="hub-h2">Máquinas</h2><a href="{% url 'directorio:maquinas' %}">Ver todas</a></div>
+  <p class="muted hub-bajada">Rectas mecánicas, electrónicas y automáticas, remalladoras y más. Filtra por marca, estado y precio. <a href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina">Vende la tuya gratis</a>.</p>
+  <div class="chips-grandes">
+    {% for m in maquinas_top %}
+    <a class="chip-grande" href="{% url 'directorio:maquinas' %}?tipo={{ m.slug }}">
+      <i class="ph ph-gear" aria-hidden="true"></i><b>{{ m.nombre }}</b><span class="muted">{{ m.n|intcomma }}<span class="sr-only"> en venta</span></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if insumos_top %}
+<section class="hub-sect" aria-labelledby="t-insumos" data-revelar>
+  <div class="hub-head"><h2 id="t-insumos" class="hub-h2">Telas e insumos</h2><a href="{% url 'directorio:explorar' 'tiendas' %}">Ver todo</a></div>
+  <p class="muted hub-bajada">Telas, hilos, avíos y lo que tu taller necesita para producir.</p>
+  <div class="chips-grandes">
+    {% for r in insumos_top %}
+    <a class="chip-grande" href="{% url 'directorio:explorar' 'tiendas' %}?rubro={{ r.slug }}">
+      <i class="ph {{ r.icono }}" aria-hidden="true"></i><b>{{ r.nombre }}</b><span class="muted">{{ r.n|intcomma }}<span class="sr-only"> tiendas</span></span>
     </a>
     {% endfor %}
   </div>

@@ -19,7 +19,7 @@ from avisos.models import Aviso, PedidoVisto
 
 from . import estadisticas, servicios
 from .busqueda import ORDENES, Busqueda
-from .forms import PerfilForm, ReclamoForm, TipoFichaForm
+from .forms import MaquinaFormSet, PerfilForm, ReclamoForm, TipoFichaForm
 from .models import RUTA_TIPO, TIPO_RUTA, FotoPerfil, Perfil, Tipo
 from .vistas import sumar_vista
 from sitio.templatetags.chambatex import precio_venta, producto_venta
@@ -29,8 +29,18 @@ TITULOS = {
     Tipo.TALLER: "Talleres",
     Tipo.MAQUINISTA: "Personal",  # Percy 25-11-2026: maquinistas, muestristas, cortadores… (la ruta sigue /maquinistas/)
     Tipo.PROVEEDOR: "Servicios",
-    Tipo.TIENDA: "Máquinas, telas e insumos",
+    Tipo.TIENDA: "Telas e insumos",  # Percy 27-11-2026: las máquinas tienen su propia sección (/maquinas/)
 }
+
+
+def pestanas():
+    """Pestañas de Buscar, con Máquinas antes de Telas e insumos (Percy 27-11-2026)."""
+    def armar():
+        from .maquinas import items_venta
+        filas = [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values]
+        filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_venta("maquina"))))
+        return filas
+    return cache.get_or_set("pestanas:v5", armar, 300)
 
 
 def explorar(request, ruta="talleres"):
@@ -55,7 +65,7 @@ def explorar(request, ruta="talleres"):
     return render(request, "directorio/explorar.html", {
         "tipo": tipo, "ruta": ruta, "titulo": TITULOS[tipo], "pagina": pagina, "busqueda": b, "grupos": grupos,
         "chips": b.chips(grupos), "frecuentes": b.frecuentes(grupos, request.GET), "ordenes": ORDENES,
-        "pestanas": cache.get_or_set("pestanas:v4", lambda: [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values], 300),
+        "pestanas": pestanas(),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300),
         "pedidos_n": PedidoVisto.resumen()["total"],  # pedidos vistos en grupos: también salen en «Clientes»
         **(avisos_views.contexto_pedidos(request, "banner") if tipo == Tipo.TALLER else {}),
@@ -85,21 +95,22 @@ def productos_tienda(b):
 
     def plano(t):
         return "".join(c for c in unicodedata.normalize("NFD", str(t or "").lower()) if unicodedata.category(c) != "Mn")
+    from .maquinas import clasificar
     palabras = [p for p in plano(b.q).split() if len(p) >= 3]
+    from .maquinas import es_repetido, mismo_vendedor_repite
     tiendas, datos = [], {}
+    vistos = set()  # Percy 27-11-2026: un anuncio = una tarjeta (misma foto, enlace o texto), también entre fichas
     for pk, dueno, enlaces in b.resultados().values_list("pk", "dueno_id", "enlaces"):
         idx = [i for i, e in enumerate(enlaces or []) if e.get("texto") or e.get("img")] if not dueno else []
+        if b.tipo == Tipo.TIENDA:  # Percy 27-11-2026: en Telas e insumos no salen las máquinas (tienen su sección)
+            idx = [i for i in idx if not _es_maquina(clasificar(enlaces[i].get("texto")))]
         if palabras:
             con = [i for i in idx if any(p in plano(enlaces[i].get("texto")) for p in palabras)]
             idx = con or idx
-        # council UI 24-11-2026: la misma máquina publicada dos veces (mismo nombre y precio) sale una sola vez
-        vistos, unicos = set(), []
-        for i in idx:
-            texto = enlaces[i].get("texto") or ""
-            llave = ((producto_venta(texto) or texto).lower(), precio_venta(texto)) if texto else ("img", enlaces[i].get("img"))
-            if llave not in vistos:
-                vistos.add(llave)
-                unicos.append(i)
+        # council UI 24-11-2026: la misma publicación copiada dos veces sale una sola vez
+        previos = []
+        unicos = [i for i in idx if not es_repetido(enlaces[i], vistos)
+                  and not (enlaces[i].get("texto") and mismo_vendedor_repite(enlaces[i]["texto"], previos))]
         datos.update({(pk, i): bool(producto_venta(enlaces[i].get("texto")) or precio_venta(enlaces[i].get("texto")))
                       for i in unicos})
         tiendas.append([(pk, i, len(unicos)) for i in unicos] or [(pk, None, 0)])
@@ -110,6 +121,11 @@ def productos_tienda(b):
             return sorted(lista, key=lambda r: r[1] is not None and not datos.get((r[0], r[1])))
         lista.extend(fila)
         vuelta += 1
+
+
+def _es_maquina(c):
+    """Publicación que va en /maquinas/ (o es alguien que busca comprar, o de otro país): no sale en Telas e insumos."""
+    return c["maquina"] or c["compra"] or c["extranjero"]
 
 
 def armar_productos(filas):
@@ -128,17 +144,25 @@ def armar_productos(filas):
 
 
 def ficha(request, ruta, slug):
+    from .models import SlugAnterior
+    if not Perfil.objects.filter(slug=slug).exists():
+        viejo = SlugAnterior.objects.select_related("perfil").filter(slug=slug).first()
+        if viejo and viejo.perfil.activo:
+            return redirect(viejo.perfil.get_absolute_url(), permanent=True)
     perfil = get_object_or_404(Perfil.objects.publicos().select_related("zona", "especialidad", "dueno")
-                               .prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal"),
+                               .prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal", "otros_oficios"),
                                slug=slug, tipo=TIPO_RUTA.get(ruta))
     sumar_vista(request, perfil.pk)
     resenas = (Resena.objects.publicadas().filter(perfil=perfil).select_related("autor").order_by("-creado"))
     pagina = Paginator(resenas, 12).get_page(request.GET.get("pagina"))
     mia = request.user.is_authenticated and Resena.objects.filter(perfil=perfil, autor=request.user).first()
+    mi_perfil = request.user.perfiles.order_by("pk").first() if request.user.is_authenticated else None
     return render(request, "directorio/ficha.html", {
         "perfil": perfil, "resenas": pagina, "mi_resena": mia, "reparto": reparto_estrellas(resenas),
         "es_dueno": request.user.is_authenticated and perfil.dueno_id == request.user.id,
         "reclamo_pendiente": request.user.is_authenticated and perfil.reclamos.filter(usuario=request.user, estado="pendiente").exists(),
+        "mi_ficha": mi_perfil if mi_perfil and mi_perfil.activo else None,
+        "mi_ficha_pausada": mi_perfil if mi_perfil and not mi_perfil.activo else None,
     })
 
 
@@ -211,17 +235,25 @@ def mi_ficha(request):
 
     if tipo == "no":
         form = None
+        maquinas = None
     else:
         datos = None if cambio_tipo else (request.POST or None)
         archivos = None if cambio_tipo else (request.FILES or None)
         form = PerfilForm(datos, archivos, instance=perfil, tipo=tipo,
                           initial=None if perfil else {"nombre": usuario.nombre})
+        maquinas = MaquinaFormSet(datos, instance=perfil, prefix="maquinas") if tipo in (Tipo.TALLER, Tipo.TIENDA) else None
     avatar_viejo = perfil.avatar.name if perfil and perfil.avatar else ""
-    if form and not cambio_tipo and request.method == "POST" and form.is_valid():
+    if form and not cambio_tipo and request.method == "POST" and form.is_valid() and (maquinas is None or maquinas.is_valid()):
+        nombre_antes = perfil.nombre if perfil else None
         nuevo = form.save(commit=False)
         nuevo.tipo, nuevo.dueno, nuevo.verificado = tipo, usuario, usuario.celular_verificado
         nuevo.save()
         form.save_m2m()
+        if maquinas is not None:
+            maquinas.instance = nuevo
+            maquinas.save()
+        if nombre_antes is not None and nombre_antes != nuevo.nombre and nuevo.renombrar_direccion():
+            messages.info(request, "Como cambiaste el nombre, tu ficha tiene una dirección nueva. Los enlaces antiguos siguen funcionando.")
         if avatar_viejo and avatar_viejo != (nuevo.avatar.name or ""):
             nuevo.avatar.storage.delete(avatar_viejo)  # «Quitar foto» o foto nueva: la anterior deja de estar en línea
         fotos = request.FILES.getlist("fotos")[: max(0, 6 - nuevo.fotos.count())]
@@ -245,7 +277,7 @@ def mi_ficha(request):
         avisos_srv.iniciar_prueba(perfil, request)
     return render(request, "directorio/mi_ficha.html",
                   {"form": form, "perfil": perfil if form else None, "tipo": tipo, "tipo_form": tipo_form,
-                   **(_panel(usuario, perfil) if form and perfil else {})})
+                   "maquinas": maquinas, **(_panel(usuario, perfil) if form and perfil else {})})
 
 
 def _panel(usuario, perfil) -> dict:
@@ -275,3 +307,30 @@ def borrar_foto(request, pk):
     foto.delete()
     messages.success(request, "Foto quitada.")
     return redirect("directorio:mi_ficha")
+
+
+MAQ_POR_PAGINA = 24
+
+
+def maquinas(request):
+    """Percy 27-11-2026: sección Máquinas aparte de Telas e insumos. Cada máquina es su tarjeta, con filtros por tipo
+    (recta mecánica, electrónica, automática…), marca, estado, precio, zona y quién vende. «Buscan comprar» en otra vista."""
+    from .maquinas import ORDENES as ORDENES_MAQ, FiltroMaquinas, items_compra, items_venta
+    ver = "compra" if request.GET.get("ver") == "compra" else "venta"
+    items = items_compra("maquina") if ver == "compra" else items_venta("maquina")
+    f = FiltroMaquinas(request.GET, items)
+    if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo
+        if excede(f"conteo:{ip(request)}", 120, 60):
+            return JsonResponse({"n": None}, status=429)
+        return JsonResponse({"n": len(f.resultados)})
+    if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis, como en Talleres
+        return corte(request, titulo="Máquinas", total=len(f.resultados), por_pagina=MAQ_POR_PAGINA, que="máquinas")
+    pagina = Paginator(f.resultados, MAQ_POR_PAGINA).get_page(request.GET.get("pagina"))
+    grupos = f.grupos()
+    return render(request, "directorio/maquinas.html", {
+        "ver": ver, "pagina": pagina, "f": f, "grupos": grupos, "chips": f.chips(grupos), "rapidos": f.rapidos(grupos),
+        "ordenes": ORDENES_MAQ, "pestanas": pestanas(), "ruta": "maquinas",
+        "n_venta": len(items) if ver == "venta" else len(items_venta("maquina")),
+        "n_compra": len(items) if ver == "compra" else len(items_compra("maquina")),
+        "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
+    })

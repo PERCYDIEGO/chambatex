@@ -19,6 +19,7 @@
       <div class="ficha-sub">
         {% if not perfil.reclamado and not perfil.num_resenas and perfil.busca_personal_visible %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca: {% if perfil.busca_personal.all %}{% for e in perfil.busca_personal.all %}{{ e.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}personal{% endif %}</span>
         {% else %}{% include "includes/rating.html" %}{% endif %}
+        {% if perfil.reclamado and perfil.oficios %}<span aria-hidden="true">·</span><span><i class="ph ph-needle" aria-hidden="true"></i> {{ perfil.oficios_texto }}</span>{% endif %}
         <span aria-hidden="true">·</span><span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ perfil.zona.nombre|default:"Lima" }}</span>
         <span class="chip-tipo {{ perfil|clase_tipo }}"><i class="ph-fill {{ perfil|icono_tipo }}" aria-hidden="true"></i>{{ perfil|nombre_tipo }}</span>
         {% if perfil.origen == "demo" %}<span class="badge badge-warn"><i class="ph ph-flask" aria-hidden="true"></i>Ficha de ejemplo</span>
@@ -74,9 +75,27 @@
 
 {% with avp=perfil.avisos_personal %}{% if avp %}
 <section class="busca-personal-ref" aria-labelledby="t-busca">
-  <div class="hub-head"><h2 id="t-busca"><i class="ph ph-users-three" aria-hidden="true"></i> Ahora busca personal</h2></div>
+  <div class="hub-head"><h2 id="t-busca" tabindex="-1"><i class="ph ph-users-three" aria-hidden="true"></i> Ahora busca personal</h2></div>
+  {# Claude 27-11-2026: primero los oficios (lo mismo que dice el mural), luego sus avisos #}
+  {% if perfil.busca_personal.all %}<div class="tags busca-oficios">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div>{% endif %}
   <ul class="avisos-mini">{% for a in avp %}
-    <li><a href="{% url 'avisos:lista' %}?tipo=personal#aviso-{{ a.pk }}"><b>{{ a.titulo|sin_gritos }}</b><span class="small muted">Publicado el <time datetime="{{ a.creado|date:'c' }}">{{ a.creado|date:"j M, g:i a"|lower }}</time> · vence el {{ a.vence|date:"j M"|lower }}</span></a></li>
+    {% with eco=a.titulo|titulo_eco:a.detalle %}
+    <li id="aviso-{{ a.pk }}"><article class="aviso-mini lead-fila{% if not a.foto %} sin-imagen{% endif %}" tabindex="-1">
+      <span class="lead-llegada"><i class="ph ph-sparkle" aria-hidden="true"></i> Abriste este aviso desde el mural</span>
+      {% if a.foto %}<a class="lead-imagen" href="{% if a.enlace %}{{ a.enlace }}{% else %}{{ a.foto|media_url }}{% endif %}" target="_blank" rel="noopener nofollow ugc external" aria-label="{% if a.enlace %}Ver publicación original{% else %}Ver foto del anuncio{% endif %} (se abre aparte)"><img src="{{ a.foto|media_url }}" alt="Afiche del aviso" loading="lazy" decoding="async"></a>{% endif %}
+      <div class="lead-txt">
+        <span class="lead-chips"><span class="chip-tipo chip-personal"><i class="ph ph-users-three" aria-hidden="true"></i>Busca personal</span>{% if a.zona %}<span class="small muted">{{ a.zona.nombre }}</span>{% endif %}</span>
+        <b class="lead-resumen">{% if eco %}{% if perfil.busca_personal.all %}Busca {% for b in perfil.busca_personal.all|slice:":3" %}{{ b.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Busca personal{% endif %}{% if a.pago %} · {{ a.pago }}{% endif %}{% else %}{{ a.titulo|sin_gritos }}{% endif %}</b>
+        <span class="lead-cita">“{% if a.origen == "importado" %}{{ a.detalle|texto_anuncio }}{% else %}{{ a.detalle }}{% endif %}”</span>
+        <span class="lead-meta small muted"><time datetime="{{ a.creado|date:'c' }}" title="{{ a.creado|date:'j M, g:i a'|lower }}">Publicado el {{ a.creado|date:"j M, g:i a"|lower }}</time> · vence el {{ a.vence|date:"j M"|lower }}</span>
+      </div>
+      <div class="aviso-mini-cuerpo">
+        {% if a.pago or a.zona %}<p class="small"><b>{{ a.pago|default:"Pago a conversar" }}</b>{% if a.zona %} · {{ a.zona.nombre }}{% endif %}</p>{% endif %}
+        {% if a.enlace %}<p><a class="btn ver-publicacion" href="{{ a.enlace }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver publicación<span class="sr-only"> (se abre aparte)</span></a></p>{% elif a.foto %}<p><a class="btn ver-publicacion" href="{{ a.foto|media_url }}" target="_blank" rel="noopener"><i class="ph ph-image" aria-hidden="true"></i>Ver foto del anuncio<span class="sr-only"> (se abre aparte)</span></a></p><p class="small muted">El aviso salió en un grupo; no trae enlace a la publicación.</p>{% else %}<p class="small muted">Este aviso no trae enlace a la publicación.</p>{% endif %}
+        {% if a.origen == "importado" %}<p class="small muted"><i class="ph ph-info" aria-hidden="true"></i> Tomado de un anuncio público; ocultamos los números. ¿Es tu anuncio? <a href="{% url 'privacidad' %}#retirar">Pide que lo quitemos</a></p>{% endif %}
+      </div>
+    </article></li>
+    {% endwith %}
   {% endfor %}</ul>
 </section>
 {% endif %}{% endwith %}
@@ -88,10 +107,10 @@
       <p class="small muted">Su dueño aún no escribió una descripción; esto sale de su anuncio público. Los números de contacto se ocultan{% if perfil.tiene_whatsapp %}: escríbele con el botón de WhatsApp{% elif perfil.tiene_facebook %}: escríbele con el botón de Facebook{% endif %}.</p>
       {% else %}<p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no escribió una descripción{% if perfil.prendas.all or perfil.servicios.all or perfil.maquinas.all or perfil.rubros.all %}; lo de abajo sale de sus anuncios públicos{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>{% endif %}{% endwith %}
     </section>
-    {% if perfil.especialidad or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia %}
+    {% if perfil.oficios or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia %}
     <section class="sect"><h2>Lo que ofrece</h2>
       <div class="facts">
-        {% if perfil.especialidad %}<div class="fact"><i class="ph ph-needle" aria-hidden="true"></i><div><b>Especialidad</b><span class="muted small">{{ perfil.especialidad }}</span></div></div>{% endif %}
+        {% if perfil.oficios %}<div class="fact"><i class="ph ph-needle" aria-hidden="true"></i><div><b>Oficio: {{ perfil.oficios|first }}</b>{% if perfil.oficios|length > 1 %}<span class="muted small">También hace: {{ perfil.oficios|slice:"1:"|join:", " }}</span>{% endif %}</div></div>{% endif %}
         {% if perfil.rubros.all %}<div class="fact"><i class="ph ph-package" aria-hidden="true"></i><div><b>Vende</b><span class="muted small">{{ perfil.rubros.all|join:", " }}</span></div></div>{% endif %}
         {% if perfil.servicios.all %}<div class="fact"><i class="ph ph-wrench" aria-hidden="true"></i><div><b>Servicios</b><span class="muted small">{{ perfil.servicios.all|join:", " }}</span></div></div>{% endif %}
         {% if perfil.prendas.all %}<div class="fact"><i class="ph ph-t-shirt" aria-hidden="true"></i><div><b>Prendas</b><span class="muted small">{{ perfil.prendas.all|join:", " }}</span></div></div>{% endif %}
@@ -106,7 +125,7 @@
     {% endif %}
     {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
       <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
-    {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente %}<section class="sect"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
+    {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente and not perfil.avisos_personal %}<section class="sect" id="t-busca"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
 
     <section class="sect" id="resenas" aria-labelledby="t-resenas">
@@ -188,11 +207,20 @@
         <hr class="sep">
         {% else %}
         <div class="big">Aún sin número</div>
-        <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>Su anuncio no traía número. Mira la publicación para escribirle por ahí, o espera a que el dueño entre y confirme que es suyo.</span></div>
+        <div class="note"><i class="ph ph-info" aria-hidden="true"></i><span>{% if perfil.avisos_personal.0.enlace or perfil.primer_enlace %}Su anuncio no traía número. Mira la publicación para escribirle por ahí, o espera a que el dueño entre y confirme que es suyo.{% else %}Su anuncio no traía número ni enlace. Abre la foto del aviso para escribirle por ahí, o espera a que el dueño entre y confirme que es suyo.{% endif %}</span></div>
         {% endif %}
         {% if perfil.tipo == "taller" and perfil.busca_personal.all and perfil.busca_personal_vigente %}
+        {% if mi_ficha %}
+        <p class="small"><b>¿Buscas chamba?</b> Ya tienes tu ficha creada: los talleres te encuentran y te escriben.</p>
+        <a class="btn btn-primary btn-block" href="{{ mi_ficha.get_absolute_url }}"><i class="ph ph-user" aria-hidden="true"></i>Ver mi ficha</a>
+        <a class="btn btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Editar mi ficha</a>
+        {% elif mi_ficha_pausada %}
+        <p class="small"><b>¿Buscas chamba?</b> Tu ficha está pausada; actívala para que te encuentren.</p>
+        <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-user-plus" aria-hidden="true"></i>Activar mi ficha</a>
+        {% else %}
         <p class="small"><b>¿Buscas chamba?</b> Crea tu perfil de trabajador gratis: los talleres te encuentran y te escriben.</p>
         <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-user-plus" aria-hidden="true"></i>Crear mi perfil gratis</a>
+        {% endif %}
         <a class="btn btn-block" href="{% url 'avisos:lista' %}?tipo=personal"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver avisos de chamba con número</a>
         {% else %}
         <a class="btn {% if not perfil.tiene_facebook %}btn-primary {% endif %}btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}{% if perfil.zona %}&amp;{% endif %}prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en la zona{% endif %}</a>

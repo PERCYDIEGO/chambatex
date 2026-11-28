@@ -691,6 +691,23 @@ body.teclado .bottom{display:none}
 .radios label{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);font-weight:600;cursor:pointer}
 .radios label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg)}
 .radios input{width:22px;height:22px;accent-color:var(--accent);margin:0;flex:none}
+.checks.tags-prenda{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:4px}
+.checks.tags-prenda label{min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);font-weight:600;gap:8px}
+.checks.tags-prenda input{width:18px;height:18px}
+.checks.tags-prenda label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg);box-shadow:0 0 0 1px var(--accent)}
+.checks.tags-prenda label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+@media(forced-colors:active){.checks.tags-prenda label:has(input:checked){outline:3px solid Highlight}}
+.maquinas-editor{margin:4px 0 12px;padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.maquinas-editor>legend{margin-bottom:6px}
+.maquinas-editor>.hint{margin:0 0 12px}
+.maquinas-list{display:grid;gap:10px}
+.maquina-fila{padding:12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2);box-shadow:var(--shadow-sm)}
+.maquina-campos{display:grid;gap:10px}
+.maquina-campos .field{margin:0}
+.maquina-borrar{margin-top:8px;color:var(--danger)}
+.maquinas-editor>[data-maquina-anadir]{margin-top:10px}
+@media(min-width:640px){.maquina-campos{grid-template-columns:1.2fr 1fr 1fr .7fr;align-items:end}}
+@media(max-width:639px){.maquinas-editor{padding:10px}.maquina-fila{padding:10px}}
 .bottom a{min-width:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:599px){
   .solo-escritorio{display:none}
@@ -971,6 +988,8 @@ body.teclado .bottom{display:none}
 .avisos-mini{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .avisos-mini a{display:flex;flex-direction:column;gap:2px;min-height:44px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);text-decoration:none;color:var(--text)}
 .avisos-mini a:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+.avisos-mini li{scroll-margin-top:92px}
+.avisos-mini li:target a{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
 .item .aviso-foto{display:block;max-width:320px;aspect-ratio:4/3;margin:10px 0;border-radius:var(--r-md);overflow:hidden}
 
 /* Percy 19-11-2026: catálogo «En venta» de las tiendas */
@@ -1244,8 +1263,22 @@ body.teclado .bottom{display:none}
   padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:0 24px 70px rgb(0 0 0/.35);
   animation:tour-entra .32s cubic-bezier(.2,.8,.2,1) both;transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes tour-entra{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
-.tour-caja-movil{top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%!important;transform:translateX(-50%);width:calc(100vw - 24px);max-height:calc(100vh - 164px - env(safe-area-inset-bottom,0px))}
-@supports (height:100dvh){.tour-caja-movil{max-height:calc(100dvh - 164px - env(safe-area-inset-bottom,0px))}}
+.tour-caja-movil{top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%!important;transform:translateX(-50%);width:min(calc(100vw - 24px),560px);max-height:calc(100vh - 88px - env(safe-area-inset-bottom,0px))}
+@supports (height:100dvh){.tour-caja-movil{max-height:calc(100dvh - 88px - env(safe-area-inset-bottom,0px))}}
+/* claude 26-11-2026: si la página ya no puede bajar más y el objeto quedaría tapado, la caja sube bajo la cabecera */
+.tour-caja-movil.tour-caja-arriba{top:72px!important;bottom:auto}
+/* Pasos: caja compacta (la línea «Cómo funciona» queda solo para lectores de pantalla y la X arriba a la derecha),
+   un solo título pequeño (el de la ruta) y más espacio para lo que se señala. Espaciado 4/8. */
+.tour[data-paso] .tour-caja{padding:12px 16px 16px}
+.tour[data-paso] .tour-cabecera{position:absolute;top:4px;right:4px;margin:0;z-index:1}
+.tour[data-paso] .tour-marca{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tour[data-paso] .tour-progreso{padding-right:48px;min-height:44px;margin:0 0 4px}
+.tour[data-paso] .tour-titulo{margin:0 0 8px}
+.tour[data-paso] .tour-pie{margin-top:16px}
+.tour[data-paso] .tour-caja-movil .tour-titulo{font-size:20px;line-height:1.2}
+.tour[data-paso] .tour-caja-movil .tour-pie{margin-top:12px}
+/* Paso sin objeto que señalar: el fondo se oscurece igual, para que la caja no flote sobre la página */
+.tour[data-paso][data-sin-objetivo]::backdrop{background:rgb(10 12 18/.6)}
 .tour-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .tour-marca{font:700 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .tour-cerrar{width:48px;min-height:48px}
@@ -1291,7 +1324,7 @@ body.teclado .bottom{display:none}
   .tour-elegir .tour-ruta{min-height:44px;padding:8px 10px}
   .tour-elegir .tour-pie{margin-top:8px}
 }
-@media (prefers-reduced-motion: reduce){.guia-inicio-hilo,.guia-inicio.llama .guia-inicio-btn,.tour-ruta,.tour-caja,.tour-foco,.tour-linea i{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion: reduce){.guia-inicio-hilo,.guia-inicio.llama .guia-inicio-btn,.tour-ruta,.tour-capitulo,.tour-caja,.tour-foco,.tour-linea i{animation:none!important;transition:none!important}}
 @media print{.guia-inicio,.tour{display:none!important}}
 
 /* bienvenida: cartilla de 3 pasos y consecuencia de cada opción */
@@ -1434,7 +1467,8 @@ body.teclado .bottom{display:none}
 
 /* council onboarding 26-11-2026 (claude) */
 #tour-chambatex .tour-titulo:focus:not(:focus-visible){outline:none}
-#tour-chambatex .tour-titulo:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#tour-chambatex .tour-titulo:focus:not(:focus-visible){outline:none}
+#tour-chambatex .tour-titulo:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px} /* claude 26-11-2026: anillo discreto (council a11y) */
 .tour-cabecera{margin-bottom:4px}
 .tour [hidden]{display:none!important}
 body[data-autenticado="1"] [data-solo-invitado]{display:none}
@@ -1448,17 +1482,350 @@ body[data-autenticado="1"] [data-solo-invitado]{display:none}
 .verificar-card p{margin:0}
 
 /* onboardings 26-11-2026: toggle visible, replay y guía de ficha por journey */
-.onboarding-toggle{min-width:44px;gap:5px}
-.onboarding-toggle::after{content:attr(data-estado);font-size:11px;font-weight:800;line-height:1}
-.onboarding-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
-.onboarding-toggle.apagado{color:var(--text-3);opacity:.7}
+/* Interruptor de guías (claude 26-11-2026, Percy: «color distinto para apagado y prendido»; council UI/marca/a11y):
+   botón neutro para no competir con «Publicar aviso»/«Entrar»; el estado lo dice el interruptor: prendido = pista
+   de acento con el punto a la derecha e icono de acento; apagado = pista gris, punto a la izquierda, icono gris.
+   Mismo lenguaje en todos los tamaños: en celular el interruptor va pequeño dentro del botón de 44 px.
+   El <html> trae el estado desde el <head>, así que no parpadea al cargar. */
+.onboarding-toggle{position:relative;min-width:44px;min-height:44px;gap:8px;padding:0 8px;border:1px solid var(--border);background:transparent;color:var(--text)}
+.onboarding-toggle>i{font-size:20px;color:var(--accent)}
 .onboarding-toggle-txt{display:none}
-@media(min-width:1100px){.onboarding-toggle{width:auto;padding:0 12px}.onboarding-toggle-txt{display:inline;font-size:14px;font-weight:700}.onboarding-toggle::after{content:none}}
+.onboarding-switch{position:relative;flex:none;width:28px;height:16px;border-radius:99px;background:var(--accent);transition:background .2s}
+.onboarding-switch::after{content:"";position:absolute;top:2px;left:14px;width:12px;height:12px;border-radius:50%;background:var(--accent-fg);transition:left .2s}
+.onboarding-toggle:hover{background:var(--surface-2)}
+html[data-onboarding="0"] .onboarding-toggle>i,.onboarding-toggle.apagado>i{color:var(--text-2)}
+html[data-onboarding="0"] .onboarding-switch,.onboarding-toggle.apagado .onboarding-switch{background:var(--border-strong)}
+html[data-onboarding="0"] .onboarding-switch::after,.onboarding-toggle.apagado .onboarding-switch::after{left:2px;background:var(--surface)}
+@media(min-width:1100px){.onboarding-toggle{padding:0 12px}.onboarding-toggle-txt{display:inline;font-size:14px;font-weight:700}}
+@media(max-width:599px){
+  .onboarding-toggle{width:44px;padding:0}
+  .onboarding-toggle>i{transform:translate(-4px,-4px)}
+  .onboarding-switch{position:absolute;right:4px;bottom:6px;width:20px;height:12px;box-shadow:0 0 0 2px var(--bg)}
+  .onboarding-switch::after{top:2px;left:10px;width:8px;height:8px}
+  html[data-onboarding="0"] .onboarding-switch::after,.onboarding-toggle.apagado .onboarding-switch::after{left:2px}
+}
+/* claude 26-11-2026: en 360 px logo + tema + guías + «Entrar» se salían 9 px de la pantalla; el texto «Entrar» basta */
+@media(max-width:399px){.top-actions [data-tour="entrar"] i{display:none}.top-actions [data-tour="entrar"]{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){.onboarding-switch,.onboarding-switch::after{transition:none}}
+@media(forced-colors:active){.onboarding-switch{border:1px solid CanvasText;forced-color-adjust:none;background:Highlight}.onboarding-switch::after{background:Canvas}
+  html[data-onboarding="0"] .onboarding-switch,.onboarding-toggle.apagado .onboarding-switch{background:Canvas}
+  html[data-onboarding="0"] .onboarding-switch::after,.onboarding-toggle.apagado .onboarding-switch::after{background:CanvasText}}
 .menu-list button[data-onboarding-replay],footer button[data-onboarding-replay]{cursor:pointer}
 [data-onboarding-replay][hidden]{display:none!important}
 body[data-autenticado="0"] [data-solo-autenticado],body:not([data-tiene-ficha="1"]) [data-solo-ficha]{display:none}
 [data-onboarding-journey="ficha"] .onboarding-replay{margin-top:8px;min-height:44px}
 body:has(dialog.tour[open]) .form-bienvenida button[type=submit]{position:static}
 @media(max-width:639px){
-  body:has(.form-bienvenida) .tour-caja-movil{bottom:calc(76px + 52px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 222px - env(safe-area-inset-bottom,0px))}
+  /* claude 26-11-2026: con la guía abierta el botón ya es estático (regla de arriba); la caja va al borde como en el resto */
+}
+
+/* Claude 27-11-2026 (Percy: no repetir): en Mi ficha el tipo queda plegado; ya se eligió en Bienvenida */
+.tipo-ficha-plegado{margin-bottom:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.tipo-ficha-plegado>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;cursor:pointer;list-style:none;border-radius:var(--r-md)}
+.tipo-ficha-plegado>summary::-webkit-details-marker{display:none}
+.tipo-ficha-plegado>summary:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:2px}
+.tipo-ficha-plegado>summary>i{font-size:20px;color:var(--accent)}
+.tipo-ficha-plegado>summary .btn-link{margin-left:auto;white-space:nowrap}
+.tipo-ficha-plegado .si-abierto,.tipo-ficha-plegado[open] .si-cerrado{display:none}
+.tipo-ficha-plegado[open] .si-abierto{display:inline}
+.tipo-ficha-plegado>summary .btn-link::after{content:" ▾"}
+.tipo-ficha-plegado[open]>summary .btn-link::after{content:" ▴"}
+.tipo-ficha-plegado[open]>summary{border-bottom:1px solid var(--border);border-radius:var(--r-md) var(--r-md) 0 0}
+.tipo-ficha-plegado>form,.tipo-ficha-plegado>fieldset{margin:0;padding:12px}
+.tipo-ficha-plegado>summary .btn-link{align-self:center;display:inline-flex;align-items:center;min-height:44px}
+/* Claude 27-11-2026: paso 3 del alta */
+.alta-despues{margin:14px 0 0;text-align:center}
+.alta-despues a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-2)}
+.busca-oficios{margin:0 0 10px}  /* Claude 27-11-2026: oficios arriba de los avisos «busca personal» */
+
+/* Claude 27-11-2026: el oficio principal se oculta entre «¿Haces otros oficios?» (el display de .checks label pisaba [hidden]) */
+.checks label[hidden] { display: none !important; }
+/* council 27-11-2026: pregunta separada y alineada; opciones más livianas que la pregunta */
+fieldset.field>legend{padding:0;margin-bottom:8px}
+fieldset.field>legend+.hint{margin-top:-4px}
+.checks.tags-prenda label{font-weight:500;font-size:15px}
+.checks.tags-prenda label:has(input:checked){font-weight:600}
+.field>legend.field-label{font-size:16px}
+
+/* ===== Claude 27-11-2026 (Percy: «los combos y los tags que no se vean antiguos») — controles modernos en toda la web ===== */
+/* Campos de texto y combos: borde suave, hover, foco con halo del acento */
+.field input[type=text],.field input[type=number],.field input[type=tel],.field input[type=email],.field input[type=search],.field input[type=password],.field input[type=url],.field input:not([type]),.field select,.field textarea{
+  border-radius:var(--r-lg);border-color:var(--border-input);box-shadow:var(--shadow-sm);
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.field input:hover,.field select:hover,.field textarea:hover{border-color:var(--text-3)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid transparent;outline-offset:1px;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* combo: sin la flecha gris del sistema; chevrón dibujado con el color del texto (sirve en claro, oscuro y rosado) */
+.field select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:44px;
+  background-image:linear-gradient(45deg,transparent 40%,var(--text-2) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--text-2) 40% 60%,transparent 60%);
+  background-position:calc(100% - 25px) 50%,calc(100% - 19px) 50%;background-size:8px 8px,8px 8px;background-repeat:no-repeat}
+.field select:focus{background-image:linear-gradient(45deg,transparent 40%,var(--accent) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--accent) 40% 60%,transparent 60%)}
+.field select:has(option[value=""]:checked){color:var(--text-3);font-weight:400}
+.field select option{color:var(--text);background:var(--surface);font-weight:400}
+.field input[type=file]{padding:8px;cursor:pointer}
+.field input[type=file]::file-selector-button{font:inherit;font-weight:600;border:0;border-radius:var(--r-md);padding:8px 14px;margin-right:12px;background:var(--accent-soft);color:var(--accent-soft-fg);cursor:pointer}
+.field [aria-invalid="true"],.field [aria-invalid="true"]:hover{border-color:var(--danger)}
+.field [aria-invalid="true"]:focus-visible{outline-color:var(--danger)}
+.field [aria-invalid="true"]:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 22%,transparent)}
+
+/* casillas y radios propios (filtros, listas, «Quitar foto»…) */
+.checks input[type=checkbox],.opcion input[type=checkbox],.check-line input[type=checkbox],
+.checks input[type=radio],.opcion input[type=radio],.radios input[type=radio]{
+  -webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;width:22px;height:22px;margin:0;flex:none;
+  border:2px solid var(--border-input);border-radius:7px;background:var(--surface);cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease,transform .1s ease}
+.checks input[type=radio],.opcion input[type=radio],.radios input[type=radio]{border-radius:50%}
+.checks input:hover,.opcion input:hover,.check-line input:hover,.radios input:hover{border-color:var(--accent)}
+.checks input[type=checkbox]::before,.opcion input[type=checkbox]::before,.check-line input[type=checkbox]::before{
+  content:"";width:12px;height:12px;background:var(--accent-fg);transform:scale(0);transition:transform .12s ease;
+  clip-path:polygon(14% 44%,0 65%,50% 100%,100% 16%,80% 0,43% 62%)}
+.checks input[type=radio]::before,.opcion input[type=radio]::before,.radios input[type=radio]::before{
+  content:"";width:10px;height:10px;border-radius:50%;background:var(--accent-fg);transform:scale(0);transition:transform .12s ease}
+.checks input:checked,.opcion input:checked,.check-line input:checked,.radios input:checked{background:var(--accent);border-color:var(--accent)}
+.checks input:checked::before,.opcion input:checked::before,.check-line input:checked::before,.radios input:checked::before{transform:scale(1)}
+.checks input:focus-visible,.opcion input:focus-visible,.check-line input:focus-visible,.radios input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.checks input:active,.opcion input:active,.check-line input:active{transform:scale(.92)}
+
+/* etiquetas para tocar (oficios, prendas, servicios…): píldora con «+» que pasa a «✓» al elegirla, sin el cuadradito */
+.checks.tags-prenda label{position:relative;padding:8px 14px 8px 12px;gap:8px;border-color:var(--border-strong);background:var(--surface);box-shadow:var(--shadow-sm);
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease}
+.checks.tags-prenda label:hover{border-color:var(--accent)}
+.checks.tags-prenda label:active{transform:scale(.97)}
+.checks.tags-prenda input[type=checkbox]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;cursor:pointer}
+.checks.tags-prenda label::before{content:"";flex:none;width:14px;height:14px;background:var(--text-3);transition:transform .15s ease,background-color .15s ease;
+  clip-path:polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%)}
+.checks.tags-prenda label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--accent-fg);box-shadow:none}
+.checks.tags-prenda label:has(input:checked)::before{background:var(--accent-fg);clip-path:polygon(14% 44%,0 65%,50% 100%,100% 16%,80% 0,43% 62%)}
+.checks.tags-prenda label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.tags-mas{flex-basis:100%;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;margin-left:-8px;border:0;background:none;font-weight:600;color:var(--accent);cursor:pointer;text-align:left;width:max-content;max-width:100%}
+.tags-mas:hover{text-decoration:underline}
+.tags-mas i{transition:transform .2s ease}.tags-mas[aria-expanded="true"] i{transform:rotate(180deg)}
+.tags-mas:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-sm)}
+@media(forced-colors:active){.checks.tags-prenda label::before{background:CanvasText}.checks.tags-prenda label:has(input:checked){outline:3px solid Highlight}}
+@media (prefers-reduced-motion: reduce){.checks.tags-prenda label,.checks input,.opcion input,.field select,.field input{transition:none}}
+
+/* etiquetas que solo se leen (ficha): píldora suave, sin caja */
+.tag{border:0;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--border);color:var(--text);padding:6px 12px;font-weight:500}
+
+/* filtros: opción elegida resaltada */
+.opcion:has(input:checked){background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:600}
+.opcion{padding:0 10px;border-radius:var(--r-md)}
+
+/* alta (pasos 2 y 3): sin barra inferior para no salir a mitad del registro */
+body:has(.alta-paso3) nav.bottom,body:has([data-bi-pasos][data-alta]) nav.bottom{display:none}
+body:has(.alta-paso3),body:has([data-bi-pasos][data-alta]){padding-bottom:0}
+.mas-datos>.hint{margin:12px 0 8px!important}
+.mas-datos>.field{margin-top:16px}
+/* filtros: sin cajas con scroll propio; 6 opciones + «Ver N más» (JS) */
+.lista-larga{max-height:none;overflow:visible;border:0;padding:0}
+.lista-larga .tags-mas{margin-left:0}
+.tipo-ficha-plegado summary .btn-link{margin-left:auto;white-space:nowrap}
+/* alto contraste de Windows: la marca y el combo siguen visibles */
+@media (forced-colors:active){
+  .checks input,.opcion input,.check-line input,.radios input{border-color:CanvasText}
+  .checks input:checked,.opcion input:checked,.check-line input:checked,.radios input:checked{background:Highlight;border-color:Highlight}
+  .checks input:checked::before,.opcion input:checked::before,.check-line input:checked::before,.radios input:checked::before{background:HighlightText}
+  .field select{-webkit-appearance:auto;appearance:auto;background-image:none;padding-right:12px}
+  .tags-mas{color:LinkText}
+}
+.lista-larga>label[hidden]{display:none}
+
+/* Claude 27-11-2026: aviso de la ficha desplegable ahí mismo */
+.aviso-mini{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
+.aviso-mini summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 14px;cursor:pointer}
+.aviso-mini summary::-webkit-details-marker{display:none}
+.aviso-mini-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.aviso-mini summary i{flex:none;font-size:18px;color:var(--text-2);transition:transform .2s ease}
+.aviso-mini[open] summary i{transform:rotate(180deg)}
+.aviso-mini summary:hover{background:var(--surface-2);border-radius:var(--r-md)}
+.aviso-mini summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md)}
+.aviso-mini-cuerpo{padding:0 14px 14px;display:grid;gap:8px}
+.aviso-mini-cuerpo p{margin:0}
+.aviso-mini-cuerpo .aviso-foto img{max-height:320px;width:auto;max-width:100%;border-radius:var(--r-md)}
+.avisos-mini li:target .aviso-mini{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media (prefers-reduced-motion: reduce){.aviso-mini summary i{transition:none}}
+/* los enlaces de adentro (foto, Ver publicación) no heredan la caja del aviso */
+.avisos-mini .aviso-mini a,.avisos-mini li:target .aviso-mini a{display:inline-flex;align-items:center;gap:4px;flex-direction:row;min-height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--accent);text-decoration:underline}
+.avisos-mini .aviso-mini a.aviso-foto{display:block;min-height:0;text-decoration:none}
+.avisos-mini .aviso-mini a.aviso-foto img{display:block}
+/* council 27-11-2026: afiche compacto, enlaces de frase sin hueco, nada tapado por el botón fijo */
+.avisos-mini .aviso-mini a,.avisos-mini li:target .aviso-mini a{display:inline;min-height:0;padding-block:10px}
+.avisos-mini .aviso-mini a.ver-publicacion{display:inline-flex;min-height:44px;padding-block:0}
+.avisos-mini .aviso-mini a.aviso-foto{display:block;padding:0;cursor:zoom-in}
+.aviso-mini-cuerpo .aviso-foto img{max-height:180px;width:100%;object-fit:contain;background:var(--surface-2)}
+.busca-personal-ref{padding-bottom:16px}
+@media(max-width:899px){.busca-personal-ref .avisos-mini li{scroll-margin-bottom:150px}}
+.avisos-mini li:target .aviso-mini:not([open]){border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.aviso-mini-cuerpo .anuncio-foto{aspect-ratio:auto;height:180px;border-radius:var(--r-md)}
+.aviso-mini-cuerpo .anuncio-foto img{height:100%;max-height:none}
+
+/* Claude 27-11-2026 (Percy: «como en Hipertex»): el aviso de la ficha como lead siempre abierto */
+.lead-fila{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"img" "txt" "cuerpo";align-items:start;gap:12px;padding:12px}
+.lead-fila.sin-imagen{grid-template-areas:"txt" "cuerpo"}
+.lead-fila:focus{outline:3px solid var(--focus);outline-offset:2px}
+.avisos-mini .aviso-mini a.lead-imagen{grid-area:img;display:block;min-height:0;padding:0;border:0;border-radius:var(--r-md);overflow:hidden;background:var(--surface-2);text-decoration:none;cursor:zoom-in}
+.lead-imagen img{display:block;width:100%;max-height:320px;object-fit:contain;background:var(--surface-2)}
+.lead-imagen:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.lead-txt{grid-area:txt;display:flex;flex-direction:column;gap:4px;min-width:0}
+.lead-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.chip-personal{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.lead-resumen{font-weight:700;line-height:1.3}
+.lead-cita{color:var(--text);font-size:15px;line-height:1.45;display:block;overflow-wrap:anywhere}
+.lead-fila .aviso-mini-cuerpo{grid-area:cuerpo;padding:0}
+.avisos-mini .aviso-mini a.btn.ver-publicacion{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text);text-decoration:none;font-weight:600}
+.avisos-mini .aviso-mini a.btn.ver-publicacion:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Percy 27-11-2026: el lead que abriste desde el mural se ve como un aviso destacado, no como una fila cualquiera */
+.avisos-mini li{position:relative;scroll-margin-top:16px}
+.aviso-mini{position:relative;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.lead-llegada{display:none;position:absolute;top:-11px;right:12px;z-index:1;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-size:12px;font-weight:700;line-height:1.2;box-shadow:var(--shadow-sm)}
+.avisos-mini li.lead-abierto-mural .lead-llegada,.avisos-mini li:target .lead-llegada{display:inline-flex}
+.avisos-mini li.lead-abierto-mural .aviso-mini,.avisos-mini li:target .aviso-mini{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow);transform:translateY(-1px)}
+.avisos-mini li.lead-abierto-mural .aviso-mini::before,.avisos-mini li:target .aviso-mini::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--accent)}
+.avisos-mini li.lead-abierto-mural .lead-fila,.avisos-mini li:target .lead-fila{background:var(--accent-soft);border-radius:var(--r-md)}
+.avisos-mini li.lead-abierto-mural .lead-resumen,.avisos-mini li:target .lead-resumen{color:var(--accent-soft-fg)}
+@media(prefers-reduced-motion:reduce){.aviso-mini{transition:none}.avisos-mini li.lead-abierto-mural .aviso-mini,.avisos-mini li:target .aviso-mini{transform:none}}
+@media(forced-colors:active){.avisos-mini li.lead-abierto-mural .aviso-mini,.avisos-mini li:target .aviso-mini{outline:3px solid Highlight}.lead-llegada{border:1px solid CanvasText}}
+
+/* === Claude 27-11-2026: Máquinas, Vendo / Busco comprar, Mis ofertas y regalo de bienvenida (solo tokens) === */
+[data-mostrar-si][hidden]{display:none!important}
+.regalo-nota,.gratis-regalo{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:var(--r-md);background:var(--ok-soft);color:var(--text);font-size:14px;line-height:1.45}
+.regalo-nota>i,.gratis-regalo>i{color:var(--ok);font-size:18px;flex:none;margin-top:1px}
+.oferta-item{display:flex;gap:14px;align-items:flex-start}
+.oferta-item>i{font-size:26px;color:var(--accent);flex:none;margin-top:2px}
+.oferta-item h2{margin:0 0 4px}
+.oferta-item .btn{margin-top:10px}
+.oferta-pendiente{border-color:var(--ok);background:var(--ok-soft)}
+.oferta-pendiente>i{color:var(--ok)}
+.invita .copiar-fila{display:flex;gap:8px;margin:6px 0 10px}
+.invita .copiar-fila input{flex:1;min-width:0;min-height:44px;font-size:14px}
+.invita .btn-wa{margin-bottom:8px}
+.maq-cabecera{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:20px 0 4px}
+.segmentado{display:inline-flex;padding:4px;gap:4px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+.segmentado a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--text-2);text-decoration:none}
+.segmentado a[aria-current="page"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.segmentado .count{font-weight:700;color:var(--text-3)}
+.maq-acciones{display:flex;flex-wrap:wrap;gap:8px}
+.card-maquina .card-title{font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.maq-datos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px;min-height:0}
+.maq-datos:empty{display:none}
+.maq-dato{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 8px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-2)}
+.maq-estado.maq-nueva{background:var(--ok-soft);color:var(--text)}
+.maq-estado.maq-reacondicionada{background:var(--accent-soft);color:var(--accent-soft-fg)}
+.thumb{position:relative}
+.thumb-badge{position:absolute;top:8px;left:8px}
+.filtros-grupo .opcion-hija{padding-left:28px;font-size:14px}
+.aviso-venta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 8px}
+.aviso-que{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text-2)}
+.aviso-precio{font-size:18px;color:var(--text)}
+.volver{margin:16px 0 0}
+.volver a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+@media(max-width:560px){.maq-cabecera{flex-direction:column;align-items:stretch}.segmentado{justify-content:stretch}.segmentado a{flex:1;justify-content:center;padding:0 10px}.maq-acciones .btn{flex:1}}
+
+/* === Claude 27-11-2026: laterales en escritorio (Percy + council UI/UX/marca/a11y). Solo tokens. === */
+/* marca: la pestaña activa se subraya con el acento (el ámbar queda para «Destacado») */
+.tabs .tab[aria-current="page"]{border-color:var(--accent)}
+/* cabecera de lista compacta: los resultados suben a la primera pantalla */
+@media(min-width:1100px){
+  .wrap{max-width:1320px}
+  .hero-lista{padding:16px 0 0}
+  .hero-lista h1{font-size:34px;max-width:none}
+  .hero-lista p{margin:6px 0 12px;font-size:15px;max-width:80ch}
+  .hero-lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,520px);grid-template-areas:"k s" "t s" "d s";column-gap:40px;align-items:end}
+  .hero-lista .kicker{grid-area:k}
+  .hero-lista h1{grid-area:t}
+  .hero-lista p{grid-area:d;margin-bottom:4px}
+  .hero-lista .search{grid-area:s;align-self:end;margin:0}
+}
+.lista-layout{display:block}
+.lista-resultados{min-width:0}
+.lista-resultados:focus{outline:none}
+.bar-titulo{font:600 16px/1.3 var(--f-body);color:var(--text-2);margin:0}
+.ordenar{display:flex;align-items:center;gap:8px;margin:0}
+.ordenar label{font-size:14px;color:var(--text-2);font-weight:600}
+.ordenar select{min-height:44px;padding:0 36px 0 12px;border-radius:var(--r-md);font:inherit;font-size:14px}
+.saltar-resultados{position:absolute;left:-9999px;top:auto}
+.saltar-resultados:focus{position:static;display:inline-flex;align-items:center;min-height:44px;margin:8px 0;padding:0 12px;border-radius:var(--r-md);background:var(--accent);color:var(--accent-fg);font-weight:700}
+/* barra lateral de filtros: mismo lenguaje que .side-card (borde fuerte, radio grande, sombra suave) */
+.filtros-lateral{background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:16px 16px 0;margin:16px 0}
+.filtros-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.filtros-cab h2{font-size:18px;margin:0}
+.filtros-cab .btn-link{min-height:44px;display:inline-flex;align-items:center;font-size:14px}
+.filtros-lateral .filtros-grupo{padding:12px 0 4px;margin:0;border-top:1px solid var(--border)}
+.filtros-lateral .filtros-grupo legend{float:left;width:100%;margin:0 0 6px;font-size:14px;letter-spacing:.01em}
+.filtros-lateral .filtros-grupo legend+*{clear:both}
+.filtros-lateral .opcion{min-height:44px;padding:0 6px;font-size:15px}
+.filtros-lateral .opcion .n,.opcion .n{color:var(--text-2)}
+.filtros-lateral .lista-larga{max-height:300px;padding:2px 6px}
+.filtros-lateral .lista-larga:focus-visible{outline-offset:-3px}
+.filtros-lateral .filtros-pie{margin:8px -16px 0;padding:12px 16px;border-radius:0 0 var(--r-lg) var(--r-lg)}
+.js-filtros .filtros-lateral .filtros-pie{display:none}
+.opcion.cero{color:var(--text-3)}
+.opcion:has(input:checked){background:var(--accent-soft);color:var(--accent-soft-fg)}
+.opcion:has(input:checked) .n{color:inherit}
+@media(max-width:1099px){
+  .js-filtros .filtros-lateral{display:none}
+  [data-filtros-movil] .filtros-form{display:block}
+}
+@media(min-width:1100px){
+  .lista-layout{display:grid;grid-template-columns:272px minmax(0,1fr);grid-template-areas:"saltar saltar" "filtros resultados";column-gap:32px;align-items:start}
+  .saltar-resultados{grid-area:saltar}
+  .filtros-lateral{grid-area:filtros;position:sticky;top:80px;max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin:12px 0 32px}
+  .lista-resultados{grid-area:resultados}
+  .btn-filtros-movil,.pills-rapidas{display:none}
+  .lista-resultados .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .lista-resultados .bar{padding-top:12px}
+}
+@media(min-width:1100px) and (max-height:600px){.filtros-lateral{position:static;max-height:none}}
+/* Avisos: tipos a la izquierda, feed al centro, publicar y atajos a la derecha (≥1100 px) */
+.avisos-layout{display:grid;gap:24px}
+.avisos-layout>*{min-width:0}
+.avisos-lateral{display:none}
+.avisos-derecha{display:grid;gap:16px;align-content:start}
+.avisos-derecha .panel h2{font-size:18px}
+.panel-enlaces{display:grid;gap:8px;margin-top:8px}
+.lista-tipos,.lista-atajos{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.lista-tipos a{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border-radius:var(--r-sm);color:var(--text);text-decoration:none;font-size:15px;font-weight:500}
+.lista-tipos a i{font-size:20px;color:var(--text-2);flex:none}
+.lista-tipos a span:nth-child(2){flex:1;min-width:0}
+.lista-tipos a .n{color:var(--text-2);font-size:14px;font-variant-numeric:tabular-nums}
+.lista-tipos a:hover{background:var(--surface-2)}
+.lista-tipos a[aria-current="true"]{background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:700}
+.lista-tipos a[aria-current="true"] i,.lista-tipos a[aria-current="true"] .n{color:inherit}
+.lista-tipos a.cero{color:var(--text-3)}
+.ordenar-lateral{flex-direction:column;align-items:stretch;gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+.ordenar-lateral select{width:100%}
+.lista-atajos a{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px;border-radius:var(--r-md);color:var(--text);text-decoration:none}
+.lista-atajos a:hover{background:var(--surface-2)}
+.lista-atajos a i{font-size:22px;color:var(--accent);flex:none}
+.lista-atajos a b{display:block;font-size:15px}
+.lista-atajos .small{display:block;color:var(--text-2)}
+.pills-tipos{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.pills-tipos::-webkit-scrollbar{display:none}
+@media(min-width:900px) and (max-width:1099px){.avisos-layout{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.avisos-derecha{position:sticky;top:84px}}
+@media(min-width:1100px){
+  .avisos-layout{grid-template-columns:248px minmax(0,1fr) 300px;column-gap:28px;align-items:start}
+  .avisos-layout.sin-lateral{grid-template-columns:minmax(0,1fr) 300px}
+  .avisos-lateral{display:block;position:sticky;top:84px;padding:16px}
+  .avisos-lateral h2{font-size:18px;margin:0 0 8px}
+  .avisos-derecha{position:sticky;top:84px}
+  .pills-tipos,.pills-orden{display:none}
+}
+/* marca: un solo lenguaje para contenedores laterales (.panel = .side-card: borde fuerte + sombra suave) */
+.panel{border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+/* ficha: en escritorio la cabecera es una fila (identidad a la izquierda, acciones a la derecha) */
+@media(min-width:1100px){
+  .ficha-head{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ident acc" "act acc";column-gap:24px;align-items:center}
+  .ficha-ident{grid-area:ident}
+  .ficha-actividad{grid-area:act;margin:0}
+  .ficha-acciones-rapidas{grid-area:acc;justify-self:end;align-self:center}
+  .ficha-cols{grid-template-columns:minmax(0,1fr) 360px;column-gap:40px}
+}
+.filtros-lateral .opcion.opcion-hija{padding-left:30px;font-size:14px}
+.filtros-lateral .hint,.filtros-form .hint{font-size:13px;color:var(--text-2);margin:2px 6px 8px}
+@media(max-width:600px){
+  .lista-resultados .bar-right{flex:1 1 100%;justify-content:space-between}
+  .ordenar{flex:1;justify-content:flex-end}
+  .ordenar label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .ordenar select{max-width:220px;width:100%}
 }

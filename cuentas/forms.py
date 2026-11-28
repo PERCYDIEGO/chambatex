@@ -35,15 +35,17 @@ class CodigoForm(forms.Form):
 # clave → (título, ejemplo, rol de la cuenta). «Taller que busca personal» = ficha de taller + aviso (decidido 19-11).
 QUE_HACES = {
     "personal": ("Soy maquinista, muestrista u otro oficio", "Ofrezco mi trabajo: recta, remalle, muestras, corte…", "maquinista"),
-    "taller": ("Tengo un taller", "Busco clientes o personal; publico avisos según lo que necesite", "taller"),
-    "taller_personal": ("Tengo un taller y busco personal", "Atajo: ficha de taller y aviso «Busco personal»", "taller"),
+    "taller": ("Tengo un taller", "Quiero que los clientes me encuentren y me dejen sus pedidos", "taller"),
+    "taller_personal": ("Tengo un taller y necesito personal ya", "Creo mi ficha y publico de una vez «Busco costurera, maquinista…»", "taller"),
     "servicio": ("Doy un servicio", "Bordado, estampado, corte, ojal y botón…", "proveedor"),
-    "tienda": ("Vendo máquinas, telas o insumos", "Tienda o vendedor", "tienda"),
+    "tienda": ("Tengo una tienda", "Vendo máquinas, telas, hilos o insumos todo el tiempo", "tienda"),
+    # Percy 27-11-2026: quien solo vende SU máquina o solo quiere comprar no es tienda: publica un aviso y listo
+    "compro_vendo": ("Solo quiero comprar o vender algo", "Una máquina, telas o hilos, sin crear tienda", "particular"),
     "cliente": ("Busco taller para mi ropa", "Publico lo que necesito y los talleres me escriben", "cliente"),
     "marca": ("Soy una marca", "Publico pedidos de confección; no creo ficha", "marca"),
 }
 ROL_A_QUE_HACES = {"maquinista": "personal", "taller": "taller", "proveedor": "servicio", "tienda": "tienda",
-                   "marca": "marca", "cliente": "cliente"}
+                   "marca": "marca", "cliente": "cliente", "particular": "compro_vendo"}
 
 
 class BienvenidaForm(forms.Form):
@@ -64,10 +66,11 @@ class BienvenidaForm(forms.Form):
     def opciones(self):
         """Para la plantilla: cada opción con su texto de ejemplo e ícono."""
         iconos = {"personal": "ph-needle", "taller": "ph-factory", "taller_personal": "ph-users-three", "servicio": "ph-scissors",
-                  "tienda": "ph-storefront", "cliente": "ph-t-shirt", "marca": "ph-tag"}  # ph-crown no está en el subset
+                  "tienda": "ph-storefront", "compro_vendo": "ph-handshake", "cliente": "ph-t-shirt", "marca": "ph-tag"}  # ph-crown no está en el subset
         actual = self["rol"].value()
-        cortos = {"personal": "Maquinista", "taller": "Tengo taller", "taller_personal": "Taller + personal",
-                  "servicio": "Servicio", "tienda": "Tienda", "cliente": "Busco taller", "marca": "Marca"}
+        cortos = {"personal": "Maquinista o muestrista", "taller": "Tengo taller", "taller_personal": "Taller + personal",
+                  "servicio": "Servicio", "tienda": "Tienda", "compro_vendo": "Compro o vendo", "cliente": "Busco taller",
+                  "marca": "Marca"}
         return [{"valor": k, "titulo": t, "titulo_corto": cortos[k], "ejemplo": e, "icono": iconos[k], "marcado": actual == k}
                 for k, (t, e, _) in QUE_HACES.items()]
 
@@ -231,3 +234,99 @@ class SocialSignupForm(BaseSocialSignupForm):
             from directorio.models import Perfil
             Perfil.objects.create(tipo=user.rol, nombre=user.nombre, dueno=user)
         return user
+
+
+# ---- Alta en 3 pasos (Claude 27-11-2026, flujo aprobado por Percy) ----
+from directorio.forms import PerfilForm as _PerfilForm  # noqa: E402
+from directorio.models import Especialidad as _Especialidad, Perfil as _Perfil, Prenda as _Prenda, Zona as _Zona  # noqa: E402
+
+
+class AltaFichaForm(forms.ModelForm):
+    """Paso 3 de taller, servicio, tienda y maquinista: solo lo que hace falta para salir en las búsquedas."""
+
+    class Meta:
+        model = _Perfil
+        fields = ["especialidad", "otros_oficios", "prendas", "zona", "descripcion", "avatar"]
+        labels = {"especialidad": "Tu oficio principal", "otros_oficios": "¿Haces otros oficios?",
+                  "descripcion": "¿Qué haces? En una o dos líneas",
+                  "prendas": "¿En qué prendas eres experto?", "zona": "Tu zona",
+                  "avatar": "Una foto o tu logo"}
+        help_texts = {"especialidad": "Lo que mejor sabes hacer.",
+                      "otros_oficios": "Toca todos los que también sabes hacer. Tu oficio principal ya cuenta y no sale aquí.",
+                      "prendas": "Toca una o más. Así los talleres te encuentran por lo que sabes hacer.",
+                      "zona": "El distrito donde trabajas: así te encuentran quienes buscan cerca.",
+                      "descripcion": "Ej.: Confeccionamos polos y casacas, desde 300 prendas. Así el cliente sabe quién le escribe.",
+                      "avatar": "Si no tienes ahora, te ponemos un dibujo y la subes después."}
+        widgets = {"avatar": forms.FileInput(attrs={"accept": "image/*"}), "prendas": forms.CheckboxSelectMultiple,
+                   "descripcion": forms.Textarea(attrs={"rows": 2, "maxlength": 300}),
+                   "otros_oficios": forms.CheckboxSelectMultiple}
+
+    clean_avatar = _PerfilForm.clean_avatar
+
+    def __init__(self, *args, tipo=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zona"].queryset = _Zona.objects.filter(activo=True)
+        self.fields["zona"].required = True
+        self.fields["zona"].empty_label = "Elige tu distrito"
+        self.fields["zona"].error_messages["required"] = "Elige tu distrito para salir en las búsquedas."
+        self.fields["avatar"].required = False
+        if tipo == "maquinista":
+            self.fields["especialidad"].queryset = _Especialidad.objects.filter(activo=True)
+            self.fields["especialidad"].required = True
+            self.fields["especialidad"].empty_label = "Elige tu oficio principal"
+            self.fields["especialidad"].error_messages["required"] = "Elige tu oficio para que los talleres te encuentren."
+            # council 27-11-2026: todos los oficios; el JS oculta el principal actual y clean_otros_oficios lo quita
+            self.fields["otros_oficios"].queryset = _Especialidad.objects.filter(activo=True)
+            self.fields["otros_oficios"].required = False
+            self.fields["otros_oficios"].widget.attrs.update({"class": "tags-prenda oficios-extra"})
+            # Percy 27-11-2026: la especialidad del muestrista o maquinista = las prendas que domina (opcional)
+            self.fields["prendas"].queryset = _Prenda.objects.filter(activo=True)
+            self.fields["prendas"].required = False
+            self.fields["prendas"].widget.attrs.update({"class": "tags-prenda"})
+            # Percy 27-11-2026: oficios y prendas como etiquetas para tocar, todo a la vista y en este orden
+            self.order_fields(["especialidad", "otros_oficios", "prendas", "zona", "avatar"])
+            del self.fields["descripcion"]
+        else:
+            del self.fields["especialidad"]
+            del self.fields["otros_oficios"]
+            del self.fields["prendas"]
+            # Claude 27-11-2026: para escribirle a clientes la ficha necesita foto o descripción (ficha_completa);
+            # se pide aquí mismo para que la bienvenida («5 clientes») se pueda usar apenas termina el alta
+            self.fields["descripcion"].required = False
+            self.pide_presentacion = tipo in ("taller", "proveedor")
+            self.order_fields(["zona", "descripcion", "avatar"])
+
+    def clean_descripcion(self):
+        from avisos.views import RE_CELULAR, RE_CELULAR_CORTO  # el celular nunca va en el HTML
+        texto = (self.cleaned_data.get("descripcion") or "").strip()
+        if RE_CELULAR.search(texto) or RE_CELULAR_CORTO.search(texto):
+            raise forms.ValidationError("Quita el celular del texto: te escriben desde tu ficha sin mostrar tu número.")
+        return texto
+
+    def clean(self):
+        datos = super().clean()
+        if (getattr(self, "pide_presentacion", False) and not (datos.get("descripcion") or "").strip()
+                and not datos.get("avatar") and not self.instance.avatar):
+            self.add_error("descripcion", "Escribe una línea de lo que haces o sube una foto: así el cliente sabe quién le escribe.")
+        return datos
+
+    def clean_otros_oficios(self):
+        otros = self.cleaned_data["otros_oficios"]
+        principal = self.cleaned_data.get("especialidad") or self.instance.especialidad
+        if principal:
+            otros = [o for o in otros if o.pk != principal.pk]
+        return otros
+
+
+class NombreForm(forms.Form):
+    """Claude 27-11-2026 (Percy): el nombre de la CUENTA (el de la persona). La ficha tiene su propio nombre aparte."""
+    nombre = forms.CharField(label="Tu nombre", max_length=80, min_length=2,
+                             help_text="Es el nombre de tu cuenta. El nombre de tu ficha lo cambias en «Mi ficha».",
+                             widget=forms.TextInput(attrs={"autocomplete": "name"}),
+                             error_messages={"required": "Escribe tu nombre.", "min_length": "Escribe al menos 2 letras."})
+
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if nombre.lower().startswith("usuario "):
+            raise forms.ValidationError("Escribe tu nombre real, como te conocen en el rubro.")
+        return nombre

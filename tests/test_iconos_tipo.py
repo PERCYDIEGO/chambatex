@@ -68,8 +68,8 @@ class QueHacesYAvatarTests(TestCase):
         self.client.force_login(u)
         r = self.client.post(reverse("cuentas:bienvenida"), {"nombre": "Taller Lucho", "rol": "taller_personal"})
         self.assertEqual(r.status_code, 302)
-        from urllib.parse import unquote  # sin celular confirmado pasa antes por «Confirma tu celular» (26-11)
-        self.assertIn("tipo=personal", unquote(r["Location"]))
+        # alta en 3 pasos (27-11-2026): el paso 3 es escribir su aviso «Busco personal»
+        self.assertEqual(r["Location"], "/cuenta/empecemos/?que=personal")
         u.refresh_from_db()
         self.assertEqual(u.rol, "taller")
         self.assertEqual(Perfil.objects.get(dueno=u).tipo, "taller")

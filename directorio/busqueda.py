@@ -14,7 +14,7 @@ from django.core.cache import cache
 from django.db.models import Case, Count, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
-from .models import Especialidad, FotoPerfil, Perfil, Prenda, Rubro, Servicio, Tipo, Zona
+from .models import Especialidad, FotoPerfil, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, Tipo, TipoMaquina, Zona
 
 
 @dataclass
@@ -38,14 +38,16 @@ class Grupo:
 GRUPOS = [
     ("zona", "Zona", True, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
     ("rubro", "Qué vende", True, (Tipo.TIENDA,)),
+    # Percy 27-11-2026: tipo de máquina, marca y estado se filtran por máquina en /maquinas/ (directorio/maquinas.py)
     ("personal", "Chamba", False, (Tipo.TALLER,)),
     ("prenda", "Prendas", True, (Tipo.TALLER,)),
-    ("especialidad", "Especialidad", True, (Tipo.MAQUINISTA,)),
+    ("especialidad", "Oficios", True, (Tipo.MAQUINISTA,)),
     ("servicio", "Servicio", True, (Tipo.PROVEEDOR,)),
     ("disp", "Disponibilidad", False, (Tipo.MAQUINISTA,)),
     ("min", "Calificación", False, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
     ("verif", "Confianza", False, (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR, Tipo.TIENDA)),
 ]
+RUBROS_MAQUINA = Q(slug__icontains="maquina") | Q(slug__icontains="repuesto")
 MINIMOS = [("4.5", "4.5 o más"), ("4", "4.0 o más"), ("3", "3.0 o más")]
 CACHE_S = 120
 ORDENES = [("mejor", "Mejor calificados"), ("resenas", "Más reseñas"), ("nuevos", "Más nuevos")]
@@ -59,11 +61,20 @@ def _filtrar(qs, clave, valores):
     if clave == "prenda":
         return qs.filter(prendas__slug__in=valores)
     if clave == "especialidad":
-        return qs.filter(especialidad__slug__in=valores)
+        return qs.filter(Q(especialidad__slug__in=valores) | Q(otros_oficios__slug__in=valores))
     if clave == "servicio":
         return qs.filter(servicios__slug__in=valores)
     if clave == "rubro":
         return qs.filter(rubros__slug__in=valores)
+    if clave == "maquina":
+        return qs.filter(maquinas__tipo__slug__in=valores)
+    if clave == "marca":
+        marca_q = Q()
+        for marca in valores:
+            marca_q |= Q(maquinas__marca__iexact=marca)
+        return qs.filter(marca_q)
+    if clave == "estado":
+        return qs.filter(maquinas__estado__in=valores)
     if clave == "disp":
         return qs.filter(disponibilidad=valores[0])
     if clave == "min":
@@ -97,15 +108,18 @@ def _texto(qs, q):
     if settings.ES_POSTGRES:
         from django.contrib.postgres.search import SearchQuery, SearchVector
         vector = (SearchVector("nombre", weight="A", config="spanish") + SearchVector("descripcion", weight="B", config="spanish")
-                  + SearchVector("prendas__nombre", "especialidad__nombre", "servicios__nombre", "rubros__nombre", "zona__nombre", weight="A", config="spanish"))
+                   + SearchVector("prendas__nombre", "especialidad__nombre", "otros_oficios__nombre", "servicios__nombre", "rubros__nombre", "zona__nombre", "maquinas__tipo__nombre", "maquinas__marca", "maquinas__estado", weight="A", config="spanish"))
         return qs.annotate(busqueda=vector).filter(Q(busqueda=SearchQuery(q, config="spanish")) | Q(nombre__icontains=q))
     filtro = Q()
     for palabra in q.split()[:6]:
         filtro &= (Q(nombre__icontains=palabra) | Q(descripcion__icontains=palabra) | Q(zona__nombre__icontains=palabra)
                    | Q(prendas__nombre__icontains=palabra) | Q(prendas__sinonimos__icontains=palabra)
                    | Q(especialidad__nombre__icontains=palabra) | Q(especialidad__sinonimos__icontains=palabra)
+                   | Q(otros_oficios__nombre__icontains=palabra) | Q(otros_oficios__sinonimos__icontains=palabra)
                    | Q(servicios__nombre__icontains=palabra) | Q(servicios__sinonimos__icontains=palabra)
-                   | Q(rubros__nombre__icontains=palabra) | Q(rubros__sinonimos__icontains=palabra))
+                    | Q(rubros__nombre__icontains=palabra) | Q(rubros__sinonimos__icontains=palabra)
+                    | Q(maquinas__tipo__nombre__icontains=palabra) | Q(maquinas__marca__icontains=palabra)
+                    | Q(maquinas__estado__icontains=palabra))
     return qs.filter(filtro)
 
 
@@ -119,7 +133,10 @@ class Busqueda:
                         for clave, _, multiple, _ in self.grupos_def}
 
     def base(self):
-        return _texto(Perfil.objects.recientes().filter(tipo=self.tipo), self.q)
+        qs = Perfil.objects.recientes().filter(tipo=self.tipo)
+        if self.tipo == Tipo.TIENDA:  # Percy 27-11-2026: aquí solo telas e insumos; las máquinas tienen su sección
+            qs = qs.filter(rubros__in=Rubro.objects.exclude(RUBROS_MAQUINA)).distinct()
+        return _texto(qs, self.q)
 
     def aplicar(self, qs, excepto=None):
         for clave, valores in self.valores.items():
@@ -137,7 +154,7 @@ class Busqueda:
                  "resenas": ["-num_verificadas", "-num_resenas", "-puntaje_orden"],
                  "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
-        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal")
+        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal", "otros_oficios")
                 .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
                           # embudo 24-11-2026: el plan pagado (o la prueba gratis) sale primero en su lista
                           dest=Case(When(destacado_hasta__gt=timezone.now(), then=Value(1)), default=Value(0), output_field=IntegerField()),
@@ -169,13 +186,37 @@ class Busqueda:
             activos = self.valores.get(clave, [])
             g = Grupo(clave, titulo, multiple, ())
             if clave in ("zona", "prenda", "especialidad", "servicio", "rubro"):
-                modelo, campo = {"zona": (Zona, "zona"), "prenda": (Prenda, "prendas"),
-                                 "especialidad": (Especialidad, "especialidad"), "servicio": (Servicio, "servicios"),
-                                 "rubro": (Rubro, "rubros")}[clave]
-                cuentas = dict(qs.values_list(f"{campo}__slug").annotate(n=Count("id", distinct=True)))
-                g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos)
-                              for o in modelo.objects.filter(activo=True)]
+                if clave == "especialidad":
+                    por_slug = {}
+                    for slug, pk in qs.values_list("especialidad__slug", "id"):
+                        if slug:
+                            por_slug.setdefault(slug, set()).add(pk)
+                    for slug, pk in qs.values_list("otros_oficios__slug", "id"):
+                        if slug:
+                            por_slug.setdefault(slug, set()).add(pk)
+                    cuentas = {slug: len(pks) for slug, pks in por_slug.items()}
+                    modelo = Especialidad
+                else:
+                    modelo, campo = {"zona": (Zona, "zona"), "prenda": (Prenda, "prendas"),
+                                     "servicio": (Servicio, "servicios"), "rubro": (Rubro, "rubros")}[clave]
+                    cuentas = dict(qs.values_list(f"{campo}__slug").annotate(n=Count("id", distinct=True)))
+                opciones = modelo.objects.filter(activo=True)
+                if clave == "rubro":
+                    opciones = opciones.exclude(RUBROS_MAQUINA)  # las máquinas están en /maquinas/
+                g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos) for o in opciones]
                 g.opciones.sort(key=lambda o: (not o.activa, o.n == 0))
+            elif clave == "maquina":
+                cuentas = dict(qs.values_list("maquinas__tipo__slug").annotate(n=Count("id", distinct=True)))
+                g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos)
+                              for o in TipoMaquina.objects.filter(activo=True)]
+                g.opciones.sort(key=lambda o: (not o.activa, o.n == 0))
+            elif clave == "marca":
+                cuentas = dict(qs.exclude(maquinas__marca="").values_list("maquinas__marca").annotate(n=Count("id", distinct=True)))
+                g.opciones = [Opcion(m, m, n, m in activos) for m, n in cuentas.items() if m]
+                g.opciones.sort(key=lambda o: (not o.activa, -o.n, o.etiqueta.lower()))
+            elif clave == "estado":
+                cuentas = dict(qs.values_list("maquinas__estado").annotate(n=Count("id", distinct=True)))
+                g.opciones = [Opcion(v, e, cuentas.get(v, 0), v in activos) for v, e in MaquinaPerfil.Estado.choices]
             elif clave == "min":
                 g.neutro = "Cualquiera"
                 n = qs.aggregate(**{f"m{i}": Count("id", distinct=True, filter=Q(promedio__gte=float(v), num_resenas__gt=0))
@@ -204,7 +245,7 @@ class Busqueda:
             "taller": (("personal", 1), ("zona", 3), ("prenda", 3), ("min", 1)),
             "maquinista": (("disp", 1), ("zona", 3), ("especialidad", 3), ("min", 1)),
             "proveedor": (("zona", 3), ("servicio", 3), ("min", 1)),
-            "tienda": (("zona", 3), ("rubro", 3), ("min", 1)),
+            "tienda": (("rubro", 4), ("zona", 3), ("min", 1)),
         }.get(self.tipo, ())
         por_clave = {g.clave: g for g in grupos}
         salida = []

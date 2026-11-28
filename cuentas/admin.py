@@ -69,5 +69,11 @@ class UsuarioAdmin(UserAdmin):
 
     @admin.action(description="Marcar celular verificado (lo confirmé por WhatsApp)")
     def marcar_verificado(self, request, queryset):
-        n = queryset.filter(is_staff=False).update(celular_verificado=True)
-        self.message_user(request, f"{n} cuenta(s) con el celular verificado.")
+        # Claude 27-11-2026: uno por uno con save() para que corra la señal post_save (avisos/signals.py): publica el
+        # aviso en espera Y entrega la bienvenida y el premio del referido. Con update() no se entregaban las ofertas.
+        n = 0
+        for u in queryset.filter(is_staff=False, celular_verificado=False):
+            u.celular_verificado = True
+            u.save(update_fields=["celular_verificado"])
+            n += 1
+        self.message_user(request, f"{n} cuenta(s) con el celular verificado (avisos en espera publicados y ofertas entregadas).")

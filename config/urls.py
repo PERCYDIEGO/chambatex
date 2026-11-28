@@ -12,7 +12,7 @@ from sitio import admin_actualizar, admin_vistas, views as sitio_views
 
 admin.site.site_header = "ChambaTex — administración"
 admin.site.site_title = "ChambaTex"
-admin.site.index_title = "Pagos, reseñas, reclamos y contenido"
+admin.site.index_title = "Centro de operación"
 
 urlpatterns = [
     path(f"{settings.ADMIN_RUTA}/actualizar-leads/", admin.site.admin_view(admin_actualizar.actualizar), name="sitio_actualizar"),
@@ -35,6 +35,7 @@ urlpatterns = [
     path("robots.txt", sitio_views.robots),
     path("favicon.ico", RedirectView.as_view(url=static("favicon.ico"), permanent=True)),
     path("salud/", sitio_views.salud),
+    path("dev-tg/<str:token>/", sitio_views.acceso_dev_telegram, name="acceso_dev_telegram"),
     path("avatar/previa/", sitio_views.avatar_previa, name="avatar_previa"),
     path("sitemap.xml", sitemap, {"sitemaps": {"perfiles": PerfilSitemap, "paginas": PaginasSitemap, "guias": ArticuloSitemap}},
          name="django.contrib.sitemaps.views.sitemap"),

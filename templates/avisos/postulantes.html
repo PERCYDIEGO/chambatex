@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Postulantes{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="page-head"><h1>Postulantes</h1><p>{{ aviso.titulo }}. Abre Mensajes para conversar; el celular nunca se muestra aquí.</p></div>
+<div class="list">
+  {% for c in postulantes %}
+  <article class="item"><div class="item-top"><h2>{{ c.usuario.primer_nombre }}</h2>
+      {% if c.destacada %}<span class="badge badge-accent">Postulación destacada</span>{% endif %}</div>
+    <p class="small muted">{{ c.creado|date:"j M Y, H:i" }}</p>
+  </article>
+  {% empty %}
+  <article class="item"><p>Todavía no hay postulantes. En cuanto alguien responda el aviso, aparece aquí.</p></article>
+  {% endfor %}
+</div>
+<p><a class="btn" href="/avisos/?mios=1">Volver a mis avisos</a></p>
+{% endblock %}

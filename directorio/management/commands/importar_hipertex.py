@@ -21,7 +21,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from cuentas.models import hash_celular, normalizar_celular
-from directorio.models import DIAS_MARKETPLACE, PERFIL_FB, es_marketplace, Especialidad, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina, Zona
+from directorio.models import PERFIL_FB, Especialidad, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina, Zona
 
 # Taller que «busca personal»: con qué especialidad, según las máquinas que menciona
 MAQUINA_A_ESPECIALIDAD = {"recta": "rectista", "remalladora": "remalladora", "recubridora": "recubierto",
@@ -472,8 +472,6 @@ class Command(BaseCommand):
         progreso(8, "Leyendo anuncios del buscador")
         al_dia = AlDia(o["saltar_iguales"])
         limite = (date.today() - timedelta(days=o["dias"])).isoformat() if o["dias"] else ""
-        # Percy 29-11-2026: lo de Facebook Marketplace entra si es de los últimos 30 días (no 7)
-        limite_mkt = (date.today() - timedelta(days=max(o["dias"], DIAS_MARKETPLACE))).isoformat() if o["dias"] else ""
         # 1) quiénes siguen en el buscador (todas, aunque sean antiguas: sirve para ocultar las que ya no salen)
         vistas, candidatas, omitidas, antiguas = set(), [], 0, 0
         for f in filas:
@@ -484,8 +482,7 @@ class Command(BaseCommand):
             clave = f"hipertex:{f['tipo']}:{f.get('clave') or cel}"
             ref = ref_privada(clave)
             vistas.add(ref)
-            corte = limite_mkt if any(es_marketplace(e) for e in f.get("enlaces") or []) else limite
-            if corte and str(f.get("ultimo") or "")[:10] < corte:
+            if limite and str(f.get("ultimo") or "")[:10] < limite:
                 antiguas += 1
                 continue
             candidatas.append((f, cel, clave, ref))

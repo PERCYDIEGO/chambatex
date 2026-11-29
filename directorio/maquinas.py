@@ -12,10 +12,9 @@ import sys
 import time
 import unicodedata
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 
-from django.db.models import Q
 from django.utils import timezone
 
 # --- Clasificador de textos de anuncios -------------------------------------------------------------------------
@@ -253,18 +252,14 @@ def items_venta(categoria="maquina"):
     from avisos.models import Aviso
     from sitio.templatetags.chambatex import precio_venta, producto_venta
 
-    from .models import DIAS_MARKETPLACE, DIAS_RECIENTES, MaquinaPerfil, Perfil, Tipo, es_marketplace, q_reciente
+    from .models import MaquinaPerfil, Perfil, Tipo, q_reciente
 
     from .models import TipoMaquina
     nombres = dict(TipoMaquina.objects.values_list("slug", "nombre"))
     salida = []
-    # Percy 29-11-2026: lo de Facebook Marketplace sale hasta 30 días; el resto, la regla de 7 (q_reciente)
-    corte_mkt = timezone.localdate() - timedelta(days=DIAS_MARKETPLACE)
-    tiendas = (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True)
-               .filter(q_reciente() | Q(ultimo_anuncio__gte=corte_mkt, enlaces__icontains="/marketplace/"))
+    tiendas = (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True).filter(q_reciente())
                .select_related("zona").prefetch_related("rubros"))
     ahora = timezone.now()
-    corte_7 = timezone.localdate() - timedelta(days=DIAS_RECIENTES)
     con_publicaciones, pks = set(), set()
     vistos = set()  # Percy 27-11-2026: un anuncio = una tarjeta, aunque lo hayan publicado en dos grupos o fichas
     for p in tiendas:
@@ -274,18 +269,10 @@ def items_venta(categoria="maquina"):
         if p.dueno_id:
             continue  # las tiendas con dueño entran por sus máquinas declaradas (abajo) o, en insumos, como ficha
         filas, previos = [], []
-        # ficha que solo entra por Marketplace (sin anuncio de los últimos 7 días): solo sus publicaciones de
-        # Marketplace de los últimos 30 días, no los posts viejos de grupos
-        solo_mkt = bool(p.origen == "importado" and not p.tiene_dueno
-                        and (not p.ultimo_anuncio or p.ultimo_anuncio < corte_7))
         for i, e in enumerate(p.enlaces_vista):
             texto = e.get("texto") or ""
             if not (texto or e.get("img")):
                 continue
-            if solo_mkt:
-                f_e = _fecha_enlace(e)
-                if not es_marketplace(e) or (f_e and timezone.localtime(f_e).date() < corte_mkt):
-                    continue
             c = clasificar(texto)
             if c["extranjero"] or c["compra"] or _RE_NO_VENTA.search(plano(texto)):
                 continue  # los que buscan comprar salen en items_compra(); rifas y sorteos no son ventas

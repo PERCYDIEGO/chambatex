@@ -22,6 +22,9 @@ class ClasificadorTests(TestCase):
         c = clasificar("Vendo recta Juki automática corta hilo, usada, 1500 soles")
         self.assertEqual((c["tipos"], c["marca"], c["estado"], c["compra"]), (["recta-automatica"], "Juki", "usada", False))
         self.assertEqual(clasificar("Remalladora Pegasus mellicera")["tipos"], ["remalladora-4-hilos"])
+        # Percy 29-11-2026: manda la máquina del título; la otra sigue para los filtros
+        self.assertEqual(clasificar("RECTA AUTOMATICA JUKI S/0 · La Victoria Maquina recta automatica juki Mellicera")["tipos"],
+                         ["recta-automatica", "remalladora-4-hilos"])
         self.assertEqual(clasificar("Plana sun star garfio jumbo")["marca"], "Sunstar")
         self.assertTrue(clasificar("Alguien que tenga una cerradora union special en venta")["compra"])
         self.assertTrue(clasificar("Máquina fileteadora $ 800 000 Itagüí, Antioquia")["extranjero"])

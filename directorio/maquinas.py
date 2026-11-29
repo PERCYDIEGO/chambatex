@@ -84,11 +84,16 @@ def plano(texto):
 def clasificar(texto):
     """Lee el texto de un anuncio y dice qué máquina es. No inventa: lo que no dice queda vacío."""
     t = plano(texto)
-    tipos = []
+    tipos, donde = [], {}
     for slug, patron in _TIPOS_RE:
-        if patron.search(t) and slug not in tipos:
+        m = patron.search(t)
+        if m and slug not in tipos:
             tipos.append(slug)
+            donde[slug] = m.start()
     tipos = [s for s in tipos if s not in {_PADRE_DE[h] for h in tipos if h in _PADRE_DE}]
+    # Claude 29-11-2026: «RECTA AUTOMATICA JUKI … Mellicera» es una recta; manda la máquina que nombra primero
+    # (el título del anuncio). Con empate queda el orden de _TIPOS_RE (el más específico primero).
+    tipos.sort(key=lambda s: donde[s])
     # Claude 28-11-2026 (council UX): «Recubridora Siruba con motor servo» es la máquina entera, no un repuesto.
     # Solo queda en Repuestos si lo dice de verdad («repuesto», «piezas», «prensatelas») o si no nombra otra máquina.
     if ("repuestos-y-motores" in tipos and len(tipos) > 1 and not re.search(r"\b(repuestos?|piezas?|prensatelas?)\b", t)

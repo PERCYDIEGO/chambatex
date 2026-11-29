@@ -484,9 +484,11 @@ def texto_anuncio(valor):
 import re as _re
 
 # council 19-11-2026: solo «precio N», «S/ N» o «N soles» (no «motor a 220 voltios», «a 50 metros»), en ese orden
-_RE_PRECIOS = [_re.compile(r"\bprecio[\s.:]*(?:de\s*|es\s*|s/\.?\s*)?(\d{2,5}(?:[.,]\d{3})?)", _re.I),
-               _re.compile(r"s/\.?\s*(\d{2,5}(?:[.,]\d{3})?)", _re.I),
-               _re.compile(r"\b(\d{2,5}(?:[.,]\d{3})?)\s*soles\b", _re.I)]
+# Claude 29-11-2026: Marketplace escribe «S/1.800» (un dígito y miles con punto); antes quedaba sin precio
+_NUM = r"(\d{1,3}(?:[.,]\d{3})+|\d{2,5})"
+_RE_PRECIOS = [_re.compile(r"\bprecio[\s.:]*(?:de\s*|es\s*|s/\.?\s*)?" + _NUM, _re.I),
+               _re.compile(r"s/\.?\s*" + _NUM, _re.I),
+               _re.compile(r"\b" + _NUM + r"\s*soles\b", _re.I)]
 _RE_INICIO = _re.compile(r"^\W*(?:(?:por\s+)?ocasi[oó]n\s*)?(?:venta\s+de|vendo(?:\s+mi)?|se\s+vende[n]?|remato|ofrezco)\s+", _re.I)
 _RE_CORTE = _re.compile(r"\s*(?:\bprecio\b|\bse\s+vende\b|\bsi\s+la\s+desea\b|\binformaci[oó]n\b|\binfo\b|\binf\b|\bllamar\b|\bwhats?app\b|\(oculto\)|s/|\d{2,5}\s*soles"
                         r"|[,.;:!/\n])", _re.I)

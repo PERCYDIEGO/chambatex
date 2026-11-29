@@ -363,8 +363,11 @@ def es_repetido(e, vistos):
         llaves.add(("img", e["img"]))
     if e.get("url"):
         llaves.add(("url", e["url"].split("?")[0].rstrip("/")))
-    if texto:
-        llaves.add(("txt", plano(producto_venta(texto) or texto), precio_venta(texto)))
+    precio = precio_venta(texto) if texto else None
+    # Percy 27-11-2026: «si comparten precio, imagen y misma máquina solo 1». Sin precio, el título solo
+    # («Recta automática Juki») no prueba que sea el mismo anuncio: lo prueban la foto o el enlace.
+    if texto and precio is not None:
+        llaves.add(("txt", plano(producto_venta(texto) or texto), precio))
     repetido = bool(llaves & vistos)
     vistos |= llaves
     return repetido

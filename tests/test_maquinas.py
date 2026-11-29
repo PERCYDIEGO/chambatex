@@ -47,6 +47,16 @@ class DuplicadosTests(TestCase):
         html = self.client.get("/maquinas/").content.decode()
         self.assertEqual(html.count('href="/maquinas/ver/'), 1)
 
+    def test_marketplace_precios_con_punto_y_sin_precio_no_se_juntan(self):
+        """Percy 29-11-2026 (Melania): tres rectas Juki de tres vendedores, «S/1.800», «S/2.200» y «S/0», salían
+        como una sola: el precio con punto no se leía y sin precio el título solo bastaba para juntarlas."""
+        from sitio.templatetags.chambatex import precio_venta
+        self.assertEqual((precio_venta("Recta automática Juki S/1.800 La Victoria"), precio_venta("RECTA S/0")), (1800, None))
+        for n, t in (("Chris", "Recta automática Juki S/1.800 La Victoria"), ("Camila", "RECTA AUTOMATICA JUKI S/2.200"),
+                     ("Melania", "RECTA AUTOMATICA JUKI S/0 La Victoria Mellicera")):
+            tienda(n, [t], zona=self.zona)
+        self.assertEqual(self.client.get("/maquinas/").content.decode().count('href="/maquinas/ver/'), 3)
+
     def test_dos_maquinas_distintas_del_mismo_vendedor_si_salen(self):
         p = tienda("Taller cierra", ["Remalladora Siruba 1200 soles", "Recta Juki 600 soles"], zona=self.zona)
         self.assertEqual(self.client.get("/maquinas/").content.decode().count(f'href="/maquinas/ver/{p.pk}-'), 2)

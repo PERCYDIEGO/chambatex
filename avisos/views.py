@@ -204,7 +204,9 @@ def contexto_pedidos(request, modo):
     u = request.user
     pedidos = []
     if modo == "lista":
-        qs = PedidoVisto.recientes().exclude(whatsapp="", enlace="").annotate(n_contactos=Count("contactos"))
+        # Claude 29-11-2026: con annotate(Count) Django ignora Meta.ordering (GROUP BY): salían 40 en cualquier orden
+        qs = (PedidoVisto.recientes().exclude(whatsapp="", enlace="").annotate(n_contactos=Count("contactos"))
+              .order_by("-publicado", "-pk"))
         if u.is_authenticated:
             qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
         pedidos = list(qs[:40])

@@ -39,6 +39,17 @@ class PedidosVistosTests(TestCase):
         Perfil.objects.create(tipo="taller", nombre=f"Taller {cel}", dueno=u, descripcion="Polos")  # ficha completa
         return u
 
+    def test_lista_de_clientes_sale_del_mas_nuevo_al_mas_viejo(self):
+        """Claude 29-11-2026: con annotate(Count) se perdía el orden y salían pedidos de hace 7 días arriba."""
+        ahora = timezone.now()
+        # se cargan desordenados (como llegan de la importación): el orden debe salir de la fecha, no del id
+        self._pedido(ref="v", publicado=ahora - timedelta(days=6))
+        self._pedido(ref="n", publicado=ahora - timedelta(hours=1))
+        self._pedido(ref="m", publicado=ahora - timedelta(days=2))
+        self.client.force_login(self._taller())
+        lista = self.client.get("/avisos/?tipo=taller").context["pedidos"]
+        self.assertEqual([p.ref for p in lista], ["n", "m", "v"])
+
     def test_importa_con_enlace_y_whatsapp_y_borra_viejos(self):
         ahora = timezone.localtime()
         viejo = self._pedido(ref="x", publicado=ahora - timedelta(days=9))

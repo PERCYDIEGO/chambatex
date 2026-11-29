@@ -259,6 +259,25 @@ def _pedidos_clientes() -> list[dict]:
     return list(vistos.values())
 
 
+def _captado_marketplace(ruta=None) -> dict:
+    """Enlace de Facebook Marketplace → cuándo lo captó Hipertex por primera vez ('AAAA-MM-DD HH:MM')."""
+    salida = {}
+    try:
+        lineas = (ruta or AVISOS).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return salida
+    for linea in lineas:
+        try:
+            a = json.loads(linea)
+        except ValueError:
+            continue
+        url = (a.get("url") or "").split("?")[0]
+        cap = (a.get("capturado") or "")[:16].replace("T", " ")
+        if "/marketplace/" in url and cap and (url not in salida or cap < salida[url]):
+            salida[url] = cap
+    return salida
+
+
 def main():
     pedidos = _pedidos_clientes()
     PEDIDOS.parent.mkdir(exist_ok=True)
@@ -299,6 +318,7 @@ def main():
     # Un taller o proveedor de servicios que vende una máquina suelta sigue con su ficha de siempre.
     ya = {f["clave"] for f in filas if f.get("clave")}
     tiendas = {}
+    captado = _captado_marketplace()
     for m in d.get("maquinas", []):
         clave = m.get("clave")
         if not clave or clave in ya:
@@ -310,7 +330,9 @@ def main():
         t["zona"] = t["zona"] or m.get("zona") or ""
         t["maquinas"] += [x for x in m.get("maquinas") or [] if x not in t["maquinas"]]
         t["avisos"].append(m)
-        t["ultima"] = max(t["ultima"], m.get("fecha") or "")
+        # Percy 29-11-2026: en Marketplace la publicación puede tener meses y seguir en venta; cuenta el día en que
+        # Hipertex la captó (la regla de 7 días de la carga no cambia). La tarjeta sigue mostrando la fecha de Facebook.
+        t["ultima"] = max(t["ultima"], m.get("fecha") or "", captado.get((m.get("url") or "").split("?")[0], ""))
     for t in tiendas.values():
         filas.append({"tipo": "tienda", "clave": t["clave"], "tel": t["tel"], "zona": t["zona"], "prendas": [],
                       "maquinas": t["maquinas"], "servicios": [], "rubros": ["Máquinas de coser"],

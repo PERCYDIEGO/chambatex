@@ -144,14 +144,8 @@ def _tomar_pedido(request, p):
             messages.warning(request, f"A este cliente ya le escribieron {PedidoVisto.MAX_TALLERES} talleres. Prueba con otro.")
             return redirect(volver)
         acceso = avisos_srv.acceso_pedidos(request.user, request)
-        beneficio = None
-        if acceso.beneficio:
-            beneficio = Beneficio.consumir(request.user, Beneficio.Tipo.CONTACTOS)
-            if beneficio is None:
-                messages.info(request, "Tus ofertas ya se usaron. Con el plan Ilimitado les escribes a todos ahora.")
-                return redirect("avisos:planes")
-        # con tope semanal (no Ilimitado), escribirle a un cliente que nadie atendió no gasta el cupo
-        sin_respuesta = (not acceso.beneficio and acceso.motivo in ("", "cupo") and acceso.restantes is not None
+        # con tope semanal (no Ilimitado), escribirle a un cliente que nadie atendió no gasta el cupo ni la oferta
+        sin_respuesta = (acceso.motivo in ("", "cupo") and acceso.restantes is not None
                          and avisos_srv.pedido_sin_respuesta(p))
         if not acceso.puede and not sin_respuesta:
             if acceso.motivo == "rol":
@@ -170,6 +164,12 @@ def _tomar_pedido(request, p):
         freno = _freno(request, volver)  # solo cuenta cuando de verdad toma un cliente nuevo
         if freno:
             return freno
+        beneficio = None
+        if acceso.beneficio and not sin_respuesta:  # Claude 29-11: después del freno (antes se gastaba sin contacto)
+            beneficio = Beneficio.consumir(request.user, Beneficio.Tipo.CONTACTOS)
+            if beneficio is None:
+                messages.info(request, "Tus ofertas ya se usaron. Con el plan Ilimitado les escribes a todos ahora.")
+                return redirect("avisos:planes")
         PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user,
                                              defaults={"gratis_sin_respuesta": sin_respuesta, "beneficio": beneficio})
     return None

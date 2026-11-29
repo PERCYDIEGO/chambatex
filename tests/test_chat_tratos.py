@@ -173,6 +173,22 @@ class CouncilChatTests(ChatTratosTests):
         self.assertIn('value="300 polos jersey"', html)  # precargada
         self.assertIn('id="panel-propuesta" open', html)
 
+    def test_contrapropuesta_no_precarga_el_total_viejo(self):
+        """Claude 29-11-2026: al cambiar solo el precio, el total viejo (S/ 8 × 500) quedaba en el trato aceptado."""
+        self._proponer()
+        self.client.force_login(self.taller)
+        html = self.client.get(reverse("chat:detalle", args=[self.conv.pk]) + "?proponer=1").content.decode()
+        self.assertNotIn('value="2550', html)
+        self._proponer(precio_unitario="7.50")
+        self.assertEqual(str(Propuesta.objects.order_by("-id").first().total), "2250.00")
+
+    def test_total_que_no_cuadra_con_cantidad_por_precio_da_error(self):
+        r = self._proponer(precio_unitario="7.50", total="2550")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("300 × S/ 7.50 = S/ 2,250.00, pero pusiste S/ 2,550.00", r.content.decode())
+        self.assertEqual(Propuesta.objects.count(), 0)
+        self.assertEqual(self._proponer(precio_unitario="7.50", total="2250").status_code, 302)
+
     def test_reemplazo_avisa_y_actualiza_la_tarjeta_vieja(self):
         self._proponer()
         ultimo = Mensaje.objects.order_by("-id").first().id

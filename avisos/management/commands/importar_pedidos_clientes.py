@@ -48,7 +48,13 @@ class Command(BaseCommand):
         bloqueados = set(PedidoBloqueo.objects.values_list("huella", flat=True))
         nuevos = cambiados = 0
         with transaction.atomic():
-            borrados, _ = PedidoVisto.objects.filter(publicado__lt=desde).delete()
+            # Claude 29-11-2026 (council negocio): borrar el pedido borraba en cascada su PedidoContacto y el taller
+            # recuperaba su cupo semanal antes de tiempo. Si alguien lo contactó en los últimos 7 días, se queda sin
+            # número ni enlace (Ley 29733) y oculto, solo para contar el cupo; se borra cuando ese contacto vence.
+            viejos = PedidoVisto.objects.filter(publicado__lt=desde)
+            cuentan = viejos.filter(contactos__creado__gte=ahora - timedelta(days=7)).distinct()
+            cuentan.update(whatsapp="", enlace="", oculto=True)
+            borrados, _ = viejos.exclude(pk__in=cuentan.values("pk")).delete()
             for f in filas:
                 cuando = momento(f.get("fecha"))
                 prendas = ", ".join(p for p in f.get("prendas") or [] if p)[:120]

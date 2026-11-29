@@ -1,3 +1,4 @@
+from decimal import Decimal
 import os
 
 from django import forms
@@ -72,6 +73,10 @@ class PropuestaForm(forms.ModelForm):
             self.add_error("precio_unitario", "Pon el precio por unidad o el total.")
         if total is None and pu is not None and cant:
             d["total"] = total = pu * cant
+        elif total is not None and pu is not None and cant and abs(pu * cant - total) > Decimal("0.05"):
+            # Claude 29-11-2026 (council UX): la contrapropuesta traía el total viejo y se cerraba 500 × S/ 7.50 = S/ 4,000
+            self.add_error("total", f"{cant} × S/ {pu:,.2f} = S/ {pu * cant:,.2f}, pero pusiste S/ {total:,.2f} de total. "
+                                    "Corrige uno de los dos o deja el total vacío y lo calculamos.")
         if adelanto is not None and total is not None and adelanto > total:
             self.add_error("adelanto", "El adelanto no puede ser mayor que el total.")
         if fecha and fecha < timezone.localdate():

@@ -87,7 +87,10 @@ def _inicial_propuesta(conv):
     ultima = conv.propuestas.order_by("-creado", "-id").first()
     if not ultima:
         return {}
-    return {k: getattr(ultima, k) for k in ("que", "cantidad", "precio_unitario", "total", "fecha_entrega", "adelanto", "nota")}
+    datos = {k: getattr(ultima, k) for k in ("que", "cantidad", "precio_unitario", "total", "fecha_entrega", "adelanto", "nota")}
+    if datos["precio_unitario"] is not None:  # el total se recalcula del precio nuevo (si no, quedaba el total viejo)
+        datos["total"] = None
+    return datos
 
 
 def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
@@ -204,7 +207,7 @@ def iniciar_aviso(request, aviso_id):
 def iniciar_perfil(request, perfil_id):
     if not celular_verificado(request.user):
         return pedir_verificacion(request, "Confirma tu celular para iniciar chats.")
-    perfil = get_object_or_404(Perfil.objects.select_related("dueno"), pk=perfil_id)
+    perfil = get_object_or_404(Perfil.objects.publicos().select_related("dueno"), pk=perfil_id)
     if not perfil.dueno or perfil.dueno_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con esta ficha.")
         return redirect(perfil.get_absolute_url())
@@ -266,6 +269,8 @@ def proponer(request, pk):
 def responder(request, propuesta_id):
     prop = get_object_or_404(Propuesta.objects.select_related("conversacion"), pk=propuesta_id)
     conv = _conv_permitida(request, prop.conversacion_id)
+    if not celular_verificado(request.user):  # igual que enviar y proponer (council 29-11)
+        return pedir_verificacion(request, "Confirma tu celular para responder propuestas.")
     if hay_bloqueo(conv, request.user):
         messages.error(request, "No puedes responder en esta conversación.")
         return redirect("chat:detalle", pk=conv.pk)

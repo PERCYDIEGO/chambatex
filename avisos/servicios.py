@@ -40,6 +40,10 @@ def cupo(usuario) -> Cupo:
     vigentes = list(suscripciones_vigentes(usuario))
     ilimitado = next((s for s in vigentes if s.avisos_restantes is None), None)
     if ilimitado:
+        if ilimitado.es_prueba:  # council 29-11: «Plan ilimitado activo» chocaba con el tope de 3 clientes de la prueba
+            hasta = timezone.localtime(ilimitado.vence).strftime("%d/%m") if ilimitado.vence else ""
+            return Cupo(True, ilimitado, f"Prueba gratis hasta el {hasta}: avisos sin límite y 3 clientes por semana",
+                        ilimitado.plan.dias_aviso)
         return Cupo(True, ilimitado, "Plan ilimitado activo", ilimitado.plan.dias_aviso)
     paquete = min((s for s in vigentes), key=lambda s: (s.vence or timezone.now() + timedelta(days=3650)), default=None)
     if paquete:
@@ -258,7 +262,10 @@ def puede_reactivar(usuario, aviso) -> Cupo:
         return Cupo(True)
     gratis = plan_gratis()
     limite = (gratis.avisos or 1) if gratis else 1
-    activos = Aviso.vigentes().filter(autor=usuario, suscripcion__isnull=True).exclude(pk=aviso.pk).count()
+    # mismo conteo que cupo(): los avisos de ofertas no gastan el gratis y el que espera la confirmación sí
+    activos = (Aviso.vigentes().filter(autor=usuario, suscripcion__isnull=True, beneficio__isnull=True).exclude(pk=aviso.pk).count()
+               + Aviso.objects.filter(autor=usuario, suscripcion__isnull=True, beneficio__isnull=True,
+                                      estado=Aviso.Estado.ESPERA).exclude(pk=aviso.pk).count())
     if activos < limite or suscripciones_vigentes(usuario).exists():  # con plan, cupo() también lo dejaría publicar
         return Cupo(True)
     return Cupo(False, None, "Ya tienes otro aviso gratis visible. Pausa ese para mostrar este, o elige un plan para tener los dos visibles.")

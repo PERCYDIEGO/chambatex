@@ -93,10 +93,15 @@
     {% else %}
     {% if "1" in busqueda.valores.personal %}
     <div class="empty"><i class="ph ph-hand-waving" aria-hidden="true"></i><p>Aquí nadie pidió gente en estas 2 semanas. Mira otras zonas o crea tu perfil para que te encuentren.</p><a class="btn" href="/{{ ruta }}/?personal=1">Ver todas las zonas</a><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi perfil gratis</a></div>
+    {# Percy 29-11-2026: cursos de costura y técnicos de máquinas recién empiezan: sin fichas, invitar a publicar o pedir #}
+    {% elif tipo == "proveedor" and "cursos-de-costura" in busqueda.valores.servicio and not busqueda.q and chips|length <= 1 %}
+    <div class="empty"><i class="ph ph-book-open" aria-hidden="true"></i><p>Aún no hay cursos aquí. Publica qué quieres aprender y te escriben.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Quiero aprender</a><a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Enseño costura</a></div>
+    {% elif tipo == "proveedor" and "tecnico-de-maquinas" in busqueda.valores.servicio and not busqueda.q and chips|length <= 1 %}
+    <div class="empty"><i class="ph ph-wrench" aria-hidden="true"></i><p>Aún no hay técnicos aquí. Publica qué máquina se malogró y te escriben.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Se malogró mi máquina</a><a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Soy técnico</a></div>
+    {% elif tipo == "tienda" and not busqueda.q and not chips %}
+    <div class="empty"><i class="ph ph-spiral" aria-hidden="true"></i><p>Todavía hay pocas tiendas de telas e insumos. ¿Vendes telas, hilos o avíos? Crea tu ficha gratis. ¿Buscas máquinas? Están en su sección.</p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a><a class="btn" href="{% url 'directorio:maquinas' %}"><i class="ph ph-gear" aria-hidden="true"></i>Ver máquinas</a></div>
     {% elif busqueda.q or chips %}
     <div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>No encontramos nada con esa búsqueda. Prueba con «polos», «jeans» o «Gamarra», o quita algún filtro.</p><a class="btn" href="/{{ ruta }}/">Quitar filtros</a></div>
-    {% elif tipo == "tienda" %}
-    <div class="empty"><i class="ph ph-spiral" aria-hidden="true"></i><p>Todavía hay pocas tiendas de telas e insumos. ¿Vendes telas, hilos o avíos? Crea tu ficha gratis. ¿Buscas máquinas? Están en su sección.</p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a><a class="btn" href="{% url 'directorio:maquinas' %}"><i class="ph ph-gear" aria-hidden="true"></i>Ver máquinas</a></div>
     {% else %}
     <div class="empty"><i class="ph ph-user-plus" aria-hidden="true"></i><p>{% if tipo == "maquinista" %}Aún no hay personal aquí. ¿Eres maquinista, muestrista o cortador? Crea tu ficha gratis y que los talleres te encuentren.{% else %}Aún no hay fichas aquí. Crea la tuya gratis y sé el primero.{% endif %}</p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a></div>
     {% endif %}

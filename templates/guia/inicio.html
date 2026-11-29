@@ -9,11 +9,11 @@
     <div class="hero-body">
       {% if n_chamba %}<a class="en-vivo" href="{% url 'directorio:explorar' 'talleres' %}?personal=1"><span class="punto-vivo" aria-hidden="true"></span><span><b data-contar="{{ n_chamba }}">{{ n_chamba|intcomma }}</b> talleres buscan personal esta semana</span><i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
       <h1>¿Qué estás buscando?</h1>
-      <p class="hero-sub">Talleres, chamba y servicios de Gamarra y Lima, sacados de <b>anuncios reales</b>: con foto, enlace y WhatsApp. <b>Gratis.</b></p>
+      <p class="hero-sub">Talleres, chamba, servicios y máquinas de Gamarra y Lima, sacados de <b>anuncios reales</b>: con foto, enlace y WhatsApp. <b>Gratis.</b></p>
       <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get" data-tour="buscar">
         <label class="search-field">
           <span>Escribe lo que buscas</span>
-          <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|estampado|casacas|corte en La Victoria" autocomplete="off" enterkeyhint="search">
+          <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search">
         </label>
         <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
       </form>
@@ -37,10 +37,18 @@
         <a class="atajo" href="{% url 'avisos:nuevo' %}" data-tour="publicar">
           <i class="ph-fill ph-megaphone" aria-hidden="true"></i>
           <b>Publicar aviso</b>
-          <span>Gratis: pide personal, taller o servicio</span>
+          <span>Gratis: personal, taller, servicio o tu máquina</span>
         </a>
       </nav>
-      <p class="guia-link"><button class="btn-link" type="button" data-abrir="tour-chambatex" data-onboarding-replay="elegir" aria-haspopup="dialog"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Primera vez? Mira cómo funciona (30 s)</button></p>
+      {% if mas_taller %}
+      <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
+        <h2 id="mt-t" class="mas-taller-t">También en ChambaTex</h2>
+        <ul role="list">
+          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
+      <p class="guia-link"><button class="btn-link" type="button" data-abrir="tour-chambatex" data-onboarding-replay="elegir" aria-haspopup="dialog"><i class="ph ph-question" aria-hidden="true"></i>¿Primera vez? Mira cómo funciona (30 s)</button></p>
       {% if total_fichas %}
       <ul class="cifras" role="list">
         <li><b data-contar="{{ total_fichas }}">{{ total_fichas|intcomma }}</b><span>talleres y servicios</span></li>

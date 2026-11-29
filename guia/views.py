@@ -4,6 +4,7 @@ from django.core.cache import cache
 from django.db.models import Count, Prefetch, Q
 from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from avisos.models import Aviso
@@ -62,8 +63,44 @@ def _portada_real():
                                 .annotate(n=Count("tiendas", filter=q_reciente("tiendas__")
                                                   & Q(tiendas__tipo=Tipo.TIENDA)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
+            "mas_taller": _mas_para_tu_taller(),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
+
+
+def _mas_para_tu_taller():
+    """Percy 29-11-2026: además de chamba, talleres y servicios, la portada lleva a máquinas, técnicos, cursos de
+    costura y proveedores de hilos e insumos. Cada acceso dice cuántos hay; si aún no hay, invita a publicar."""
+    from directorio.maquinas import items_venta
+    from directorio.models import Servicio
+    recientes = Perfil.objects.recientes()
+    n_servicio = lambda slug: recientes.filter(tipo=Tipo.PROVEEDOR, servicios__slug=slug).distinct().count()
+    insumos = Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
+    n_insumos = recientes.filter(tipo=Tipo.TIENDA, rubros__in=insumos).distinct().count()
+    hay = set(Servicio.objects.filter(activo=True, slug__in=["tecnico-de-maquinas", "cursos-de-costura"]).values_list("slug", flat=True))
+    accesos = [
+        {"clave": "maquinas", "titulo": "Máquinas", "icono": "ph-gear", "url": reverse("directorio:maquinas"),
+         "n": len(items_venta("maquina")), "cuenta": ("{n} en venta", "{n} en venta"), "vacio": "Compra o vende la tuya"},
+        {"clave": "tecnico", "titulo": "Técnico de máquinas", "icono": "ph-wrench",
+         "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas",
+         "n": n_servicio("tecnico-de-maquinas"), "cuenta": ("{n} repara y da mantenimiento", "{n} reparan y dan mantenimiento"), "vacio": "Reparación y mantenimiento",
+         "solo_si": "tecnico-de-maquinas"},
+        {"clave": "cursos", "titulo": "Cursos de costura", "icono": "ph-book-open",
+         "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura",
+         "n": n_servicio("cursos-de-costura"), "cuenta": ("{n} academia o instructor", "{n} academias e instructores"), "vacio": "Aprende o publica tu curso",
+         "solo_si": "cursos-de-costura"},
+        {"clave": "insumos", "titulo": "Hilos e insumos", "icono": "ph-needle",
+         "url": reverse("directorio:explorar", args=["tiendas"]) + "?" + "&".join(f"rubro={r}" for r in insumos.values_list("slug", flat=True)),
+         "n": n_insumos, "cuenta": ("{n} proveedor de telas, hilos y avíos", "{n} proveedores de telas, hilos y avíos"), "vacio": "Telas, hilos y avíos: publica tu tienda"},
+    ]
+    salida = []
+    for a in accesos:
+        if a.get("solo_si") and a["solo_si"] not in hay:
+            continue
+        # council UX: «1 proveedor» se lee como «aquí no hay nada»; con menos de 3 se dice qué es e invita
+        a["bajada"] = a["cuenta"][a["n"] != 1].format(n=f"{a['n']:,}") if a["n"] >= 3 else a["vacio"]
+        salida.append(a)
+    return salida
 
 
 def _recientes(cuantos=12):
@@ -147,12 +184,24 @@ def buscar(request):
     from directorio.maquinas import FiltroMaquinas, items_venta
     from directorio.maquinas import Consulta, plano
     c = Consulta(q)
+    p = plano(q)
     # Claude 28-11-2026: «remalladora» u «overlock» es una máquina (antes llevaba a Personal). Va a Personal solo si
-    # nombra a la persona: «remalladorista», «maquinista de recta», «busco operario»…
-    persona = re.search(r"\b(\w*ista|maquinist\w*|operari\w*|costurer\w*|personal|chamba|trabajo|"
-                                      r"puesto|necesito|se necesita|cortador(es)?)\b", plano(q))
+    # nombra a la persona: «remalladorista», «maquinista de recta», «busco operario», «aprendiz»…
+    persona = re.search(r"\b(\w*ista|maquinist\w*|operari\w*|costurer\w*|aprendiz\w*|personal|chamba|trabajo|"
+                        r"puesto|necesito|se necesita|cortador(es)?)\b", p)
+    # Percy 29-11-2026: «técnico de remalladora» busca quien la repare (no la máquina); «curso de costura» busca
+    # quien enseñe. Van directo al servicio, antes que la regla de máquinas (council QA: nunca si busca chamba).
+    if not persona and re.search(r"\b(tecnicos?|mecanicos?)\b|\b(repar\w*|mantenimiento)\b.*\b(maquinas?|recta|remalladoras?|overlock)\b", p):
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas")
+    if not persona and re.search(r"\b(cursos?|academias?)\b|\bclases?\b.*\b(costura|coser|corte|confeccion|moldes?|patronaje|bordado)\b", p):
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura")
     if (c.marca or c.tipos) and not persona:
         return redirect(f"/maquinas/?{get.urlencode()}")
+    # Percy 29-11-2026: «hilos», «telas», «avíos» son insumos (tiendas), salvo que nombre un servicio o una prenda
+    # («ojales y botones», «corte de tela», «polos tela jersey») y solo si hay tiendas que lo tengan (council QA)
+    if (not persona and re.search(r"\b(hilos?|conos?|telas?|avios?|insumos?|cierres?|botones|elasticos?|etiquetas?|marquillas?)\b", p)
+            and not _nombra_servicio_o_prenda(p) and Busqueda(Tipo.TIENDA, get).contar()):
+        return redirect(f"/{RUTA_TIPO[Tipo.TIENDA]}/?{get.urlencode()}")
     if not persona:  # «remalladorista» busca personas, aunque «remall…» también nombre una máquina
         conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
@@ -160,11 +209,23 @@ def buscar(request):
     return redirect(f"/{ruta}/?{get.urlencode()}")
 
 
+def _nombra_servicio_o_prenda(p):
+    """¿El texto (plano) nombra un servicio o una prenda del catálogo? «ojales y botones» → Ojal y botón."""
+    from directorio.management.commands.importar_hipertex import buscador
+    from directorio.models import Prenda, Servicio
+    t = f" {p} "
+    return any(len(clave) >= 4 and f" {clave}" in t for modelo in (Servicio, Prenda) for clave in buscador(modelo))
+
+
 def _seccion_por_palabra(q):
     """Sin resultados en ninguna parte: la sección que corresponde a lo que nombró (tela → tiendas, rectista →
     maquinistas, bordado → servicios). Así ve el «aún no hay…» que le toca y no talleres que no buscó."""
     from directorio.management.commands.importar_hipertex import buscador, encontrar
     from directorio.models import Especialidad, Rubro, Servicio
+    from directorio.maquinas import plano
+    t = f" {plano(q)} "  # council QA 29-11-2026: «ojales y botones» nombra un servicio (ojal) antes que un insumo (botones)
+    if any(len(clave) >= 4 and f" {clave}" in t for clave in buscador(Servicio)):
+        return RUTA_TIPO[Tipo.PROVEEDOR]
     for modelo, tipo in ((Rubro, Tipo.TIENDA), (Especialidad, Tipo.MAQUINISTA), (Servicio, Tipo.PROVEEDOR)):
         indice = buscador(modelo)
         if any(encontrar(indice, palabra) for palabra in q.split() if len(palabra) > 3):

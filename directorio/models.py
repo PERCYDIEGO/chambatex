@@ -108,6 +108,13 @@ PRIOR_PESO = 5
 # con dueño, las registradas y las de ejemplo salen siempre. Nada se borra: la ficha sigue en su enlace y vuelve a
 # las listas apenas el buscador vea un anuncio nuevo suyo.
 DIAS_RECIENTES = 7
+# Percy 29-11-2026: «en marketplace que traiga de 30 días». Las publicaciones de Facebook Marketplace (máquinas en
+# venta) siguen activas semanas: se cargan y salen en /maquinas/ si son de los últimos 30 días.
+DIAS_MARKETPLACE = 30
+
+
+def es_marketplace(enlace):
+    return "/marketplace/" in str((enlace or {}).get("url") or "")
 
 
 def q_reciente(prefijo=""):

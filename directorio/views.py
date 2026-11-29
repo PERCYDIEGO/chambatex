@@ -62,9 +62,13 @@ def explorar(request, ruta="talleres"):
     if productos:
         pagina.object_list = armar_productos(pagina.object_list)
     grupos = b.grupos()
+    chips, frecuentes = b.chips(grupos), b.frecuentes(grupos, request.GET)
+    # Claude 29-11-2026 (council UI): un filtro activo que ya sale como pastilla rápida con su × no se repite en «Filtros activos»
+    en_pastilla = {(f["clave"], f["valor"]) for f in frecuentes if f.get("activa")}
     return render(request, "directorio/explorar.html", {
         "tipo": tipo, "ruta": ruta, "titulo": TITULOS[tipo], "pagina": pagina, "busqueda": b, "grupos": grupos,
-        "chips": b.chips(grupos), "frecuentes": b.frecuentes(grupos, request.GET), "ordenes": ORDENES,
+        "chips": chips, "chips_sueltos": [c for c in chips if (c["clave"], c["valor"]) not in en_pastilla],
+        "frecuentes": frecuentes, "ordenes": ORDENES,
         "pestanas": pestanas(),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300),
         "pedidos_n": PedidoVisto.resumen()["total"],  # pedidos vistos en grupos: también salen en «Clientes»

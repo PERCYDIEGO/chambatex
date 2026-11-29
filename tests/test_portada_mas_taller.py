@@ -64,3 +64,25 @@ class MasParaTuTallerTests(TestCase):
         zona = Zona.objects.first()
         r = self.client.get("/proveedores/", {"servicio": "cursos-de-costura", "zona": zona.slug})
         self.assertNotContains(r, "Quiero aprender")
+
+
+class CorrigeTodoTests(TestCase):
+    """Percy 29-11-2026 «corrige todo»: insumos, servicios nombrados y filtros sin repetir."""
+
+    def setUp(self):
+        cache.clear()
+
+    def test_telas_va_a_tiendas_aunque_no_haya(self):
+        r = self.client.get("/buscar/", {"q": "telas"})
+        self.assertEqual(r["Location"], "/tiendas/?q=telas")
+        r = self.client.get("/tiendas/", {"q": "telas"})
+        self.assertContains(r, "Aún no hay tiendas con «telas»")
+        self.assertContains(r, "?tipo=compra&amp;categoria=insumo")
+
+    def test_ojales_y_botones_va_al_servicio(self):
+        self.assertEqual(self.client.get("/buscar/", {"q": "ojales y botones"})["Location"],
+                         "/proveedores/?servicio=ojal-y-boton")
+
+    def test_filtro_activo_no_se_repite(self):
+        r = self.client.get("/proveedores/", {"servicio": "cursos-de-costura"})
+        self.assertEqual(r.content.decode().count(">Servicio: Cursos de costura"), 1)  # visible una vez (el aria-label es de la misma pastilla)

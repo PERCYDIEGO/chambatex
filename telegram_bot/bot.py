@@ -935,7 +935,28 @@ def manejar_actualizacion(actualizacion):
         enviar(chat, f"⚠️ Error: {esc(error)}")
 
 
+PUERTO_CANDADO = 47831  # Claude 29-11-2026: un solo bot (regla «un servicio = un proceso»)
+
+
+def tomar_candado():
+    """Reserva un puerto local mientras el bot vive. Si otro bot ya lo tiene, devuelve None y este se cierra.
+    Si el bot muere (aunque sea de golpe, como cuando se cae el disco D:), Windows libera el puerto solo."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        s.bind(("127.0.0.1", PUERTO_CANDADO))
+        s.listen(1)
+        return s
+    except OSError:
+        s.close()
+        return None
+
+
 def main():
+    candado = tomar_candado()
+    if candado is None:
+        log("ya hay otro bot de ChambaTex corriendo: este se cierra")
+        return
     if not TOKEN:
         log("sin TELEGRAM_TOKEN en telegram_bot/.env")
         return

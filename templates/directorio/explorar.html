@@ -79,7 +79,7 @@
     {% if chips or busqueda.q %}
     <div class="chips" aria-label="Filtros activos">
       {% if busqueda.q %}<a class="chip" href="{% url_con q=None %}" aria-label="Quitar búsqueda {{ busqueda.q }}">Búsqueda: {{ busqueda.q }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endif %}
-      {% for c in chips %}<a class="chip" href="{% url_sin_valor c.clave c.valor %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}
+      {% for c in chips_sueltos %}<a class="chip" href="{% url_sin_valor c.clave c.valor %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}
       <a class="btn-link" href="/{{ ruta }}/">Limpiar filtros</a>
     </div>
     {% endif %}
@@ -100,6 +100,9 @@
     <div class="empty"><i class="ph ph-wrench" aria-hidden="true"></i><p>Aún no hay técnicos aquí. Publica qué máquina se malogró y te escriben.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Se malogró mi máquina</a><a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Soy técnico</a></div>
     {% elif tipo == "tienda" and not busqueda.q and not chips %}
     <div class="empty"><i class="ph ph-spiral" aria-hidden="true"></i><p>Todavía hay pocas tiendas de telas e insumos. ¿Vendes telas, hilos o avíos? Crea tu ficha gratis. ¿Buscas máquinas? Están en su sección.</p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a><a class="btn" href="{% url 'directorio:maquinas' %}"><i class="ph ph-gear" aria-hidden="true"></i>Ver máquinas</a></div>
+    {% elif tipo == "tienda" and busqueda.q %}
+    {# Percy 29-11-2026: «telas», «hilos» llegan aquí aunque aún haya pocas tiendas: decir qué hacer, no «prueba con polos» #}
+    <div class="empty"><i class="ph ph-storefront" aria-hidden="true"></i><p>Aún no hay tiendas con «{{ busqueda.q }}». Publica que lo buscas y te escriben los que venden.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=insumo"><i class="ph ph-megaphone" aria-hidden="true"></i>Busco comprar</a><a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Vendo: crear mi ficha</a><a class="btn-link" href="/{{ ruta }}/">Ver todas las tiendas</a></div>
     {% elif busqueda.q or chips %}
     <div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>No encontramos nada con esa búsqueda. Prueba con «polos», «jeans» o «Gamarra», o quita algún filtro.</p><a class="btn" href="/{{ ruta }}/">Quitar filtros</a></div>
     {% else %}

@@ -200,13 +200,27 @@ def buscar(request):
     # Percy 29-11-2026: «hilos», «telas», «avíos» son insumos (tiendas), salvo que nombre un servicio o una prenda
     # («ojales y botones», «corte de tela», «polos tela jersey») y solo si hay tiendas que lo tengan (council QA)
     if (not persona and re.search(r"\b(hilos?|conos?|telas?|avios?|insumos?|cierres?|botones|elasticos?|etiquetas?|marquillas?)\b", p)
-            and not _nombra_servicio_o_prenda(p) and Busqueda(Tipo.TIENDA, get).contar()):
+            and not _nombra_servicio_o_prenda(p)):
+        # Percy 29-11-2026 «corrige todo»: aunque aún haya pocas tiendas, «telas» no debe abrir máquinas en venta
         return redirect(f"/{RUTA_TIPO[Tipo.TIENDA]}/?{get.urlencode()}")
     if not persona:  # «remalladorista» busca personas, aunque «remall…» también nombre una máquina
         conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
+    servicio = _servicio_nombrado(p)
+    if servicio and not persona and (not mejor[0] or mejor[2] == "maquinas"):
+        # «ojales y botones»: nombra un servicio; antes ganaban las máquinas porque algún anuncio decía «botones»
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + f"?servicio={servicio.slug}")
     ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)
     return redirect(f"/{ruta}/?{get.urlencode()}")
+
+
+def _servicio_nombrado(p):
+    """El servicio del catálogo que nombra el texto plano (la clave más larga gana), o None."""
+    from directorio.management.commands.importar_hipertex import buscador
+    from directorio.models import Servicio
+    t = f" {p} "
+    claves = sorted((c for c in buscador(Servicio) if len(c) >= 4 and f" {c}" in t), key=len, reverse=True)
+    return buscador(Servicio)[claves[0]] if claves else None
 
 
 def _nombra_servicio_o_prenda(p):

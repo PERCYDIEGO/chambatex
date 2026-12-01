@@ -95,7 +95,7 @@ Dos ambientes, cada uno con su base propia en Supabase (región São Paulo, la m
 
 | Ambiente | Para qué | Vercel | Supabase |
 |---|---|---|---|
-| **Producción** | lo que ve la gente: https://chambatex.vercel.app | `vercel deploy --prod` | proyecto `chambatex` (sa-east-1) |
+| **Producción** | lo que ve la gente: https://www.chambatex.pe | `vercel deploy --prod` | proyecto `chambatex` (sa-east-1) |
 | **Desarrollo** | probar cambios antes | `vercel deploy` (vista previa, privada) | mismo proyecto, esquema `dev` y buckets `dev-…` |
 
 - Entrada de Vercel: `api/index.py` + `vercel.json` (todas las rutas van a Django). Región `gru1` (São Paulo).

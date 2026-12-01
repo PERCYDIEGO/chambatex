@@ -37,6 +37,7 @@ def _portada_real():
     """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
     prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
     from directorio.busqueda import buscan_personal
+    from directorio.maquinas import items_venta
     from directorio.models import Prenda, Servicio
 
     def calcular():
@@ -64,6 +65,7 @@ def _portada_real():
                                                   & Q(tiendas__tipo=Tipo.TIENDA)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
             "mas_taller": _mas_para_tu_taller(),
+            "n_maquinas": len(items_venta("maquina")),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
 
@@ -78,9 +80,8 @@ def _mas_para_tu_taller():
     insumos = Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
     n_insumos = recientes.filter(tipo=Tipo.TIENDA, rubros__in=insumos).distinct().count()
     hay = set(Servicio.objects.filter(activo=True, slug__in=["tecnico-de-maquinas", "cursos-de-costura"]).values_list("slug", flat=True))
+    # Claude 01-12-2026 (Percy: «hay 2 veces máquinas»): Máquinas ya es el atajo «Busco máquina»; su cuenta va ahí
     accesos = [
-        {"clave": "maquinas", "titulo": "Máquinas", "icono": "ph-gear", "url": reverse("directorio:maquinas"),
-         "n": len(items_venta("maquina")), "cuenta": ("{n} en venta", "{n} en venta"), "vacio": "Compra o vende la tuya"},
         {"clave": "tecnico", "titulo": "Técnico de máquinas", "icono": "ph-wrench",
          "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas",
          "n": n_servicio("tecnico-de-maquinas"), "cuenta": ("{n} repara y da mantenimiento", "{n} reparan y dan mantenimiento"), "vacio": "Reparación y mantenimiento",
@@ -166,10 +167,19 @@ def inicio(request):
         "guias": Articulo.objects.filter(publicado=True).exclude(categoria=Articulo.Categoria.FERIA)[:4],
         "zonas": zonas,
         "hay_demo": PrecioReferencia.objects.filter(origen="demo").exists() or Articulo.objects.filter(origen="demo").exists(),
+        "pedidos_resumen": _pedidos_resumen(),  # Claude 30-11-2026: bloque «¿Tienes taller?» de la portada
         "destacados": list(Perfil.objects.recientes().filter(destacado_hasta__gt=timezone.now())
                            .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
                            .order_by("?")[:3]),
     })
+
+
+def _pedidos_resumen():
+    try:
+        from avisos.models import PedidoVisto
+        return PedidoVisto.resumen()
+    except Exception:  # noqa: BLE001 — la portada nunca se cae por esto
+        return {"total": 0, "prendas": []}
 
 
 def buscar(request):
@@ -195,6 +205,8 @@ def buscar(request):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas")
     if not persona and re.search(r"\b(cursos?|academias?)\b|\bclases?\b.*\b(costura|coser|corte|confeccion|moldes?|patronaje|bordado)\b", p):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura")
+    if not persona and re.search(r"\bbordados?\b", p) and not re.search(r"\bbordadoras?\b", p):
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?" + get.urlencode())
     if (c.marca or c.tipos) and not persona:
         return redirect(f"/maquinas/?{get.urlencode()}")
     # Percy 29-11-2026: «hilos», «telas», «avíos» son insumos (tiendas), salvo que nombre un servicio o una prenda
@@ -293,12 +305,22 @@ def articulo(request, slug):
     return render(request, "guia/articulo.html", {"a": a, "otros": otros})
 
 
+def _contar_en_zona(tipo, slug):
+    from directorio.busqueda import Busqueda as _B
+    from directorio.views import productos_tienda
+    b = _B(tipo, QueryDict(f"zona={slug}"))
+    return len(productos_tienda(b)) if tipo == Tipo.TIENDA else b.contar()
+
+
 def zonas(request):
     def calcular():
         filas = []
         for z in (Zona.objects.filter(activo=True)
                   .annotate(**{f"n_{t}": Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=t)) for t in Tipo.values})):
-            cuentas = [{"ruta": RUTA_TIPO[t], "titulo": TITULOS[t], "icono": ICONOS_TIPO[t], "n": getattr(z, f"n_{t}")}
+            # Claude 01-12-2026 (auditoría): «Talleres 180» o «Telas e insumos 135» llevaban a 56 y a 0. Cada chip cuenta
+            # igual que la sección a la que lleva (Talleres sin los que solo buscan personal, Telas sin máquinas)
+            cuentas = [{"ruta": RUTA_TIPO[t], "titulo": TITULOS[t], "icono": ICONOS_TIPO[t],
+                        "n": _contar_en_zona(t, z.slug) if getattr(z, f"n_{t}") else 0}
                        for t in Tipo.values]
             filas.append({"zona": z, "cuentas": cuentas, "total": sum(c["n"] for c in cuentas)})
         filas.sort(key=lambda f: (-f["total"], f["zona"].orden, f["zona"].nombre))

@@ -13,7 +13,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 B = "http://127.0.0.1:8101"
-URL_PUBLICA = "chambatex.vercel.app"
+URL_PUBLICA = "www.chambatex.pe"  # Percy 01-12-2026: producción es www.chambatex.pe, no Vercel
 R = Path(__file__).resolve().parents[1]
 OUT = R / "datos" / "videos"
 TMP = OUT / "_tmp"

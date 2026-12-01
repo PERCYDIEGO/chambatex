@@ -27,10 +27,12 @@ _AVATAR_PERMITIDOS = {
 
 
 def robots(request):
-    if settings.MODO_PRUEBA:  # una URL de prueba no debe quedar en Google
+    from sitio.context import es_indexable
+    if not es_indexable(request):  # una URL de prueba o un dominio duplicado (vercel.app) no debe quedar en Google
         return HttpResponse("User-agent: *\nDisallow: /", content_type="text/plain")
-    lineas = ["User-agent: *", "Disallow: /cuenta/", "Disallow: /contactar/", f"Disallow: /{settings.ADMIN_RUTA}/",
-              f"Sitemap: {settings.SITIO_URL}/sitemap.xml"]
+    dominio = f"https://{settings.DOMINIO_CANONICO}" if settings.DOMINIO_CANONICO else f"{request.scheme}://{request.get_host()}"
+    # Claude 01-12-2026: la ruta del admin NO va aquí (robots.txt es público y la delataba); el admin ya pide clave
+    lineas = ["User-agent: *", "Disallow: /cuenta/", "Disallow: /contactar/", f"Sitemap: {dominio}/sitemap.xml"]
     return HttpResponse("\n".join(lineas), content_type="text/plain")
 
 

@@ -16,9 +16,11 @@ class MasParaTuTallerTests(TestCase):
 
     def test_portada_muestra_los_cuatro_accesos(self):
         r = self.client.get("/")
-        for texto in ["También en ChambaTex", "Máquinas", "Técnico de máquinas", "Cursos de costura", "Hilos e insumos",
+        for texto in ["También en ChambaTex", "Busco máquina", "Técnico de máquinas", "Cursos de costura", "Hilos e insumos",
                       "?servicio=tecnico-de-maquinas", "?servicio=cursos-de-costura", "Aprende o publica tu curso"]:
             self.assertContains(r, texto)
+        # Percy 01-12-2026: «Máquinas» no se repite: ya es el atajo «Busco máquina»
+        self.assertNotContains(r, "<b>Máquinas<span")
 
     def test_con_menos_de_3_invita_a_publicar(self):
         zona = Zona.objects.first()

@@ -207,4 +207,49 @@ def limpiar(ruta, lineas) -> Image.Image | None:
         if abajo - arriba < max(60, alto * 0.18):  # casi todo era nombre y comentarios: no vale la pena mostrarla
             return None
         im = im.crop((0, arriba, im.size[0], abajo))
-    return im
+    return recortar_captura(im)
+
+
+def _franjas_negras(im):
+    """Filas casi negras y lisas (las bandas de una foto vista en la galería del celular)."""
+    from PIL import ImageStat
+    g = im.convert("L")
+    ancho, alto = g.size
+    paso = max(1, alto // 400)
+    filas = []
+    for y in range(0, alto, paso):
+        st = ImageStat.Stat(g.crop((0, y, ancho, y + 1)))
+        filas.append((y, st.mean[0] < 28 and st.stddev[0] < 10))
+    return filas, paso
+
+
+def recortar_captura(im):
+    """Claude 01-12-2026 (Percy «corrige todo»): captura de una foto abierta en la galería del celular (hora, flecha,
+    franjas negras, la foto y los botones abajo). Si hay una franja negra arriba y otra abajo, deja solo la foto del
+    medio. Es conservador: sin las dos franjas (o si lo del medio es muy poco) devuelve la imagen tal cual."""
+    ancho, alto = im.size
+    if alto < 200:
+        return im
+    filas, paso = _franjas_negras(im)
+    minimo = max(3, int(alto * 0.04 / paso))  # una franja de verdad mide al menos el 4 % del alto
+
+    def primera_franja(orden):
+        racha, ini = 0, None
+        for y, negra in orden:
+            if negra:
+                racha += 1
+                ini = y if ini is None else ini
+            else:
+                if racha >= minimo:
+                    return ini, y
+                racha, ini = 0, None
+        return None
+
+    arriba = primera_franja([f for f in filas if f[0] < alto * 0.45])
+    abajo = primera_franja([f for f in reversed(filas) if f[0] > alto * 0.55])
+    if not arriba or not abajo:
+        return im
+    y0, y1 = arriba[1], abajo[1] + paso  # fin de la franja de arriba / inicio de la de abajo
+    if y1 - y0 < alto * 0.2:
+        return im
+    return im.crop((0, y0, ancho, y1))

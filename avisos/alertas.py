@@ -99,7 +99,7 @@ def texto_alerta(envio) -> str:
 
 def _url_aviso(aviso) -> str:
     from django.conf import settings
-    base = (getattr(settings, "SITIO_URL", "") or "https://chambatex.vercel.app").rstrip("/")
+    base = (getattr(settings, "SITIO_URL", "") or "https://www.chambatex.pe").rstrip("/")
     if aviso.perfil_id and aviso.perfil.activo:
         return f"{base}{aviso.perfil.get_absolute_url()}#aviso-{aviso.pk}"
     return f"{base}/avisos/?tipo=personal#aviso-{aviso.pk}"

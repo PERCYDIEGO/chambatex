@@ -74,7 +74,7 @@ def entrar(request):
             return redirect(_con_next("/cuenta/crear-clave/", sig))
     form = EntrarForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request)):
+        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request), request.get_host()):
             form.add_error(None, "Confirma que eres una persona real y vuelve a intentar.")
         else:
           cel, clave = form.cleaned_data["celular"], form.cleaned_data["clave"]
@@ -125,7 +125,7 @@ def registro(request):
         request.session["ref"] = invitacion.codigo
     form = RegistroForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request)):
+        if not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request), request.get_host()):
             form.add_error(None, "Confirma que eres una persona real y vuelve a intentar.")
         else:
             cel = form.cleaned_data["celular"]

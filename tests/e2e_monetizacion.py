@@ -15,6 +15,7 @@ from directorio.models import Zona
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 CAP = Path(__file__).resolve().parents[1] / "datos" / "capturas" / "e2e_monetizacion"
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 
 
 class MonetizacionNavegador(StaticLiveServerTestCase):
@@ -40,7 +41,7 @@ class MonetizacionNavegador(StaticLiveServerTestCase):
         for u in (taller, usado):
             Perfil.objects.create(tipo="taller", nombre=u.nombre, dueno=u, descripcion="Confecciono polos")
         PedidoVisto.objects.filter(pk=pedidos[2].pk).update(publicado=timezone.now() - timedelta(hours=60))  # sin respuesta
-        casos = (("taller_gratis", taller, "1 cliente gratis"), ("taller_usado", usado, "Escríbele con el plan Ilimitado"),
+        casos = (("taller_gratis", taller, "3 clientes por semana"), ("taller_usado", usado, "Escríbele con el plan Ilimitado"),
                  ("maquinista", maquinista, "Ver talleres que buscan personal"))
         with sync_playwright() as p:
             b = p.chromium.launch()
@@ -48,6 +49,7 @@ class MonetizacionNavegador(StaticLiveServerTestCase):
                                      ("movil_oscuro", {"width": 390, "height": 844}, "dark")):
                 for caso, u, texto in casos:
                     ctx = b.new_context(viewport=vp, color_scheme=tema)
+                    ctx.add_init_script(SIN_TOUR)
                     ctx.add_cookies([{"name": "sessionid", "value": self._sesion(u), "url": self.live_server_url}])
                     pg = ctx.new_page(); errores = []
                     pg.on("pageerror", lambda e: errores.append(str(e)))

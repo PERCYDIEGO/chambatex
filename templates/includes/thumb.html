@@ -7,7 +7,8 @@
     <span class="sin-foto-txt" aria-hidden="true"><i class="ph {{ perfil|icono_ficha }} icono"></i>
       {% if perfil.tipo == "tienda" and perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>
       {% elif perfil.tipo == "proveedor" and perfil.servicios.all %}<span class="rotulo">{{ perfil.servicios.all.0.nombre }}</span>
-      {% elif perfil.tipo == "taller" and perfil.prendas.all %}<span class="rotulo">{{ perfil.prendas.all.0.nombre }}</span>{% endif %}
+      {% elif perfil.tipo == "taller" and perfil.prendas.all %}<span class="rotulo">{{ perfil.prendas.all.0.nombre }}</span>
+      {% elif perfil.tipo == "maquinista" and perfil.especialidad %}<span class="rotulo">{{ perfil.especialidad.nombre }}</span>{% endif %}{# Claude 01-12-2026: el personal también dice su oficio, no solo un ícono #}
     </span>
   {% endif %}
   {% if con_sello %}

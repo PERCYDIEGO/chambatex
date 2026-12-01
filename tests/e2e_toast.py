@@ -10,6 +10,7 @@ from directorio.models import Zona
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 CAP = Path(__file__).resolve().parents[1] / "datos" / "capturas" / "e2e_toast"
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 
 
 class ToastNavegador(StaticLiveServerTestCase):
@@ -22,13 +23,14 @@ class ToastNavegador(StaticLiveServerTestCase):
         with sync_playwright() as p:
             b = p.chromium.launch()
             ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+            ctx.add_init_script(SIN_TOUR)
             ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
             pg = ctx.new_page(); errores = []
             pg.on("pageerror", lambda e: errores.append(str(e)))
             pg.goto(self.live_server_url + "/cuenta/bienvenida/")
             pg.check("input[name=rol][value=cliente]", force=True); pg.fill("input[name=nombre]", "Marca Sol")
             pg.locator("main form button[type=submit]").first.click(); pg.wait_for_load_state()
-            self.assertIn("/avisos/nuevo", pg.url)
+            self.assertIn("/cuenta/empecemos/", pg.url)
             self.assertEqual(pg.locator(".toast").count(), 1, "debe aparecer el aviso «Listo…»")
             pg.click("input[name=titulo]")
             self.assertEqual(pg.locator(".toast").count(), 0, "el aviso debe quitarse al empezar a escribir")

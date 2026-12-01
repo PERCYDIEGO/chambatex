@@ -18,12 +18,14 @@ from resenas.models import Resena
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 CAP = Path(__file__).resolve().parents[1] / "datos" / "capturas" / "e2e_resenas_confianza"
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 
 
 class ResenasConfiablesNavegador(StaticLiveServerTestCase):
     def _ctx(self, b, usuario, vp, tema):
         c = Client(); c.force_login(usuario)
         ctx = b.new_context(viewport=vp, color_scheme=tema)
+        ctx.add_init_script(SIN_TOUR)
         ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
         pg = ctx.new_page(); pg.errores = []; pg.consola = []; pg.fallos = []
         pg.on("pageerror", lambda e: pg.errores.append(str(e)))
@@ -38,7 +40,7 @@ class ResenasConfiablesNavegador(StaticLiveServerTestCase):
     def test_recordatorio_resena_y_sello(self):
         from playwright.sync_api import sync_playwright
         CAP.mkdir(parents=True, exist_ok=True)
-        zona = Zona.objects.get(slug="gamarra")
+        zona, _ = Zona.objects.get_or_create(slug="gamarra", defaults={"nombre": "Gamarra", "activo": True})
         for nombre, vp, tema, sufijo in (("escritorio_claro", {"width": 1440, "height": 900}, "light", "1"),
                                          ("movil_oscuro", {"width": 390, "height": 844}, "dark", "2")):
             cache.clear()

@@ -9,13 +9,16 @@ log = logging.getLogger("chambatex.turnstile")
 VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
 
-def activo() -> bool:
-    return bool(getattr(settings, "TURNSTILE_SITE_KEY", "") and getattr(settings, "TURNSTILE_SECRET_KEY", ""))
+def activo(host: str = "") -> bool:
+    if not (getattr(settings, "TURNSTILE_SITE_KEY", "") and getattr(settings, "TURNSTILE_SECRET_KEY", "")):
+        return False
+    hosts = getattr(settings, "TURNSTILE_HOSTS", [])
+    return not (hosts and host and host.split(":")[0].lower() not in hosts)
 
 
-def verificar(token: str, remoteip: str = "") -> bool:
-    """Valida el token de Cloudflare Turnstile. Si no está configurado, no bloquea."""
-    if not activo():
+def verificar(token: str, remoteip: str = "", host: str = "") -> bool:
+    """Valida el token de Cloudflare Turnstile. Si no está configurado (o el dominio no está autorizado), no bloquea."""
+    if not activo(host):
         return True
     token = (token or "").strip()
     if not token:

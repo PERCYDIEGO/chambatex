@@ -294,6 +294,13 @@ class AltaFichaForm(forms.ModelForm):
             # se pide aquí mismo para que la bienvenida («5 clientes») se pueda usar apenas termina el alta
             self.fields["descripcion"].required = False
             self.pide_presentacion = tipo in ("taller", "proveedor")
+            if self.pide_presentacion:
+                # Claude 01-12-2026 (prueba en prod): decía «(opcional)» y luego exigía texto o foto. Ahora se dice antes:
+                # uno de los dos, sin la marca de opcional.
+                self.fields["descripcion"].label = "¿Qué haces? Escribe una línea o sube una foto abajo"
+                self.fields["descripcion"].obligatorio_si_se_ve = True
+                self.fields["avatar"].obligatorio_si_se_ve = True
+                self.fields["avatar"].help_text = "Si escribiste la línea de arriba, la foto puede esperar: te ponemos un dibujo."
             self.order_fields(["zona", "descripcion", "avatar"])
 
     def clean_descripcion(self):

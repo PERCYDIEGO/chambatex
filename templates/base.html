@@ -8,7 +8,7 @@
 <meta name="description" content="{{ desc_pag }}">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111319">
-{% if modo_prueba %}<meta name="robots" content="noindex,nofollow">{% endif %}
+{% if not indexable %}<meta name="robots" content="noindex,nofollow">{% endif %}
 <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if request.GET.pagina.isdigit and request.GET.pagina|add:0 > 1 %}?pagina={{ request.GET.pagina|urlencode }}{% endif %}{% endblock %}">
 {% block meta %}{% endblock %}
 <meta property="og:site_name" content="{{ sitio.nombre_sitio }}">
@@ -19,6 +19,7 @@
 <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
 <meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-chambatex.png' %}{% endblock %}">
 <meta name="twitter:card" content="summary_large_image">
+<script>try{if(localStorage.getItem("chambatex-prueba-visto"))document.documentElement.classList.add("sin-aviso-prueba")}catch(e){}</script>
 <script>try{var t=localStorage.getItem("chambatex-tema");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script>try{var g=localStorage.getItem("chambatex-onboarding-activo");document.documentElement.setAttribute("data-onboarding",g==="0"?"0":"1")}catch(e){document.documentElement.setAttribute("data-onboarding","1")}document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("onboarding-toggle");if(!b)return;var on=document.documentElement.getAttribute("data-onboarding")!=="0";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("data-estado",on?"sí":"no");b.classList.toggle("apagado",!on);});</script>
 <link rel="icon" href="{% static 'icons/favicon-32.png' %}" sizes="32x32" type="image/png">
@@ -34,30 +35,31 @@
 </head>
 <body data-autenticado="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-rol="{{ user.rol|default:'' }}" data-tiene-ficha="{% if user.is_authenticated and user.tiene_ficha_propia %}1{% else %}0{% endif %}" data-onboarding-journey="">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-{% if modo_prueba %}<div class="aviso-prueba" role="note"><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: puede tener errores y los datos podrían reiniciarse. Cuéntanos qué mejorar.</div>{% endif %}
+{# Claude 01-12-2026 (Percy «corrige todo»): la franja ya no ocupa todas las páginas: se cierra con × y no vuelve #}
+{% if modo_prueba %}<div class="aviso-prueba" role="note" data-aviso-prueba><span><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: cuéntanos qué mejorar.</span><button type="button" class="aviso-prueba-x" data-cerrar-prueba aria-label="Cerrar aviso de versión de prueba"><i class="ph ph-x" aria-hidden="true"></i></button></div>{% endif %}
 <header class="top">
   <div class="wrap">
     <div class="marca">
       <a class="logo" href="/" aria-label="{{ sitio.nombre_sitio }}, inicio">{% include "includes/logo.svg" %}{{ sitio.nombre_sitio }}</a>
-      {% if leads_actualizado.fin %}<p class="leads-al-dia" title="Última actualización de los leads: {{ leads_actualizado.txt }}"><i class="ph ph-clock-clockwise" aria-hidden="true"></i><span class="lad-largo">Leads actualizados <time datetime="{{ leads_actualizado.fin|date:'c' }}">{{ leads_actualizado.txt }}</time></span><span class="lad-corto" aria-hidden="true">{{ leads_actualizado.corto }}</span></p>{% endif %}
+      {% if datos_actualizado.fin %}<p class="leads-al-dia" title="Última actualización de los datos: {{ datos_actualizado.txt }}"><i class="ph ph-clock-clockwise" aria-hidden="true"></i><span class="lad-largo">Datos actualizados <time datetime="{{ datos_actualizado.fin|date:'c' }}">{{ datos_actualizado.txt }}</time></span><span class="lad-corto" aria-hidden="true">{{ datos_actualizado.corto }}</span></p>{% endif %}
     </div>
     {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
     <nav class="nav" aria-label="Principal">
-      <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Buscar</a>
+      <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}>Talleres</a>
       <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}>Avisos</a>
       <a class="nav-planes" href="{% url 'avisos:planes' %}" {% if s == "avisos" and u == "planes" %}aria-current="page"{% endif %}>Planes</a>
-      <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Precios</a>
+      <a href="{% url 'guia:guias' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Guías</a>{# Claude 01-12-2026: «Precios» estaba vacío; la sección guía (guías, precios, zonas) entra por Guías #}
       <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}>Preguntas</a>
     </nav>
     {% endwith %}
     <div class="top-actions">
       {% if user.is_authenticated %}<a class="btn btn-ghost btn-icon btn-contador" href="{% url 'chat:bandeja' %}" aria-label="Mensajes{% if chat_sin_leer %}: {{ chat_sin_leer }} conversaci{{ chat_sin_leer|pluralize:'ón,ones' }} con mensajes nuevos{% endif %}" {% if request.resolver_match.app_name == "chat" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i><span class="btn-contador-txt" aria-hidden="true">Mensajes</span>{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span>{% endif %}</a>{% endif %}
       <button class="btn btn-ghost btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button>
-      <button class="btn btn-ghost onboarding-toggle" id="onboarding-toggle" type="button" aria-pressed="true" data-onboarding-toggle aria-label="Guías" data-estado="sí" title="Guías paso a paso: prender o apagar"><i class="ph ph-book-open-text" aria-hidden="true"></i><span class="onboarding-toggle-txt" aria-hidden="true">Guías</span><span class="onboarding-switch" aria-hidden="true"></span></button>
-      <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+      <button class="btn btn-ayuda" type="button" aria-label="Ayuda" title="Ayuda" data-ayuda-abrir aria-haspopup="dialog" aria-controls="ayuda-chambatex"><i class="ph ph-question" aria-hidden="true"></i><span>Ayuda</span></button>
+      <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}" data-tour="publicar"><i class="ph ph-plus" aria-hidden="true"></i><span>Publicar<span class="pub-aviso"> aviso</span></span></a>
       {% if user.is_authenticated %}
       <details class="menu">
-        <summary class="btn" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
+        <summary class="btn" data-tour="cuenta" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
         <div class="menu-list">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% endif %}
           <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
@@ -112,15 +114,16 @@
 </footer>
 
 {% with s=request.resolver_match.app_name u=request.resolver_match.url_name %}
+{# Claude 30-11-2026 (Percy «si», council UX): 5 botones con nombres que coinciden con las pantallas #}
 <nav class="bottom" aria-label="Principal en celular">
   <a href="/" {% if u == "inicio" %}aria-current="page"{% endif %}><i class="ph ph-house" aria-hidden="true"></i>Inicio</a>
-  <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</a>
-  <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u != "planes" %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
-  <a class="nav-planes" href="{% url 'avisos:planes' %}" {% if s == "avisos" and u == "planes" %}aria-current="page"{% endif %}><i class="ph ph-sparkle" aria-hidden="true"></i>Planes</a>
-  {% if user.is_authenticated %}{# con cuenta, Mensajes reemplaza a Precios (sigue en el menú de arriba) #}
-  <a href="{% url 'chat:bandeja' %}" class="btn-contador" {% if s == "chat" %}aria-current="page"{% endif %}><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Mensajes{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span><span class="sr-only">, {{ chat_sin_leer }} con mensajes nuevos</span>{% endif %}</a>
+  <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" and u != "mi_ficha" or u == "buscar" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</a>
+  <a class="bottom-publicar" data-tour="publicar" href="{% url 'avisos:nuevo' %}" {% if u == "nuevo" %}aria-current="page"{% endif %}><span class="bottom-mas" aria-hidden="true"><i class="ph ph-plus"></i></span>Publicar</a>
+  <a href="{% url 'avisos:lista' %}?tipo=personal" {% if s == "avisos" and u == "lista" and request.GET.tipo != "taller" and not request.GET.mios %}aria-current="page"{% endif %}><i class="ph ph-hand-waving" aria-hidden="true"></i>Chamba</a>
+  {% if user.is_authenticated %}
+  <a href="{% if user.tiene_ficha_propia %}{% url 'directorio:mi_ficha' %}{% else %}{% url 'avisos:lista' %}?mios=1{% endif %}" class="btn-contador" data-tour="cuenta" {% if u == "mi_ficha" or request.GET.mios or s == "chat" or s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span><span class="sr-only">, {{ chat_sin_leer }} con mensajes nuevos</span>{% endif %}</a>
   {% else %}
-  <a href="{% url 'guia:precios' %}" {% if s == "guia" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
+  <a href="{% url 'cuentas:entrar' %}" {% if s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta</a>
   {% endif %}
 </nav>
 {% endwith %}
@@ -139,6 +142,7 @@
 </div>
 {% endif %}
 {% include "includes/onboarding.html" %}
+{% include "includes/ayuda.html" %}
 <script src="{% static 'js/chambatex.js' %}?v={{ static_v.css }}" defer></script>
 </body>
 </html>

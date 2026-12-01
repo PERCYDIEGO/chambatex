@@ -334,6 +334,20 @@ class ModoPruebaTests(TestCase):
         self.assertContains(self.client.get("/robots.txt"), "Disallow: /")
         self.assertContains(self.client.get("/"), "noindex,nofollow")
 
+    def test_dominio_propio_se_indexa_aunque_sea_prueba(self):
+        # Claude 01-12-2026: Google entra a chambatex.pe (con MODO_PRUEBA) y no a vercel.app; el mapa usa el dominio propio
+        from django.test import override_settings
+        with override_settings(DOMINIOS_INDEXABLES=["chambatex.pe"], DOMINIO_CANONICO="chambatex.pe",
+                               ALLOWED_HOSTS=["chambatex.pe", "chambatex.vercel.app", "testserver"]):
+            r = self.client.get("/robots.txt", HTTP_HOST="chambatex.pe")
+            self.assertContains(r, "Sitemap: https://chambatex.pe/sitemap.xml")
+            from django.conf import settings as conf
+            self.assertNotContains(r, conf.ADMIN_RUTA)
+            self.assertNotContains(self.client.get("/", HTTP_HOST="chambatex.pe"), "noindex,nofollow")
+            self.assertContains(self.client.get("/robots.txt", HTTP_HOST="chambatex.vercel.app"), "Disallow: /")
+            self.assertContains(self.client.get("/", HTTP_HOST="chambatex.vercel.app"), "noindex,nofollow")
+            self.assertIn("https://chambatex.pe/", self.client.get("/sitemap.xml", HTTP_HOST="chambatex.pe").content.decode())
+
 
 class PoliticaTests(TestCase):
     """La política y los términos son documentos vigentes, no borradores."""
@@ -1341,11 +1355,10 @@ class CatalogoTiendaTests(TestCase):
         tienda.rubros.set(Rubro.objects.filter(slug="telas"))
 
         html = self.client.get("/").content.decode()
-        self.assertIn('id="t-maquinas"', html)
-        self.assertIn('id="t-insumos"', html)
-        self.assertIn('/maquinas/?tipo=recta', html)
+        # 30-11-2026: portada en 5 bloques; máquinas e insumos siguen separados en «También en ChambaTex»
+        self.assertIn('href="/maquinas/', html)
+        self.assertIn('/tiendas/', html)
         self.assertIn('?rubro=telas', html)
-        self.assertLess(html.index('id="t-maquinas"'), html.index('id="t-insumos"'))
 
 
 class ClaveTests(TestCase):

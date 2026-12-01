@@ -61,6 +61,11 @@ _TIPOS_RE = [
     ("recta", r"\brectas?\b|\bplanas?\b|\b(1|una) aguja\b"),
 ]
 _TIPOS_RE = [(s, re.compile(p)) for s, p in _TIPOS_RE]
+# dónde empieza el texto fijo del vendedor (su catálogo), ya en minúsculas y sin tildes: ver _sin_catalogo()
+_RE_CATALOGO = re.compile(r"compra y venta|compramos y vendemos|venta y compra|venta de maquinas|todo tipo de maquinas?|"
+                          r"todas las marcas|tambien (tenemos|vendemos|contamos|reparamos|compramos)|contamos con|"
+                          r"tenemos (stock|variedad|todo|de todo|todas?)|servicio tecnico|reparacion y mantenimiento|"
+                          r"mantenimiento y reparacion|ofrecemos|trabajamos (con|todas)|visitanos|visitenos")
 # si un texto nombra un subtipo, no se agrega también su padre genérico
 _PADRE_DE = {"recta-automatica": "recta", "recta-electronica": "recta", "recta-mecanica": "recta",
              "remalladora-3-hilos": "remalladora", "remalladora-4-hilos": "remalladora", "remalladora-5-hilos": "remalladora"}
@@ -81,12 +86,30 @@ def plano(texto):
     return " ".join("".join(c for c in t if unicodedata.category(c) != "Mn").split())
 
 
+PRECIO_MIN_MAQUINA = 100
+
+
+def _sin_catalogo(t):
+    """Claude 01-12-2026 (Percy: «es una remalladora y sale en recta automática»). Muchos vendedores pegan debajo de
+    cada anuncio su texto de siempre: «Compra y venta de máquinas de coser Remalladora, Recubridora, recta, ojaladora…
+    todas las marcas». Esa lista es su negocio, no la máquina del anuncio. Si lo de antes del catálogo ya nombra una
+    máquina, los tipos salen solo de ahí."""
+    m = _RE_CATALOGO.search(t)
+    if not m or m.start() == 0:
+        return t
+    cabeza = t[:m.start()]
+    # «MÁQUINA JUKI … INDUSTRIAL - SEMI INDUSTRIAL - DOMÉSTICA»: no nombra una máquina, es la tienda entera
+    ignorar = {"repuestos-y-motores"} | ({"familiar"} if "industrial" in cabeza else set())
+    return cabeza if any(p.search(cabeza) for s, p in _TIPOS_RE if s not in ignorar) else t
+
+
 def clasificar(texto):
     """Lee el texto de un anuncio y dice qué máquina es. No inventa: lo que no dice queda vacío."""
     t = plano(texto)
+    t_tipos = _sin_catalogo(t)
     tipos, donde = [], {}
     for slug, patron in _TIPOS_RE:
-        m = patron.search(t)
+        m = patron.search(t_tipos)
         if m and slug not in tipos:
             tipos.append(slug)
             donde[slug] = m.start()
@@ -112,6 +135,16 @@ def clasificar(texto):
     return {"tipos": tipos, "marca": marca, "estado": estado, "compra": compra,
             "maquina": bool(tipos) or "maquina" in t, "insumo": bool(_RE_INSUMO.search(t)) and not tipos,
             "extranjero": bool(_RE_EXTRANJERO.search(t))}
+
+
+def tipos_principales(tipos):
+    """Claude 01-12-2026 (Percy: «Vendo remalladora siruba514 y recta Gensy» salía en Recta). Un anuncio en venta entra
+    en los filtros solo por su máquina principal (la que nombra primero, la misma del título de la tarjeta). Si además
+    dice «repuesto» o «piezas», también queda en Repuestos."""
+    principal = next((s for s in tipos if s != "repuestos-y-motores"), None)
+    if principal is None:
+        return list(tipos)
+    return [principal] + (["repuestos-y-motores"] if "repuestos-y-motores" in tipos else [])
 
 
 def titulo_item(texto, c, nombres):
@@ -288,6 +321,11 @@ def items_venta(categoria="maquina"):
             if (categoria == "maquina") != es_maquina:
                 continue
             precio = precio_venta(texto)
+            # Claude 01-12-2026: «REMALLADORA JUKI S/29», «MÁQUINA … S/1»: precio gancho de Marketplace, no el real.
+            # Una máquina entera no baja de S/ 100; un repuesto sí puede.
+            if (precio is not None and precio < PRECIO_MIN_MAQUINA and categoria == "maquina"
+                    and set(c["tipos"]) - {"repuestos-y-motores"}):
+                precio = None
             # la misma publicación copiada (misma foto, enlace, o mismo título y precio en cualquier vendedor),
             # o el mismo vendedor que repite la misma máquina con otra foto
             if es_repetido(e, vistos) or (texto and mismo_vendedor_repite(texto, previos)):
@@ -297,7 +335,7 @@ def items_venta(categoria="maquina"):
             # Claude 28-11-2026: las máquinas tienen su página (/maquinas/ver/…); los insumos siguen en la ficha
             url = (f"/maquinas/ver/{slug_publicacion(p.pk, e)}/" if categoria == "maquina"
                    else f"{p.get_absolute_url()}#producto-{i + 1}")
-            filas.append(Item(clave=f"p{p.pk}-{i}", titulo=titulo, url=url, tipos=c["tipos"], marca=c["marca"],
+            filas.append(Item(clave=f"p{p.pk}-{i}", titulo=titulo, url=url, tipos=tipos_principales(c["tipos"]), marca=c["marca"],
                               estado=c["estado"], precio=precio, zona=zona, zona_slug=zslug, foto=_media(e.get("img")),
                               fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona} {' '.join(c['tipos'])}"),

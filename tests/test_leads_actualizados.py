@@ -28,7 +28,7 @@ class LeadsActualizadosTests(TestCase):
         self.assertEqual((d["txt"], d["corto"]), ("hoy a la 1:05 p. m.", "hoy 1:05 p. m."))
         html = self.client.get("/").content.decode()
         self.assertIn('class="leads-al-dia"', html)
-        self.assertIn("Leads actualizados <time", html)
+        self.assertIn("Datos actualizados <time", html)
         self.assertIn("hoy a la 1:05 p. m.", html)
 
     def test_ayer_y_otro_dia(self):

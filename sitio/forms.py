@@ -25,7 +25,9 @@ class SolicitudDatosForm(forms.ModelForm):
             self.fields["detalle"].help_text = "Solo confirma que el celular de arriba es tuyo. Nosotros preparamos el pedido."
             self.initial["tipo"] = "acceso"
             self.initial["detalle"] = "Recuperar contraseña de mi cuenta: "
-        else:
+        # Claude 01-12-2026 (auditoría UX): la lista decía «---------»; ahora invita a elegir
+        self.fields["tipo"].choices = [("", "Elige una opción")] + [c for c in self.fields["tipo"].choices if c[0]]
+        if not para_clave:
             self.fields["detalle"].help_text = "Cuéntanos qué dato quieres ver, corregir o borrar. No incluyas datos de otras personas."
 
     class Meta:

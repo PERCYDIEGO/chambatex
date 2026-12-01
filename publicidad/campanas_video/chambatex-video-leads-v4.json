@@ -1,0 +1,42 @@
+{
+  "id": "chambatex-video-leads-v4",
+  "_nota": "Reel v4 con voz y sonidos (Claude 28-11, teléfonos y 'Hipertex' tapados, OCR 0). Percy 28-11: «ya está el video con sonido, lanza a los 8 grupos de WhatsApp y 10 de Facebook». Campaña nueva para que llegue también a los grupos que recibieron el v3.",
+  "tipo": "servicios",
+  "version": "corto",
+  "cartel": "fijo",
+  "imagenes": [
+    "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v4_voz.mp4"
+  ],
+  "video_whatsapp": "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v4_voz.mp4",
+  "grupos_whatsapp": [
+    "CONO NORTE CONFECCIONISTAS Y COSTUREROS",
+    "TALLERES _ COSTUREROS  SJL Y GAMARRA",
+    "GAMARRA , L-V TALLERES TEXTILES Y COSTUREROS",
+    "TALLERES DE COSTURA TEXTIL PERÚ 🇵🇪🇵🇪",
+    "TALLERES TEXTILES S.J .LURIGANCHO",
+    "TALLERES Y COSTUREROS SAN JUAN DE LURIGANCHO 2",
+    "GRUPO TEXTIL GAMARRA -TODO LIMA 🪡🧵",
+    "Talleres costura Perú"
+  ],
+  "grupos_facebook": [
+    "costureros destajeros o jornaleros buscando trabajo",
+    "talleres de confección y servicios de costura",
+    "CONFECCION Y SERVICIO TEXTILES ACABADOS LIMA PERU",
+    "Empleos en ventas de ropa en GAMARRA",
+    "COSTUREROS Y TALLERES CONO NORTE PERU LIMA",
+    "TALLERES DE CONFECCION ATE VITARTE",
+    "Costureros Lima Sur",
+    "Trabajo y empleo en San Juan de Lurigancho - SJL",
+    "Oportunidad de trabajo en Costura",
+    "Costureros, Talleres, Textil ATE- VITARTE"
+  ],
+  "datos": {
+    "plantilla": "texto_libre",
+    "web": "https://www.chambatex.pe",
+    "mensajes": [
+      "¿Te enteras tarde de los pedidos y las chambas? 🧵 Cada día salen pedidos de confección y chambas en grupos y redes… y se pierden entre mensajes.\n\nEn *ChambaTex* los reunimos en un solo lugar: clientes que buscan taller, talleres que buscan maquinistas y máquinas en venta.\n\n*Sin intermediarios:* le escribes directo a quien publicó. Nosotros solo te conectamos.\n\n👉 Crea tu ficha *gratis*: www.chambatex.pe (o búscanos como ChambaTex)"
+    ]
+  },
+  "_origen": "claude",
+  "_creado": "2026-11-28T14:30:00"
+}

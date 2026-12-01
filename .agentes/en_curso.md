@@ -30,4 +30,12 @@
 2026-11-27 17:45 | claude | Percy «okey todo eso»: Mi nombre (cuenta), URL de ficha nueva al renombrar con redirección, alertas S/5 para maquinistas, plan del taller (destacado en mural, ver postulantes, avisar coincidentes), invitación al taller importado. Migraciones + council + deploy | cuentas/*, directorio/{models,views,forms}.py, avisos/*, templates (base, ficha, mi_ficha, avisos/*, cuentas/*), static, tests, migraciones nuevas
 
 2026-11-28 08:52 | claude | Percy «sigue»: relanzo forzar_fb para los 7 grupos restantes de chambatex-video-leads (captura de «Tu contenido» al bot de ChambaTex) | hipertex-publicar estado.json, logs, perfil FB publicar
-2026-11-28 13:48 | claude | Percy: voz + sonidos estilo viral al reel de leads (v3 → v4) y council | publicidad\videos\ (archivos nuevos v4) | -
+
+2026-11-29 17:33 | opencode | Percy «corrige todo y deploya»: corregir hallazgos council + e2e y desplegar a Vercel prod. No toco publicidad/, :8100 ni :8101 | templates/base.html, templates/guia/inicio.html, templates/directorio/*, templates/avisos/*, static/css/chambatex.css, guia/views.py, directorio/busqueda.py, sitio/context.py, tests/e2e_*.py, .agentes/*, Vercel prod | *.bak.20261129opencodecorregir
+
+
+
+
+
+
+2026-12-01 12:38 | claude | Percy: videos separados + 2 nuevos (busca máquinas / vende tu máquina) con voz; scripts/video_onboarding_completo.py, copia de BD, :8101 propio | scripts/video_onboarding_completo.py, datos/videos/*

@@ -13,6 +13,7 @@ from cuentas.models import Usuario
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 CAP = Path(__file__).resolve().parents[1] / "datos" / "capturas" / "e2e_chat"
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 
 
 class ChatNavegador(StaticLiveServerTestCase):
@@ -28,6 +29,7 @@ class ChatNavegador(StaticLiveServerTestCase):
             from django.test import Client
             c = Client(); c.force_login(usuario)
             ctx = b.new_context(**kw)
+            ctx.add_init_script(SIN_TOUR)
             ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
             return ctx
 
@@ -83,8 +85,8 @@ class ChatRealtimeNube(StaticLiveServerTestCase):
         from django.test import override_settings
         from playwright.sync_api import sync_playwright
         nube = _nube()
-        if not all(nube.values()):
-            self.skipTest("sin .env.nube")
+        if os.environ.get("E2E_REALTIME") != "1" or not all(nube.values()):
+            self.skipTest("Realtime real solo con E2E_REALTIME=1")
         with override_settings(**nube):
             ana = Usuario.objects.create_user("987654321", "Ana Taller", celular_verificado=True)
             beto = Usuario.objects.create_user("912345678", "Beto Maquinista", rol="maquinista", celular_verificado=True)
@@ -96,7 +98,7 @@ class ChatRealtimeNube(StaticLiveServerTestCase):
                 pags = []
                 for u in (ana, beto):
                     c = Client(); c.force_login(u)
-                    ctx = b.new_context(); ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
+                    ctx = b.new_context(); ctx.add_init_script(SIN_TOUR); ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
                     pg = ctx.new_page()
                     with pg.expect_response(lambda r: "/chat/realtime/token/" in r.url, timeout=20000) as resp:
                         pg.goto(url)

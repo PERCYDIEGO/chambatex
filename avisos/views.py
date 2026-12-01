@@ -171,6 +171,9 @@ def lista(request):
     if request.GET.get("mios") and request.user.is_authenticated:
         avisos = (Aviso.objects.filter(Q(autor=request.user) | Q(autor__isnull=True, perfil__dueno=request.user))  # + los importados de su ficha
                   .exclude(estado=Aviso.Estado.OCULTO).select_related("perfil", "zona"))
+    q = (request.GET.get("q") or "").strip()[:80]
+    if q:
+        avisos = avisos.filter(Q(titulo__icontains=q) | Q(detalle__icontains=q))
     orden = request.GET.get("orden")
     if orden not in CRITERIOS_AVISOS:
         orden = "recientes"
@@ -191,8 +194,8 @@ def lista(request):
     tipos_lateral = [(v, e, conteo_tipos.get(v, 0)) for v, e in Aviso.Tipo.choices]
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
-                                                 "ordenes": ORDENES_AVISOS, "orden": orden,
-                                                 "oferta": _oferta(request) if request.GET.get("mios") else None})
+                                                  "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,
+                                                  "oferta": _oferta(request) if request.GET.get("mios") else None})
 
 
 def contexto_pedidos(request, modo):

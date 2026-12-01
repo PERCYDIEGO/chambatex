@@ -202,3 +202,46 @@ class CouncilMaquinasTests(TestCase):
         a = {"img": "anuncios/x.webp", "texto": "Recta Juki 500 soles", "fecha": "2026-11-27 09:00"}
         b = {"img": "anuncios/x.webp", "texto": "Remalladora Siruba 900 soles", "fecha": "2026-11-27 10:00"}
         self.assertNotEqual(slug_publicacion(1, a), slug_publicacion(1, b))
+
+
+class CatalogoDelVendedorTests(TestCase):
+    """Percy 01-12-2026: una remalladora salía en el filtro de rectas porque el vendedor pega debajo su catálogo
+    («Compra y venta de máquinas de coser Remalladora Recubridora, recta, ojaladora, multiagujas…»)."""
+
+    def test_el_catalogo_pegado_no_suma_tipos(self):
+        cola = ("\n✅️Compra y venta de máquinas de coser Remalladora Recubridora, recta , ojaladora, multiagujas, "
+                "todo tipo de máquina de coser todas las marcas recojo a domicilio")
+        self.assertEqual(clasificar("REMALLADORA JUKI OPERATIVA S/29 La Victoria" + cola)["tipos"], ["remalladora"])
+        self.assertEqual(clasificar("OJALADORA JUKI OCASIÓN OPERATIVA S/6.000" + cola)["tipos"], ["ojaladora"])
+
+    def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
+        tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]
+        self.assertIn("recta", tipos)
+        self.assertIn("remalladora", tipos)
+        # «industrial - semi industrial - doméstica» describe la tienda, no una máquina familiar
+        tipos = clasificar("MÁQUINA JUKI INDUSTRIAL - SEMI INDUSTRIAL - DOMESTICA S/1 VENTA DE MÁQUINAS PARA TODO "
+                           "TIPO DE COSTURAS RECTA REMALLADORA")["tipos"]
+        self.assertIn("recta", tipos)
+
+    def test_dos_maquinas_en_venta_solo_la_principal(self):
+        # Percy 01-12-2026: «Vendo remalladora siruba514 y recta Gensy» salía en el filtro de rectas
+        from directorio.maquinas import tipos_principales, items_venta
+        from directorio.models import Tipo
+        tipos = clasificar("Vendo remalladora siruba514 y recta Gensy en buen estado")["tipos"]
+        self.assertEqual(tipos, ["remalladora", "recta"])  # el texto nombra las dos
+        self.assertEqual(tipos_principales(tipos), ["remalladora"])
+        self.assertEqual(tipos_principales(["recta", "repuestos-y-motores"]), ["recta", "repuestos-y-motores"])
+        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Victoria", enlaces=[
+            {"texto": "Vendo remalladora siruba514 y recta Gensy S/1.200", "url": "https://fb.com/9", "fecha": "2026-12-01 09:00"}])
+        self.assertEqual([i.tipos for i in items_venta("maquina")], [["remalladora"]])
+
+    def test_precio_gancho_no_se_muestra(self):
+        from directorio.maquinas import items_venta
+        from directorio.models import Tipo
+        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Máquinas Victoria", enlaces=[
+            {"texto": "REMALLADORA JUKI OPERATIVA S/29 La Victoria", "url": "https://fb.com/1", "fecha": "2026-12-01 09:00"},
+            {"texto": "RECTA JUKI S/1.500", "url": "https://fb.com/2", "fecha": "2026-12-01 09:00"}])
+        precios = {i.titulo: i.precio for i in items_venta("maquina")}
+        self.assertIn("Remalladora Juki", precios)
+        self.assertIsNone(precios["Remalladora Juki"])
+        self.assertEqual(precios.get("Recta Juki"), 1500)

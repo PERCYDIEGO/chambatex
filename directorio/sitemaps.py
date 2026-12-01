@@ -1,8 +1,18 @@
-from django.contrib.sitemaps import Sitemap
+from django.conf import settings
+from django.contrib.sitemaps import Sitemap as _SitemapDjango
 from django.db.models import Q
 from django.urls import reverse
 
 from .models import Perfil, Tipo
+
+
+class Sitemap(_SitemapDjango):
+    """Claude 01-12-2026: el mapa del sitio decía example.com (django.contrib.sites). En producción usa el dominio propio."""
+    def get_domain(self, site=None):
+        return settings.DOMINIO_CANONICO or super().get_domain(site)
+
+    def get_protocol(self, protocol=None):
+        return "https" if settings.DOMINIO_CANONICO else super().get_protocol(protocol)
 
 
 class PerfilSitemap(Sitemap):

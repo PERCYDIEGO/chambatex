@@ -12,7 +12,7 @@ class OnboardingPortadaTests(TestCase):
     def test_portada_ofrece_rutas_y_guia_reusable(self):
         r = self.client.get(reverse("inicio"))
         # council UI+UX 25-11-2026: la franja «Por dónde empiezo» pasó a un enlace bajo los atajos
-        self.assertContains(r, "¿Primera vez? Mira cómo funciona")
+        self.assertContains(r, "Pregunta a la ayuda")  # 30-11-2026: la Ayuda reemplaza al enlace de la guía
         self.assertNotContains(r, "Por dónde empiezo")
         # cada paso apunta a UNA tarjeta: «Busco trabajo» tiene su propio data-tour
         self.assertContains(r, 'data-tour="chamba"')
@@ -26,7 +26,7 @@ class OnboardingPortadaTests(TestCase):
         self.assertContains(r, "Crear mi cuenta")
         self.assertContains(r, "Buscar información")
         # sin JS la explicación clásica sigue en la página
-        self.assertContains(r, "Así de fácil")
+        self.assertContains(r, "Publica gratis en 3 pasos")
 
     def test_tarjetas_de_la_portada_llevan_su_tipo_para_la_guia(self):
         from django.core.cache import cache
@@ -41,8 +41,9 @@ class OnboardingPortadaTests(TestCase):
             enlaces=[{"url": "https://ejemplo.test/taller-guia", "img": "taller-guia.webp"}],
             da_servicio=True,
         )
+        # 30-11-2026: la portada quedó en 5 bloques; las tarjetas con su tipo viven en el buscador
+        self.assertIn('data-tipo="taller"', self.client.get("/talleres/").content.decode())
         html = self.client.get(reverse("inicio")).content.decode()
-        self.assertIn('data-tipo="taller"', html)
         self.assertIn('href="/talleres/', html)
 
     def test_recorrido_cubre_los_tres_pasos(self):
@@ -114,7 +115,7 @@ class PizarraPortadaTests(TestCase):
         self.assertNotIn("Aviso de Taller 0", html)
         self.assertNotIn('class="muro"', html)
         # Mural de avisos (Percy 25-11-2026): 7 a la vista + 1 en reserva para rotar
-        self.assertIn("Mural de avisos", html)
+        self.assertIn("Lo nuevo de hoy", html)  # 30-11-2026: el mural se titula «Lo nuevo de hoy»
         self.assertEqual(html.count('<li class="cartel">'), 8)
         self.assertIn("data-pizarra-reserva", html)
         self.assertIn('<h2 id="pz-t"', html)
@@ -209,7 +210,8 @@ class OnboardingJourneysTests(__import__("django.test").test.TestCase):
         self.assertContains(r, 'data-onboarding-journey=""')
         self.assertContains(r, 'id="onboarding-toggle"')
         self.assertContains(r, 'aria-pressed="true"')
-        self.assertContains(r, 'aria-label="Guías"')
+        self.assertContains(r, "data-onboarding-toggle")  # 30-11-2026: el interruptor vive en la Ayuda
+        self.assertContains(r, 'id="ayuda-chambatex"')
         self.assertContains(r, 'data-onboarding-replay="elegir"')
 
     def test_cada_entrada_lleva_su_journey(self):
@@ -280,6 +282,9 @@ class AltaTresPasosTests(TestCase):
         self.assertContains(r, "Paso 3 de 3")
         self.assertContains(r, "Tu zona y qué haces")
         self.assertNotContains(r, 'name="nombre"')  # el nombre ya se dio en el paso 2
+        # Claude 01-12-2026: texto o foto se exige, así que ninguno de los dos dice «(opcional)»
+        self.assertContains(r, "Escribe una línea o sube una foto abajo")
+        self.assertNotContains(r, "(opcional)")
         r = self.client.post(reverse("cuentas:empecemos"), {})
         self.assertContains(r, "Elige tu distrito para salir en las búsquedas.")
         # Claude 27-11-2026: sin foto ni una línea de lo que hace no podría escribirle a clientes (ficha_completa)

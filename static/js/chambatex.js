@@ -547,11 +547,8 @@
   var botonTexto = dialog.querySelector("[data-tour-boton]");
   var atras = dialog.querySelector("[data-tour-atras]");
   var anuncio = dialog.querySelector("[data-tour-anuncio]");
-  // Council UX 25-11-2026: 2 pasos que bajan a contenido real (una ficha y qué hacer si no hay WhatsApp).
-  // Un solo selector por paso: con varios, querySelectorAll los devuelve en orden de página y marcaba otra tarjeta.
-  var FICHA = "#car-recientes .card";
-  var FICHA_TALLER = '#car-recientes .card[data-tipo="taller"]';
-  var FICHA_SERVICIO = '#car-recientes .card[data-tipo="proveedor"]';
+  // Claude 01-12-2026: la portada del 30-11 ya no tiene el carrusel de fichas (#car-recientes); los pasos señalan
+  // los atajos, «Publicar» (cabecera en PC, botón (+) en celular) y la cuenta. Un solo selector visible por paso.
   // Claude 26-11-2026 (council UX + marca): cada texto usa las palabras que se ven en pantalla y cada paso
   // ilumina lo que nombra. `ancla: "abajo"`: en celular, si no cabe entero, se ve su parte de abajo.
   var PASOS = {
@@ -559,7 +556,7 @@
       // Claude 27-11-2026 (Percy: «primero crear una cuenta»): 2 pasos en el orden real. El tipo se elige una sola
       // vez, en Bienvenida, justo después de crear la cuenta (antes había un paso «Elige qué haces» sin nada que marcar).
       { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Arriba está «Entrar». Ahí creas tu cuenta gratis: solo tu celular y una contraseña.", sel: '[data-tour="entrar"]' },
-      { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="publicar"]', alt: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
+      { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
     ],
     buscar: [
       { para: "Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
@@ -570,19 +567,19 @@
       { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si el aviso dice «Tiene WhatsApp», le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: ".pizarra-lista .cartel-wa", alt: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
-      { para: "Busco taller", titulo: "Así se ve una ficha de taller", texto: "Ves qué hace, en qué zona está y cuándo anunció. Tócala para ver sus fotos, reseñas y escribirle.", sel: FICHA_TALLER, alt: '[data-tour="taller"]', ancla: "abajo" },
+      { para: "Busco taller", titulo: "Entra por «Busco taller»", texto: "Verás talleres reales: qué hacen, en qué zona están y cuándo anunciaron. Toca uno para ver sus fotos, reseñas y escribirle.", sel: '[data-tour="taller"]' },
       { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     servicio: [
-      { para: "Busco servicio", titulo: "Así se ve una ficha de servicio", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y cuándo anunció. Tócala para ver más.", sel: FICHA_SERVICIO, alt: '[data-tour="servicio"]', ancla: "abajo" },
+      { para: "Busco servicio", titulo: "Entra por «Busco servicio»", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y cuándo anunció. Toca una para ver más.", sel: '[data-tour="servicio"]' },
       { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     publicar: [
       { para: "Publicar aviso", titulo: "Tu aviso, gratis y en un minuto", texto: "Pide personal, un taller o un servicio. Tienes 1 aviso gratis activo a la vez.", sel: '[data-tour="publicar"]' },
-      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Así se ve quien te responde: su ficha dice qué hace y en qué zona está. Contestas por Mensajes, sin dar tu número.", sel: FICHA_TALLER, alt: FICHA, ancla: "abajo", cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
+      { para: "Publicar aviso", titulo: "Te escriben por ChambaTex", texto: "Las respuestas llegan a Mensajes, en tu cuenta. Ahí ves la ficha de quien te escribe y contestas sin dar tu número.", sel: '.bottom [data-tour="cuenta"]', alt: '[data-tour="cuenta"], [data-tour="entrar"]', cta: "Crear mi aviso", ir: "/avisos/nuevo/" }
     ],
     ficha: [
-      { para: "Mi ficha", titulo: "Pon una foto o tu logo", texto: "Es lo primero que ve la gente. Toca «Subir foto o logo»; si no tienes, usa el botón de al lado para cambiar tu dibujo hasta que te guste.", sel: '[data-tour="ficha-foto"]' },
+      { para: "Mi ficha", titulo: "Pon una foto o tu logo", texto: "Es lo primero que ve la gente. Toca «Subir foto o logo»; si no tienes, usa el botón de al lado para cambiar tu dibujo hasta que te guste.", sel: '[data-tour="ficha-foto"] .avatar-pick', alt: '[data-tour="ficha-foto"]', ancla: "abajo" },
       { para: "Mi ficha", titulo: "Elige tu zona", texto: "Tu nombre ya está puesto (cámbialo si quieres). Con la zona te encuentran quienes buscan cerca.", sel: '[data-tour="ficha-datos"]' },
       { para: "Mi ficha", titulo: "Guarda y mira cómo te ven", texto: "Las prendas y «Completa tu ficha» son opcionales: puedes llenarlos después. Toca el botón azul «Guardar» y tu ficha sale en las búsquedas; luego puedes destacarla con un plan.", sel: '[data-tour="ficha-guardar"]', cta: "Entendido" }
     ],
@@ -596,8 +593,10 @@
   function marcado(j) { try { return localStorage.getItem("chambatex-onboarding-" + j + "-v1") === "1"; } catch (e) { return false; } }
   function marcar() {
     try {
-      if (!journey) localStorage.setItem(CLAVE, "1");
-      else localStorage.setItem("chambatex-onboarding-" + journey + "-v1", "1");
+      // Claude 01-12-2026: quien salta o termina cualquier guía ya vio la bienvenida: no se le vuelve a abrir sola en
+      // la portada (antes solo se marcaba esa guía y al volver a «/» se abría otra vez)
+      localStorage.setItem(CLAVE, "1");
+      if (journey) localStorage.setItem("chambatex-onboarding-" + journey + "-v1", "1");
     } catch (e) {}
   }
   function avisar(accion) {
@@ -827,7 +826,7 @@
       avisar(activo ? "activar" : "desactivar");
       if (!activo && dialog.open) { cerro = true; dialog.close(); }
       aviso(activo ? "Guías prendidas. Te las mostramos al entrar a cada sección." :
-        "Guías apagadas. Para verlas otra vez, toca el libro de arriba.");
+        "Guías apagadas. Para verlas otra vez, abre la Ayuda de arriba.");
       return;
     }
     var rp = e.target.closest("[data-onboarding-replay]");
@@ -1232,3 +1231,179 @@ document.addEventListener("click", function (e) {
   txt.textContent = abierto ? "Ver menos" : b.dataset.texto;
   if (abierto) { var primero = ul.querySelector(".maq-extra a"); if (primero) primero.focus(); }
 });
+
+/* Claude 30-11-2026 (Percy «si»): ayuda tipo chat. Botones rápidos, respuestas cortas con botón y WhatsApp humano. */
+(function () {
+  "use strict";
+  var dlg = document.getElementById("ayuda-chambatex");
+  var datosEl = document.getElementById("ayuda-datos");
+  if (!dlg || !datosEl) return;
+  var datos;
+  try { datos = JSON.parse(datosEl.textContent); } catch (e) { return; }
+  var chat = dlg.querySelector("[data-ayuda-chat]");
+  var rapidas = dlg.querySelector("[data-ayuda-rapidas]");
+  var form = dlg.querySelector("[data-ayuda-form]");
+  var input = form.querySelector("input");
+  var iniciado = false;
+
+  // primero lo que más le sirve a cada tipo de usuario
+  var orden = { maquinista: ["chamba"], taller: ["clientes"], proveedor: ["clientes"], cliente: ["taller"], marca: ["taller"] };
+  var temas = datos.temas.slice();
+  (orden[datos.rol] || []).reverse().forEach(function (id) {
+    var i = temas.findIndex(function (t) { return t.id === id; });
+    if (i > 0) temas.unshift(temas.splice(i, 1)[0]);
+  });
+
+  function burbuja(texto, quien, acciones, id) {
+    var b = document.createElement("div"), fila = null;
+    if (id) b.id = id;
+    b.className = "ayuda-msg ayuda-" + quien;
+    var p = document.createElement("p");
+    p.textContent = texto;
+    b.appendChild(p);
+    if (acciones && acciones.length) {
+      fila = document.createElement("div");
+      fila.className = "ayuda-acciones";
+      acciones.forEach(function (a) {
+        var l = document.createElement("a");
+        l.className = "btn btn-primary";
+        l.href = a[1];
+        l.textContent = a[0];
+        fila.appendChild(l);
+      });
+      b.appendChild(fila);
+    }
+    chat.appendChild(b);
+    chat.scrollTop = chat.scrollHeight;
+    var act = document.activeElement;
+    if (fila && dlg.open && act && (act === input || act.classList.contains("ayuda-pill"))) fila.firstChild.focus();
+  }
+  function responder(tema) {
+    burbuja(tema.boton, "yo");
+    setTimeout(function () { burbuja(tema.respuesta, "bot", tema.acciones); }, 250);
+  }
+  function plano(t) { return (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+  function buscar(texto) {
+    // palabras completas: «mal» no debe saltar con «normal», ni «recta» con «correcta»
+    var q = " " + plano(texto).replace(/[^a-z0-9ñ]+/g, " ") + " ";
+    var puntaje = temas.map(function (t) {
+      var p = 0;
+      t.claves.forEach(function (c) { var k = " " + plano(c) + " "; if (q.indexOf(k) !== -1) p += k.length; });
+      return { t: t, p: p };
+    }).filter(function (x) { return x.p > 0; }).sort(function (a, b) { return b.p - a.p; });
+    return puntaje;
+  }
+  var VISIBLES = 6;
+  function pintarRapidas(todas) {
+    rapidas.innerHTML = "";
+    (todas ? temas : temas.slice(0, VISIBLES)).forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pill ayuda-pill";
+      b.textContent = t.boton;
+      b.addEventListener("click", function () { responder(t); });
+      rapidas.appendChild(b);
+    });
+    if (!todas && temas.length > VISIBLES) {
+      var m = document.createElement("button");
+      m.type = "button";
+      m.className = "pill ayuda-pill ayuda-mas";
+      m.textContent = "Más temas (" + (temas.length - VISIBLES) + ")";
+      m.addEventListener("click", function () { pintarRapidas(true); var r = rapidas.children[VISIBLES]; if (r) r.focus(); });
+      rapidas.appendChild(m);
+    }
+  }
+  function abrir() {
+    if (!iniciado) { burbuja(datos.saludo, "bot", null, "ayuda-saludo"); pintarRapidas(); iniciado = true; }
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    setTimeout(function () { var r = rapidas.querySelector("button"); (r || input).focus(); }, 60);
+  }
+  function cerrar() { if (dlg.open) dlg.close(); }
+
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-ayuda-abrir]")) { e.preventDefault(); abrir(); return; }
+    if (e.target.closest("[data-ayuda-cerrar]")) { cerrar(); }
+  });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) cerrar(); });  // toque fuera de la caja
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var t = input.value.trim();
+    if (!t) return;
+    input.value = "";
+    burbuja(t, "yo");
+    var res = buscar(t);
+    setTimeout(function () {
+      if (!res.length) { burbuja(datos.no_entendi, "bot"); return; }
+      if (res.length > 1 && res[1].p === res[0].p) {
+        burbuja("¿Quisiste decir…?", "bot");
+        var b = chat.lastChild, fila = document.createElement("div");
+        fila.className = "ayuda-acciones";
+        res.slice(0, 2).forEach(function (x) {
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.className = "btn"; btn.textContent = x.t.boton;
+          btn.addEventListener("click", function () { responder(x.t); });
+          fila.appendChild(btn);
+        });
+        b.appendChild(fila); chat.scrollTop = chat.scrollHeight; fila.firstChild.focus();
+        return;
+      }
+      burbuja(res[0].t.respuesta, "bot", res[0].t.acciones);
+    }, 250);
+  });
+  if (location.hash === "#ayuda") abrir();
+})();
+
+/* Claude 01-12-2026: la franja «Versión de prueba» se cierra y no vuelve a salir en este celular */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-cerrar-prueba]");
+  if (!b) return;
+  try { localStorage.setItem("chambatex-prueba-visto", "1"); } catch (err) {}
+  document.documentElement.classList.add("sin-aviso-prueba");
+  var saltar = document.querySelector(".saltar"); if (saltar) saltar.focus();
+});
+
+/* Claude 01-12-2026 (revisión de onboarding): el campo de archivo del navegador decía «Choose File / No file chosen»
+   según el idioma del teléfono y no se parecía al resto. Cada uno pasa a ser un botón «Elegir foto» con el nombre
+   del archivo elegido. El input real sigue ahí (oculto a la vista, no al teclado ni al lector). */
+(function () {
+  "use strict";
+  document.querySelectorAll('input[type="file"]').forEach(function (inp) {
+    if (inp.classList.contains("sr-only") || inp.dataset.archivoListo) return;
+    inp.dataset.archivoListo = "1";
+    var esFoto = /image/.test(inp.getAttribute("accept") || "") || /foto|imagen|logo|captura|avatar/i.test(inp.name);
+    var varios = inp.multiple;
+    var caja = document.createElement("div");
+    caja.className = "archivo";
+    var lab = document.createElement("label");
+    lab.className = "btn archivo-btn";
+    lab.setAttribute("for", inp.id || (inp.id = "archivo-" + Math.random().toString(36).slice(2, 8)));
+    lab.innerHTML = '<i class="ph ph-camera" aria-hidden="true"></i><span></span>';
+    lab.querySelector("span").textContent = esFoto ? (varios ? "Elegir fotos" : "Elegir foto") : "Elegir archivo";
+    var nombre = document.createElement("span");
+    nombre.className = "archivo-nombre";
+    nombre.setAttribute("aria-live", "polite");
+    var vacio = esFoto ? (varios ? "Ninguna foto elegida" : "Ninguna foto elegida") : "Ningún archivo elegido";
+    nombre.textContent = vacio;
+    inp.parentNode.insertBefore(caja, inp);
+    caja.appendChild(inp); caja.appendChild(lab); caja.appendChild(nombre);
+    inp.classList.add("sr-only");
+    inp.addEventListener("change", function () {
+      var n = inp.files ? inp.files.length : 0;
+      nombre.textContent = !n ? vacio : n === 1 ? inp.files[0].name : n + (esFoto ? " fotos elegidas" : " archivos elegidos");
+    });
+  });
+})();
+
+
+/* Claude 01-12-2026: filas deslizables (pestañas y píldoras) se desvanecen a la derecha solo mientras quede algo por ver. */
+(function () {
+  var filas = document.querySelectorAll(".tabs, .pills");
+  if (!filas.length) return;
+  function marcar(el) { el.classList.toggle("hay-mas", el.scrollWidth - el.clientWidth - el.scrollLeft > 4); }
+  filas.forEach(function (el) {
+    marcar(el);
+    el.addEventListener("scroll", function () { marcar(el); }, { passive: true });
+    el.addEventListener("focusin", function (e) { if (e.target.scrollIntoView) e.target.scrollIntoView({ inline: "nearest", block: "nearest" }); });
+  });
+  window.addEventListener("resize", function () { filas.forEach(marcar); }, { passive: true });
+})();

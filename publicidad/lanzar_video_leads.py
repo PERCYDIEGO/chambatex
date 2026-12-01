@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 RAIZ = Path(r"D:\proyectos\hipertex\hipertex-publicar")
-CAMP = Path(__file__).resolve().parent / "campanas_video" / "chambatex-video-leads.json"
+CAMP = Path(__file__).resolve().parent / "campanas_video" / (sys.argv[2] if len(sys.argv) > 2 else "chambatex-video-leads.json")  # 28-11: campaña elegible (v4)
 LOG = Path(__file__).resolve().parent / "logs" / f"lanzar_video_{datetime.now():%Y%m%d}.log"
 LOG.parent.mkdir(exist_ok=True)
 modo = sys.argv[1] if len(sys.argv) > 1 else "simular"

@@ -8,7 +8,7 @@ Get-Content -LiteralPath (Join-Path $raiz ".env.nube") | Where-Object { $_ -matc
     $cfg[$k] = $v.Trim()
 }
 $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
-$env:SITIO_URL = "https://chambatex.vercel.app"
+$env:SITIO_URL = "https://www.chambatex.pe"
 $env:PYTHONUTF8 = "1"
 $env:PYTHONUNBUFFERED = "1"
 

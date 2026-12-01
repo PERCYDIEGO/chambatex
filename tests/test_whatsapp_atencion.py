@@ -43,7 +43,9 @@ class WhatsappAtencionTests(TestCase):
 
     def test_planes_visible_en_navegacion(self):
         html = self.client.get(reverse("inicio")).content.decode()
-        self.assertEqual(html.count('class="nav-planes"'), 2)
+        # 30-11-2026: menú de abajo Inicio·Buscar·Publicar·Chamba·Mi cuenta; Planes queda arriba y en la Ayuda
+        self.assertEqual(html.count('class="nav-planes"'), 1)
+        self.assertIn('"Ver planes", "/avisos/planes/"', html)
         self.assertIn('href="/avisos/planes/"', html)
 
     def test_numero_de_olvide_es_enlace_con_icono(self):

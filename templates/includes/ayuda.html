@@ -1,0 +1,79 @@
+{% load chambatex %}{% comment %} Claude 30-11-2026 (Percy «si»): ayuda tipo chat para gente con poca experiencia digital.
+   Botones rápidos primero (no hace falta escribir), respuestas cortas con un botón a donde resolverlo, y siempre
+   «Hablar con una persona» por WhatsApp. Funciona sin IA ni servicios externos: las respuestas viven aquí abajo. {% endcomment %}
+<dialog class="ayuda" id="ayuda-chambatex" aria-labelledby="ayuda-titulo" aria-describedby="ayuda-saludo" data-ayuda>
+  <div class="ayuda-caja">
+    <header class="ayuda-cab">
+      <span class="ayuda-avatar" aria-hidden="true"><i class="ph-fill ph-chats-circle"></i></span>
+      <div class="ayuda-cab-txt">
+        <h2 id="ayuda-titulo">Ayuda de ChambaTex</h2>
+        <p>Te guío paso a paso</p>
+      </div>
+      <button class="btn btn-icon ayuda-cerrar" type="button" data-ayuda-cerrar aria-label="Cerrar la ayuda"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </header>
+
+    <div class="ayuda-chat" data-ayuda-chat role="log" aria-live="polite" aria-label="Conversación con la ayuda"></div>
+
+    <div class="ayuda-rapidas" data-ayuda-rapidas role="group" aria-label="Preguntas frecuentes"></div>
+
+    <form class="ayuda-escribir" data-ayuda-form autocomplete="off">
+      <label class="sr-only" for="ayuda-texto">Escribe tu pregunta</label>
+      <input id="ayuda-texto" name="q" type="text" maxlength="120" placeholder="Escribe tu pregunta…" enterkeyhint="send">
+      <button class="btn btn-primary btn-icon" type="submit" aria-label="Enviar pregunta"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
+    </form>
+
+    <footer class="ayuda-pie">
+      {% if sitio.whatsapp_soporte %}<a class="btn btn-wa btn-block" href="https://wa.me/51{{ sitio.whatsapp_soporte }}?text={{ 'Hola, necesito ayuda con ChambaTex'|urlencode }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Hablar con una persona<span class="sr-only"> (abre WhatsApp)</span></a>{% endif %}
+      <div class="ayuda-pie-fila">
+        <button class="btn-link" type="button" data-onboarding-replay="elegir" data-ayuda-cerrar><i class="ph ph-book-open-text" aria-hidden="true"></i>Guía paso a paso</button>
+        <button class="btn btn-ghost onboarding-toggle" id="onboarding-toggle" type="button" aria-pressed="true" data-onboarding-toggle data-estado="sí" title="Guías automáticas al entrar a cada sección: prender o apagar"><span class="onboarding-toggle-txt">Guías automáticas</span><span class="onboarding-switch" aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </div>
+</dialog>
+<script type="application/json" id="ayuda-datos">{
+  "saludo": "Hola{% if user.is_authenticated %} {{ user.primer_nombre|escapejs }}{% endif %}, soy la ayuda de ChambaTex. ¿Qué necesitas? Toca una opción o escribe tu pregunta.",
+  "no_entendi": "No te entendí bien. Toca una de las opciones de abajo{% if sitio.whatsapp_soporte %} o habla con una persona por WhatsApp{% endif %}.",
+  "rol": "{{ user.rol|default:''|escapejs }}",
+  "temas": [
+    {"id": "chamba", "boton": "Busco chamba", "claves": ["chamba", "trabajo", "empleo", "busco trabajo", "maquinista", "costurero", "costurera", "rectista", "remalladora", "personal"],
+     "respuesta": "Hay talleres buscando personal todos los días. Mira los avisos, elige tu oficio y tu zona, y escríbeles por WhatsApp.",
+     "acciones": [["Ver avisos de chamba", "{% url 'avisos:lista' %}?tipo=personal"], ["Talleres que buscan personal", "{% url 'directorio:explorar' 'talleres' %}?personal=1"]]},
+    {"id": "taller", "boton": "Quiero que me hagan mi ropa", "claves": ["taller", "confeccion", "confección", "hacer ropa", "mi ropa", "polos", "marca", "fabricar", "maquila"],
+     "respuesta": "Puedes buscar talleres por prenda y zona, o publicar tu pedido gratis para que los talleres te escriban.",
+     "acciones": [["Buscar talleres", "{% url 'directorio:explorar' 'talleres' %}"], ["Publicar mi pedido gratis", "{% url 'avisos:nuevo' %}?tipo=taller"]]},
+    {"id": "clientes", "boton": "Tengo taller: quiero clientes", "claves": ["clientes", "cliente", "pedidos", "pedido", "conseguir clientes", "trabajo para mi taller"],
+     "respuesta": "Crea tu ficha gratis y escribe a los clientes que buscan taller. Solo 5 talleres pueden escribirle a cada cliente: escribe rápido.",
+     "acciones": [["Ver pedidos de clientes", "{% url 'avisos:lista' %}?tipo=taller"], ["Crear o editar mi ficha", "{% url 'directorio:mi_ficha' %}"]]},
+    {"id": "gratis", "boton": "¿Es gratis?", "claves": ["gratis", "costo", "cuesta", "pagar", "precio del plan", "cobran"],
+     "respuesta": "Sí: buscar, ver fichas, escribir y publicar 1 aviso es gratis. Solo pagas si quieres más avisos o salir primero en las búsquedas.",
+     "acciones": [["Ver planes", "{% url 'avisos:planes' %}"]]},
+    {"id": "pago", "boton": "¿Cómo pago?", "claves": ["yape", "plin", "pago", "pagué", "pague", "transferencia", "captura"],
+     "respuesta": "Elige tu plan, yapea o plinea el monto y sube la captura con el número de operación. Lo activamos después de revisarlo.",
+     "acciones": [["Elegir un plan", "{% url 'avisos:planes' %}"]]},
+    {"id": "publicar", "boton": "Publicar un aviso", "claves": ["publicar", "aviso", "anunciar", "anuncio", "subir"],
+     "respuesta": "Entra con tu celular, elige qué buscas u ofreces, escribe 2 líneas y listo. El primer aviso es gratis.",
+     "acciones": [["Publicar aviso", "{% url 'avisos:nuevo' %}"]]},
+    {"id": "clave", "boton": "No puedo entrar", "claves": ["clave", "contraseña", "contrasena", "olvide", "olvidé", "no puedo entrar", "no puedo ingresar", "login", "mi cuenta", "iniciar sesion"],
+     "respuesta": "Entras con tu celular y tu contraseña. Si la olvidaste, toca «Olvidé mi contraseña» y te ayudamos por WhatsApp.",
+     "acciones": [["Entrar", "{% url 'cuentas:entrar' %}"], ["Olvidé mi contraseña", "{% url 'cuentas:olvide' %}"]]},
+    {"id": "numero", "boton": "¿Se ve mi número?", "claves": ["numero", "número", "celular", "privacidad", "datos", "telefono", "teléfono"],
+     "respuesta": "No. Tu número nunca sale en la página. Solo se abre WhatsApp cuando alguien con cuenta toca «Escribir».",
+     "acciones": [["Leer la privacidad", "{% url 'privacidad' %}"]]},
+    {"id": "maquinas", "boton": "Comprar o vender máquina", "claves": ["maquina", "máquina", "recta", "remalladora", "juki", "siruba", "vender maquina", "comprar maquina", "repuesto"],
+     "respuesta": "Hay máquinas en venta publicadas por gente del rubro. Para vender la tuya, publica un aviso con foto.",
+     "acciones": [["Ver máquinas", "{% url 'directorio:maquinas' %}"], ["Vender mi máquina", "{% url 'avisos:nuevo' %}"]]},
+    {"id": "servicio", "boton": "Busco un servicio", "claves": ["servicio", "bordado", "estampado", "corte", "ojal", "boton", "botón", "lavanderia", "lavandería", "tecnico", "técnico"],
+     "respuesta": "Busca por servicio y zona: bordado, estampado, corte, ojal y botón, técnicos de máquinas y más.",
+     "acciones": [["Buscar servicios", "{% url 'directorio:explorar' 'proveedores' %}"]]},
+    {"id": "precios", "boton": "¿Cuánto se cobra?", "claves": ["cuanto se cobra", "cuanto cobran", "cuanto pagan", "cobrar", "precio", "precios", "tarifa", "destajo"],
+     "respuesta": "Pregunta a la comunidad: otros talleres y maquinistas responden con precios reales.",
+     "acciones": [["Preguntar precios", "{% url 'comunidad:lista' %}"]]},
+    {"id": "ficha", "boton": "Esa ficha es mía", "claves": ["mi ficha", "es mio", "es mío", "reclamar", "mi taller aparece", "aparece mi"],
+     "respuesta": "Entra a la ficha y toca «¿Es tu taller? Reclámalo». Con tu celular confirmado la manejas tú.",
+     "acciones": [["Buscar mi taller", "{% url 'directorio:explorar' 'talleres' %}"]]},
+    {"id": "problema", "boton": "Tuve un problema", "claves": ["estafa", "estafaron", "problema", "reclamo", "denuncia", "queja", "me fue mal", "salio mal", "no funciona"],
+     "respuesta": "Cuéntanos qué pasó por WhatsApp. Lo revisamos y no publicamos nombres sin pruebas.",
+     "acciones": []}
+  ]
+}</script>

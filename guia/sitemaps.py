@@ -1,4 +1,4 @@
-from django.contrib.sitemaps import Sitemap
+from directorio.sitemaps import Sitemap  # Claude 01-12-2026: con el dominio propio
 
 from .models import Articulo
 

@@ -16,7 +16,7 @@
   <div class="item-foot">
     {% if a.perfil and a.perfil.activo %}<a class="by" href="{{ a.perfil.get_absolute_url }}"><span class="avatar" style="background:hsl({{ a.perfil.slug|tono }} 30% 36%)" aria-hidden="true">{{ a.perfil.nombre|iniciales }}</span><span><b>{{ a.perfil.nombre }}</b><br>{% if a.perfil.num_resenas %}<span class="rating"><i class="ph-fill ph-star" aria-hidden="true"></i>{{ a.perfil.promedio|puntaje }} <span class="muted">({{ a.perfil.num_resenas }} reseña{{ a.perfil.num_resenas|pluralize }})</span></span>{% else %}<span class="muted">Sin reseñas aún</span>{% endif %}</span></a>
     {% else %}<span class="by"><span class="avatar" style="background:hsl({{ a.autor.nombre|tono }} 30% 36%)" aria-hidden="true">{{ a.autor.nombre|iniciales }}</span><span><b>{{ a.autor.nombre }}</b><br><span class="muted">{% if a.es_comercio %}Persona (sin tienda){% else %}Cliente o marca (sin ficha){% endif %}</span></span></span>{% endif %}
-    <span class="row">{% if not a.es_comercio %}<b>{{ a.pago|default:"A conversar" }}</b>{% endif %}
+    <span class="row">{% if not a.es_comercio %}<span class="aviso-pago"><i class="ph ph-money" aria-hidden="true"></i><span>Pago: <b>{{ a.pago|default:"a conversar" }}</b></span></span>{% endif %}
       {% if request.GET.mios %}
         <form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if a.estado == "pausado" %}Volver a mostrar{% else %}Pausar{% endif %}</button></form>
         {% if a.tipo == "personal" %}<a class="btn" href="{% url 'avisos:postulantes' a.pk %}">Ver postulantes{% with n=a.num_postulantes %}{% if n %} ({{ n }}){% endif %}{% endwith %}</a>{% endif %}

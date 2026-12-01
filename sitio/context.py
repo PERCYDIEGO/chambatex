@@ -78,11 +78,29 @@ def sitio(request):
         from avisos.models import Aviso
         return Aviso.objects.filter(autor=u, estado=Aviso.Estado.ESPERA).count()
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
+            "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
-            "leads_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
+            "datos_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
-            "qr_yape_repo": _qr_repo(), "turnstile_site_key": getattr(settings, "TURNSTILE_SITE_KEY", "")}
+            "qr_yape_repo": _qr_repo(), "turnstile_site_key": _turnstile_key(request)}
 
+
+
+def _turnstile_key(request):
+    from sitio.turnstile import activo
+    try:
+        host = request.get_host()
+    except Exception:
+        host = ""
+    return getattr(settings, "TURNSTILE_SITE_KEY", "") if activo(host) else ""
+
+
+def es_indexable(request):
+    """Claude 01-12-2026: con DOMINIOS_INDEXABLES (Vercel) Google entra solo a esos dominios; sin la lista (PC, pruebas)
+    manda MODO_PRUEBA como antes."""
+    if settings.DOMINIOS_INDEXABLES:
+        return request.get_host().split(":")[0].lower() in settings.DOMINIOS_INDEXABLES
+    return not settings.MODO_PRUEBA

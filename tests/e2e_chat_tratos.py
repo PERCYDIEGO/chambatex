@@ -16,12 +16,14 @@ from directorio.models import Perfil
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 CAP = Path(__file__).resolve().parents[1] / "datos" / "capturas" / "e2e_chat_tratos"
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 
 
 class ChatTratosNavegador(StaticLiveServerTestCase):
     def _ctx(self, b, usuario, vp, tema):
         c = Client(); c.force_login(usuario)
         ctx = b.new_context(viewport=vp, color_scheme=tema)
+        ctx.add_init_script(SIN_TOUR)
         ctx.add_cookies([{"name": "sessionid", "value": c.cookies["sessionid"].value, "url": self.live_server_url}])
         pg = ctx.new_page(); pg.errores = []
         pg.on("pageerror", lambda e: pg.errores.append(str(e)))

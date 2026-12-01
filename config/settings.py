@@ -45,8 +45,15 @@ if EN_VERCEL:
     # la dirección que Vercel le da a cada versión (producción y desarrollo)
     ALLOWED_HOSTS += [h for h in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_BRANCH_URL"),
                                   os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")) if h]
+    # 30-11-2026: al sumar chambatex.pe, Vercel cambió VERCEL_PROJECT_PRODUCTION_URL y chambatex.vercel.app daba 400
+    # (los avisos ya publicados enlazan a vercel.app). Los tres dominios fijos quedan siempre permitidos.
+    ALLOWED_HOSTS += [h for h in ("chambatex.pe", "www.chambatex.pe", "chambatex.vercel.app") if h not in ALLOWED_HOSTS]
     CSRF_TRUSTED_ORIGINS += [f"https://{h}" for h in ALLOWED_HOSTS if "." in h and not h.startswith(".")]
 SITIO_URL = os.environ.get("SITIO_URL", "http://127.0.0.1:8100")
+# Claude 01-12-2026 (Percy «corrige todo»): Google indexa solo el dominio propio, aunque siga MODO_PRUEBA (código en
+# pantalla por falta de SMS). vercel.app y las vistas previas quedan con noindex para no duplicar páginas.
+DOMINIOS_INDEXABLES = [h.strip().lower() for h in os.environ.get("DOMINIOS_INDEXABLES", "chambatex.pe,www.chambatex.pe" if os.environ.get("VERCEL") else "").split(",") if h.strip()]
+DOMINIO_CANONICO = os.environ.get("DOMINIO_CANONICO", "chambatex.pe" if os.environ.get("VERCEL") else "")
 PROXY_CONFIABLE = env_bool("PROXY_CONFIABLE", False)  # true solo detrás de nuestro Nginx/balanceador
 ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción, una ruta difícil de adivinar
 # Clave propia para las huellas de celular: así cambiar SECRET_KEY no invalida los reclamos de fichas
@@ -54,6 +61,9 @@ HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
 SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
+# 30-11-2026: el widget de Cloudflare solo autoriza ciertos dominios; en otro dominio falla y nadie puede entrar.
+# Solo se exige en estos hosts (vacío = en todos). Al autorizar chambatex.pe en Cloudflare, sumarlo aquí o en la variable.
+TURNSTILE_HOSTS = [h.strip() for h in os.environ.get("TURNSTILE_HOSTS", "chambatex.vercel.app" if os.environ.get("VERCEL") else "").split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",

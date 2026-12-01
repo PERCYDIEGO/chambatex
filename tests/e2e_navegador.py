@@ -4,6 +4,7 @@ Correr con el servidor arriba en :8100:
     python tests\\e2e_navegador.py
 Crea 2 usuarios de prueba (celulares 955 000 1xx) y los borra al final con sus fichas, avisos y posts.
 """
+import os
 import re
 import subprocess
 import sys
@@ -12,11 +13,12 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-B = "http://127.0.0.1:8100"
+B = os.environ.get("E2E_BASE", "http://127.0.0.1:8100")
 RAIZ = Path(__file__).resolve().parents[1]
 CAP = RAIZ / "datos" / "capturas" / "e2e"
 CAP.mkdir(parents=True, exist_ok=True)
 SUF = time.strftime("%H%M%S")
+SIN_TOUR = 'try{if(location.protocol!=="about:")localStorage.setItem("chambatex-onboarding-v1","1")}catch(e){}'
 CEL_TALLER, CEL_CLIENTE = "955000131", "955000132"  # otros números: el límite de códigos por celular frena si se repite
 resultados = []
 
@@ -50,6 +52,24 @@ def limpiar():
     return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-200:]
 
 
+def verificar(cel):
+    codigo = ("from cuentas.models import Usuario;"
+              f"Usuario.objects.filter(celular='{cel}').update(celular_verificado=True)")
+    r = subprocess.run([str(RAIZ / ".venv/Scripts/python.exe"), "manage.py", "shell", "-c", codigo],
+                       cwd=RAIZ, capture_output=True, text=True)
+    return "ok" if not r.returncode else r.stderr[-200:]
+
+
+def preparar():
+    codigo = ("from directorio.models import Perfil, Zona;"
+              "z,_=Zona.objects.get_or_create(nombre='Gamarra', slug='gamarra', defaults={'activo':True});"
+              "Perfil.objects.get_or_create(tipo='taller', nombre='Taller Prueba Zona', "
+              "defaults={'zona':z,'descripcion':'Zona QA','origen':'registro'})")
+    r = subprocess.run([str(RAIZ / ".venv/Scripts/python.exe"), "manage.py", "shell", "-c", codigo],
+                       cwd=RAIZ, capture_output=True, text=True)
+    return "ok" if not r.returncode else r.stderr[-200:]
+
+
 def entrar(pg, cel, nombre, rol, clave="Costura2026"):
     """Crea la cuenta (celular + contraseña) o entra si ya existe; luego «¿Quién eres?»."""
     pg.goto(f"{B}/cuenta/crear-cuenta/")
@@ -68,6 +88,9 @@ def entrar(pg, cel, nombre, rol, clave="Costura2026"):
         pg.fill("input[name=nombre]", nombre)
         pg.check(f"input[name=rol][value={rol}]")
         pg.locator("main form button[type=submit]").first.click()
+        pg.wait_for_load_state("networkidle")
+    if "/cuenta/empecemos/" in pg.url:
+        pg.locator("a:has-text('Lo hago después')").click()
         pg.wait_for_load_state("networkidle")
 
 
@@ -98,10 +121,8 @@ def t_buscar(pg):
 def t_filtros(pg):
     pg.goto(B + "/talleres/")
     total = pg.inner_text(".bar h2")
-    pg.click("button[data-abrir=dlg-filtros]")
-    op = pg.locator("#dlg-filtros input[name=zona]").first
-    op.check()
-    pg.locator("#dlg-filtros button[type=submit]").click()
+    pg.locator("#form-filtros input[name=zona]").first.check()
+    pg.locator("#form-filtros button[type=submit]").click()
     pg.wait_for_load_state("networkidle")
     chip = pg.locator(".chips .chip").first
     assert chip.is_visible(), "no apareció el chip"
@@ -199,6 +220,7 @@ def t_mi_ficha(pg):
 
 @prueba("Publicar un aviso «busca personal»")
 def t_aviso(pg):
+    verificar(CEL_TALLER)
     pg.goto(B + "/avisos/nuevo/")
     if pg.locator("select[name=tipo]").count():
         pg.select_option("select[name=tipo]", "personal")
@@ -306,10 +328,12 @@ def t_movil(pg):
 
 def main():
     print("Limpieza previa:", limpiar())
+    print("Preparación:", preparar())
     errores = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={"width": 1366, "height": 900})
+        ctx.add_init_script(SIN_TOUR)
         pg = ctx.new_page()
         # el 404 de la prueba «Página inexistente» es a propósito: no cuenta como error
         pg.on("console", lambda m: errores.append(m.text) if m.type == "error" and "no-existe" not in pg.url else None)
@@ -318,6 +342,7 @@ def main():
                   t_registro, t_mi_ficha, t_aviso, t_comunidad, t_resena, t_tema, t_salir, t_cliente):
             t(pg)
         movil = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+        movil.add_init_script(SIN_TOUR)
         t_movil(movil.new_page())
         b.close()
     print("Limpieza final:", limpiar())

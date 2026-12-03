@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block titulo %}Verificar {{ perfil.nombre }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page vf">
+  <a class="back" href="{{ volver|default:'/mi-ficha/' }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if volver %}Volver al chat{% else %}Volver a Mi ficha{% endif %}</a>
+  <div class="page-head" style="padding-top:0">
+    <h1><i class="ph ph-shield-check" aria-hidden="true"></i> Verifica {% if perfil.tipo == "maquinista" %}tu perfil{% elif perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}</h1>
+    <p>Es el paso previo para <strong>cerrar un trato</strong> en ChambaTex. Se hace una sola vez, la revisamos en unas horas y dura 1 año. Tu ficha gana el sello <span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Verificado</span>.</p>
+  </div>
+
+  {% if v.estado == "revision" %}
+  <div class="vf-estado vf-revision" role="status"><i class="ph ph-hourglass-medium" aria-hidden="true"></i><div><strong>En revisión</strong><br>La enviaste el {{ v.enviada|date:"j \d\e F, H:i" }}. Te avisamos en el chat apenas la aprobemos ({{ sitio.horario_activacion }}).</div></div>
+  {% elif v.vigente %}
+  <div class="vf-estado vf-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i><div><strong>¡Estás verificado!</strong><br>Vale hasta el {{ v.vence|date:"j \d\e F \d\e Y" }}. Ya puedes cerrar tratos.</div></div>
+  {% elif v.estado == "aprobada" %}
+  <div class="vf-estado vf-alerta" role="status"><i class="ph ph-warning" aria-hidden="true"></i><div><strong>Tu verificación venció</strong><br>Escríbenos para renovarla.</div></div>
+  {% elif v.estado == "rechazada" %}
+  <div class="vf-estado vf-alerta" role="alert"><i class="ph ph-warning" aria-hidden="true"></i><div><strong>Falta corregir</strong><br>{{ v.nota }}</div></div>
+  {% endif %}
+
+  <p class="vf-privado small"><i class="ph ph-lock-simple" aria-hidden="true"></i><span>Solo el equipo de ChambaTex ve estos documentos. <strong>Nunca salen en tu ficha</strong> y los borramos 30 días después de revisarlos. En tu ficha solo quedan los sellos{% if tiene_numeros %} y cuántas máquinas tienes{% endif %}.</span></p>
+
+  {% if v.vigente %}<p class="vf-sellos small">{% for s in v.sellos %}<span class="badge {% if s.logrado %}badge-ok{% else %}badge-warn{% endif %}"><i class="ph {% if s.logrado %}ph-seal-check{% else %}ph-circle{% endif %}" aria-hidden="true"></i>{{ s.titulo }}{% if s.detalle %} · {{ s.detalle }}{% endif %}</span> {% endfor %}</p>{% endif %}
+
+  {% if editable %}<p class="vf-avance"><label for="vf-progreso">Listo: {{ listos }} de {{ lista|length }}</label> <progress id="vf-progreso" max="{{ lista|length }}" value="{{ listos }}">{{ listos }} de {{ lista|length }}</progress></p>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="form" id="vf-form" novalidate>{% csrf_token %}
+    {% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}
+    {% for c in lista %}
+    <fieldset class="vf-paso{% if c.listo %} listo{% endif %}" {% if not editable %}disabled{% endif %}>
+      <legend><span class="vf-check" aria-hidden="true"><i class="ph {% if c.listo %}ph-check-circle{% else %}ph-circle{% endif %}"></i></span>{{ c.titulo }} <span class="sr-only">{% if c.listo %}(listo){% else %}(falta){% endif %}</span></legend>
+      {% if c.clave == "numeros" %}
+        <div class="vf-numeros">
+          <label>Máquinas en el local<input type="number" name="num_maquinas" min="1" max="999" inputmode="numeric" value="{{ v.num_maquinas|default_if_none:'' }}"></label>
+          <label>Personas que trabajan<input type="number" name="num_personas" min="1" max="999" inputmode="numeric" value="{{ v.num_personas|default_if_none:'' }}"></label>
+        </div>
+        {% if maquinas %}<p class="small muted">Por tipo: {% for m in maquinas %}{{ m.cantidad }} {{ m.tipo.nombre|lower }}{% if not forloop.last %} · {% endif %}{% endfor %}.</p>{% endif %}
+        {% if editable %}<p class="small muted"><a href="{% url 'directorio:mi_ficha' %}">Registrar mis máquinas por tipo</a> (recta, remalladora, collareta…). Así el cliente ve la capacidad exacta.</p>{% endif %}
+      {% elif c.clave == "video" %}
+        {% if c.ayuda %}<p class="small muted" id="ayuda-video">{{ c.ayuda }}</p>{% endif %}
+        {% if v.video_url %}<p class="small"><a href="{{ v.video_url }}" target="_blank" rel="noopener nofollow">{{ v.video_url }}</a></p>{% endif %}
+        {% if editable %}<input type="url" name="video_url" value="{{ v.video_url }}" inputmode="url" placeholder="https://..." aria-label="Enlace del video del taller" aria-describedby="ayuda-video">{% endif %}
+      {% else %}
+        {% if c.ayuda %}<p class="small muted" id="ayuda-{{ c.clave }}">{{ c.ayuda }}</p>{% endif %}
+        {% if c.docs %}<ul class="vf-docs">{% for d in c.docs %}
+          <li><i class="ph {% if d.archivo.name|slice:'-4:' == '.pdf' %}ph-file-pdf{% else %}ph-image{% endif %}" aria-hidden="true"></i><span>{{ d.get_tipo_display }} {{ forloop.counter }}</span>{% if editable %}<button class="btn btn-sm btn-ghost" type="submit" form="quitar-{{ d.pk }}" aria-label="Quitar {{ d.get_tipo_display }} {{ forloop.counter }}"><i class="ph ph-trash" aria-hidden="true"></i>Quitar</button>{% endif %}</li>
+        {% endfor %}</ul>{% endif %}
+        {% if editable %}
+          {% if c.clave == "local" %}
+          <div class="vf-radios" role="radiogroup" aria-label="El local es">
+            <label><input type="radio" name="tipo_local" value="propiedad"> Soy dueño</label>
+            <label><input type="radio" name="tipo_local" value="alquiler" checked> Alquilo</label>
+          </div>
+          {% endif %}
+          <input type="file" name="doc_{% if c.clave == 'local' %}local{% else %}{{ c.tipos.0 }}{% endif %}" multiple accept="image/*{% if c.acepta_pdf %},application/pdf{% endif %}" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ c.titulo }}{% if c.acepta_pdf %} (foto o PDF){% endif %}" {% if c.ayuda %}aria-describedby="ayuda-{{ c.clave }}"{% endif %}>
+        {% endif %}
+      {% endif %}
+    </fieldset>
+    {% endfor %}
+
+    {% if opcionales %}
+    <fieldset class="vf-paso vf-opcional" {% if not editable %}disabled{% endif %}>
+      <legend>Suma confianza (opcional)</legend>
+      {% if docs_opcionales %}<ul class="vf-docs">{% for d in docs_opcionales %}
+        <li><i class="ph ph-file-text" aria-hidden="true"></i><span>{{ d.get_tipo_display }}</span>{% if editable %}<button class="btn btn-sm btn-ghost" type="submit" form="quitar-{{ d.pk }}" aria-label="Quitar {{ d.get_tipo_display }}"><i class="ph ph-trash" aria-hidden="true"></i>Quitar</button>{% endif %}</li>
+      {% endfor %}</ul>{% endif %}
+      {% if editable %}{% for tipo, titulo in opcionales %}
+      <p class="vf-op-titulo">{{ titulo }} <span class="small muted">(foto o PDF)</span></p>
+      <input type="file" name="doc_{{ tipo }}" multiple accept="image/*,application/pdf" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ titulo }} (foto o PDF)">
+      {% endfor %}{% endif %}
+    </fieldset>
+    {% endif %}
+
+    {% if editable %}
+    {% if pide_permiso %}<label class="vf-permiso"><input type="checkbox" name="permiso_fotos" value="1" {% if v.permiso_fotos %}checked{% endif %}> Las personas que salen en las fotos saben que las subo y están de acuerdo.</label>{% endif %}
+    <p class="small muted">Fotos en JPG o PNG; documentos también en PDF (hasta {{ max_pdf }} MB). Si tu celular sube lento, ve de a pocas fotos y toca «Guardar».</p>
+    <div class="vf-acciones">
+      <button class="btn btn-primary btn-block" type="submit" name="enviar" value="1"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Enviar a revisión</button>
+      <button class="btn btn-block" type="submit" name="guardar" value="1">Guardar y seguir después</button>
+    </div>
+    {% endif %}
+  </form>
+  {% for c in lista %}{% for d in c.docs %}<form id="quitar-{{ d.pk }}" method="post" action="{% url 'directorio:verificar_quitar' d.pk %}" hidden data-confirmar="¿Quitar este archivo?">{% csrf_token %}{% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}</form>{% endfor %}{% endfor %}
+  {% for d in docs_opcionales %}<form id="quitar-{{ d.pk }}" method="post" action="{% url 'directorio:verificar_quitar' d.pk %}" hidden>{% csrf_token %}{% if volver %}<input type="hidden" name="volver" value="{{ volver }}">{% endif %}</form>{% endfor %}
+</div>
+{% endblock %}

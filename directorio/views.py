@@ -6,6 +6,8 @@ from django.core.paginator import Paginator
 from django.core.cache import cache
 from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from cuentas.models import Usuario
@@ -161,7 +163,14 @@ def ficha(request, ruta, slug):
     pagina = Paginator(resenas, 12).get_page(request.GET.get("pagina"))
     mia = request.user.is_authenticated and Resena.objects.filter(perfil=perfil, autor=request.user).first()
     mi_perfil = request.user.perfiles.order_by("pk").first() if request.user.is_authenticated else None
+    numeros_reclamo, frases_reclamo = {}, []
+    if not perfil.reclamado:  # Percy 03-12-2026: «¿Es tu taller?» con lo que ya pasó con su ficha
+        from . import gancho
+        numeros_reclamo = gancho.numeros(perfil)
+        # council (Ley 29733): cuántos tocaron su WhatsApp solo lo ve quien llega desde la invitación o el equipo
+        frases_reclamo = gancho.frases(numeros_reclamo, con_toques=bool(request.GET.get("reclamar")) or request.user.is_staff)
     return render(request, "directorio/ficha.html", {
+        "numeros_reclamo": numeros_reclamo, "frases_reclamo": frases_reclamo,
         "perfil": perfil, "resenas": pagina, "mi_resena": mia, "reparto": reparto_estrellas(resenas),
         "es_dueno": request.user.is_authenticated and perfil.dueno_id == request.user.id,
         "reclamo_pendiente": request.user.is_authenticated and perfil.reclamos.filter(usuario=request.user, estado="pendiente").exists(),
@@ -396,3 +405,91 @@ def maquina_detalle(request, slug):
         "item": item, "ver": ver, "del_vendedor": del_vendedor, "parecidas": parecidas[:4],
         "tipo_slug": item.tipos[0] if item.tipos else "",
     })
+
+
+# ---------- Verificación (Percy 03-12-2026): se pide antes de cerrar un trato ----------
+
+def _volver_seguro(request):
+    from django.utils.http import url_has_allowed_host_and_scheme
+    volver = request.POST.get("volver") or request.GET.get("volver") or ""
+    return volver if volver.startswith("/") and url_has_allowed_host_and_scheme(volver, {request.get_host()}) else ""
+
+
+@login_required
+def verificar(request):
+    from . import verificacion as verif
+    from .models import Verificacion
+    perfil = verif.ficha_verificable(request.user)
+    if perfil is None:
+        messages.info(request, "Primero crea tu ficha de taller, maquinista o proveedor. Después la verificas aquí.")
+        return redirect("directorio:mi_ficha")
+    v = verif.de(perfil)
+    volver = _volver_seguro(request)
+    editable = v.estado in (Verificacion.Estado.BORRADOR, Verificacion.Estado.RECHAZADA)
+    if request.method == "POST" and editable:
+        if excede(f"verif:{request.user.pk}", 30, 3600):
+            messages.error(request, "Hiciste muchos envíos seguidos. Espera unos minutos y vuelve a intentar.")
+            return redirect(request.get_full_path())
+        errores = []
+        tipos_validos = {t for t, _ in v.documentos.model.Tipo.choices}
+        for clave in request.FILES:
+            tipo = clave.removeprefix("doc_")
+            if tipo == "local":  # «Soy dueño» / «Alquilo»
+                tipo = "propiedad" if request.POST.get("tipo_local") == "propiedad" else "alquiler"
+            if clave.startswith("doc_") and tipo in tipos_validos:
+                errores += verif.agregar(v, tipo, request.FILES.getlist(clave))
+        cambios = []
+        if verif.tiene_numeros(perfil):
+            for campo in ("num_maquinas", "num_personas"):
+                valor = (request.POST.get(campo) or "").strip()
+                if valor.isdigit() and 0 < int(valor) <= 999:
+                    setattr(v, campo, int(valor))
+                    cambios.append(campo)
+                elif valor:
+                    errores.append("Escribe la cantidad de máquinas y de personas en números.")
+        if verif.tiene_video(perfil):
+            try:
+                v.video_url = verif.validar_video_url(request.POST.get("video_url"))
+                cambios.append("video_url")
+            except ValueError as e:
+                errores.append(str(e))
+        v.permiso_fotos = request.POST.get("permiso_fotos") == "1"
+        v.save(update_fields=cambios + ["permiso_fotos"])
+        for e in dict.fromkeys(errores):
+            messages.error(request, e)
+        if "enviar" in request.POST and not errores:
+            falta = verif.enviar(v, request)
+            if falta:
+                messages.warning(request, "Guardamos lo que subiste. Para enviarla falta: " + "; ".join(falta) + ".")
+            else:
+                messages.success(request, "¡Listo! Enviamos tu verificación. La revisamos en unas horas y te avisamos en el chat.")
+                if volver:
+                    return redirect(volver)
+        elif not errores:
+            messages.success(request, "Guardado. Cuando tengas todo, toca «Enviar a revisión».")
+        return redirect(request.path + (("?" + urlencode({"volver": volver})) if volver else ""))
+    lista = verif.checklist(v)
+    return render(request, "directorio/verificar.html", {
+        "perfil": perfil, "v": v, "lista": lista, "editable": editable, "volver": volver,
+        "listos": sum(1 for c in lista if c["listo"]), "opcionales": verif.OPCIONALES.get(perfil.tipo, []),
+        "docs_opcionales": [d for d in v.documentos.all() if d.tipo in {t for t, _ in verif.OPCIONALES.get(perfil.tipo, [])}],
+        "pide_permiso": perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR, Tipo.MAQUINISTA),
+        "tiene_numeros": verif.tiene_numeros(perfil), "tiene_video": verif.tiene_video(perfil),
+        "maquinas": list(perfil.maquinas.filter(cantidad__gt=0).select_related("tipo").order_by("-cantidad", "tipo__nombre")),
+        "max_pdf": verif.MAX_PDF_MB, "max_por_tipo": verif.MAX_POR_TIPO,
+    })
+
+
+@login_required
+@require_POST
+def verificar_quitar(request, pk):
+    from .models import DocumentoVerificacion, Verificacion
+    doc = get_object_or_404(DocumentoVerificacion, pk=pk, verificacion__perfil__dueno=request.user)
+    if doc.verificacion.estado not in (Verificacion.Estado.BORRADOR, Verificacion.Estado.RECHAZADA):
+        messages.error(request, "Tu verificación ya está enviada: no se puede cambiar mientras la revisamos.")
+    else:
+        doc.archivo.delete(save=False)
+        doc.delete()
+        messages.success(request, "Archivo quitado.")
+    volver = _volver_seguro(request)
+    return redirect(reverse("directorio:verificar") + (("?" + urlencode({"volver": volver})) if volver else ""))

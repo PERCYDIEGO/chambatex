@@ -10,6 +10,16 @@ from django.utils import timezone
 celular_valido = RegexValidator(r"^9\d{8}$", "Escribe un celular de 9 dígitos que empiece con 9.")
 
 
+FRECUENCIAS_CARGA = [
+    (15, "15 minutos"), (30, "30 minutos"), (60, "1 hora"), (120, "2 horas"), (180, "3 horas"),
+    (360, "6 horas"), (720, "12 horas"), (1440, "1 día"), (0, "Solo a mano (pausado)"),
+]
+
+
+def texto_frecuencia(minutos: int) -> str:
+    return dict(FRECUENCIAS_CARGA).get(int(minutos), f"{minutos} minutos")
+
+
 class Configuracion(models.Model):
     """Datos del sitio que se editan desde el panel, nunca escritos a mano en el código."""
     nombre_sitio = models.CharField(max_length=60, default="ChambaTex")
@@ -34,6 +44,10 @@ class Configuracion(models.Model):
     # Percy 24-11-2026: la PC que trae los leads del buscador avisa que está prendida cada 10 min (se escribe con
     # .update(), nunca con save(), para no pisar lo que el equipo edite aquí al mismo tiempo)
     pc_latido = models.DateTimeField("la PC respondió por última vez", null=True, blank=True, editable=False)
+    # Percy 01-12-2026: se cambia desde Telegram (⏱️ Frecuencia) o aquí. 0 = solo cuando se pide a mano.
+    actualizar_cada_min = models.PositiveSmallIntegerField(
+        "subir leads nuevos solo cada", choices=FRECUENCIAS_CARGA, default=30, db_default=30,
+        help_text="La PC revisa cada 5 minutos si ya toca. Una carga tarda unos 10 minutos.")
 
     class Meta:
         verbose_name = "configuración"
@@ -84,7 +98,7 @@ class SolicitudDatos(models.Model):
 class Actualizacion(models.Model):
     """Percy 24-11-2026: cada carga de leads del buscador de Hipertex a la web. El admin pide una con el botón
     «Actualizar ahora» (queda «pedida»); la PC la toma en su próxima vuelta (cada 10 min) y anota el resultado.
-    Sin pedido, la PC actualiza sola cada 3 horas."""
+    Sin pedido, la PC actualiza sola según Configuracion.actualizar_cada_min (por defecto 30 minutos)."""
     class Estado(models.TextChoices):
         PEDIDA = "pedida", "Pedida: la PC la toma en unos minutos"
         CORRIENDO = "corriendo", "Actualizando…"
@@ -237,3 +251,94 @@ class Invitacion(models.Model):
             return None
         # Claude 27-11-2026: el enlace se comparte en grupos; sirve para TODOS los invitados, no solo para el primero
         return cls.objects.filter(codigo=str(codigo).strip().upper()).first()
+
+
+class VisitanteDia(models.Model):
+    """Una fila por visitante distinto por día (Percy, 01-12-2026: «cuántas personas
+    ingresaron hoy, aunque no se registren; con IPs distintas; yo no debo contar»).
+
+    Ley 29733: NO se guarda la IP. `huella` = sha256(SECRET_KEY|fecha|IP|navegador) y
+    `red` = sha256(SECRET_KEY|fecha|IP): cambian cada día y no se pueden revertir. `red`
+    sirve para no contar a nadie que comparta la conexión de alguien del equipo ese día.
+    """
+
+    fecha = models.DateField(db_index=True)
+    huella = models.CharField(max_length=24)
+    red = models.CharField(max_length=24, db_index=True)
+    primera = models.DateTimeField(default=timezone.now)
+    origen = models.CharField(max_length=20, blank=True)
+    movil = models.BooleanField(default=False)
+    con_cuenta = models.BooleanField(default=False)
+    equipo = models.BooleanField(default=False)
+    pagina = models.CharField(max_length=120, blank=True)
+    # Percy 02-12-2026: de qué video llegó (enlace corto /w/<video>/ o /f/<video>/ de la publicidad)
+    campana = models.CharField("video de la publicidad", max_length=30, blank=True, default="", db_default="")
+
+    class Meta:
+        verbose_name = "visitante del día"
+        verbose_name_plural = "visitantes por día"
+        constraints = [models.UniqueConstraint(fields=["fecha", "huella"], name="visitante_dia_unico")]
+
+    def __str__(self):
+        return f"{self.fecha} · {self.origen or 'directo'}"
+
+
+class PasoEmbudo(models.Model):
+    """Percy 02-12-2026: «¿no los estamos espantando?». Por qué paso pasó cada visitante del día
+    (portada → contenido → le pidió cuenta → registro → pasos 2 y 3), para ver dónde se van.
+    Misma huella diaria que VisitanteDia: sin IP ni datos personales."""
+
+    PASOS = [("contenido", "Vio talleres o avisos"), ("pidio_cuenta", "Le pidió cuenta (entrar)"),
+             ("registro", "Abrió «Crear cuenta»"), ("paso2", "Creó su cuenta (paso 2: qué hace)"),
+             ("paso3", "Llegó al paso 3 (lo básico)"), ("termino", "Terminó el paso 3")]
+
+    fecha = models.DateField(db_index=True)
+    huella = models.CharField(max_length=24)
+    red = models.CharField(max_length=24, db_index=True)
+    paso = models.CharField(max_length=20, choices=PASOS)
+    equipo = models.BooleanField(default=False)
+    momento = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "paso del embudo"
+        verbose_name_plural = "embudo de registro"
+        constraints = [models.UniqueConstraint(fields=["fecha", "huella", "paso"], name="paso_embudo_unico")]
+
+    def __str__(self):
+        return f"{self.fecha} · {self.paso}"
+
+
+class Novedad(models.Model):
+    """«Para ti» (Percy 03-12-2026): hasta cuándo vio sus novedades cada cuenta y cuándo se le avisó al celular."""
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="novedad")
+    vistas_en = models.DateTimeField("abrió «Para ti»", null=True, blank=True)
+    avisado_en = models.DateTimeField("último aviso al celular", null=True, blank=True)
+    # council 03-12-2026: WhatsApp es el canal que llega sin ajustes del celular. Permiso aparte y libre (Ley 29733, Meta).
+    whatsapp_si = models.DateTimeField("aceptó avisos por WhatsApp", null=True, blank=True)
+    whatsapp_avisado = models.DateTimeField("último aviso por WhatsApp", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "novedades de la cuenta"
+        verbose_name_plural = "novedades de las cuentas"
+
+    def __str__(self):
+        return f"{self.usuario_id} · {self.vistas_en:%d/%m %H:%M}" if self.vistas_en else str(self.usuario_id)
+
+
+class SuscripcionPush(models.Model):
+    """Celular o PC que aceptó avisos de ChambaTex (Web Push del navegador). No guarda el celular: solo la dirección
+    que da el navegador y sus claves públicas, que no sirven para nada fuera de este aviso."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="suscripciones_push")
+    endpoint = models.URLField(max_length=500, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=60)
+    navegador = models.CharField(max_length=60, blank=True)
+    creado = models.DateTimeField(default=timezone.now)
+    fallos = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "aviso al celular (suscripción)"
+        verbose_name_plural = "avisos al celular (suscripciones)"
+
+    def __str__(self):
+        return f"{self.usuario_id} · {self.navegador or 'navegador'}"

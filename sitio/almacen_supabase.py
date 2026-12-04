@@ -87,6 +87,11 @@ class AlmacenSupabase(Storage):
         with self._pedir("HEAD", self._ruta(name).replace("/object/", "/object/authenticated/", 1)) as r:
             return int(r.headers.get("Content-Length") or 0)
 
+    def info(self, name):
+        """(tamaño, tipo) del archivo ya subido (03-12-2026: el video de la muestra sube directo desde el navegador)."""
+        with self._pedir("HEAD", self._ruta(name).replace("/object/", "/object/authenticated/", 1)) as r:
+            return int(r.headers.get("Content-Length") or 0), (r.headers.get("Content-Type") or "")
+
     def url(self, name):
         if self.publico:
             return self._base + self._ruta(name).replace("/object/", "/object/public/", 1)

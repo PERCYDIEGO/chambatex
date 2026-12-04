@@ -60,6 +60,11 @@ ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción,
 HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
 SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
+# Avisos al celular (Web Push, Percy 03-12-2026). La clave pública no es secreta; la privada solo vive en la PC
+# (.env.nube), que es desde donde salen los avisos. Sin clave pública la web no ofrece activar avisos.
+VAPID_PUBLICO = os.environ.get("VAPID_PUBLICO", "")
+VAPID_PRIVADO = os.environ.get("VAPID_PRIVADO", "")
+VAPID_CONTACTO = os.environ.get("VAPID_CONTACTO", "mailto:soporte@chambatex.pe")
 TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "")
 # 30-11-2026: el widget de Cloudflare solo autoriza ciertos dominios; en otro dominio falla y nadie puede entrar.
 # Solo se exige en estos hosts (vacío = en todos). Al autorizar chambatex.pe en Cloudflare, sumarlo aquí o en la variable.
@@ -88,6 +93,7 @@ INSTALLED_APPS = [
     "resenas",
     "avisos",
     "comunidad",
+    "opiniones",
     "guia",
     "chat",
 ]
@@ -105,6 +111,7 @@ MIDDLEWARE = [
     "sitio.middleware.FrenoLoginAdmin",
     "cuentas.dispositivo.RecordarDispositivo",
     "cuentas.dispositivo.ObligarCambioClave",
+    "sitio.visitas.ContarVisitantes",  # visitantes distintos por día, sin IP ni equipo (01-12-2026)
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -119,6 +126,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "sitio.context.sitio",
+        "opiniones.context.opinion",
     ]},
 }]
 
@@ -227,6 +235,8 @@ SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "")  # clave pública: e
 if SUPABASE_URL and SUPABASE_SERVICE_KEY:
     STORAGES["default"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "media", "publico": True}}
     STORAGES["privado"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "privado", "publico": False}}
+    # 03-12-2026: fotos y videos de la muestra (bucket propio: hasta 50 MB, imagen y video)
+    STORAGES["videos"] = {"BACKEND": "sitio.almacen_supabase.AlmacenSupabase", "OPTIONS": {"bucket": SUPABASE_BUCKET_PREFIJO + "muestras", "publico": True}}
 if EN_VERCEL:
     # sin «collectstatic»: WhiteNoise sirve los estáticos directo desde las carpetas del código
     WHITENOISE_USE_FINDERS = True

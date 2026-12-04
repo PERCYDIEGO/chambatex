@@ -6,6 +6,7 @@ app_name = "avisos"
 urlpatterns = [
     path("", views.lista, name="lista"),
     path("nuevo/", views.nuevo, name="nuevo"),
+    path("video/firmar/", views.firmar_video, name="firmar_video"),
     path("<int:pk>/", views.detalle, name="detalle"),
     path("<int:pk>/pausar/", views.pausar, name="pausar"),
     path("<int:pk>/postulantes/", views.postulantes, name="postulantes"),

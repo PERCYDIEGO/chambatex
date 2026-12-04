@@ -25,6 +25,10 @@ class ChatTratosTests(TestCase):
         self.marca = Usuario.objects.create_user("955000171", "Marca Sol", rol="cliente", celular_verificado=True)
         self.taller = Usuario.objects.create_user("955000172", "Taller Luz", rol="taller", celular_verificado=True)
         self.ficha = Perfil.objects.create(tipo="taller", nombre="Confecciones Luz", dueno=self.taller, da_servicio=True)
+        # 03-12-2026: cerrar un trato pide la ficha verificada (ver tests/test_verificacion.py)
+        from directorio.models import Verificacion
+        from directorio.verificacion import aprobar
+        aprobar(Verificacion.objects.create(perfil=self.ficha))
         self.aviso = avisos_srv.publicar(self.marca, tipo=Aviso.Tipo.TALLER, titulo="Busco taller para 300 polos", detalle="Jersey.")
         self.conv, _, _ = obtener_o_crear_directa(self.taller, self.marca, aviso=self.aviso)
 

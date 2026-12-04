@@ -85,6 +85,8 @@ i.ph,i[class^="ph-"]{line-height:1}
 .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .btn-ghost{border-color:transparent;background:transparent}
+.btn-sm{min-height:36px;padding:0 10px;font-size:13px;gap:4px;border-radius:var(--r-sm)}
+.btn-sm i{font-size:16px}
 .btn-icon{width:44px;padding:0}
 .btn-block{width:100%}
 .btn-link{border:0;background:none;padding:0;min-height:44px;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
@@ -1378,7 +1380,8 @@ body.teclado .bottom{display:none}
 .bottom .btn-contador .contador{right:calc(50% - 24px)}
 .top-actions .btn-contador[aria-current="page"]{color:var(--accent)}
 .btn-contador-txt{display:none}
-@media(min-width:1100px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
+/* Claude 03-12-2026: con la campanita «Para ti» ya no entraban dos textos: solo en pantallas muy anchas */
+@media(min-width:1600px){.top-actions .btn-contador{width:auto;padding:0 12px;gap:6px}.top-actions .btn-contador .btn-contador-txt{display:inline}.top-actions .btn-contador .contador{right:-4px;top:-4px}}
 
 /* Pizarra de la portada como MURAL DE AVISOS (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un
    periódico»). Corcho con marco de madera, hojas de colores con chinche y tiritas para arrancar, como los avisos
@@ -1776,7 +1779,7 @@ body:has(.alta-paso3),body:has([data-bi-pasos][data-alta]){padding-bottom:0}
 .filtros-lateral .filtros-grupo legend+*{clear:both}
 .filtros-lateral .opcion{min-height:44px;padding:0 6px;font-size:15px}
 .filtros-lateral .opcion .n,.opcion .n{color:var(--text-2)}
-.filtros-lateral .lista-larga{max-height:300px;padding:2px 6px}
+.filtros-lateral .lista-larga{max-height:none;padding:2px 6px} /* 01-12-2026: con «Ver N más» la lista crece; el tope de 300px la hacía encimarse sobre los demás filtros */
 .filtros-lateral .lista-larga:focus-visible{outline-offset:-3px}
 .filtros-lateral .filtros-pie{margin:8px -16px 0;padding:12px 16px;border-radius:0 0 var(--r-lg) var(--r-lg)}
 .js-filtros .filtros-lateral .filtros-pie{display:none}
@@ -2177,7 +2180,7 @@ body{font-size:17px;line-height:1.55}
   .top-actions .menu-nombre,.top-actions .btn-contador .btn-contador-txt{display:none}
   .top-actions .btn-contador{width:44px;padding:0;justify-content:center}
 }
-@media (min-width:900px) and (max-width:1099px){
+@media (min-width:900px) and (max-width:1279px){ /* 03-12-2026: hasta 1279 por la campanita */
   .top-actions .btn-ayuda span,.top-actions .pub-aviso{display:none}
   .top-actions .btn-ayuda{width:44px;padding:0;justify-content:center}
 }
@@ -2251,3 +2254,196 @@ body{font-size:17px;line-height:1.55}
 .tabs,.pills{scroll-padding-inline:16px 48px}
 .tabs .tab:focus-visible,.pills .pill:focus-visible{outline-offset:-3px}
 .pill{position:relative}
+
+/* Claude 01-12-2026 (Percy: «la letra blanca con el elipse negro está descuadrada»): con radio 999px un aviso de
+   varias líneas se volvía elipse y sus esquinas cortaban el texto. Rectángulo redondeado, más aire, X arriba. */
+.toast{border-radius:18px;padding:12px 6px 12px 18px;line-height:1.4;align-items:flex-start}
+.toast>span{padding-block:11px;flex:1}
+@media(min-width:900px){.toasts{max-width:640px}}
+.toast-js{padding:14px 18px;align-items:center}
+.toast-js>span{padding-block:0}
+
+/* Claude 01-12-2026: «Anterior · N de M · Siguiente» dentro de la ficha (recorre la lista filtrada) */
+.ficha-nav { margin: 0 0 12px; padding: 0; justify-content: space-between; max-width: 520px; }
+.ficha-nav .btn { min-height: 44px; }
+.ficha-nav-off { opacity: .45; pointer-events: none; }
+/* anuncio de solo texto (sin foto): en «carrusel-uno» de PC no reserva la columna de 240 px de la foto */
+.carrusel-uno .anuncio-ref.anuncio-ref-texto{display:flex}
+.ficha-top{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.ficha-top .ficha-nav{margin:0;flex:0 1 420px}
+@media (max-width:640px){.ficha-top .ficha-nav{flex:1 1 100%;margin-bottom:8px}}
+
+/* Claude 02-12-2026: entrar → «Crear mi cuenta gratis» primero para quien llega desde un aviso */
+.entrar-nuevo{padding:16px;margin-bottom:22px}
+.entrar-nuevo .btn{min-height:56px;font-size:18px}
+.entrar-ya{font-size:18px;margin:0 0 10px}
+
+/* Council 02-12-2026: el degradado aclaraba el azul y en oscuro el texto quedaba en 3,9:1; ahora va del azul hacia
+   más oscuro (como .btn-wa) y pasa 4,5:1 en todo el botón */
+.btn-fb{background:linear-gradient(180deg,var(--fb),color-mix(in srgb,var(--fb) 85%,#000))}
+.pedido-mensaje{display:block;flex-basis:100%}
+.pedido-mensaje q{quotes:"«" "»";font-style:italic;color:var(--text)}
+.pedido-acciones .pedido-nota-arriba{order:-1;flex-basis:100%;color:var(--text);font-weight:600}
+
+/* 03-12-2026: fotos y video de la muestra del pedido del cliente */
+.aviso-muestra{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.aviso-muestra a,.aviso-muestra video{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface)}
+.aviso-muestra img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.aviso-muestra video{grid-column:1/-1;width:100%;max-height:360px}
+.aviso-muestra-titulo{font-size:13px;margin:8px 0 0;display:flex;align-items:center;gap:6px}
+
+/* Verificación de fichas (03-12-2026) */
+.vf .page-head{padding:0 0 4px}
+.vf .page-head h1{display:flex;align-items:center;gap:10px;font-size:clamp(24px,4vw,34px)}
+.vf .page-head h1 .ph{color:var(--accent);font-size:1.1em}
+.vf .page-head p{max-width:62ch}
+.vf-estado{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r-lg);margin:0 0 14px;border:1px solid var(--border);line-height:1.45}
+.vf-estado>i{font-size:24px;flex:none;margin-top:1px}
+.vf-ok{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+.vf-revision{background:var(--warn-soft);color:var(--text);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+.vf-revision>i{color:var(--warn)}
+.vf-alerta{background:var(--warn-soft);color:var(--text);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.vf-alerta>i{color:var(--warn)}
+.vf-privado{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px;margin:0 0 14px;color:var(--text-2);line-height:1.45}
+.vf-privado i{font-size:18px;flex:none;margin-top:2px;color:var(--text-3)}
+.vf-sellos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.vf-sellos .badge{font-size:13px;padding:6px 10px}
+.vf-avance{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;font-weight:600;margin:0 0 16px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md)}
+.vf-avance label{font-size:14px;color:var(--text-2)}
+.vf-avance progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--ok);border-radius:99px;overflow:hidden}
+.vf-avance progress::-webkit-progress-bar{background:var(--surface-2);border-radius:99px}
+.vf-avance progress::-webkit-progress-value{background:var(--ok);border-radius:99px}
+.vf-paso{border:1px solid var(--border);border-radius:var(--r-lg);padding:0 16px 16px;margin:0 0 12px;background:var(--surface);min-width:0;box-shadow:var(--shadow-sm)}
+.vf-paso.listo{border-color:color-mix(in srgb,var(--ok) 40%,var(--border));background:color-mix(in srgb,var(--ok-soft) 25%,var(--surface))}
+.vf-paso legend{font-weight:700;padding:0 6px;margin-left:-6px;display:flex;align-items:center;gap:8px;font-size:16px;line-height:1.3}
+.vf-check{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--surface-2);flex:none}
+.vf-check i{font-size:18px;color:var(--text-3)}
+.vf-paso.listo .vf-check{background:var(--ok-soft)}
+.vf-paso.listo .vf-check i{color:var(--ok)}
+.vf-paso p{margin:4px 0 12px}
+.vf-paso p.small.muted{margin-top:0}
+.vf-docs{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.vf-docs li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--border);font-size:14px}
+.vf-docs li>i{font-size:20px;color:var(--text-2);flex:none}
+.vf-docs li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf-docs .btn-sm{flex:none}
+.vf-subir{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 16px;border:1.5px dashed var(--border-input);border-radius:var(--r-md);background:var(--bg);color:var(--text-2);font-weight:600;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.vf-subir:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.vf-subir input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.vf-subir:focus-within{outline:3px solid var(--focus);outline-offset:2px;border-color:var(--accent)}
+.vf-subir i{font-size:22px}
+.vf-elegidos{display:block;margin-top:6px;font-size:13px;color:var(--text-2)}
+.vf-radios{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px}
+.vf-radios label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg);cursor:pointer;font-weight:500}
+.vf-radios label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg)}
+.vf-radios input{width:18px;height:18px;accent-color:var(--accent)}
+.vf-numeros{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vf-numeros label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--text-2)}
+.vf-paso input[type=number],.vf-paso input[type=url]{border:1px solid var(--border-input);background:var(--bg);border-radius:var(--r-md);padding:10px 12px;min-height:48px;width:100%;font:inherit;color:var(--text)}
+.vf-paso input[type=number]:focus,.vf-paso input[type=url]:focus{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
+.vf-paso input[type=url]{font-size:15px}
+.vf-video-actual{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:10px;font-size:14px}
+.vf-video-actual i{color:var(--accent);font-size:18px;flex:none}
+.vf-video-actual a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vf-permiso{display:flex;gap:10px;align-items:flex-start;margin:8px 0 12px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);min-height:44px;font-size:14px;color:var(--text-2);line-height:1.45}
+.vf-permiso input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.vf-acciones{display:grid;gap:10px;margin-top:16px}
+.vf-acciones .btn-primary{min-height:50px;font-size:16px}
+.vf-opcional{border-style:dashed;background:transparent;box-shadow:none}
+.vf-opcional legend{color:var(--text-2)}
+.sello-verif{display:inline-flex;align-items:center;gap:4px}
+.chat-verif{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--warn-soft);margin:8px 0;font-size:14px}
+.chat-verif i{font-size:20px;flex:none}
+.chat-verif .btn{margin-top:6px}
+.vf-enlace{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--warn-soft);color:var(--text);text-decoration:none;margin:0 0 14px;min-height:44px}
+.vf-enlace>i:first-child{font-size:22px} .vf-enlace span{flex:1}
+.vf-enlace.ok{background:var(--ok-soft);color:var(--ok)}
+.ficha-verif{margin:6px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vf-op-titulo{margin:12px 0 6px;font-weight:600;font-size:14px;color:var(--text-2)}
+.prop-bloq{display:grid;gap:4px;flex-basis:100%} .prop-bloq .btn[disabled]{opacity:.55;cursor:not-allowed;justify-self:start}
+@media(max-width:420px){.vf-numeros{grid-template-columns:1fr}.vf-docs li span{white-space:normal}}
+
+/* Claude 03-12-2026 — Percy «¿por qué sale así todo feo?» (buscador de la portada): había 3 marcos encimados
+   (caja + etiqueta con outline + campo con borde y anillo) y el anillo tapaba el texto. Ahora es UN solo campo: la caja
+   entera se marca al escribir. */
+.hero-body .search{align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:20px;border:1.5px solid var(--border-strong);transition:border-color .15s,box-shadow .15s}
+.hero-body .search:focus-within{border-color:var(--focus);box-shadow:var(--shadow),0 0 0 4px color-mix(in srgb,var(--focus) 22%,transparent)}
+.hero-body .search label.search-field,.hero-body .search label.search-field:focus-within{padding:2px 0;background:none;outline:none;gap:2px}
+.hero-body .search .search-titulo{font-size:13px;font-weight:600;color:var(--text-2);letter-spacing:0}
+.hero-body .search .search-fila{display:flex;align-items:center;gap:10px;font-size:inherit;font-weight:inherit;color:var(--text)}
+.hero-body .search .search-fila i{font-size:22px;color:var(--text-2);flex:none}
+.hero-body .search .search-field input,.hero-body .search .search-field input:focus{border:0;box-shadow:none;outline:none;background:transparent;padding:0;min-height:44px;font-size:18px;border-radius:0}
+.hero-body .search .search-field input::placeholder{color:var(--text-3,var(--text-2));opacity:.8}
+.hero-body .search > .btn{min-height:52px;padding-inline:22px;border-radius:14px;font-size:16px}
+@media(max-width:719px){.hero-body .search{padding:12px 12px 12px 16px}.hero-body .search > .btn{margin-top:4px}}
+
+/* Llegada desde el video de un grupo (03-12-2026): un solo paso claro */
+.llegada{display:grid;grid-template-columns:auto 1fr;gap:12px 14px;align-items:center;margin:14px 0 6px;padding:16px;border-radius:18px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface));border:1.5px solid color-mix(in srgb,var(--accent) 30%,var(--border));box-shadow:var(--shadow-sm)}
+.llegada-ico{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-size:28px}
+.llegada-txt h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.llegada-txt p{margin:0;color:var(--text-2);font-size:15px}
+.llegada-acciones{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.llegada-acciones .btn-primary{min-height:52px;padding-inline:22px;font-size:16px;flex:1 1 240px;justify-content:center}
+.llegada-acciones .btn-link{min-height:44px;display:inline-flex;align-items:center}
+@media(min-width:900px){.llegada{grid-template-columns:auto 1fr auto}.llegada-acciones{grid-column:auto;flex-direction:column;align-items:stretch}.llegada-acciones .btn-primary{flex:none}.llegada-acciones .btn-link{justify-content:center}}
+
+/* «Para ti» y reclamo con números (Claude 03-12-2026, Percy «ok») */
+/* en celular la cabecera no da para dos contadores: queda la campanita; Mensajes sigue en «Mi cuenta» (abajo, con número) */
+@media(max-width:480px){.top-actions .btn-contador:not(.btn-novedades){display:none}.top-actions .btn-contador.btn-novedades{display:inline-flex;width:44px;min-width:44px}}
+.novedades h2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font-size:18px}
+.novedades h2 .ph-fill{color:var(--accent);font-size:22px}
+.nov-n{font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.nov-lista{list-style:none;margin:0 -12px 8px;padding:0;display:grid;gap:2px}
+.nov-lista a{display:grid;gap:2px;min-height:44px;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none}
+.nov-lista a:hover,.nov-lista a:focus-visible{background:var(--surface-2,color-mix(in srgb,var(--text) 5%,transparent))}
+.nov-tit{font-weight:600;line-height:1.3}
+.nov-cifras{display:flex;gap:24px;margin:0 0 10px}
+.nov-cifras p{margin:0;display:grid}
+.nov-cifras b{font:800 28px/1.1 var(--f-head)}
+.push-msg:empty{display:none}
+.reclamo-cifras{margin:0 0 6px;padding-left:18px}
+.reclamo-cifras li{margin:2px 0}
+.reclamo-pregunta{margin:16px 0 4px}
+.llegada-reclamo .reclamo-cifras{margin:6px 0 8px;padding-left:20px;font-weight:700;color:var(--text)}
+.nov-nota{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.nov-nota .ph{margin-top:2px;color:var(--accent)}
+.nov-todos{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
+.nov-lado{display:grid;gap:16px;align-content:start}
+.nov-lado .novedades h2{font-size:17px}
+.ico-svg{width:1.25em;height:1.25em;flex:none;vertical-align:-.2em}
+.btn-icon .ico-svg{width:22px;height:22px}
+
+/* 03-12-2026: en 320–340 px la cabecera con campanita se salía 12 px: Ayuda solo con ícono */
+@media(max-width:340px){.top-actions .btn-ayuda span{display:none}.top-actions .btn-ayuda{width:44px;padding:0;justify-content:center}.logo{font-size:0;gap:0}.logo svg{width:30px;height:30px}}
+/* 03-12-2026: el display de .btn pisaba [hidden]: «Activar avisos» nunca se ocultaba aunque ya estuvieran activos */
+[data-push] [hidden]{display:none!important}
+[data-push] [aria-busy="true"]{opacity:.7;cursor:progress}
+
+/* ===== Claude 03-12-2026 — council 2.ª ronda «Para ti» (UI/UX/a11y) ===== */
+/* En celular, lo nuevo primero: los ajustes de avisos van debajo de las novedades */
+@media(max-width:899px){.layout-2>aside.nov-lado{order:0}.nov-lado .panel{padding:16px}}
+.nov-lado .panel p.small{line-height:1.5}
+.avisos-panel{display:grid;gap:12px}
+.avisos-panel:focus{outline:none}
+.avisos-panel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.avisos-panel.is-on{border-color:color-mix(in srgb,var(--ok) 35%,var(--border-strong))}
+.avisos-panel form{margin:0}
+.estado-chip{display:inline-flex;align-items:center;gap:6px;justify-self:start;width:max-content;margin:0;padding:4px 10px;border-radius:999px;font:700 13px/1.2 var(--f-head);background:var(--surface-2);color:var(--text-2)}
+.estado-chip.ok{background:var(--ok-soft);color:var(--ok)}
+.estado-chip.alerta{background:var(--warn-soft);color:var(--warn)}
+.link-apagar{justify-self:start;color:var(--text-2);font-weight:600;font-size:14px}
+.avisos-cel{border-top:1px solid var(--border);padding-top:12px}
+.avisos-cel>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700;list-style:none}
+.avisos-cel>summary::-webkit-details-marker{display:none}
+.avisos-cel>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.avisos-cel[open]>summary::after{transform:rotate(-135deg)}
+[data-push]{display:grid;gap:12px;margin-top:8px}
+[data-push] .push-msg:empty{display:none}
+.push-pregunta{display:grid;gap:8px;padding:12px;border-radius:var(--r-md);background:var(--surface-2)}
+.push-pregunta p{margin:0}
+.push-resp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.push-resp .btn{white-space:nowrap}
+.push-ayuda{display:grid;gap:8px}
+.push-ayuda:focus{outline:none}
+.push-ayuda ol{margin:0;padding-left:20px;display:grid;gap:4px}

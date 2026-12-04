@@ -1,0 +1,16 @@
+{% load static %}{% if opinion_tarjeta %}
+<link rel="stylesheet" href="{% static 'css/opiniones.css' %}">
+<section class="opinion" aria-labelledby="opinion-pregunta">
+  <form method="post" action="{% url 'opiniones:responder' %}" class="opinion-cerrar">{% csrf_token %}
+    <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+    <button class="btn btn-ghost btn-icon" type="submit" name="respuesta" value="cerrado" aria-label="Cerrar, no responder ahora"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </form>
+  <p class="opinion-pregunta" id="opinion-pregunta"><i class="ph-fill ph-chat-circle-text" aria-hidden="true"></i><span>{% if opinion_tarjeta.nombre %}Hola {{ opinion_tarjeta.nombre }}, {% else %}Hola, {% endif %}{{ opinion_tarjeta.pregunta }}</span></p>
+  <form method="post" action="{% url 'opiniones:responder' %}" class="opinion-opciones">{% csrf_token %}
+    <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+    <button class="btn" type="submit" name="respuesta" value="si"><span aria-hidden="true">😀</span> Sí</button>
+    <button class="btn" type="submit" name="respuesta" value="todavia"><span aria-hidden="true">😐</span> Todavía no</button>
+    <button class="btn" type="submit" name="respuesta" value="problema"><span aria-hidden="true">😞</span> Tuve un problema</button>
+  </form>
+</section>
+{% endif %}

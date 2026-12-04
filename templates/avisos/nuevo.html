@@ -20,7 +20,7 @@
   <form method="post" class="form" enctype="multipart/form-data" novalidate>{% csrf_token %}
     <datalist id="marcas-maquina">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>
     {% include "includes/errores_form.html" %}
-    {% for campo in form %}{% include "includes/campo.html" %}{% endfor %}
+    {% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
     <button class="btn btn-primary btn-block" type="submit">Publicar mi aviso</button>
   </form>
 </div>

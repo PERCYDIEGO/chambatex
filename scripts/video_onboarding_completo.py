@@ -43,7 +43,11 @@ BD = TRABAJO / "bd" / "chambatex.sqlite3"
 PERFIL_WA = TRABAJO / "wa_perfil"
 PUERTO = 8101
 CLAVE = "Gamarra2026x"
-CEL_PRUEBA = {"taller_clientes": "955000191", "maquinista": "955000193"}  # el taller_personal usa el número de Percy
+CEL_PRUEBA = {"taller_clientes": "955000191", "maquinista": "955000193",
+              # Claude 01-12-2026: videos de máquinas. Cuentas que se crean en el video y los 2 anuncios de ejemplo
+              # (vende / busca comprar) con números de prueba: WhatsApp solo se abre hacia esos o hacia --numero
+              "maq_compra": "955000186", "maq_venta": "955000187", "demo_vende": "955000188", "demo_compra": "955000189"}
+DEMO_WA = {"51" + CEL_PRUEBA["demo_vende"], "51" + CEL_PRUEBA["demo_compra"]}  # el taller_personal usa el número de Percy
 UA_PC = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
          "Chrome/131.0.0.0 Safari/537.36")
 NUMERO = ""
@@ -168,7 +172,32 @@ m = Perfil.objects.create(tipo='maquinista', nombre='Luz Mamani', whatsapp_anunc
 m.prendas.set(Prenda.objects.filter(slug__in=['polos', 'buzos']))
 m.otros_oficios.set(Especialidad.objects.filter(slug='rectista'))
 c = Configuracion.actual()
-print('DEMO', m.slug, c.nombre_sitio)
+# 3) máquinas (Claude 01-12-2026): una remalladora en venta y alguien que busca comprar una, con números de prueba
+from datetime import timedelta
+from directorio.models import TipoMaquina
+rem = TipoMaquina.objects.get(slug='remalladora')
+foto = ''
+for t in Perfil.objects.filter(tipo='tienda', dueno__isnull=True, activo=True):
+    for e in t.enlaces_vista:
+        x = (e.get('texto') or '').lower()
+        if e.get('img') and 'siruba' in x and 'remall' in x:
+            foto = e['img']; break
+    if foto:
+        break
+def demo(cel, nombre):
+    u = Usuario.objects.create_user(cel, nombre, password='Demo-2026x')
+    u.rol, u.celular_verificado = 'particular', True
+    u.save()
+    return u
+vence = timezone.now() + timedelta(days=15)
+Aviso.objects.create(autor=demo(L[-3], 'Julio Ramos'), tipo='venta', categoria='maquina', tipo_maquina=rem, marca='Siruba',
+                     estado_item='usada', titulo='Remalladora Siruba 4 hilos, operativa', zona=lv, precio=1300, foto=foto,
+                     detalle='Motor ahorrador y mesa incluida. 2 años de uso, se puede probar en La Victoria.',
+                     estado='activo', vence=vence)
+Aviso.objects.create(autor=demo(L[-2], 'Rosa Huamán'), tipo='compra', categoria='maquina', tipo_maquina=rem,
+                     titulo='Busco remalladora 4 o 5 hilos usada', zona=gam,
+                     detalle='Para mi taller de polos. Pago hasta S/ 1,500 si está operativa.', estado='activo', vence=vence)
+print('DEMO', m.slug, c.nombre_sitio, 'foto' if foto else 'sin foto')
 """
 
 PUBLICAR_AVISO_TALLER = """
@@ -304,11 +333,11 @@ class Grabacion(vo.Guion):
         if not capturado:
             # ChambaTex no mandó a WhatsApp (cupo, ficha incompleta…): se ve el mensaje y se corta el video
             raise RuntimeError("El botón no llevó a WhatsApp: " + self.pg.url)
-        if capturado["numero"] != "51" + NUMERO:
+        if capturado["numero"] != "51" + NUMERO and capturado["numero"] not in DEMO_WA:
             raise RuntimeError("WhatsApp iba a OTRO número: se corta para no escribirle a un lead real.")
         return capturado["texto"]
 
-    def abrir_whatsapp(self, texto, agrega, nombre):
+    def abrir_whatsapp(self, texto, agrega, nombre, respuesta="¡Hola! Sí, claro. ¿Cuándo hablamos? 👍"):
         """Abre el chat en WhatsApp Web con el texto que puso ChambaTex, escribe lo que agrega la persona y envía."""
         if self.sin_wa:
             # Claude 01-12-2026: sin WhatsApp Web real (sin QR ni mensajes de verdad): la pantalla de ejemplo animada
@@ -326,7 +355,22 @@ class Grabacion(vo.Guion):
             self.ev("kaching", t + 2.75)
             self.espera(2.5)
             self.sub("…y lo envías. ¡Así de simple!", voz="¡Y lo envías! Así de simple.")
-            self.espera(1.8)
+            # Percy 01-12-2026: «al final cortas y dejas sin final»: el lead escribe y responde; el video cierra con el
+            # contacto hecho, no con el mensaje recién enviado
+            self.espera(1.0)
+            self.pg.evaluate("() => { const e = document.querySelector('header > div:nth-child(2) > div'); if (e) e.textContent = 'escribiendo…' }")
+            self.espera(1.3)
+            self.pg.evaluate("""r => {
+                const e = document.querySelector('header > div:nth-child(2) > div'); if (e) e.textContent = 'en línea';
+                const b = document.createElement('div'); b.className = 'burbuja';
+                b.style.cssText = 'align-self:flex-start;background:#202c33;border-radius:2px 10px 10px 10px';
+                b.appendChild(document.createTextNode(r));
+                const m = document.createElement('span'); m.className = 'meta'; m.textContent = 'ahora'; b.appendChild(m);
+                document.querySelector('main').appendChild(b); setTimeout(() => b.classList.add('ya'), 30);
+            }""", respuesta)
+            self.ev("ding")
+            self.sub("¡Y te responde al toque!", voz="¡Y te responde al toque!")
+            self.espera(2.6)
             return
         wa = self.wa_ctx.pages[0] if self.wa_ctx.pages else self.wa_ctx.new_page()
         self.wa = wa
@@ -432,7 +476,10 @@ def grabar(nombre, p, wa_ctx, sin_wa):
             img.convert("RGB").resize((780, 1688), Image.LANCZOS).save(f, quality=92)
         else:
             f.write_bytes(crudo)
-        dur = (g.cuadros[i + 1][0] - t) if i + 1 < len(g.cuadros) else 0.6
+        # el último cuadro dura hasta que termina la grabación (la pantalla quieta no manda cuadros nuevos: antes
+        # duraba 0,6 s fijos y se perdía el final, p. ej. «¡Y te responde al toque!»)
+        fin_g = g.subs[-1][1] if g.subs and g.subs[-1][1] else t + 0.6
+        dur = (g.cuadros[i + 1][0] - t) if i + 1 < len(g.cuadros) else max(0.6, fin_g - t + 0.4)
         lineas += [f"file '{f.as_posix()}'", f"duration {max(dur, 0.001):.3f}"]
     lineas.append(f"file '{(carpeta / f'c{len(g.cuadros) - 1:05d}.jpg').as_posix()}'")
     lista = carpeta / "cuadros.txt"
@@ -506,7 +553,8 @@ def video_taller_clientes(g):
     g.sub("Toca «Escribirle»:\nse abre su WhatsApp")
     g.espera(0.7)
     texto = g.destino_wa(boton)
-    g.abrir_whatsapp(texto, "Podemos entregarlos en 2 semanas. ¿Le paso precio y muestras?", "María · cliente")
+    g.abrir_whatsapp(texto, "Podemos entregarlos en 2 semanas. ¿Le paso precio y muestras?", "María · cliente",
+                     "¡Hola! Sí, todavía lo necesito. Pásame precio y muestras 🙌")
 
 
 def video_taller_personal(g):
@@ -544,7 +592,8 @@ def video_taller_personal(g):
     g.sub("Toca «WhatsApp» para escribirle")
     g.espera(0.7)
     texto = g.destino_wa(boton)
-    g.abrir_whatsapp(texto, "¿Puede venir a hacer una prueba el lunes a las 9?", "Luz Mamani · remalladora")
+    g.abrir_whatsapp(texto, "¿Puede venir a hacer una prueba el lunes a las 9?", "Luz Mamani · remalladora",
+                     "Buenas, sí puedo. El lunes a las 9 estoy ahí 👍")
 
 
 def video_maquinista(g):
@@ -577,7 +626,90 @@ def video_maquinista(g):
     g.sub("Toca «WhatsApp» para postular")
     g.espera(0.7)
     texto = g.destino_wa(boton)
-    g.abrir_whatsapp(texto, "Tengo 5 años en remalle de polos y vivo cerca. ¿Cuándo puedo ir?", "Textil Gamarra Rosa")
+    g.abrir_whatsapp(texto, "Tengo 5 años en remalle de polos y vivo cerca. ¿Cuándo puedo ir?", "Textil Gamarra Rosa",
+                     "¡Hola Carmen! Ven mañana a las 8 para una prueba 👍")
+
+
+def video_maquinas_compra(g):
+    pg = g.pg
+    crear_cuenta(g, CEL_PRUEBA["maq_compra"], "Elige «Compro o vendo»\ny escribe tu nombre", "compro_vendo", "Pedro Salas")
+    g.sub("¿Solo quieres comprar?\nToca «Lo hago después»")
+    g.espera(1.0)
+    g.toca("main a:has-text('Lo hago después')", despues=0.3)
+    pg.wait_for_load_state("networkidle")
+    cierra_aviso(g)
+    saltar = pg.locator("#tour-chambatex[open] [data-tour-saltar]:visible")  # la guía de bienvenida de la portada
+    if saltar.count():
+        g.toca(saltar.first, antes=0.6, despues=0.5)
+    atajo = pg.locator("main a.atajo-maquina")
+    g.sub("En la portada toca «Busco máquina»")
+    g.espera(0.9)
+    if atajo.count():
+        g.toca(atajo, despues=0.3)
+    else:
+        pg.goto(vo.B + "/maquinas/")
+    pg.wait_for_load_state("networkidle")
+    g.sub("Máquinas en venta en Gamarra y Lima,\ncon foto, precio y zona")
+    g.espera(2.0)
+    g.sub("Escribe la que buscas")
+    g.escribe("main input[name=q]", "remalladora siruba")
+    g.ev("pop")
+    pg.locator("main input[name=q]").first.press("Enter")
+    pg.wait_for_load_state("networkidle")
+    tarjeta = pg.locator("main a[href^='/avisos/']").filter(has_text="Remalladora Siruba 4 hilos").first
+    tarjeta.evaluate("e => e.scrollIntoView({block: 'center'})")
+    g.sub("Esta está a S/ 1,300 en La Victoria:\ntócala para ver el detalle")
+    g.espera(2.0)
+    g.toca(tarjeta, despues=0.4)
+    pg.wait_for_load_state("networkidle")
+    g.sub("Usada, operativa, con mesa\ny se puede probar")
+    g.espera(2.0)
+    boton = pg.locator("form[action*='/contactar/aviso/'] button:visible").first
+    g.sub("Toca «WhatsApp» para escribirle\nal vendedor")
+    g.espera(0.7)
+    texto = g.destino_wa(boton)
+    g.abrir_whatsapp(texto, "¿Mañana a las 10 puedo ir a probarla?", "Julio · vende remalladora",
+                     "Sí, sigue disponible. Mañana a las 10 te espero 👍")
+
+
+def video_maquinas_venta(g):
+    pg = g.pg
+    crear_cuenta(g, CEL_PRUEBA["maq_venta"], "Elige «Compro o vendo»\ny escribe tu nombre", "compro_vendo", "Jorge Lima")
+    g.sub("Paso 3: publica tu máquina.\nMarca «Vendo» y qué máquina es")
+    g.espera(1.2)
+    marca(g, "tipo", "Vendo")
+    elige(g, "select[name=tipo_maquina]", "Remalladora")
+    g.escribe("input[name=marca]", "Juki")
+    marca(g, "estado_item", "Usada")
+    g.escribe("input[name=titulo]", "Remalladora Juki 5 hilos, operativa")
+    g.sub("Distrito, precio y un detalle.\nTu número no se publica")
+    elige(g, "select[name=zona]", "Gamarra")
+    g.escribe("input[name=precio]", "1500")
+    g.escribe("textarea[name=detalle]", "Con mesa y motor ahorrador. 3 años de uso.")
+    g.toca("main form button[type=submit]", despues=0.3)
+    pg.wait_for_load_state("networkidle")
+    g.sub("Confirmas tu celular una sola vez\npor WhatsApp y tu aviso se publica solo")
+    g.espera(2.6)
+    vo.shell(PUBLICAR_AVISO_TALLER.format(n=CEL_PRUEBA["maq_venta"]))
+    pg.goto(vo.B + "/avisos/?mios=1", wait_until="networkidle")
+    g.sub("¡Publicado! Ya sale en «Máquinas»\ny te escriben los que buscan")
+    g.espera(2.4)
+    pg.goto(vo.B + "/maquinas/?ver=compra", wait_until="networkidle")
+    g.sub("Y tú también los buscas: en «Buscan\ncomprar» están los que quieren una")
+    g.espera(2.2)
+    tarjeta = pg.locator("main a[href^='/avisos/']").filter(has_text="Busco remalladora 4 o 5 hilos").first
+    tarjeta.evaluate("e => e.scrollIntoView({block: 'center'})")
+    g.espera(0.8)
+    g.toca(tarjeta, despues=0.4)
+    pg.wait_for_load_state("networkidle")
+    g.sub("Busca una remalladora para su taller,\nhasta S/ 1,500")
+    g.espera(2.0)
+    boton = pg.locator("form[action*='/contactar/aviso/'] button:visible").first
+    g.sub("Toca «WhatsApp» y ofrécele la tuya")
+    g.espera(0.7)
+    texto = g.destino_wa(boton)
+    g.abrir_whatsapp(texto, "Tengo una Juki 5 hilos a S/ 1,500, operativa. ¿Te paso fotos?", "Rosa · busca remalladora",
+                     "¡Hola! Sí, pásame fotos por favor 🙌")
 
 
 VIDEOS = {
@@ -587,16 +719,28 @@ VIDEOS = {
                         "Publica tu aviso gratis\ny busca maquinistas."),
     "maquinista": ("¿Eres maquinista\no muestrista?", "Así consigues chamba\nen ChambaTex", video_maquinista,
                    "Talleres que buscan personal\ncada día. Gratis."),
+    "maquinas_compra": ("¿Buscas una máquina\nde coser?", "Así la encuentras\ny le escribes al vendedor",
+                        video_maquinas_compra, "Máquinas en venta\ncada día. Gratis."),
+    "maquinas_venta": ("¿Vendes tu máquina?", "Así la publicas y le\nescribes a quien la busca",
+                       video_maquinas_venta, "Publica tu máquina gratis\ny véndela rápido."),
 }
 
+
+# Eslogan (Percy 01-12-2026: «ChambaTex, solo los conecta, algo así»): ChambaTex solo conecta, el trato es de ellos
+LEMA = "ChambaTex te conecta.\nTú cierras el trato."
+LEMA_VOZ = "Chamba Tex te conecta. ¡Tú cierras el trato!"
 
 # voz de la portada (gancho) y del cierre (llamado a la acción)
 GANCHO = {"taller_clientes": "¿Tienes un taller y te faltan pedidos? ¡Mira cómo consigues clientes en un minuto!",
           "taller_personal": "¿Tu taller necesita personal ya? ¡Mira cómo lo encuentras en un minuto!",
-          "maquinista": "¿Eres maquinista y buscas chamba? ¡Mira cómo la consigues en un minuto!"}
+          "maquinista": "¿Eres maquinista y buscas chamba? ¡Mira cómo la consigues en un minuto!",
+          "maquinas_compra": "¿Buscas una máquina de coser? ¡Mira cómo la encuentras en un minuto!",
+          "maquinas_venta": "¿Quieres vender tu máquina? ¡Mira cómo la publicas gratis en un minuto!"}
 CIERRE = {"taller_clientes": "Crea tu cuenta gratis en Chamba Tex, y consigue clientes hoy.",
           "taller_personal": "Publica tu aviso gratis en Chamba Tex, y encuentra personal hoy.",
-          "maquinista": "Crea tu cuenta gratis en Chamba Tex, y consigue chamba hoy."}
+          "maquinista": "Crea tu cuenta gratis en Chamba Tex, y consigue chamba hoy.",
+          "maquinas_compra": "Entra gratis a Chamba Tex, y encuentra tu máquina hoy.",
+          "maquinas_venta": "Publica gratis en Chamba Tex, y vende tu máquina hoy."}
 
 
 def armar(nombre, crudo, g, t_primero):
@@ -623,20 +767,25 @@ def armar(nombre, crudo, g, t_primero):
     vo.ff("-f", "concat", "-safe", "0", "-i", str(crudo), "-filter_complex", filtro, "-map", "[v]", "-c:v", "libx264",
           "-pix_fmt", "yuv420p", "-crf", "20", "-r", "30", str(cuerpo))
     d_intro = round(max(3.0, audio.duracion_voz(GANCHO[nombre]) + 0.9), 1)
-    d_outro = round(max(4.0, audio.duracion_voz(CIERRE[nombre]) + 1.2), 1)
+    voz_cierre = CIERRE[nombre] + " " + LEMA_VOZ
+    d_outro = round(max(5.0, audio.duracion_voz(voz_cierre) + 2.6), 1)  # la música baja en 2,5 s tras la voz
     intro = vo.tarjeta(f"{clave}_intro", titulo, subtitulo, d_intro)
-    outro = vo.tarjeta(f"{clave}_outro", "Crea tu cuenta gratis", cierre, d_outro, final=True)
+    outro = vo.tarjeta(f"{clave}_outro", "Crea tu cuenta gratis", cierre, d_outro, final=True, lema=LEMA)
     lista = vo.TMP / f"{clave}_lista.txt"
     lista.write_text("".join(f"file '{p.as_posix()}'\n" for p in (intro, cuerpo, outro)), encoding="utf-8")
     mudo = vo.TMP / f"{clave}_mudo.mp4"
     vo.ff("-f", "concat", "-safe", "0", "-i", str(lista), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "21", str(mudo))
 
-    # sonido: el reloj de la grabación pasa al del video final (portada + recorte del cuerpo)
-    d_cuerpo = fin - inicio
+    # sonido: el reloj de la grabación pasa al del video final (portada + recorte del cuerpo). Con las duraciones
+    # REALES de cada parte: si el audio se calcula más largo que el video, -shortest cortaba la voz del cierre
+    def dura(f):
+        return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                     str(f)], capture_output=True, text=True).stdout.strip())
+    d_intro, d_cuerpo, d_outro = dura(intro), dura(cuerpo), dura(outro)
     a_video = lambda t: d_intro + (t - t_primero) - inicio
     voces = [(0.25, GANCHO[nombre])]
     voces += [(a_video(t), texto) for t, texto in g.voces]
-    voces.append((d_intro + d_cuerpo + 0.35, CIERRE[nombre]))
+    voces.append((d_intro + d_cuerpo + 0.35, voz_cierre))
     efectos = [(0.0, "ding"), (d_intro - 1.0, "riser"), (d_intro, "boom")]
     efectos += [(a_video(t), n) for t, n in g.efectos if 0 <= a_video(t) - d_intro <= d_cuerpo]
     efectos += [(d_intro + d_cuerpo, "boom"), (d_intro + d_cuerpo + 0.15, "kaching")]
@@ -682,7 +831,7 @@ def main():
                 wa_ctx and wa_ctx.close()
     finally:
         cerrar(proc)
-    if len(hechos) > 1:
+    if len(hechos) == len(VIDEOS):
         lista = vo.TMP / "onb_completo.txt"
         lista.write_text("".join(f"file '{h.as_posix()}'\n" for h in hechos), encoding="utf-8")
         final = vo.OUT / "chambatex_onboarding_completo.mp4"

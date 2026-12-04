@@ -138,17 +138,15 @@ function Desplegar() {
     }
     if ($codigo -ne 0) { Fallar "La copia limpia no pasó check/makemigrations:`n$($salida | Out-String)" }
 
-    # Vercel (Hobby) exige que el autor del commit sea el dueño del equipo. Se rehace SOLO en la copia temporal;
-    # el historial real del repo queda intacto.
+    # Vercel (Hobby) bloquea el deploy si el autor del commit no es miembro del equipo. La copia temporal se
+    # sube SIN .git para que Vercel use la sesión autenticada del CLI (método probado el 01-12-2026 14:50).
+    # El historial real del repo no se toca.
     $quienJson = & npx.cmd --yes vercel@latest whoami --json 2>$null
     $quien = $quienJson | ConvertFrom-Json
     if (-not $quien.email) { Fallar "No se pudo leer el usuario de Vercel" }
-    & git.exe -C $copia init -q
-    & git.exe -C $copia config user.email $quien.email
-    & git.exe -C $copia config user.name $quien.name
-    & git.exe -C $copia add -A
-    & git.exe -C $copia commit -q -m "Deploy ChambaTex"
-    if ($LASTEXITCODE -ne 0) { Fallar "No se pudo crear el commit temporal de deploy" }
+    if (Test-Path -LiteralPath (Join-Path $copia ".git")) {
+        Remove-Item -LiteralPath (Join-Path $copia ".git") -Recurse -Force
+    }
 
     $log = Join-Path $respaldos "vercel.log"
     Info "Desplegando desde $copia ..."

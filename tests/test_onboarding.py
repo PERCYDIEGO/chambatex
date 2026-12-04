@@ -7,6 +7,17 @@ from django.urls import reverse
 
 from cuentas.models import Usuario
 
+def _foto():
+    """Desde 03-12-2026 el pedido del cliente exige foto de la muestra."""
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+    b = BytesIO()
+    Image.new("RGB", (400, 300), (10, 120, 200)).save(b, "JPEG")
+    return SimpleUploadedFile("muestra.jpg", b.getvalue(), content_type="image/jpeg")
+
+
 
 class OnboardingPortadaTests(TestCase):
     def test_portada_ofrece_rutas_y_guia_reusable(self):
@@ -311,7 +322,7 @@ class AltaTresPasosTests(TestCase):
         self.assertContains(r, "¿Qué necesitas confeccionar?")
         self.assertContains(r, "Busco taller para 300 polos")
         self.assertNotContains(r, 'name="pago"')
-        r = self.client.post(reverse("cuentas:empecemos"), {"tipo": "taller", "titulo": "Busco taller para 300 polos",
+        r = self.client.post(reverse("cuentas:empecemos"), {"fotos": _foto(), "tipo": "taller", "titulo": "Busco taller para 300 polos",
                                                             "zona": self._zona().pk, "detalle": ""})
         self.assertIn("/cuenta/verificar-celular/", r["Location"])
         aviso = Aviso.objects.get(autor=u)
@@ -319,7 +330,7 @@ class AltaTresPasosTests(TestCase):
         self.assertNotIn(aviso, Aviso.vigentes())
         self.assertContains(self.client.get(r["Location"]), "Tu aviso ya está guardado.")
         # volver al paso 3 no deja guardar otro aviso gratis
-        r2 = self.client.post(reverse("cuentas:empecemos"), {"titulo": "Otro pedido", "zona": self._zona().pk})
+        r2 = self.client.post(reverse("cuentas:empecemos"), {"fotos": _foto(), "titulo": "Otro pedido", "zona": self._zona().pk})
         self.assertIn("/cuenta/verificar-celular/", r2["Location"])
         self.assertEqual(Aviso.objects.filter(autor=u).count(), 1)
         u.celular_verificado = True  # lo confirma el equipo (admin o bot)
@@ -332,7 +343,7 @@ class AltaTresPasosTests(TestCase):
         from avisos.models import Aviso
         u = self._alta("955100004", "marca")
         Usuario.objects.filter(pk=u.pk).update(celular_verificado=True)
-        r = self.client.post(reverse("cuentas:empecemos"), {"tipo": "taller", "titulo": "Busco taller para 500 casacas",
+        r = self.client.post(reverse("cuentas:empecemos"), {"fotos": _foto(), "tipo": "taller", "titulo": "Busco taller para 500 casacas",
                                                             "zona": self._zona().pk})
         self.assertEqual(r["Location"], "/avisos/?mios=1&nuevo=1")
         self.assertEqual(Aviso.objects.get(autor=u).estado, Aviso.Estado.ACTIVO)
@@ -361,7 +372,7 @@ class AltaTresPasosTests(TestCase):
 
         from avisos.models import Aviso
         u = self._alta("955100008", "cliente")
-        self.client.post(reverse("cuentas:empecemos"), {"titulo": "Busco taller para 200 buzos", "zona": self._zona().pk})
+        self.client.post(reverse("cuentas:empecemos"), {"fotos": _foto(), "titulo": "Busco taller para 200 buzos", "zona": self._zona().pk})
         aviso = Aviso.objects.get(autor=u)
         u.nombre = "Ana T."
         u.save(update_fields=["nombre"])  # guardar otro campo no publica nada

@@ -10,13 +10,13 @@
 <section class="home-hero hero2">
   <div class="hero2-grid">
     <div class="hero-body">
-      {% if n_chamba %}<a class="en-vivo" href="{% url 'directorio:explorar' 'talleres' %}?personal=1"><span class="punto-vivo" aria-hidden="true"></span><span><b data-contar="{{ n_chamba }}">{{ n_chamba|intcomma }}</b> talleres buscan personal en los últimos 14 días</span><i class="ph ph-arrow-right" aria-hidden="true"></i></a>{% endif %}
+      {# Claude 03-12-2026 (Percy «sale todo feo»): quité la píldora de arriba; el mismo número ya sale en «Busco chamba» y en la pizarra #}
       <h1>¿Qué estás buscando?</h1>
       <p class="hero-sub">Talleres, chamba, servicios y máquinas de Gamarra y Lima. <b>Gratis.</b></p>
       <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get" data-tour="buscar">
         <label class="search-field">
-          <span>Escribe lo que buscas (taller, servicio, máquina o tienda)</span>
-          <input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search">
+          <span class="search-titulo">¿Qué buscas? Taller, chamba, servicio o máquina</span>
+          <span class="search-fila"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search"></span>
         </label>
         <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
       </form>
@@ -32,10 +32,11 @@
           <b>Busco taller</b>
           <span>Para hacer mi ropa</span>
         </a>
-        <a class="atajo atajo-servicio" href="{% url 'directorio:explorar' 'proveedores' %}" data-tour="servicio">
-          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-scissors"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-          <b>Busco servicio</b>
-          <span>Bordado, estampado, corte y más</span>
+        {# Percy 01-12-2026: «Busco servicio» → «Busco personal» (servicios sigue en «También en ChambaTex») #}
+        <a class="atajo atajo-servicio" href="{% url 'directorio:explorar' 'maquinistas' %}" data-tour="personal">
+          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-users-three"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+          <b>Busco personal</b>
+          <span>{% if n_personal >= 3 %}{{ n_personal|intcomma }} maquinistas buscan chamba{% else %}Maquinistas y ayudantes{% endif %}</span>
         </a>
         <a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina">
           <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
@@ -47,7 +48,7 @@
       <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
         <h2 id="mt-t" class="mas-taller-t">También en ChambaTex</h2>
         <ul role="list">
-          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
+          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
         </ul>
       </nav>
       {% endif %}

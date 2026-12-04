@@ -1,6 +1,6 @@
 /* Phosphor Icons (MIT) recortado: solo los íconos que usa ChambaTex. Generado por scripts/generar_iconos_subset.py */
-@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=0d6b446e") format("woff2");font-weight:normal;font-style:normal;font-display:block}
-@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=7d0c282c") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=48ecdcb0") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=a6c23f35") format("woff2");font-weight:normal;font-style:normal;font-display:block}
 .ph,.ph-fill{font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;speak:never;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:inline-block}
 .ph{font-family:"Phosphor"!important}
@@ -117,6 +117,7 @@
 .ph.ph-user-minus:before{content:"\e4ce"}
 .ph.ph-user-plus:before{content:"\e4d0"}
 .ph.ph-users-three:before{content:"\e68e"}
+.ph.ph-video-camera:before{content:"\e4da"}
 .ph.ph-wallet:before{content:"\e68a"}
 .ph.ph-warning-circle:before{content:"\e4e2"}
 .ph.ph-whatsapp-logo:before{content:"\e5d0"}
@@ -234,6 +235,7 @@
 .ph-fill.ph-user-minus:before{content:"\e4ce"}
 .ph-fill.ph-user-plus:before{content:"\e4d0"}
 .ph-fill.ph-users-three:before{content:"\e68e"}
+.ph-fill.ph-video-camera:before{content:"\e4da"}
 .ph-fill.ph-wallet:before{content:"\e68a"}
 .ph-fill.ph-warning-circle:before{content:"\e4e2"}
 .ph-fill.ph-whatsapp-logo:before{content:"\e5d0"}

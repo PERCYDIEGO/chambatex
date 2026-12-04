@@ -1,0 +1,255 @@
+"""«Para ti»: lo nuevo que le sirve a cada cuenta desde su última visita (Percy 03-12-2026, «ok» a la propuesta
+de alertas: de 17 usuarios solo 1 volvió después de su primer día; la web tiene que darles una razón para volver).
+
+- Taller / proveedor: clientes que buscan taller (pedidos vistos en grupos + pedidos publicados aquí), de sus prendas.
+- Maquinista: talleres que buscan personal de su oficio.
+- Tienda / particular: gente que busca comprar máquinas o insumos.
+- Cliente / marca: talleres y servicios que se ofrecen.
+- Con ficha propia: cuántas personas vieron su ficha y tocaron su WhatsApp esta semana.
+
+Coherente con lo que se cobra (memorias chambatex-pedidos-con-cupo y chambatex-monetizar-avisos-personal): aquí solo
+se CUENTA y se enlaza; escribir al cliente sigue gastando el cupo semanal, y la «Alerta al toque» de S/ 5 sigue siendo
+la única que avisa al instante (el resumen gratis sale como máximo cada pocas horas).
+"""
+from datetime import timedelta
+
+from django.utils import timezone
+
+DIAS_MAX = 7          # nunca se cuenta más atrás: es la misma ventana de todo lo traído del buscador
+MAX_ITEMS = 20        # por sección en la página (council: con 6 se perdían las demás al marcar visto)
+CACHE_SEG = 300       # contador de la campanita
+
+
+def _plano(texto):
+    import re
+    return re.sub(r"[^a-z0-9ñ]+", " ", (texto or "").lower().translate(str.maketrans("áéíóúü", "aeiouu"))).strip()
+
+
+def _raices(nombres):
+    """«Polos» → «polo», «Casacas» → «casac»: alcanza para buscar dentro de los textos sin errores de plural."""
+    salida = set()
+    for n in nombres:
+        p = _plano(n)
+        if len(p) >= 4:
+            salida.add(p[:max(4, min(len(p) - 1, 6))])
+    return salida
+
+
+def _coincide(texto, raices):
+    if not raices:
+        return True
+    t = f" {_plano(texto)} "
+    return any(f" {r}" in t for r in raices)
+
+
+def perfil_de(usuario):
+    return usuario.perfiles.order_by("pk").first() if usuario.is_authenticated else None
+
+
+def desde_para(usuario, marca=None):
+    """Desde cuándo es «nuevo»: la última vez que abrió «Para ti» (o se le avisó), sin pasar de 7 días."""
+    tope = timezone.now() - timedelta(days=DIAS_MAX)
+    if marca is None:
+        from .models import Novedad
+        fila = Novedad.objects.filter(usuario=usuario).first()
+        marca = fila.vistas_en if fila else None
+    if marca is None:
+        marca = usuario.creado if usuario.creado and usuario.creado > tope else tope
+    return max(marca, tope)
+
+
+def hace(momento):
+    """«hace 5 min», «hace 3 h», «ayer», «hace 4 días»."""
+    seg = max(0, int((timezone.now() - momento).total_seconds()))
+    if seg < 3600:
+        return f"hace {max(1, seg // 60)} min"
+    if seg < 86400:
+        return f"hace {seg // 3600} h"
+    dias = seg // 86400
+    return "ayer" if dias == 1 else f"hace {dias} días"
+
+
+def _seccion(clave, titulo, icono, items, url_todos, texto_todos, vacio, nota="", con_filtro=True):
+    for i in items[:MAX_ITEMS]:
+        i["hace"] = hace(i["cuando"])
+    return {"clave": clave, "titulo": titulo, "icono": icono, "n": len(items), "items": items[:MAX_ITEMS],
+            "url_todos": url_todos, "texto_todos": texto_todos, "vacio": vacio, "nota": nota, "con_filtro": con_filtro}
+
+
+def _nota_cupo(usuario):
+    """Council: el taller tiene que saber ANTES de tocar que escribirle a un cliente gasta su cupo semanal."""
+    from avisos import servicios
+    try:
+        acceso = servicios.acceso_pedidos(usuario)
+    except Exception:  # noqa: BLE001
+        return ""
+    if acceso.restantes is None and acceso.puede:
+        return ""
+    if acceso.motivo == "ficha":
+        return "Completa tu ficha para poder escribirles."
+    if acceso.restantes:
+        return (f"Te queda{'n' if acceso.restantes != 1 else ''} {acceso.restantes} contacto{'s' if acceso.restantes != 1 else ''} "
+                "gratis esta semana. Con el plan Ilimitado les escribes a todos.")
+    return "Ya usaste tus contactos gratis de esta semana. Con el plan Ilimitado les escribes a todos hoy."
+
+
+def _pedidos_clientes(desde, perfil, usuario=None):
+    from avisos.models import Aviso, PedidoVisto
+    raices = _raices([p.nombre for p in perfil.prendas.all()] + [s.nombre for s in perfil.servicios.all()]) if perfil else set()
+    items = []
+    for p in (PedidoVisto.recientes().filter(publicado__gt=desde).exclude(whatsapp="", enlace="", facebook="")
+              .order_by("-publicado")[:200]):
+        if _coincide(p.prendas, raices):
+            cant = f"{p.cantidad} prendas · " if p.cantidad else ""
+            items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
+                          "cuando": p.publicado, "url": f"/avisos/?tipo=taller#pedido-{p.pk}"})
+    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, creado__gt=desde).select_related("zona")
+              .order_by("-creado")[:100]):
+        if _coincide(f"{a.titulo} {a.detalle}", raices):
+            items.append({"titulo": a.titulo, "sub": f"Publicado en ChambaTex · {a.zona.nombre if a.zona_id else 'Lima'}",
+                          "cuando": a.creado, "url": f"/avisos/{a.pk}/"})
+    items.sort(key=lambda i: i["cuando"], reverse=True)
+    de_que = (", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else "")
+    return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
+                    "/avisos/?tipo=taller", "Ver todos los pedidos",
+                    "Aún no hay pedidos nuevos de tus prendas. Te avisamos apenas llegue uno.",
+                    nota=_nota_cupo(usuario) if usuario and items else "", con_filtro=bool(raices))
+
+
+def _chambas(desde, perfil, usuario=None):
+    from avisos.alertas import oficios_del_aviso
+    from avisos.models import Aviso
+    mis = set()
+    if perfil:
+        if perfil.especialidad_id:
+            mis.add(perfil.especialidad_id)
+        mis |= set(perfil.otros_oficios.values_list("id", flat=True))
+    items = []
+    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL, creado__gt=desde).select_related("zona", "perfil__zona")
+              .order_by("-creado")[:150]):
+        if not mis or (oficios_del_aviso(a) & mis):
+            zona = a.zona or (a.perfil.zona if a.perfil_id else None)
+            items.append({"titulo": a.titulo, "sub": f"{a.pago + ' · ' if a.pago else ''}{zona.nombre if zona else 'Lima'}",
+                          "cuando": a.creado, "url": f"/avisos/{a.pk}/"})
+    oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else ""
+    # council (negocio): el resumen gratis no reemplaza a «Alerta al toque» (S/ 5): ahí se ofrece la rapidez
+    nota = ""
+    if usuario and items and not tiene_alerta(usuario):
+        nota = "Con «Alerta al toque» te llega cada chamba de tu oficio al instante a tu WhatsApp, por S/ 5 al mes."
+    return _seccion("chambas", f"Talleres que buscan {oficio or 'personal'}", "ph-hand-waving", items,
+                    "/avisos/?tipo=personal", "Ver todas las chambas",
+                    "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis))
+
+
+def tiene_alerta(usuario):
+    from avisos.alertas import alerta_vigente
+    try:
+        return bool(alerta_vigente(usuario))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _compradores(desde):
+    from avisos.models import Aviso
+    items = [{"titulo": a.titulo, "sub": f"{'Hasta S/ ' + str(int(a.precio)) + ' · ' if a.precio else ''}{a.zona.nombre if a.zona_id else 'Lima'}",
+              "cuando": a.creado, "url": f"/avisos/{a.pk}/"}
+             for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, creado__gt=desde).select_related("zona").order_by("-creado")[:60]]
+    return _seccion("compradores", "Gente que busca comprar", "ph-shopping-bag", items, "/avisos/?tipo=compra",
+                    "Ver todo lo que buscan", "Aún no hay compradores nuevos. Te avisamos apenas llegue uno.")
+
+
+def _ofertas_taller(desde):
+    from avisos.models import Aviso
+    items = [{"titulo": a.titulo, "sub": a.zona.nombre if a.zona_id else "Lima", "cuando": a.creado, "url": f"/avisos/{a.pk}/"}
+             for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=desde).select_related("zona").order_by("-creado")[:60]]
+    return _seccion("ofertas", "Talleres y servicios que se ofrecen", "ph-storefront", items, "/talleres/",
+                    "Ver todos los talleres", "Aún no hay ofertas nuevas. Mientras, compara los talleres.")
+
+
+def mi_ficha_semana(perfil):
+    """Visitas y toques al WhatsApp de su ficha en 7 días: el número que hace volver al dueño."""
+    if not perfil or not perfil.activo:
+        return None
+    from django.db.models import Sum
+
+    from directorio.models import Contacto, VistaDia
+    hace = timezone.localdate() - timedelta(days=DIAS_MAX)
+    vistas = VistaDia.objects.filter(perfil=perfil, fecha__gt=hace).aggregate(n=Sum("n"))["n"] or 0
+    contactos = Contacto.objects.filter(perfil=perfil, creado__gt=timezone.now() - timedelta(days=DIAS_MAX)).count()
+    return {"vistas": vistas, "contactos": contactos, "url": perfil.get_absolute_url()}
+
+
+def secciones(usuario, desde=None):
+    if not usuario.is_authenticated:
+        return []
+    desde = desde or desde_para(usuario)
+    perfil = perfil_de(usuario)
+    rol = usuario.rol
+    if rol in ("taller", "proveedor"):
+        return [_pedidos_clientes(desde, perfil, usuario)]
+    if rol == "maquinista":
+        return [_chambas(desde, perfil, usuario)]
+    if rol in ("tienda", "particular"):
+        return [_compradores(desde)]
+    return [_ofertas_taller(desde)]
+
+
+def contar(usuario, desde=None):
+    """Total de novedades (para la campanita y para el aviso al celular)."""
+    return sum(s["n"] for s in secciones(usuario, desde))
+
+
+def contar_cache(usuario):
+    if not getattr(usuario, "is_authenticated", False) or usuario.is_staff:
+        return 0
+    from django.core.cache import cache
+    llave = f"novedades:n:{usuario.pk}"
+    n = cache.get(llave)
+    if n is None:
+        try:
+            n = contar(usuario)
+        except Exception:  # noqa: BLE001 - la campanita nunca rompe una página
+            n = 0
+        cache.set(llave, n, CACHE_SEG)
+    return n
+
+
+def marcar_vistas(usuario, momento=None):
+    """momento = cuando se ARMÓ la página (council: lo que llega mientras tanto no se pierde)."""
+    from django.core.cache import cache
+
+    from .models import Novedad
+    Novedad.objects.update_or_create(usuario=usuario, defaults={"vistas_en": momento or timezone.now()})
+    cache.delete(f"novedades:n:{usuario.pk}")
+
+
+def beneficio_push(usuario):
+    """«un cliente busque taller de polos»: lo que gana al activar avisos, dicho con lo suyo."""
+    perfil = perfil_de(usuario)
+    if usuario.rol in ("taller", "proveedor"):
+        prendas = ", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else ""
+        return f"un cliente busque taller{' de ' + prendas if prendas else ''}"
+    if usuario.rol == "maquinista":
+        oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else "tu oficio"
+        return f"salga una chamba de {oficio}"
+    if usuario.rol in ("tienda", "particular"):
+        return "alguien busque comprar máquinas o insumos"
+    return "haya talleres o servicios nuevos"
+
+
+def texto_aviso(usuario, n, secs=None):
+    """Título y cuerpo del aviso al celular: el primero nuevo con prenda y zona (es lo que se ve bloqueado)."""
+    from .models import Configuracion
+    nombre = Configuracion.actual().nombre_sitio
+    secs = secs if secs is not None else secciones(usuario)
+    primero = next((s["items"][0] for s in secs if s["items"]), None)
+    otros = f" (y {n - 1} más)" if n > 1 else ""
+    if primero:
+        cuerpo = f"Nuevo: {primero['titulo']} · {primero['sub'].split(' · ')[-1]}{otros}."
+    else:
+        cuerpo = f"Tienes {n} novedad{'es' if n != 1 else ''}."
+    if usuario.rol in ("taller", "proveedor") and secs and not secs[0].get("con_filtro"):
+        cuerpo += " Dinos qué prendas haces y te avisamos solo de las tuyas."
+    elif usuario.rol == "maquinista" and not tiene_alerta(usuario):
+        cuerpo += " Con Alerta al toque te llegan al instante."
+    return {"title": nombre, "body": cuerpo, "url": "/para-ti/"}

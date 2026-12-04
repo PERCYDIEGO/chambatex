@@ -85,6 +85,26 @@ def avatar_previa(request):
     return respuesta
 
 
+# Percy 02-12-2026: «7 de cada 10 se iban de la portada». Cada video lleva su enlace corto: abre la sección de lo
+# que promete el video y anota red + video (WhatsApp no manda de dónde viene: salía todo como «Directo»).
+DESTINO_VIDEO = {
+    "chamba": ("maquinista", "/avisos/?tipo=personal"),
+    "taller": ("clientes", "/talleres/"),
+    "personal": ("personal", "/maquinistas/"),
+    "maquinas": ("maquinas_compra", "/maquinas/"),
+    "vender": ("maquinas_venta", "/maquinas/"),
+}
+
+
+def ir_video(request, red, video):
+    from django.http import HttpResponseRedirect
+
+    campana, destino = DESTINO_VIDEO.get(video, ("", "/"))
+    union = "&" if "?" in destino else "?"
+    url = f"{destino}{union}utm_source={red}&utm_medium=grupo" + (f"&utm_campaign={campana}" if campana else "")
+    return HttpResponseRedirect(url)
+
+
 def privacidad(request):
     return render(request, "sitio/privacidad.html")
 

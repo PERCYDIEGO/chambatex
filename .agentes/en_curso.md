@@ -38,4 +38,8 @@
 
 
 
-2026-12-01 12:38 | claude | Percy: videos separados + 2 nuevos (busca máquinas / vende tu máquina) con voz; scripts/video_onboarding_completo.py, copia de BD, :8101 propio | scripts/video_onboarding_completo.py, datos/videos/*
+2026-12-01 15:00 | claude | Portada: atajo «Busco servicio» → «Busco personal» (/maquinistas/), servicios pasan a «También en» | templates/guia/inicio.html, guia/views.py, static/js/chambatex.js
+2026-12-01 16:45 | opencode | Percy: «/lanzar → Publicar ahora y nada». Diagnóstico: el bot lanzaba el script con `shutil.which("python")` (puede ser el alias de Microsoft Store, no arranca) y sin captura de salida. Fix: usar el python del venv (PY) absoluto, redirigir stdout/stderr a publicidad/logs/lanzar_bot_*.log y confirmar por Telegram con fallback si el editar falla. Reinicio del bot pendiente | telegram_bot/bot.py | *.bak.20261201lanzarfix
+
+2026-12-03 20:36 | Claude | Opinión personalizada de usuarios registrados (app nueva opiniones) | opiniones/*, templates/opiniones/*, +1 línea en config/settings.py, config/urls.py, templates/base.html
+

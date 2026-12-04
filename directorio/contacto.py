@@ -3,13 +3,14 @@
 El botón apunta a /contactar/...; aquí se exige cuenta, se limita cuántos contactos
 abre una persona por día (frena a quien quiere recolectar celulares), se registra
 el contacto (estadística para el dueño) y recién entonces se redirige a WhatsApp."""
+import re
 from urllib.parse import quote
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from avisos.models import Aviso
 from sitio.limites import excede_usuario
@@ -68,18 +69,45 @@ def perfil(request, pk):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def facebook(request, pk):
-    """Maquinista de Facebook sin número (Percy 19-11-2026): abre su perfil para mandarle un mensaje.
-    Igual que WhatsApp: pide cuenta, frena a quien recolecta y registra el contacto."""
+    """Maquinista de Facebook sin número (Percy 19-11-2026): se le escribe por mensaje.
+    Percy 01-12-2026: abre DIRECTO su Messenger (m.me) con el mensaje listo (además el botón lo copia, por si
+    Messenger no lo rellena). Igual que WhatsApp: pide cuenta, frena a quien recolecta y registra el contacto."""
     p = get_object_or_404(Perfil.objects.publicos(), pk=pk)
     if not p.tiene_facebook:  # valida el enlace (nunca redirige a otra web) y que no tenga dueño
         raise Http404
+    if request.method == "GET":  # vuelve de entrar/crear cuenta: un GET no abre nada (CSRF); un toque más en la ficha
+        messages.success(request, "Listo, ya entraste. Toca «Ofrecerle trabajo por Messenger» y se abre su Messenger "
+                                  "con el mensaje escrito.")
+        return redirect(f"{p.get_absolute_url()}#contactar")
     freno = _freno(request, p.get_absolute_url())
     if freno:
         return freno
     Contacto.objects.create(usuario=request.user, perfil=p)
-    return redirect(p.facebook_perfil)
+    return redirect(messenger_url(p, texto_facebook(p, request.user)))
+
+
+def texto_facebook(p, usuario=None):
+    """El speech para el maquinista: sin su nombre (el de Facebook puede no ser el suyo) y con el oficio del anuncio."""
+    sitio = Configuracion.actual().nombre_sitio
+    nombre = getattr(usuario, "nombre", "") or ""
+    soy = f" Soy {nombre}." if nombre and not nombre.startswith("Usuario ") else ""
+    oficio = p.titulo_publico
+    oficio = oficio[:1].lower() + oficio[1:]
+    if p.tipo != "maquinista":  # vendedores de máquinas, tiendas, servicios (marketplace): no es una oferta de trabajo
+        return f"Hola, vi tu anuncio ({oficio}). ¿Sigue disponible?{soy} Te encontré en {sitio} (www.chambatex.pe)."
+    return (f"Hola, vi tu publicación buscando trabajo ({oficio}).{soy} Tengo trabajo en mi taller. "
+            f"¿Sigues disponible? Te encontré en {sitio} (www.chambatex.pe).")
+
+
+def messenger_url(p, texto):
+    """m.me/<id o usuario>: en el celular abre la app de Messenger y en la PC el chat. Solo perfiles ya validados
+    con PERFIL_FB (nunca otra web)."""
+    m = re.match(r"^https://www\.facebook\.com/(?:profile\.php\?id=)?([A-Za-z0-9.]+)$", p.facebook_perfil or "")
+    if not m:
+        return p.facebook_perfil
+    return f"https://m.me/{m.group(1)}?text={quote(texto)}"
 
 
 @login_required
@@ -188,8 +216,23 @@ def pedido(request, pk):
     if corte:
         return corte
     # sin «te encontré en ChambaTex»: el cliente no publicó aquí, y no se le dice algo que no es
-    return _whatsapp(p.whatsapp, f"Hola, vi tu publicación buscando taller para {p.prendas}. "
-                                 "Tenemos taller y podemos ayudarte. ¿Sigue disponible el pedido?")
+    return _whatsapp(p.whatsapp, p.texto_contacto())
+
+
+@login_required
+@require_POST
+def pedido_messenger(request, pk):
+    """Percy 02-12-2026: el cliente sin WhatsApp pero con perfil de Facebook: se abre su Messenger con el mensaje
+    escrito (el botón además lo copia). Mismas reglas y cupo que el WhatsApp."""
+    from avisos.models import PedidoVisto
+    p = get_object_or_404(PedidoVisto.recientes(), pk=pk)
+    if not p.tiene_facebook:
+        raise Http404
+    corte = _tomar_pedido(request, p)
+    if corte:
+        return corte
+    m = re.match(r"^https://www\.facebook\.com/(?:profile\.php\?id=)?([A-Za-z0-9.]+)$", p.facebook)
+    return redirect(f"https://m.me/{m.group(1)}?text={quote(p.texto_contacto())}")
 
 
 @login_required

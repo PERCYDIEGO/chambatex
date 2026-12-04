@@ -10,6 +10,8 @@ from sitio.avatar import ACCESORIOOPC, FONDOOPC, GENEROOPC, LENTESOPC, PEINADOPC
 from sitio.imagenes import almacen_privado, limpiar
 
 # perfil de persona en Facebook (maquinistas sin número, 19-11-2026); nunca grupos, posts, login.php ni sharer.php
+# participante anónimo de un grupo de Facebook («TaupeRadish2851»): el perfil no lleva a nadie (Percy 01-12-2026)
+SEUDONIMO_FB = re.compile(r"^[A-Z][a-z]+[A-Z][a-z]+\d{1,5}$")
 PERFIL_FB = re.compile(r"^https://www\.facebook\.com/(\d{5,20}|profile\.php\?id=\d{5,20}|(?![\w.]*\.php$)[A-Za-z0-9.]{5,50})$")
 
 
@@ -213,6 +215,8 @@ class Perfil(models.Model):
     # embudo 24-11-2026: la prueba gratis del plan completo se da una sola vez por ficha (y una por cuenta/celular)
     prueba_usada = models.DateTimeField(null=True, blank=True, editable=False)
     tiene_dueno = models.BooleanField(default=False, editable=False)
+    # Percy 03-12-2026: cuándo el equipo le escribió para que reclame su ficha (no se le repite antes de 30 días)
+    invitado_reclamo = models.DateTimeField("invitado a reclamar", null=True, blank=True)
     # Percy 19-11-2026: «taller que da servicio» (ficha) ≠ «taller que busca personal» (aviso). Una ficha importada
     # de taller que solo publicó «se necesita costurero» no sale en el listado de talleres: sale en Avisos.
     da_servicio = models.BooleanField("da servicio", default=True, db_default=True, db_index=True,
@@ -392,7 +396,7 @@ class Perfil(models.Model):
         from datetime import date, timedelta
         reciente = bool(self.ultimo_anuncio and self.ultimo_anuncio >= date.today() - timedelta(days=60))
         return bool(not self.reclamado and not self.tiene_whatsapp and self.facebook_nombre and reciente
-                    and PERFIL_FB.match(self.facebook_perfil or ""))
+                    and PERFIL_FB.match(self.facebook_perfil or "") and not SEUDONIMO_FB.match(self.facebook_nombre))
 
     @property
     def redes_texto(self):
@@ -479,6 +483,19 @@ class Perfil(models.Model):
     def muy_recomendado(self):
         """Sello de confianza: 3 reseñas de tratos cerrados aquí y promedio 4.7 o más (no se compra con 5 estrellas)."""
         return self.num_verificadas >= 3 and float(self.promedio_verificado) >= 4.7
+
+    @property
+    def verificacion_o_none(self):
+        try:
+            return self.verificacion
+        except Exception:
+            return None
+
+    @property
+    def verificado_docs(self):
+        """Sello «Verificado»: el equipo revisó sus documentos y sigue vigente (Percy 03-12-2026)."""
+        v = self.verificacion_o_none
+        return bool(v and v.vigente)
 
     @property
     def destacado(self):
@@ -586,3 +603,144 @@ class Contacto(models.Model):
     class Meta:
         verbose_name = "contacto por WhatsApp"
         verbose_name_plural = "contactos por WhatsApp"
+
+
+# ---------- Verificación (Percy 03-12-2026) ----------
+# «Tenemos que tener certificaciones para talleres: recibo de agua o luz, constancia de propietario o comprobante del
+# alquiler, fotos de las máquinas y del personal trabajando… Para talleres, maquinistas y proveedores, pero que no sean
+# obligatorios al inicio sino cuando ya se va a hacer trato». Los documentos van al almacén PRIVADO (Ley 29733): solo
+# los ve el equipo, nunca salen en la web y se borran 30 días después de revisarlos. En la ficha solo queda el sello.
+
+TIPOS_VERIFICABLES = (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR)
+DIAS_SELLO = 365
+
+
+def ruta_doc_verificacion(instancia, nombre):
+    import uuid
+    ext = nombre.rsplit(".", 1)[-1].lower() if "." in nombre else "bin"
+    return f"verificacion/{instancia.verificacion.perfil_id}/{uuid.uuid4().hex}.{ext}"
+
+
+class Verificacion(models.Model):
+    class Estado(models.TextChoices):
+        BORRADOR = "borrador", "Sin enviar"
+        REVISION = "revision", "En revisión"
+        APROBADA = "aprobada", "Verificado"
+        RECHAZADA = "rechazada", "Falta corregir"
+
+    perfil = models.OneToOneField(Perfil, on_delete=models.CASCADE, related_name="verificacion")
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR, db_index=True)
+    num_maquinas = models.PositiveSmallIntegerField("máquinas en el local", null=True, blank=True)
+    num_personas = models.PositiveSmallIntegerField("personas que trabajan", null=True, blank=True)
+    permiso_fotos = models.BooleanField("las personas de las fotos dieron permiso", default=False)
+    video_url = models.URLField("video del taller", max_length=300, blank=True,
+                                help_text="Enlace al video corto del taller (YouTube, Facebook, TikTok o Drive).")
+    # Sellos que quedan grabados al aprobar: los documentos se borran a los 30 días y el sello debe seguir.
+    tiene_direccion = models.BooleanField(default=False, editable=False)
+    tiene_capacidad = models.BooleanField(default=False, editable=False)
+    tiene_personal = models.BooleanField(default=False, editable=False)
+    tiene_identidad = models.BooleanField(default=False, editable=False)
+    tiene_trabajo = models.BooleanField(default=False, editable=False)
+    capacidad_total = models.PositiveSmallIntegerField("máquinas comprobadas", null=True, blank=True, editable=False)
+    capacidad_detalle = models.CharField("detalle de máquinas", max_length=200, blank=True, editable=False)
+    nota = models.CharField("qué falta corregir", max_length=300, blank=True,
+                            help_text="Si rechazas, escribe qué debe corregir. La persona lo ve en «Verificar».")
+    enviada = models.DateTimeField(null=True, blank=True)
+    revisada = models.DateTimeField(null=True, blank=True)
+    revisada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    vence = models.DateTimeField(null=True, blank=True)
+    docs_borrados = models.BooleanField(default=False, editable=False)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "verificación"
+        verbose_name_plural = "verificaciones"
+
+    def __str__(self):
+        return f"{self.perfil} ({self.get_estado_display()})"
+
+    @property
+    def vigente(self):
+        return self.estado == self.Estado.APROBADA and bool(self.vence and self.vence > timezone.now())
+
+    # Cada nivel es su propio sello (Percy 03-12-2026). El sello de dirección es el «Verificado» general.
+    @property
+    def sello_direccion(self):
+        return self.vigente and self.tiene_direccion
+
+    @property
+    def sello_capacidad(self):
+        return self.vigente and self.tiene_capacidad
+
+    @property
+    def sello_personal(self):
+        return self.vigente and self.tiene_personal
+
+    @property
+    def sello_identidad(self):
+        return self.vigente and self.tiene_identidad
+
+    @property
+    def sello_trabajo(self):
+        return self.vigente and self.tiene_trabajo
+
+    @property
+    def sellos(self):
+        """Los niveles que se muestran en la ficha, con su estado."""
+        if self.perfil.tipo == Tipo.MAQUINISTA:
+            return [
+                {"clave": "identidad", "titulo": "DNI y domicilio revisados", "logrado": self.sello_identidad,
+                 "detalle": ""},
+                {"clave": "trabajo", "titulo": "Trabajo comprobado", "logrado": self.sello_trabajo,
+                 "detalle": ""},
+            ]
+        return [
+            {"clave": "direccion", "titulo": "Dirección verificada", "logrado": self.sello_direccion,
+             "detalle": ""},
+            {"clave": "capacidad", "titulo": "Capacidad comprobada", "logrado": self.sello_capacidad,
+             "detalle": (f"{self.capacidad_total} máquinas" if self.capacidad_total else "")},
+            {"clave": "personal", "titulo": "Personal trabajando", "logrado": self.sello_personal,
+             "detalle": ""},
+        ]
+
+    @property
+    def sellos_logrados(self):
+        return sum(1 for s in self.sellos if s["logrado"])
+
+
+class DocumentoVerificacion(models.Model):
+    class Tipo(models.TextChoices):
+        RECIBO = "recibo", "Recibo de luz o agua"
+        PROPIEDAD = "propiedad", "Título o constancia de propietario"
+        ALQUILER = "alquiler", "Contrato o recibo de alquiler"
+        DNI = "dni", "DNI"
+        MAQUINAS = "maquinas", "Fotos de las máquinas"
+        PERSONAL = "personal", "Fotos del personal trabajando"
+        TRABAJO = "trabajo", "Foto tuya trabajando en máquina"
+        RUC = "ruc", "Ficha RUC"
+        LICENCIA = "licencia", "Licencia municipal o de Defensa Civil"
+        CERTIFICADO = "certificado", "Certificado de curso"
+
+    verificacion = models.ForeignKey(Verificacion, on_delete=models.CASCADE, related_name="documentos")
+    tipo = models.CharField(max_length=12, choices=Tipo.choices, db_index=True)
+    archivo = models.FileField(upload_to=ruta_doc_verificacion, storage=almacen_privado)
+    nombre = models.CharField(max_length=120, blank=True)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["tipo", "id"]
+        verbose_name = "documento de verificación"
+        verbose_name_plural = "documentos de verificación"
+
+    def __str__(self):
+        return self.get_tipo_display()
+
+
+from django.db.models.signals import post_delete  # noqa: E402
+from django.dispatch import receiver  # noqa: E402
+
+
+@receiver(post_delete, sender=DocumentoVerificacion)
+def _borrar_archivo_verificacion(sender, instance, **kwargs):
+    if instance.archivo:
+        instance.archivo.delete(save=False)

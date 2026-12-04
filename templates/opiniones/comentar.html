@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Cuéntanos{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+<div class="form-page">
+  <div class="page-head" style="padding-top:12px">
+    <h1>{% if op.respuesta == "problema" %}Lamentamos eso{% if nombre %}, {{ nombre }}{% endif %}{% else %}Gracias{% if nombre %}, {{ nombre }}{% endif %}{% endif %}</h1>
+    <p>{% if op.respuesta == "problema" %}¿Qué pasó? Cuéntanos y te ayudamos.{% else %}¿Qué te falta para conseguirlo o qué mejorarías de ChambaTex?{% endif %}</p>
+  </div>
+  <form method="post" class="form">{% csrf_token %}
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <div class="field">
+      <label class="field-label" for="op-comentario">Tu comentario <span class="muted">(opcional)</span></label>
+      <textarea id="op-comentario" name="comentario" rows="4" maxlength="1000" placeholder="{% if op.respuesta == 'problema' %}Ej.: el taller no me respondió{% else %}Ej.: no hay talleres de mi zona, quisiera ver precios…{% endif %}"></textarea>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">Enviar</button>
+    <a class="btn btn-block btn-ghost" href="{{ volver }}" style="margin-top:8px">Ahora no</a>
+  </form>
+</div>
+{% endblock %}

@@ -16,7 +16,7 @@
   {% include "cuentas/_form_registro.html" with boton="Crear cuenta y ver más" %}
   <div class="entrar-alterna">
     <p><b>¿Ya tienes cuenta?</b></p>
-    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?next={{ next|urlencode }}">Entrar</a>
+    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?entrar=1&amp;next={{ next|urlencode }}">Entrar</a>
   </div>
   <p class="small"><a href="{{ primera }}">Volver a la primera página</a></p>
 </div>

@@ -28,9 +28,9 @@
         <p class="small muted">Entras gratis con tu celular; así frenamos a quien junta números.</p>{% endif %}
       {% elif c == "publicacion" or c == "facebook" %}
         <h2>Escríbele en su publicación</h2>
-        <p class="small">Su anuncio no trae número. Escríbele por mensaje o comentario donde lo publicó.</p>
+        <p class="small">Su anuncio no trae número. Escríbele por mensaje o comentario donde lo publicó. Si el mensaje sale vacío, mantén presionado el botón y pega: lo copiamos.</p>
         {% if item.url_publicacion %}<a class="btn btn-primary btn-block btn-grande" href="{{ item.url_publicacion }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver publicación y escribirle<span class="sr-only"> (se abre aparte)</span></a>{% endif %}
-        {% if item.perfil.tiene_facebook %}{% url 'directorio:contactar_facebook' item.perfil.pk as ruta_fb %}{% if user.is_authenticated %}<form method="post" action="{{ ruta_fb }}">{% csrf_token %}<button class="btn btn-fb btn-block" type="submit"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Mandarle un mensaje por Facebook</button></form>{% else %}<a class="btn btn-fb btn-block" href="{% url 'cuentas:entrar' %}?next={{ ruta_fb|urlencode }}" rel="nofollow"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Entrar y escribirle por Facebook</a>{% endif %}{% endif %}
+        {% if item.perfil.tiene_facebook %}{% url 'directorio:contactar_facebook' item.perfil.pk as ruta_fb %}{% if user.is_authenticated %}<form method="post" action="{{ ruta_fb }}" data-copiar-fb="{% texto_facebook item.perfil %}">{% csrf_token %}<button class="btn btn-fb btn-block" type="submit"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Mandarle un mensaje por Facebook</button></form>{% else %}<a class="btn btn-fb btn-block" href="{% url 'cuentas:entrar' %}?next={{ ruta_fb|urlencode }}" rel="nofollow"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Entrar y escribirle por Facebook</a>{% endif %}{% endif %}
       {% else %}
         <h2>Su anuncio no trae cómo escribirle</h2>
         <p class="small">Publica gratis que buscas {% if item.tipos %}una {{ item.titulo|lower }}{% else %}una máquina{% endif %}: los vendedores te escriben a ti.</p>

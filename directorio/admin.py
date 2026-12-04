@@ -66,3 +66,81 @@ class ReclamoAdmin(admin.ModelAdmin):
     @admin.action(description="Rechazar")
     def rechazar(self, request, qs):
         qs.filter(estado="pendiente").update(estado="rechazado")
+
+
+# ---------- Verificación (Percy 03-12-2026) ----------
+from django.utils.html import format_html  # noqa: E402
+
+from . import verificacion as verif_srv  # noqa: E402
+from .models import DocumentoVerificacion, Verificacion  # noqa: E402
+
+
+class DocumentoInline(admin.TabularInline):
+    model = DocumentoVerificacion
+    extra = 0
+    fields = ["tipo", "ver", "nombre", "creado"]
+    readonly_fields = ["tipo", "ver", "nombre", "creado"]
+    can_delete = True
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="archivo")
+    def ver(self, obj):
+        if not obj.archivo:
+            return "—"
+        url = obj.archivo.url
+        if obj.archivo.name.endswith(".pdf"):
+            return format_html('<a href="{}" target="_blank" rel="noopener">Abrir PDF</a>', url)
+        return format_html('<a href="{0}" target="_blank" rel="noopener"><img src="{0}" alt="" style="max-height:160px;max-width:220px;border-radius:8px"></a>', url)
+
+
+@admin.register(Verificacion)
+class VerificacionAdmin(admin.ModelAdmin):
+    """Revisa los documentos: el recibo y el local deben coincidir con la zona de la ficha; las fotos, ser del local."""
+    list_display = ["perfil", "tipo_ficha", "estado", "num_maquinas", "num_personas", "sellos", "enviada", "vence"]
+    list_filter = ["estado", "perfil__tipo"]
+    search_fields = ["perfil__nombre"]
+    raw_id_fields = ["perfil"]
+    readonly_fields = ["perfil", "enviada", "revisada", "revisada_por", "vence", "creado", "falta",
+                       "capacidad_total", "capacidad_detalle", "sellos"]
+    fields = ["perfil", "estado", "nota", "num_maquinas", "num_personas", "permiso_fotos", "video_url",
+              "capacidad_total", "capacidad_detalle", "sellos", "falta",
+              "enviada", "revisada", "revisada_por", "vence", "creado"]
+    inlines = [DocumentoInline]
+    actions = ["aprobar", "rechazar"]
+    ordering = ["-enviada"]
+
+    @admin.display(description="tipo")
+    def tipo_ficha(self, obj):
+        return obj.perfil.get_tipo_display()
+
+    @admin.display(description="lo que falta")
+    def falta(self, obj):
+        return "; ".join(verif_srv.faltan(obj)) or "Nada: está completa"
+
+    @admin.display(description="sellos")
+    def sellos(self, obj):
+        if not obj.vigente:
+            return "—"
+        return " · ".join(("✓ " if s["logrado"] else "✗ ") + s["titulo"] for s in obj.sellos)
+
+    def save_model(self, request, obj, form, change):
+        cambio = "estado" in form.changed_data
+        super().save_model(request, obj, form, change)
+        if cambio and obj.estado == Verificacion.Estado.APROBADA:
+            verif_srv.aprobar(obj, request.user)
+        elif cambio and obj.estado == Verificacion.Estado.RECHAZADA:
+            verif_srv.rechazar(obj, obj.nota, request.user)
+
+    @admin.action(description="Aprobar: dar el sello «Verificado» por 1 año")
+    def aprobar(self, request, qs):
+        for v in qs:
+            verif_srv.aprobar(v, request.user)
+        self.message_user(request, f"{qs.count()} verificación(es) aprobada(s).")
+
+    @admin.action(description="Rechazar (escribe antes en «qué falta corregir»)")
+    def rechazar(self, request, qs):
+        for v in qs:
+            verif_srv.rechazar(v, v.nota, request.user)
+        self.message_user(request, f"{qs.count()} verificación(es) rechazada(s).")

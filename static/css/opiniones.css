@@ -1,0 +1,8 @@
+/* Opinión de usuarios registrados (03-12-2026) */
+.opinion{position:relative;margin:14px 0 6px;padding:14px 48px 14px 16px;border-radius:16px;background:var(--surface);border:1.5px solid color-mix(in srgb,var(--accent) 28%,var(--border));box-shadow:var(--shadow-sm)}
+.opinion-pregunta{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-weight:600;font-size:16px;line-height:1.35}
+.opinion-pregunta i{font-size:22px;color:var(--accent);flex:none;margin-top:1px}
+.opinion-opciones{display:flex;flex-wrap:wrap;gap:8px}
+.opinion-opciones .btn{min-height:44px;flex:1 1 auto}
+.opinion-cerrar{position:absolute;top:6px;right:6px;margin:0}
+.opinion-cerrar .btn{min-width:44px;min-height:44px}

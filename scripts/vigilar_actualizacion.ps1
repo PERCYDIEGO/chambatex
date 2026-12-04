@@ -1,6 +1,6 @@
-﻿# Percy 24-11-2026: la tarea «ChambaTex - actualizar leads» corre esto cada 10 minutos
+﻿# Percy 24-11-2026: la tarea «ChambaTex - actualizar leads» corre esto cada 5 minutos (antes 10; 01-12-2026)
 # (se crea con scripts\registrar_tarea_actualizar.ps1).
-# 1) Avisa a la web que la PC está prendida y pregunta si toca actualizar (botón del admin o pasaron 3 horas).
+# 1) Avisa a la web que la PC está prendida y pregunta si toca actualizar (botón del admin / Telegram, o pasó la frecuencia elegida en Telegram ⏱️ o en el admin: 15 min a 1 día).
 # 2) Si toca, corre sincronizar_hipertex.ps1 (buscador de Hipertex → PC → web), con 45 min como máximo,
 #    y anota el resultado en el admin.
 # Solo LEE la Central de Hipertex: no la reinicia ni toca sus archivos.
@@ -17,7 +17,6 @@ $py = Join-Path $raiz ".venv\Scripts\python.exe"
 $nube = Join-Path $raiz ".env.nube"
 $logSync = Join-Path $raiz "datos\sincronizar.log"
 $logVig = Join-Path $raiz "datos\vigilar.log"
-$CADA_HORAS = 3
 $MAX_MINUTOS = 45
 
 function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $logVig -Encoding utf8 }
@@ -34,7 +33,7 @@ if (-not (Test-Path $nube)) { Anotar "Sin .env.nube: no hay a dónde subir"; exi
 Set-Location $raiz
 
 $id = $null
-Con-Nube { $script:id = (& $py manage.py actualizacion turno --cada-horas $CADA_HORAS 2>&1 | Select-Object -Last 1); $script:codigo = $LASTEXITCODE }
+Con-Nube { $script:id = (& $py manage.py actualizacion turno 2>&1 | Select-Object -Last 1); $script:codigo = $LASTEXITCODE }
 if ($codigo -eq 3) { exit 0 }            # no toca: solo se marcó el latido
 if ($codigo -ne 0 -or -not ("$id" -match '^\d+$')) { Anotar "ERROR turno | $id"; exit 1 }
 

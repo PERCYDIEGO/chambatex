@@ -9,6 +9,19 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"{% if perfil.tipo == 'maquinista' %}Person{% else %}LocalBusiness{% endif %}","name":"{{ perfil.titulo_publico|escapejs }}","url":"{{ request.scheme }}://{{ request.get_host }}{{ perfil.get_absolute_url }}"{% if perfil.zona %},"areaServed":"{{ perfil.zona.nombre|escapejs }}","address":{"@type":"PostalAddress","addressLocality":"{{ perfil.zona.nombre|escapejs }}","addressCountry":"PE"}{% endif %}{% if perfil.num_resenas %},"aggregateRating":{"@type":"AggregateRating","ratingValue":"{% if perfil.muy_recomendado %}{{ perfil.promedio_verificado|puntaje }}{% else %}{{ perfil.promedio|puntaje }}{% endif %}","reviewCount":"{% if perfil.muy_recomendado %}{{ perfil.num_verificadas }}{% else %}{{ perfil.num_resenas }}{% endif %}"}
 {% endif %}}</script>{% endblock %}
 {% block contenido %}
+{% if request.GET.reclamar and not perfil.reclamado and not reclamo_pendiente %}{# Claude 03-12-2026: llega desde la invitación del equipo #}
+<section class="llegada llegada-reclamo" aria-labelledby="llegada-titulo">
+  <span class="llegada-ico" aria-hidden="true"><i class="ph-fill ph-hand-pointing"></i></span>
+  <div class="llegada-txt">
+    <h2 id="llegada-titulo">Esta es tu ficha en {{ sitio.nombre_sitio }}</h2>
+    {% if frases_reclamo %}<ul class="reclamo-cifras">{% for f in frases_reclamo %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+    <p>Hazla tuya <b>gratis</b>: entra con el mismo celular de tus anuncios y pasa a tu nombre en un minuto. Si usas otro número, nos mandas una prueba y la revisamos.</p>
+  </div>
+  <div class="llegada-acciones">
+    <a class="btn btn-primary" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Es mío: quiero manejarlo</a>
+  </div>
+</section>
+{% endif %}
 <a class="back" href="/{{ request.resolver_match.kwargs.ruta }}/"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a {{ request.resolver_match.kwargs.ruta }}</a>
 <div class="ficha-head">
   <div class="ficha-ident">
@@ -16,6 +29,7 @@
     <div class="ficha-ident-txt">
       <h1>{{ perfil.titulo_publico }}</h1>
       {% if perfil.muy_recomendado %}<span class="badge badge-top"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Muy recomendado</span>{% endif %}
+      {% if perfil.verificado_docs %}{% with vv=perfil.verificacion %}<p class="ficha-verif"><span class="badge badge-ok sello-verif"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>Verificado por {{ sitio.nombre_sitio }}</span> {% if perfil.tipo == "maquinista" %}{% if vv.sello_identidad %}<span class="badge badge-ok"><i class="ph-fill ph-identification-card" aria-hidden="true"></i>DNI y domicilio revisados</span> {% endif %}{% if vv.sello_trabajo %}<span class="badge badge-ok"><i class="ph-fill ph-needle" aria-hidden="true"></i>Trabajo comprobado</span> {% endif %}{% else %}{% if vv.sello_capacidad %}<span class="badge badge-ok"><i class="ph-fill ph-factory" aria-hidden="true"></i>Capacidad comprobada</span> <span class="small muted"><b>{{ vv.capacidad_total }} máquina{{ vv.capacidad_total|pluralize }}</b>{% if vv.capacidad_detalle %} · {{ vv.capacidad_detalle }}{% endif %}</span> {% elif vv.num_maquinas %}<span class="small muted"><b>{{ vv.num_maquinas }} máquina{{ vv.num_maquinas|pluralize }}</b></span> {% endif %}{% if vv.sello_personal %}<span class="badge badge-ok"><i class="ph-fill ph-users-three" aria-hidden="true"></i>Personal trabajando</span> {% endif %}{% endif %}<span class="small muted">· revisado {{ vv.revisada|date:"M Y" }}</span></p>{% endwith %}{% endif %}
       <div class="ficha-sub">
         {% if not perfil.reclamado and not perfil.num_resenas and perfil.busca_personal_visible %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca: {% if perfil.busca_personal.all %}{% for e in perfil.busca_personal.all %}{{ e.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}personal{% endif %}</span>
         {% else %}{% include "includes/rating.html" %}{% endif %}
@@ -52,9 +66,9 @@
   {% with ua=perfil.ultimo_anuncio_texto vista=perfil.enlaces_vista %}
   <div class="carrusel{% if vista|length == 1 %} carrusel-uno{% endif %}" role="region" tabindex="0" aria-label="Anuncios de esta ficha">
     {% for e in vista %}
-    <figure class="anuncio-ref" id="producto-{{ forloop.counter }}" tabindex="-1">
+    <figure class="anuncio-ref{% if not e.img %} anuncio-ref-texto{% endif %}" id="producto-{{ forloop.counter }}" tabindex="-1">
       {% if e.img %}<a class="anuncio-foto" href="{{ e.img|media_url }}" target="_blank" rel="noopener"><img src="{{ e.img|media_url }}" alt="{% if e.texto %}Afiche del anuncio {{ forloop.counter }}{% if e.fecha %} del {{ e.fecha }}{% endif %}{% else %}Foto del anuncio {{ forloop.counter }}{% if e.fecha %} del {{ e.fecha }}{% endif %}{% endif %}" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>
-      {% else %}<div class="anuncio-foto anuncio-sin-foto" aria-hidden="true"><i class="ph {% if user.is_staff %}{{ e.icono }}{% else %}ph-megaphone{% endif %}"></i></div>{% endif %}
+      {% elif perfil.tipo == "tienda" %}<div class="anuncio-foto anuncio-sin-foto" aria-hidden="true"><i class="ph {% if user.is_staff %}{{ e.icono }}{% else %}ph-megaphone{% endif %}"></i></div>{% endif %}{# Percy 01-12-2026: anuncio de solo texto = tarjeta compacta, sin el hueco de foto #}
       <figcaption>
         {% if perfil.tipo == "tienda" %}{% with nombre=e.texto|producto_venta precio=e.texto|precio_venta %}
         <h3 class="producto-nombre">{{ nombre|default:"Máquina en venta" }}</h3>
@@ -104,7 +118,7 @@
     <section class="sect" id="acerca"><h2>Acerca de</h2>
       {% with ua=perfil.ultimo_anuncio_texto %}{% if not perfil.descripcion and not perfil.reclamado and ua %}<p class="small muted">Lo que dice su anuncio{% if ua.fecha %} del <time datetime="{{ ua.iso }}">{{ ua.fecha_hora }}</time>{% endif %}:</p>
       <blockquote class="anuncio-cita">{{ ua.texto|texto_anuncio }}</blockquote>
-      <p class="small muted">Su dueño aún no escribió una descripción; esto sale de su anuncio público. Los números de contacto se ocultan{% if perfil.tiene_whatsapp %}: escríbele con el botón de WhatsApp{% elif perfil.tiene_facebook %}: escríbele con el botón de Facebook{% endif %}.</p>
+      <p class="small muted">Su dueño aún no escribió una descripción; esto sale de su anuncio público. Los números de contacto se ocultan{% if perfil.tiene_whatsapp %}: escríbele con el botón de WhatsApp{% elif perfil.tiene_facebook %}: escríbele con el botón de Messenger{% endif %}.</p>
       {% else %}<p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no escribió una descripción{% if perfil.prendas.all or perfil.servicios.all or perfil.maquinas.all or perfil.rubros.all %}; lo de abajo sale de sus anuncios públicos{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>{% endif %}{% endwith %}
     </section>
     {% if perfil.oficios or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia %}
@@ -187,7 +201,7 @@
   </div>
 
   <aside class="side">
-    <div class="side-card">
+    <div class="side-card" id="contactar">
       {% if es_dueno %}
         <div class="big">Es tu ficha</div>
         <p class="small muted">{{ perfil.vistas }} visita{{ perfil.vistas|pluralize }} · {{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}</p>
@@ -202,8 +216,13 @@
         {% elif perfil.tiene_facebook %}
         <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>Escríbele por Facebook</b><div class="small muted">No dejó número; en Facebook aparece como <b class="fb-nombre">{{ perfil.facebook_nombre }}</b></div></div></div>
         {% include "directorio/_boton_fb.html" with bloque=True %}
-        <p class="small muted">{% if not user.is_authenticated %}Entras o creas tu cuenta gratis con tu celular y una contraseña, y te abrimos su perfil.{% endif %}En su perfil toca <b>Mensaje</b> y cuéntale qué trabajo tienes. Si no son amigos, le llega como solicitud de mensaje y puede tardar en verla.</p>
+        <p class="small muted">{% if not user.is_authenticated %}Entras o creas tu cuenta gratis con tu celular y una contraseña. {% endif %}Se abre su Messenger con el mensaje ya escrito: solo toca <b>Enviar</b>. Si sale vacío, mantén presionado y <b>Pega</b> (lo copiamos). Si no son amigos, le llega como solicitud de mensaje y puede tardar en verla.</p>
         <p class="small muted">¿No abre o el nombre es otro? <a href="{% url 'privacidad' %}#retirar">Avísanos</a>.</p>
+        <hr class="sep">
+        {% elif perfil.primer_enlace %}
+        {# Percy 01-12-2026: sin número ni perfil (p. ej. participante anónimo de un grupo): se le responde en su post. La red no se nombra (solo admin) #}
+        <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>Respóndele en su publicación</b><div class="small muted">No dejó número: abre su publicación y coméntale o escríbele desde ahí.</div></div></div>
+        <a class="btn btn-primary btn-block btn-grande" href="{{ perfil.primer_enlace.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver su publicación<span class="sr-only"> (se abre aparte)</span></a>
         <hr class="sep">
         {% else %}
         <div class="big">Aún sin número</div>
@@ -223,12 +242,17 @@
         {% endif %}
         <a class="btn btn-block" href="{% url 'avisos:lista' %}?tipo=personal"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver avisos de chamba con número</a>
         {% else %}
-        <a class="btn {% if not perfil.tiene_facebook %}btn-primary {% endif %}btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}{% if perfil.zona %}&amp;{% endif %}prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en la zona{% endif %}</a>
+        <a class="btn {% if not perfil.tiene_facebook and not perfil.primer_enlace %}btn-primary {% endif %}btn-block" href="/{{ request.resolver_match.kwargs.ruta }}/?{% if perfil.zona %}zona={{ perfil.zona.slug }}{% endif %}{% with p=perfil.prendas.all|first %}{% if p and perfil.tipo == 'taller' %}{% if perfil.zona %}&amp;{% endif %}prenda={{ p.slug }}{% endif %}{% endwith %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver parecidos{% if perfil.zona %} en la zona{% endif %}</a>
         <a class="btn btn-block" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion"><i class="ph ph-calculator" aria-hidden="true"></i>Preguntar precios a otros del rubro</a>
         {% endif %}
-        <p class="small muted" style="margin-top:16px">¿Es tu {% if perfil.tipo == "maquinista" %}perfil{% else %}negocio{% endif %}?</p>
+        {# Claude 03-12-2026 — Percy «ok»: el dueño ve lo que ya pasó con su ficha (solo números reales y distintos de 0) #}
+        <div class="reclamo-gancho" id="es-tuyo">
+        <p class="small reclamo-pregunta"><b>¿Es tu {% if perfil.tipo == "maquinista" %}perfil{% else %}negocio{% endif %}?</b></p>
+        {% if frases_reclamo and not request.GET.reclamar %}<ul class="reclamo-cifras small">{% for f in frases_reclamo %}<li>{{ f }}</li>{% endfor %}</ul>
+        <p class="small muted">Hazlo tuyo gratis para responder, poner tus fotos y salir primero.</p>{% endif %}
         {% if reclamo_pendiente %}<div class="note info"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu solicitud está en revisión.</span></div>
-        {% else %}<a class="btn btn-block" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Es mi {% if perfil.tipo == "maquinista" %}perfil{% else %}taller{% endif %}: quiero manejarlo</a>{% endif %}
+        {% else %}<a class="btn btn-block" href="{% url 'directorio:reclamar' request.resolver_match.kwargs.ruta perfil.slug %}"><i class="ph ph-hand-pointing" aria-hidden="true"></i>Es mío: quiero manejarlo</a>{% endif %}
+        </div>
       {% else %}
         <div class="side-ident">{% include "includes/avatar.html" with tam="md" %}<div><b>{{ perfil.nombre }}</b>
           <div class="small muted">{% if perfil.anios_experiencia %}{{ perfil.anios_experiencia }} años en el rubro{% else %}{{ perfil.get_tipo_display }}{% endif %}</div></div></div>
@@ -246,6 +270,6 @@
     </div>
   </aside>
 </div>
-{% if not es_dueno and perfil.tiene_whatsapp %}<div class="wa-fija">{% include "directorio/_boton_wa.html" with bloque=True %}</div>{% elif not es_dueno and perfil.tiene_facebook %}<div class="wa-fija">{% include "directorio/_boton_fb.html" with bloque=True %}<p class="fb-ayuda">Busca a <b>{{ perfil.facebook_nombre }}</b> y toca «Mensaje»</p></div>{% endif %}
+{% if request.GET.reclamar and not perfil.reclamado %}{# llega el dueño desde la invitación: sin la barra verde para escribirle a sí mismo #}{% elif not es_dueno and perfil.tiene_whatsapp %}<div class="wa-fija">{% include "directorio/_boton_wa.html" with bloque=True %}</div>{% elif not es_dueno and perfil.tiene_facebook %}<div class="wa-fija">{% include "directorio/_boton_fb.html" with bloque=True %}<p class="fb-ayuda">Se abre su Messenger con el mensaje listo</p></div>{% elif not es_dueno and not perfil.reclamado and perfil.primer_enlace %}<div class="wa-fija"><a class="btn btn-primary btn-block btn-grande" href="{{ perfil.primer_enlace.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Respóndele en su publicación<span class="sr-only"> (se abre aparte)</span></a></div>{% endif %}
 {% endblock %}
 

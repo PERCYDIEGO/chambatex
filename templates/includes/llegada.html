@@ -1,0 +1,33 @@
+{% comment %}Claude 03-12-2026 — Percy «ok»: quien llega desde el video de un grupo (utm_campaign) ve UN solo paso claro según lo que busca.
+   Antes llegaba a la lista sin saber qué hacer: 27 vieron talleres o avisos y 0 se registraron.{% endcomment %}
+{% with c=request.GET.utm_campaign %}{% if c == "personal" or c == "clientes" or c == "maquinista" or c == "maquinas_compra" or c == "maquinas_venta" %}
+<section class="llegada llegada-{{ c }}" aria-labelledby="llegada-titulo">
+  <span class="llegada-ico" aria-hidden="true"><i class="ph-fill {% if c == 'personal' %}ph-users-three{% elif c == 'clientes' %}ph-t-shirt{% elif c == 'maquinista' %}ph-hand-waving{% else %}ph-gear{% endif %}"></i></span>
+  <div class="llegada-txt">
+    {% if c == "personal" %}
+      <h2 id="llegada-titulo">¿Buscas personal para tu taller?</h2>
+      <p>Publica tu aviso <b>gratis</b> en 1 minuto y los maquinistas te escriben por WhatsApp.</p>
+    {% elif c == "clientes" %}
+      <h2 id="llegada-titulo">¿Necesitas un taller para tu ropa?</h2>
+      <p>Publica tu pedido <b>gratis</b> con una foto de la muestra y hasta 5 talleres te cotizan.</p>
+    {% elif c == "maquinista" %}
+      <h2 id="llegada-titulo">¿Buscas chamba?</h2>
+      <p>Abajo están los talleres que buscan personal hoy. Crea tu perfil <b>gratis</b> y también te escriben a ti.</p>
+    {% elif c == "maquinas_compra" %}
+      <h2 id="llegada-titulo">¿Buscas una máquina?</h2>
+      <p>Abajo están las máquinas en venta. Si no ves la tuya, publica lo que buscas <b>gratis</b> y te escriben los vendedores.</p>
+    {% else %}
+      <h2 id="llegada-titulo">¿Vendes tu máquina?</h2>
+      <p>Publícala <b>gratis</b> con una foto y te escriben los compradores.</p>
+    {% endif %}
+  </div>
+  <div class="llegada-acciones">
+    {% if c == "personal" %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=personal"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar aviso gratis</a><a class="btn-link" href="#contenido-lista">o mira los maquinistas</a>
+    {% elif c == "clientes" %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-megaphone" aria-hidden="true"></i>Publicar mi pedido gratis</a><a class="btn-link" href="#contenido-lista">o compara los talleres</a>
+    {% elif c == "maquinista" %}<a class="btn btn-primary" href="{% if user.is_authenticated %}{% url 'directorio:mi_ficha' %}{% else %}{% url 'cuentas:registro' %}?next={% url 'directorio:mi_ficha' %}{% endif %}"><i class="ph ph-user-plus" aria-hidden="true"></i>Crear mi perfil gratis</a><a class="btn-link" href="#contenido-lista">o mira los avisos</a>
+    {% elif c == "maquinas_compra" %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Publicar lo que busco</a><a class="btn-link" href="#contenido-lista">o mira las máquinas</a>
+    {% else %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=venta"><i class="ph ph-camera" aria-hidden="true"></i>Publicar mi máquina gratis</a><a class="btn-link" href="#contenido-lista">o mira las que se venden</a>{% endif %}
+  </div>
+</section>
+<span id="contenido-lista"></span>
+{% endif %}{% endwith %}

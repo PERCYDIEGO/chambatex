@@ -4,17 +4,20 @@
   "tipo": "servicios",
   "version": "corto",
   "cartel": "fijo",
-  "imagenes": ["D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v3.mp4"],
+  "imagenes": [
+    "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v3.mp4"
+  ],
   "video_whatsapp": "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v3.mp4",
   "grupos_whatsapp": [
     "CONO NORTE CONFECCIONISTAS Y COSTUREROS",
-    "TALLERES _ COSTUREROS\u00a0\u00a0SJL Y GAMARRA",
+    "TALLERES _ COSTUREROS  SJL Y GAMARRA",
     "GAMARRA , L-V TALLERES TEXTILES Y COSTUREROS",
     "TALLERES DE COSTURA TEXTIL PERÚ 🇵🇪🇵🇪",
     "TALLERES TEXTILES S.J .LURIGANCHO",
     "TALLERES Y COSTUREROS SAN JUAN DE LURIGANCHO 2",
     "GRUPO TEXTIL GAMARRA -TODO LIMA 🪡🧵",
-    "Talleres costura Perú"
+    "Talleres costura Perú",
+    "CONO SUR TALLERES Y COSTUREROS"
   ],
   "grupos_facebook": [
     "costureros destajeros o jornaleros buscando trabajo",

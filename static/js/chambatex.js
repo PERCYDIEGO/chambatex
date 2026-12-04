@@ -267,6 +267,23 @@
     var ok = false; try { ok = document.execCommand("copy"); } catch (err) {}
     c.remove(); return ok;
   }
+  /* Percy 01/02-12-2026: Messenger y «Comentar» copian el mensaje. Council 02-12: se avisa si se copió o no, y en la
+     misma pestaña se espera a la copia antes de salir (antes se cortaba en iOS y fallaba sin decir nada) */
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest && e.target.closest("form[data-copiar-fb]");
+    if (!f || f.dataset.copiado) return;
+    var t = f.getAttribute("data-copiar-fb"), aparte = f.target === "_blank";
+    var fin = function (ok) {
+      avisar(ok ? "Mensaje copiado: pégalo si no aparece escrito"
+                : "No se pudo copiar: mantén presionado el mensaje de abajo, cópialo y vuelve a tocar", !ok);
+      if (aparte) return;
+      f.dataset.copiado = "1";  // el 2.º toque sigue aunque no se copie
+      if (ok) setTimeout(function () { f.submit(); }, 500);
+    };
+    if (!aparte) e.preventDefault();  // en otra pestaña se deja salir ya (si no, el navegador bloquea la ventana)
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { fin(true); }, function () { fin(copiarViejo(t)); });
+    else fin(copiarViejo(t));
+  });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-compartir]");
     if (!b) return;
@@ -560,7 +577,7 @@
     ],
     buscar: [
       { para: "Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },
-      { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco trabajo», «Busco taller», «Busco servicio» o «Publicar aviso». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: ".atajos", alt: '[data-tour="taller"]', cta: "Entendido" }
+      { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco trabajo», «Busco taller», «Busco personal» o «Publicar aviso». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: ".atajos", alt: '[data-tour="taller"]', cta: "Entendido" }
     ],
     chamba: [
       { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
@@ -571,7 +588,7 @@
       { para: "Busco taller", titulo: "¿No tiene WhatsApp o no lo encuentras?", texto: "Publica gratis lo que necesitas (prenda, cantidad y fecha) y los talleres te escriben por ChambaTex.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     servicio: [
-      { para: "Busco servicio", titulo: "Entra por «Busco servicio»", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y cuándo anunció. Toca una para ver más.", sel: '[data-tour="servicio"]' },
+      { para: "Busco servicio", titulo: "Entra por «Servicios»", texto: "Bordado, estampado, corte, ojal y botón… Cada ficha dice qué hace, la zona y cuándo anunció. Toca una para ver más.", sel: '[data-tour="mas-servicios"]' },
       { para: "Busco servicio", titulo: "¿No tiene WhatsApp?", texto: "Publica tu pedido gratis y los servicios te escriben. Cotizas y cierras el trato con una propuesta.", sel: '[data-tour="publicar"]', cta: "Publicar mi pedido", ir: "/avisos/nuevo/" }
     ],
     publicar: [
@@ -1372,17 +1389,18 @@ document.addEventListener("click", function (e) {
     inp.dataset.archivoListo = "1";
     var esFoto = /image/.test(inp.getAttribute("accept") || "") || /foto|imagen|logo|captura|avatar/i.test(inp.name);
     var varios = inp.multiple;
+    var esVideo = /video/.test(inp.getAttribute("accept") || "");  // 03-12-2026: video de la muestra
     var caja = document.createElement("div");
     caja.className = "archivo";
     var lab = document.createElement("label");
     lab.className = "btn archivo-btn";
     lab.setAttribute("for", inp.id || (inp.id = "archivo-" + Math.random().toString(36).slice(2, 8)));
-    lab.innerHTML = '<i class="ph ph-camera" aria-hidden="true"></i><span></span>';
-    lab.querySelector("span").textContent = esFoto ? (varios ? "Elegir fotos" : "Elegir foto") : "Elegir archivo";
+    lab.innerHTML = '<i class="ph ' + (esVideo ? "ph-video-camera" : "ph-camera") + '" aria-hidden="true"></i><span></span>';
+    lab.querySelector("span").textContent = esVideo ? "Elegir video" : esFoto ? (varios ? "Elegir fotos" : "Elegir foto") : "Elegir archivo";
     var nombre = document.createElement("span");
     nombre.className = "archivo-nombre";
     nombre.setAttribute("aria-live", "polite");
-    var vacio = esFoto ? (varios ? "Ninguna foto elegida" : "Ninguna foto elegida") : "Ningún archivo elegido";
+    var vacio = esVideo ? "Ningún video elegido" : esFoto ? "Ninguna foto elegida" : "Ningún archivo elegido";
     nombre.textContent = vacio;
     inp.parentNode.insertBefore(caja, inp);
     caja.appendChild(inp); caja.appendChild(lab); caja.appendChild(nombre);
@@ -1406,4 +1424,346 @@ document.addEventListener("click", function (e) {
     el.addEventListener("focusin", function (e) { if (e.target.scrollIntoView) e.target.scrollIntoView({ inline: "nearest", block: "nearest" }); });
   });
   window.addEventListener("resize", function () { filas.forEach(marcar); }, { passive: true });
+})();
+
+/* Claude 01-12-2026 (Percy: «dentro de cada lead no me puedo mover al sgte que ya filtré» + «el filtro debe persistir,
+   no borrarse al entrar y salir del lead»). La lista (con sus filtros, que viven en la URL) guarda en sessionStorage
+   el orden de las fichas de la página. En la ficha: «Volver» regresa a ESA lista filtrada y aparece
+   «‹ Anterior · N de M · Siguiente ›» (también con las flechas ← → del teclado). Al llegar a la última de la página,
+   «Siguiente» trae la página que sigue de la misma búsqueda. */
+(function () {
+  var CLAVE = "chambatex-lista";
+  function leer() { try { return JSON.parse(sessionStorage.getItem(CLAVE) || "null"); } catch (e) { return null; } }
+  function grabar(d) { try { sessionStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) {} }
+  function rutas(raiz) {
+    var vistos = {}, salida = [];
+    raiz.querySelectorAll(".grid a.card[href]").forEach(function (a) {
+      var u = new URL(a.getAttribute("href"), location.href);
+      if (u.origin !== location.origin || vistos[u.pathname]) return;
+      vistos[u.pathname] = 1; salida.push(u.pathname);
+    });
+    return salida;
+  }
+  function sigPagina(raiz) {
+    var a = raiz.querySelector('.paginacion a[rel="next"]');
+    return a ? new URL(a.getAttribute("href"), location.href).href : "";
+  }
+  var resultados = document.querySelector("[data-resultados]");
+  if (resultados) {  // página de lista
+    var guardar = function () {
+      var items = rutas(resultados);
+      if (!items.length) return;
+      var total = parseInt((resultados.querySelector("#t-resultados") || {}).textContent, 10) || 0;
+      grabar({ lista: location.pathname + location.search, base: location.pathname, items: items,
+               siguiente: sigPagina(resultados), total: total });
+    };
+    guardar();
+    resultados.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a.card")) guardar(); }, true);
+    if (window.MutationObserver) new MutationObserver(function () { setTimeout(guardar, 0); }).observe(resultados, { childList: true });
+    return;
+  }
+  var volver = document.querySelector("a.back");
+  var d = leer();
+  if (!volver || !d || !d.items) return;
+  var base = new URL(volver.getAttribute("href"), location.href).pathname;
+  if (base !== d.base) return;  // vino de otra sección
+  volver.setAttribute("href", d.lista);  // vuelve con los mismos filtros
+  var i = d.items.indexOf(location.pathname);
+  if (i < 0) return;
+  var nav = document.createElement("nav");
+  nav.className = "paginacion ficha-nav";
+  nav.setAttribute("aria-label", "Recorrer los resultados de tu búsqueda");
+  var ant = i > 0 ? d.items[i - 1] : "";
+  var sig = i < d.items.length - 1 ? d.items[i + 1] : "";
+  var hayMas = !sig && d.siguiente;
+  var cuenta = (i + 1) + " de " + (d.total && d.total >= d.items.length ? d.total : d.items.length);
+  nav.innerHTML =
+    (ant ? '<a class="btn" rel="prev" href="' + ant + '"><i class="ph ph-caret-left" aria-hidden="true"></i>Anterior</a>'
+         : '<span class="btn ficha-nav-off" aria-hidden="true"><i class="ph ph-caret-left"></i>Anterior</span>') +
+    '<span class="muted small">' + cuenta + '</span>' +
+    (sig || hayMas ? '<a class="btn" rel="next" href="' + (sig || d.siguiente) + '">Siguiente<i class="ph ph-caret-right" aria-hidden="true"></i></a>'
+                   : '<span class="btn ficha-nav-off" aria-hidden="true">Siguiente<i class="ph ph-caret-right"></i></span>');
+  // en PC, «Volver» y la barra en la misma fila; en el celular la barra baja (flex-wrap)
+  var fila = document.createElement("div");
+  fila.className = "ficha-top";
+  volver.parentNode.insertBefore(fila, volver);
+  fila.appendChild(volver); fila.appendChild(nav);
+  var enlaceSig = nav.querySelector('a[rel="next"]');
+  if (hayMas && enlaceSig) enlaceSig.addEventListener("click", function (e) {
+    // trae la página siguiente de la misma búsqueda y abre su primera ficha (sin cuenta, la web pide entrar)
+    e.preventDefault();
+    fetch(d.siguiente, { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok || r.redirected) { location.href = r.url || d.siguiente; return null; }
+      return r.text();
+    }).then(function (html) {
+      if (html == null) return;
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var nuevos = rutas(doc);
+      if (!nuevos.length) { location.href = d.siguiente; return; }
+      var u = new URL(d.siguiente);
+      d.items = d.items.concat(nuevos.filter(function (p) { return d.items.indexOf(p) < 0; }));
+      d.siguiente = sigPagina(doc); d.lista = u.pathname + u.search;
+      grabar(d);
+      location.href = nuevos[0];
+    }).catch(function () { location.href = d.siguiente; });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.querySelector("dialog[open]")) return;
+    var a = nav.querySelector(e.key === "ArrowLeft" ? 'a[rel="prev"]' : e.key === "ArrowRight" ? 'a[rel="next"]' : "x");
+    if (a) { e.preventDefault(); a.click(); }
+  });
+})();
+
+/* Percy 03-12-2026: fotos y video de la muestra en «Busco taller».
+   1) Las fotos se achican en el celular antes de subir (Vercel corta envíos de más de 4.5 MB).
+   2) En la nube el video sube directo a Supabase con un permiso firmado; el formulario solo manda la ruta. */
+(function () {
+  "use strict";
+  function errorEn(input, texto) {
+    var campo = input.closest(".field"); if (!campo) return;
+    var e = campo.querySelector(".error-muestra");
+    if (!texto) { if (e) e.remove(); input.removeAttribute("aria-invalid"); return; }
+    if (!e) { e = document.createElement("span"); e.className = "error error-muestra"; e.setAttribute("role", "alert"); campo.appendChild(e); }
+    e.innerHTML = '<i class="ph ph-warning-circle" aria-hidden="true"></i>'; e.appendChild(document.createTextNode(texto));
+    input.setAttribute("aria-invalid", "true");
+  }
+  function estado(input, texto) {
+    var campo = input.closest(".field"); if (!campo) return;
+    var s = campo.querySelector(".estado-muestra");
+    if (!s) { s = document.createElement("span"); s.className = "hint estado-muestra"; s.setAttribute("aria-live", "polite"); campo.appendChild(s); }
+    s.textContent = texto || "";
+  }
+  function achicar(archivo, lado) {
+    return new Promise(function (ok) {
+      if (!/^image\//.test(archivo.type) || archivo.type === "image/gif") return ok(archivo);
+      var url = URL.createObjectURL(archivo), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, lado / Math.max(img.width, img.height));
+        var c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { ok(b ? new File([b], archivo.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : archivo); }, "image/jpeg", 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(archivo); };
+      img.src = url;
+    });
+  }
+  document.addEventListener("change", function (e) {
+    var input = e.target;
+    if (input.matches && input.matches("input[data-comprimir]") && input.files && input.files.length && window.DataTransfer) {
+      var lado = parseInt(input.getAttribute("data-comprimir"), 10) || 1600;
+      var maxF = parseInt(input.getAttribute("data-max-fotos"), 10) || 4;
+      if (input.files.length > maxF) { errorEn(input, "Sube hasta " + maxF + " fotos."); input.value = ""; return; }
+      errorEn(input, "");
+      var form = input.form, boton = form && form.querySelector('button[type="submit"].btn-primary');
+      if (form) form.dataset.preparando = "1"; if (boton) boton.disabled = true;
+      estado(input, "Preparando fotos…");
+      Promise.all(Array.prototype.map.call(input.files, function (f) { return achicar(f, lado); })).then(function (lista) {
+        var dt = new DataTransfer(); lista.forEach(function (f) { dt.items.add(f); });
+        input.files = dt.files;
+        estado(input, "");
+        if (form) delete form.dataset.preparando; if (boton) boton.disabled = false;
+      });
+    }
+    if (input.matches && input.matches("input[data-max-mb]") && input.files && input.files[0]) {
+      var max = parseInt(input.getAttribute("data-max-mb"), 10) * 1024 * 1024;
+      if (input.files[0].size > max) { errorEn(input, "El video pesa más de " + input.getAttribute("data-max-mb") + " MB. Grábalo más corto."); input.value = ""; }
+      else {
+        errorEn(input, ""); estado(input, "Video listo: se sube al publicar.");
+        var rr = input.form && input.form.querySelector("input[data-video-ruta]"); if (rr) rr.value = "";
+      }
+    }
+  });
+  function visible(el) { return !el.closest("[hidden]") && el.offsetParent !== null; }
+  /* council 03-12-2026: si falta un dato, avisar ANTES de enviar (el servidor no puede devolver las fotos elegidas) */
+  document.addEventListener("submit", function (e) {
+    var form = e.target, fotos = form.querySelector && form.querySelector("input[name=fotos]");
+    if (!fotos) return;
+    if (form.dataset.preparando) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    var falta = null;
+    form.querySelectorAll("input[required], select[required], textarea[required]").forEach(function (c) {
+      if (!falta && visible(c) && c.type !== "file" && c.type !== "radio" && !String(c.value).trim()) falta = c;
+    });
+    var video = form.querySelector("input[name=video]"), ruta = form.querySelector("input[data-video-ruta]");
+    var sinMuestra = visible(fotos) && !(fotos.files && fotos.files.length) && !(video && video.files && video.files.length) && !(ruta && ruta.value);
+    if (sinMuestra) errorEn(fotos, "Sube al menos una foto de la muestra (o un video). Sin muestra el taller no puede cotizarte.");
+    if (falta || sinMuestra) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (falta) { errorEn(falta, "Completa este dato."); falta.focus(); } else fotos.focus();
+    }
+  }, true);
+  document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("[aria-invalid]") && String(e.target.value).trim()) errorEn(e.target, ""); });
+  /* ejemplos para el cliente cuando elige «Busco taller» */
+  function ejemplos() {
+    var t = document.querySelector('input[name=tipo]:checked, input[name=tipo][type=hidden]'); if (!t) return;
+    document.querySelectorAll("[data-ph-taller]").forEach(function (c) {
+      if (!c.dataset.phBase) c.dataset.phBase = c.getAttribute("placeholder") || "";
+      c.setAttribute("placeholder", t.value === "taller" ? c.getAttribute("data-ph-taller") : c.dataset.phBase);
+    });
+  }
+  document.addEventListener("change", function (e) { if (e.target.name === "tipo") ejemplos(); });
+  ejemplos();
+  document.querySelectorAll("input[data-video-ruta]").forEach(function (r) {
+    var v = r.form && r.form.querySelector("input[name=video]");
+    if (r.value && v) estado(v, "Video ya subido ✓ (si eliges otro, se cambia)");
+  });
+  document.addEventListener("submit", function (e) {
+    var form = e.target, input = form.querySelector && form.querySelector('input[data-video-directo="1"]');
+    var ruta = form.querySelector && form.querySelector("input[data-video-ruta]");
+    if (!input || !ruta || !input.files || !input.files[0] || ruta.value || form.dataset.subiendo) return;
+    if (input.closest("[hidden]") || input.closest(".field").hidden) { input.value = ""; return; }  // no es «Busco taller»
+    e.preventDefault();
+    var archivo = input.files[0], boton = form.querySelector('button[type="submit"]');
+    form.dataset.subiendo = "1"; if (boton) boton.disabled = true;
+    errorEn(input, ""); estado(input, "Subiendo video… 0%");
+    var datos = new FormData();
+    datos.append("csrfmiddlewaretoken", form.querySelector("[name=csrfmiddlewaretoken]").value);
+    datos.append("tipo", archivo.type || "video/mp4"); datos.append("tamano", archivo.size);
+    var fallo = function (texto) { delete form.dataset.subiendo; if (boton) boton.disabled = false; estado(input, ""); errorEn(input, texto); input.focus(); };
+    fetch("/avisos/video/firmar/", { method: "POST", body: datos, credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.error) return fallo(d.error);
+        if (!d.directo) { form.submit(); return; }  // local: va en el formulario
+        var x = new XMLHttpRequest();
+        x.open("PUT", d.subir); x.setRequestHeader("Content-Type", archivo.type || "video/mp4");
+        var ultimo = -1;
+        x.upload.onprogress = function (ev) {
+          if (!ev.lengthComputable) return;
+          var pct = Math.floor(ev.loaded * 4 / ev.total) * 25;  // el lector de pantalla oye 25 %, 50 %, 75 %
+          if (pct !== ultimo) { ultimo = pct; estado(input, "Subiendo video… " + pct + "%"); }
+        };
+        x.onload = function () {
+          if (x.status >= 200 && x.status < 300) { ruta.value = d.ruta; input.value = ""; estado(input, "Video subido ✓"); form.submit(); }
+          else fallo("No se pudo subir el video. Revisa tu internet y vuelve a tocar «Publicar».");
+        };
+        x.onerror = function () { fallo("No se pudo subir el video. Revisa tu internet y vuelve a tocar «Publicar»."); };
+        x.send(archivo);
+      })
+      .catch(function () { fallo("No se pudo subir el video. Revisa tu internet y vuelve a tocar «Publicar»."); });
+  });
+})();
+
+/* Verificación (03-12-2026): no enviar mientras se achican las fotos ni dos veces */
+(function () {
+  var form = document.getElementById("vf-form");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    if (form.dataset.preparando) { e.preventDefault(); return; }
+    /* Vercel no recibe envíos de más de 4.5 MB: pedir que suba de a pocos */
+    var total = 0, ultimo = null;
+    form.querySelectorAll("input[type=file]").forEach(function (i) { if (i.files && i.files.length) { ultimo = i; Array.prototype.forEach.call(i.files, function (f) { total += f.size; }); } });
+    if (total > 4 * 1024 * 1024) {
+      e.preventDefault();
+      if (typeof errorEn === "function") errorEn(ultimo, "Es mucho para un solo envío. Toca «Guardar y seguir después» con menos archivos y luego sube el resto.");
+      else alert("Es mucho para un solo envío. Sube menos archivos y toca «Guardar»; luego sube el resto.");
+      return;
+    }
+    var b = e.submitter; if (b) { setTimeout(function () { b.disabled = true; b.setAttribute("aria-busy", "true"); }, 0); }
+  });
+})();
+
+/* Avisos al celular (Claude 03-12-2026, Percy «ok»): «Para ti» → panel de avisos. Web Push del navegador.
+   council 2.ª ronda: arranca neutro («Revisando…», todo oculto) para no parpadear; píldora de estado; la pregunta
+   «¿Te apareció?» va fuera de la región viva y el foco nunca se pierde. */
+(function () {
+  var panel = document.getElementById("avisos-whatsapp");
+  if (panel && location.hash === "#avisos-whatsapp") panel.focus({ preventScroll: true });
+  var caja = document.querySelector("[data-push]");
+  if (!caja) return;
+  function q(sel) { return caja.querySelector(sel); }
+  var activar = q("[data-push-activar]"), quitar = q("[data-push-quitar]"), probar = q("[data-push-probar]");
+  var revisar = q("[data-push-revisar]"), chip = q("[data-push-chip]"), msg = q(".push-msg");
+  var pregunta = q(".push-pregunta"), ayuda = q(".push-ayuda");
+  var csrf = (q("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var CHIP = { activo: "✓ Activado", apagado: "Apagado", bloqueado: "Bloqueado en el celular", iphone: "Falta un paso", no: "No disponible aquí", error: "Sin preparar" };
+  function estado(nombre) {
+    caja.querySelectorAll("[data-push-estado]").forEach(function (p) { p.hidden = p.getAttribute("data-push-estado") !== nombre; });
+    activar.hidden = nombre !== "apagado";
+    revisar.hidden = nombre !== "bloqueado";
+    probar.hidden = quitar.hidden = nombre !== "activo";
+    if (nombre !== "activo") pregunta.hidden = true;
+    chip.textContent = CHIP[nombre] || "";
+    chip.classList.toggle("ok", nombre === "activo");
+    chip.classList.toggle("alerta", nombre === "bloqueado");
+  }
+  function clave(b64) {
+    var s = (b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function enviar(url, cuerpo) {
+    return fetch(url, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify(cuerpo || {}) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var instalada = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  if (!window.isSecureContext) { estado("error"); return; }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    estado(ios && !instalada ? "iphone" : "no"); return;
+  }
+  if (Notification.permission === "denied") { estado("bloqueado"); }
+  else navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function (reg) {
+    return reg.pushManager.getSubscription();
+  }).then(function (sub) {
+    if (sub && caja.dataset.activo === "1") estado("activo");
+    else if (sub) enviar(caja.dataset.urlActivar, sub.toJSON()).then(function () { estado("activo"); }, function () { estado("apagado"); });
+    else estado("apagado");
+  }).catch(function () { estado("error"); });
+
+  revisar.addEventListener("click", function () { location.reload(); });
+
+  function probarAviso(texto) {
+    /* etiqueta nueva cada vez (con la misma, Android reemplaza el aviso en silencio), vibra y se queda hasta que lo toquen */
+    msg.textContent = "";
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.showNotification("ChambaTex", { body: texto, icon: "/static/icons/icon-192.png", tag: "chambatex-prueba-" + Date.now(),
+        renotify: true, requireInteraction: true, vibrate: [200, 100, 200], data: { url: "/para-ti/" } });
+    }).then(function () {
+      pregunta.hidden = false; ayuda.hidden = true;
+      q("[data-push-si]").focus();
+    }).catch(function () {
+      pregunta.hidden = true;
+      msg.textContent = "Tu celular no dejó mostrar el aviso. Ajustes → Apps → Chrome → Notificaciones: actívalas y vuelve a probar.";
+    });
+  }
+  probar.addEventListener("click", function () { probarAviso("Prueba: así te llegarán las novedades."); });
+  q("[data-push-otra]").addEventListener("click", function () { probarAviso("Prueba: así te llegarán las novedades."); });
+  q("[data-push-si]").addEventListener("click", function () {
+    pregunta.hidden = true; msg.textContent = "¡Listo! Así te llegarán las novedades."; probar.focus();
+    setTimeout(function () { if (msg.textContent.indexOf("¡Listo!") === 0) msg.textContent = ""; }, 6000);
+  });
+  q("[data-push-no]").addEventListener("click", function () { ayuda.hidden = false; ayuda.focus(); });
+
+  activar.addEventListener("click", function () {
+    activar.disabled = true; activar.setAttribute("aria-busy", "true"); msg.textContent = "";
+    Notification.requestPermission().then(function (permiso) {
+      if (permiso !== "granted") { throw new Error(permiso === "denied" ? "bloqueado" : "sin-permiso"); }
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave(caja.dataset.clave) });
+    }).then(function (sub) {
+      return enviar(caja.dataset.urlActivar, sub.toJSON());
+    }).then(function () {
+      estado("activo"); probarAviso("Listo: así te llegarán las novedades de ChambaTex.");
+    }).catch(function (e) {
+      if (e && e.message === "bloqueado") estado("bloqueado");
+      else msg.textContent = e && e.message === "sin-permiso" ? "No diste permiso. Toca «Activar avisos en este celular» y elige «Permitir»." : "No se pudo activar. Prueba de nuevo en un momento.";
+    }).finally(function () { activar.disabled = false; activar.removeAttribute("aria-busy"); });
+  });
+
+  quitar.addEventListener("click", function () {
+    quitar.disabled = true; quitar.setAttribute("aria-busy", "true");
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      var endpoint = sub ? sub.endpoint : "";
+      return (sub ? sub.unsubscribe() : Promise.resolve()).then(function () { return enviar(caja.dataset.urlQuitar, { endpoint: endpoint }); });
+    }).then(function () { estado("apagado"); msg.textContent = "Avisos apagados en este celular."; activar.focus(); },
+      function () { msg.textContent = "No se pudo apagar. Prueba de nuevo."; })
+      .finally(function () { quitar.disabled = false; quitar.removeAttribute("aria-busy"); });
+  });
 })();

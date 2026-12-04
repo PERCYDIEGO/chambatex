@@ -138,6 +138,12 @@ class RegistroForm(forms.Form):
     def clean_celular(self):
         return _limpiar_celular(self.cleaned_data["celular"])
 
+    def clean_clave(self):
+        clave = self.cleaned_data["clave"].strip()  # sin espacios sueltos del teclado (al entrar se aceptan igual)
+        if not clave:
+            raise forms.ValidationError("Escribe tu contraseña.")
+        return clave
+
     def clean(self):
         datos = super().clean()
         if datos.get("clave") and datos.get("celular"):
@@ -160,12 +166,14 @@ class ClaveForm(forms.Form):
             del self.fields["actual"]
 
     def clean_actual(self):
-        if not self.usuario.check_password(self.cleaned_data["actual"]):
+        actual = self.cleaned_data["actual"]
+        if not (self.usuario.check_password(actual)
+                or (actual.strip() and actual.strip() != actual and self.usuario.check_password(actual.strip()))):
             raise forms.ValidationError("La contraseña actual no es correcta.")
         return self.cleaned_data["actual"]
 
     def clean_nueva(self):
-        clave = self.cleaned_data["nueva"]
+        clave = self.cleaned_data["nueva"].strip()  # igual que al registrarse (02-12-2026)
         _validar_clave(clave, self.usuario.celular)
         if self.usuario.has_usable_password() and self.usuario.check_password(clave):
             raise forms.ValidationError("Elige una contraseña distinta a la anterior.")

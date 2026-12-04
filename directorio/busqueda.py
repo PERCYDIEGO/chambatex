@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.db.models import Case, Count, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
+from .verificacion import q_vigente
 from .models import Especialidad, FotoPerfil, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, Tipo, TipoMaquina, Zona
 
 
@@ -83,6 +84,8 @@ def _filtrar(qs, clave, valores):
         except ValueError:
             return qs
     if clave == "verif":
+        if "doc" in valores:
+            return qs.filter(q_vigente())
         return qs.filter(verificado=True)
     if clave == "personal":
         return buscan_personal(qs)
@@ -154,18 +157,20 @@ class Busqueda:
                  "resenas": ["-num_verificadas", "-num_resenas", "-puntaje_orden"],
                  "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
-        return (qs.select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal", "otros_oficios")
+        return (qs.select_related("zona", "especialidad", "verificacion").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal", "otros_oficios")
                 .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
                           # embudo 24-11-2026: el plan pagado (o la prueba gratis) sale primero en su lista
                           dest=Case(When(destacado_hasta__gt=timezone.now(), then=Value(1)), default=Value(0), output_field=IntegerField()),
                           # Percy 18-11-2026: «información real y fácil de encontrar»: primero las que tienen WhatsApp
+                          # Percy 03-12-2026: la ficha verificada (documentos revisados) va antes que la que no
+                          verif_doc=Case(When(q_vigente(), then=Value(1)), default=Value(0), output_field=IntegerField()),
                           con_wa=Case(When(whatsapp_anuncio="", then=Value(0)), default=Value(1), output_field=IntegerField()),
                           # council UX 22-11-2026: la ficha con dueño pero sin descripción, foto ni prendas no va primera
                           vacia=Case(When(Q(tiene_dueno=True, descripcion="", avatar="") & ~Exists(FotoPerfil.objects.filter(perfil_id=OuterRef("pk")))
                                           & ~Exists(Perfil.prendas.through.objects.filter(perfil_id=OuterRef("pk")))
                                           & ~Exists(Perfil.servicios.through.objects.filter(perfil_id=OuterRef("pk"))), then=Value(1)),
                                      default=Value(0), output_field=IntegerField()))
-                .order_by("es_demo", "-dest", "vacia", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
+                .order_by("es_demo", "-dest", "vacia", "-verif_doc", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
 
     def _llave(self, que):
         firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))
@@ -229,7 +234,8 @@ class Busqueda:
                 g.neutro = "Todos"
                 g.opciones = [Opcion("1", "Buscan personal ahora", buscan_personal(qs).count(), "1" in activos)]
             elif clave == "verif":
-                g.opciones = [Opcion("1", "Solo con celular verificado", qs.filter(verificado=True).distinct().count(), "1" in activos)]
+                g.opciones = [Opcion("doc", "Verificados (documentos revisados)", qs.filter(q_vigente()).distinct().count(), "doc" in activos),
+                              Opcion("1", "Solo con celular verificado", qs.filter(verificado=True).distinct().count(), "1" in activos)]
             salida.append(g)
         return salida
 

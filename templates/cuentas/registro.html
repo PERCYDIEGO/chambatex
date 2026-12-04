@@ -11,7 +11,7 @@
   {% include "cuentas/_form_registro.html" %}
   <div class="entrar-alterna">
     <p><b>¿Ya tienes cuenta?</b></p>
-    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?next={{ next|urlencode }}">Entrar</a>
+    <a class="btn btn-block" href="{% url 'cuentas:entrar' %}?entrar=1&amp;next={{ next|urlencode }}">Entrar</a>
   </div>
 </div>
 {% endblock %}

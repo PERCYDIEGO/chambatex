@@ -29,7 +29,8 @@ def _soporte() -> str:
     return Configuracion.actual().whatsapp_soporte
 
 
-ERROR_INGRESO = "El celular o la contraseña no son correctos."
+# Percy 02-12-2026: un usuario creó la cuenta con otro número e intentaba entrar con el suyo. Sin delatar si existe.
+ERROR_INGRESO = "El celular o la contraseña no son correctos. Usa el mismo celular con el que creaste tu cuenta."
 
 
 def _con_next(ruta: str, sig: str) -> str:
@@ -85,7 +86,9 @@ def entrar(request):
           temporal_vencida = (usuario is not None and usuario.debe_cambiar_clave and usuario.clave_temporal_hasta
                               and usuario.clave_temporal_hasta < timezone.now())
           clave_correcta = bool(clave and usuario is not None and not usuario.is_staff and not usuario.is_superuser
-                                and usuario.check_password(clave))
+                                and (usuario.check_password(clave)
+                                     # el teclado del celular a veces deja un espacio al inicio o al final (02-12-2026)
+                                     or (clave.strip() and clave.strip() != clave and usuario.check_password(clave.strip()))))
           if any(bloqueado(k, m) for k, m, _ in llaves):
             form.add_error(None, "Hubo muchos intentos. Espera 15 minutos e inténtalo otra vez.")
           elif (usuario is not None and not usuario.has_usable_password() and not usuario.is_staff
@@ -93,7 +96,7 @@ def entrar(request):
             request.session["clave_antigua"] = usuario.pk  # escribió algo en contraseña: igual que sin escribir
             return redirect(_con_next("/cuenta/crear-clave/", sig))
           elif temporal_vencida and clave_correcta:
-            form.add_error(None, ERROR_INGRESO + " Tu contraseña temporal venció. Pide una nueva en «Olvidé mi contraseña».")
+            form.add_error(None, "Tu contraseña temporal venció. Pide una nueva en «Olvidé mi contraseña».")
           elif (usuario is None or usuario.is_staff or usuario.is_superuser or temporal_vencida or not clave_correcta):
             # mismo mensaje para todo: no dice si el número existe, si es del equipo ni si no tiene contraseña
             for k, m, v in llaves:
@@ -110,7 +113,14 @@ def entrar(request):
             respuesta = redirect(destino)
             recordar(request, respuesta, usuario)
             return respuesta
-    return render(request, "cuentas/entrar.html", {"form": form, "next": sig, "motivo": _motivo(sig),
+    # Percy 02-12-2026: «entran a la web pero no se registran». Quien llega aquí por tocar un aviso o
+    # «Escribir» casi siempre es nuevo: ve primero «Crear mi cuenta gratis» y debajo «¿Ya tienes cuenta?».
+    # Si tocó «Entrar» (?entrar=1) o «Mi cuenta» (sin motivo) o falló su clave, ve primero el formulario.
+    motivo = _motivo(sig)
+    nuevo_primero = (request.method == "GET" and not request.GET.get("entrar")
+                     and motivo not in ("Entra a tu cuenta", "Entra para activar tu plan"))
+    return render(request, "cuentas/entrar.html", {"form": form, "next": sig, "motivo": motivo,
+                                                   "nuevo_primero": nuevo_primero,
                                                    "perfil_contacto": _perfil_contacto(sig)})
 
 
@@ -132,7 +142,7 @@ def registro(request):
             if excede(f"registro:ip:{ip(request)}", 5, 3600) or excede(f"registro:celip:{cel}:{ip(request)}", 3, 86400):
                 form.add_error(None, "Se crearon muchas cuentas desde esta conexión. Espera una hora.")
             elif Usuario.objects.filter(celular=cel).exists():
-                form.add_error("celular", "Ese celular ya tiene cuenta. Entra con tu contraseña o toca «Olvidé mi contraseña».")
+                form.add_error("celular", "Ese celular ya tiene cuenta. Toca «Entrar» abajo y usa tu contraseña, o «Olvidé mi contraseña».")
             else:
                 usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
                                                       acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION,
@@ -391,7 +401,7 @@ def empecemos(request):
         if request.method == "POST":  # el tipo lo fija el paso 3, no el formulario
             datos_post = request.POST.copy()
             datos_post["tipo"] = fijo.value
-        form = AvisoForm(datos_post, rol=u.rol, perfil=perfil)
+        form = AvisoForm(datos_post, request.FILES or None, rol=u.rol, perfil=perfil, usuario=u)
         form.fields["tipo"].choices = [(fijo.value, fijo.label)]
         form.fields["tipo"].initial = fijo.value
         form.fields["tipo"].widget = forms.HiddenInput()
@@ -422,7 +432,9 @@ def empecemos(request):
             datos["detalle"] = datos.get("detalle") or datos["titulo"]
             verificado = celular_verificado(u)
             try:
-                av.publicar(u, perfil=perfil, **datos, **({} if verificado else {"estado": Aviso.Estado.ESPERA}))
+                nuevo_aviso = av.publicar(u, perfil=perfil, **datos, **({} if verificado else {"estado": Aviso.Estado.ESPERA}))
+                from avisos import muestras
+                muestras.guardar(nuevo_aviso, form)  # fotos/video de la muestra (03-12-2026)
             except PermissionError as e:
                 messages.warning(request, str(e))
                 return redirect("avisos:planes")

@@ -4,22 +4,32 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page">
-  {% include "cuentas/_entrar_para.html" %}
+  {% include "cuentas/_entrar_para.html" with paso_registro=nuevo_primero %}
+  {% if nuevo_primero %}
+  <div class="page-head"><h1>Para {{ motivo|cut:"Entra para " }}, crea tu cuenta gratis</h1>
+    <p>Solo tu celular y una contraseña. Toma 1 minuto y no pagas nada.</p></div>
+  <div class="entrar-nuevo relieve-panel">
+    <a class="btn btn-primary btn-block" data-tour="crear-cuenta" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crear mi cuenta gratis</a>
+  </div>
+  <h2 class="entrar-ya">¿Ya tienes cuenta? Entra con tu celular</h2>
+  {% else %}
   <div class="page-head"><h1>{{ motivo }}</h1><p>Con tu celular y tu contraseña.</p></div>
+  {% endif %}
   <form method="post" class="form" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}
+    {% if form.errors and motivo != "Entra a tu cuenta" %}<p class="small" style="margin:0">¿Es tu primera vez? <a class="link-tocable" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crea tu cuenta gratis</a></p>{% endif %}
     {% include "includes/campo.html" with campo=form.celular %}
     {% include "includes/campo.html" with campo=form.clave %}
     {% include "includes/turnstile.html" %}
-    <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+    <button class="btn {% if not nuevo_primero %}btn-primary {% endif %}btn-block" type="submit">Entrar</button>
     <p class="small" style="margin:0"><a class="link-tocable" href="{% url 'cuentas:olvide' %}">Olvidé mi contraseña</a></p>
     <p class="small muted" style="margin:0">¿Tu cuenta es de antes y nunca creaste contraseña? Desde su celular de siempre, escribe el número y toca «Entrar».</p>
   </form>
-  <div class="entrar-alterna">
+  {% if not nuevo_primero %}<div class="entrar-alterna">
     <p><b>¿Primera vez en {{ sitio.nombre_sitio }}?</b></p>
     <a class="btn btn-block" data-tour="crear-cuenta" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crear mi cuenta gratis</a>
-  </div>
+  </div>{% endif %}
   {% get_providers as socialaccount_providers %}
   {% if socialaccount_providers %}
   <div class="entrar-social" role="group" aria-labelledby="entrar-social-t">

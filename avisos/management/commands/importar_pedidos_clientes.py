@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from avisos.models import PedidoBloqueo, PedidoVisto
 from directorio.management.commands.importar_hipertex import ENLACE_OK, plano, ref_privada
-from directorio.models import DIAS_RECIENTES, Zona
+from directorio.models import DIAS_RECIENTES, PERFIL_FB, Zona
 
 
 def momento(texto):
@@ -53,7 +53,7 @@ class Command(BaseCommand):
             # número ni enlace (Ley 29733) y oculto, solo para contar el cupo; se borra cuando ese contacto vence.
             viejos = PedidoVisto.objects.filter(publicado__lt=desde)
             cuentan = viejos.filter(contactos__creado__gte=ahora - timedelta(days=7)).distinct()
-            cuentan.update(whatsapp="", enlace="", oculto=True)
+            cuentan.update(whatsapp="", enlace="", facebook="", oculto=True)
             borrados, _ = viejos.exclude(pk__in=cuentan.values("pk")).delete()
             for f in filas:
                 cuando = momento(f.get("fecha"))
@@ -65,10 +65,11 @@ class Command(BaseCommand):
                 datos = {"prendas": prendas, "cantidad": f.get("cantidad") or None,
                          "zona": zonas.get(plano(f.get("distrito"))), "publicado": cuando,
                          "enlace": enlace if ENLACE_OK.match(enlace) else "",
-                         "whatsapp": tel if len(tel) == 9 and tel.isdigit() and tel.startswith("9") else ""}
+                         "whatsapp": tel if len(tel) == 9 and tel.isdigit() and tel.startswith("9") else "",
+                         "facebook": f.get("facebook") if PERFIL_FB.match(f.get("facebook") or "") else ""}
                 bloqueado = bool(datos["whatsapp"]) and PedidoBloqueo.huella_de(datos["whatsapp"]) in bloqueados
                 if bloqueado:  # pidió no aparecer: ni su número ni su pedido, aunque vuelva a publicar
-                    datos.update(whatsapp="", oculto=True)
+                    datos.update(whatsapp="", facebook="", oculto=True)
                 obj, creado = PedidoVisto.objects.update_or_create(ref=ref_privada("pedido:" + f["clave"]), defaults=datos)
                 nuevos += creado
                 cambiados += not creado

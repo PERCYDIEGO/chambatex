@@ -39,8 +39,8 @@
         {% if editable %}<p class="small muted"><a href="{% url 'directorio:mi_ficha' %}">Registrar mis máquinas por tipo</a> (recta, remalladora, collareta…). Así el cliente ve la capacidad exacta.</p>{% endif %}
       {% elif c.clave == "video" %}
         {% if c.ayuda %}<p class="small muted" id="ayuda-video">{{ c.ayuda }}</p>{% endif %}
-        {% if v.video_url %}<p class="small"><a href="{{ v.video_url }}" target="_blank" rel="noopener nofollow">{{ v.video_url }}</a></p>{% endif %}
-        {% if editable %}<input type="url" name="video_url" value="{{ v.video_url }}" inputmode="url" placeholder="https://..." aria-label="Enlace del video del taller" aria-describedby="ayuda-video">{% endif %}
+        {% if v.video_url %}<p class="vf-video-actual"><i class="ph ph-link-simple" aria-hidden="true"></i><a href="{{ v.video_url }}" target="_blank" rel="noopener nofollow">{{ v.video_url }}</a></p>{% endif %}
+        {% if editable %}<input type="url" name="video_url" value="{{ v.video_url }}" inputmode="url" placeholder="https://youtube.com/... o link de Drive" aria-label="Enlace del video del taller" {% if c.ayuda %}aria-describedby="ayuda-video"{% endif %}>{% endif %}
       {% else %}
         {% if c.ayuda %}<p class="small muted" id="ayuda-{{ c.clave }}">{{ c.ayuda }}</p>{% endif %}
         {% if c.docs %}<ul class="vf-docs">{% for d in c.docs %}
@@ -53,7 +53,7 @@
             <label><input type="radio" name="tipo_local" value="alquiler" checked> Alquilo</label>
           </div>
           {% endif %}
-          <input type="file" name="doc_{% if c.clave == 'local' %}local{% else %}{{ c.tipos.0 }}{% endif %}" multiple accept="image/*{% if c.acepta_pdf %},application/pdf{% endif %}" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ c.titulo }}{% if c.acepta_pdf %} (foto o PDF){% endif %}" {% if c.ayuda %}aria-describedby="ayuda-{{ c.clave }}"{% endif %}>
+          <label class="vf-subir"><i class="ph ph-upload-simple" aria-hidden="true"></i><span>{% if c.docs %}Agregar más archivos{% else %}Subir foto{% if c.acepta_pdf %} o PDF{% endif %}{% endif %}</span><input type="file" name="doc_{% if c.clave == 'local' %}local{% else %}{{ c.tipos.0 }}{% endif %}" multiple accept="image/*{% if c.acepta_pdf %},application/pdf{% endif %}" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ c.titulo }}{% if c.acepta_pdf %} (foto o PDF){% endif %}" {% if c.ayuda %}aria-describedby="ayuda-{{ c.clave }}"{% endif %}></label>
         {% endif %}
       {% endif %}
     </fieldset>
@@ -67,7 +67,7 @@
       {% endfor %}</ul>{% endif %}
       {% if editable %}{% for tipo, titulo in opcionales %}
       <p class="vf-op-titulo">{{ titulo }} <span class="small muted">(foto o PDF)</span></p>
-      <input type="file" name="doc_{{ tipo }}" multiple accept="image/*,application/pdf" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ titulo }} (foto o PDF)">
+      <label class="vf-subir"><i class="ph ph-upload-simple" aria-hidden="true"></i><span>Subir {{ titulo|lower }}</span><input type="file" name="doc_{{ tipo }}" multiple accept="image/*,application/pdf" data-comprimir="1600" data-max-fotos="{{ max_por_tipo }}" aria-label="{{ titulo }} (foto o PDF)"></label>
       {% endfor %}{% endif %}
     </fieldset>
     {% endif %}

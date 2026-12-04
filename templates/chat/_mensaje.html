@@ -15,8 +15,9 @@
   {% if p.estado == "pendiente" %}
     {% if m.autor_id != user.id %}
     <div class="prop-acciones">
+      {% if verif_pend %}<div class="prop-bloq"><button class="btn btn-primary" type="button" disabled aria-describedby="prop-bloq-{{ p.id }}"><i class="ph ph-lock-simple" aria-hidden="true"></i>Acepto</button><span class="small muted" id="prop-bloq-{{ p.id }}">Se activa cuando estén verificados (abajo te decimos quién falta).</span></div>{% else %}
       <form method="post" action="{% url 'chat:responder' p.id %}" data-confirmar="¿Aceptas {{ p.que }}{% if p.total is not None %} por {{ p.total|soles }}{% endif %}{% if p.fecha_entrega %}, entrega el {{ p.fecha_entrega|date:'j \d\e F' }}{% endif %}? Quedará como trato cerrado en «Mis tratos».">{% csrf_token %}
-        <button class="btn btn-primary" type="submit" name="accion" value="aceptar"><i class="ph ph-check-circle" aria-hidden="true"></i>Acepto</button></form>
+        <button class="btn btn-primary" type="submit" name="accion" value="aceptar"><i class="ph ph-check-circle" aria-hidden="true"></i>Acepto</button></form>{% endif %}
       <details class="prop-cambio">
         <summary class="btn"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Pido cambios</summary>
         <form method="post" action="{% url 'chat:responder' p.id %}" class="field">{% csrf_token %}

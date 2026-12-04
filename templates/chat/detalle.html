@@ -171,6 +171,18 @@ dialog.hoja-chat:not([open]){display:none}
     {% endfor %}
   </div>
   <p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
+  {% for vp in verif_pend %}
+  <div class="chat-verif" role="note"><i class="ph ph-shield-warning" aria-hidden="true"></i><div>
+    {% if vp.usuario.pk == user.pk %}
+      {% if vp.estado == "revision" %}<b>Tu verificación está en revisión.</b> Apenas la aprobemos podrán cerrar el trato; te avisamos aquí.
+      {% elif vp.estado == "sin_ficha" %}<b>Para cerrar el trato, crea tu ficha y verifícala.</b> Es una sola vez.<br><a class="btn btn-sm btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi ficha</a>
+      {% else %}<b>Para cerrar el trato, verifica {% if vp.perfil.tipo == "maquinista" %}tu perfil{% elif vp.perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}.</b> {% if vp.perfil.tipo == "maquinista" %}DNI, recibo de luz o agua y una foto tuya trabajando{% else %}Recibo de luz o agua, que eres dueño o alquilas, fotos de máquinas y del personal{% endif %}. Se hace una sola vez y solo lo ve el equipo de ChambaTex.<br><a class="btn btn-sm btn-primary" href="{% url 'directorio:verificar' %}?volver={{ request.path|urlencode }}"><i class="ph ph-shield-check" aria-hidden="true"></i>Verificar ahora</a>{% endif %}
+    {% else %}
+      {% if vp.estado == "revision" %}<b>{{ vp.nombre }} ya envió su verificación</b> y la estamos revisando. Te avisamos aquí cuando puedan cerrar el trato.
+      {% else %}<b>{{ vp.nombre }} todavía no está verificado.</b> Para cerrar el trato debe verificar {{ vp.que|default:"su ficha" }}. Ya le avisamos; mientras, pueden seguir conversando.{% endif %}
+    {% endif %}
+  </div></div>
+  {% endfor %}
 
   {% if bloqueado %}
   <p class="chat-aviso">No pueden escribirse en esta conversación porque hay un bloqueo.</p>
@@ -199,7 +211,7 @@ dialog.hoja-chat:not([open]){display:none}
 <dialog id="panel-propuesta"{% if abrir_propuesta %} open{% endif %} class="hoja hoja-chat" aria-labelledby="t-prop">
   <div class="dlg-head"><h2 id="t-prop">Cotizar precio y fecha</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
   <form method="post" action="{% url 'chat:proponer' conv.pk %}" class="dlg-body" novalidate>{% csrf_token %}
-    <p class="small muted" style="margin:0">Pon qué, cuánto y para cuándo. {{ nombre_ui }} podrá aceptar, pedir cambios o decir que no. Si acepta, queda en «Mis tratos».</p>
+    <p class="small muted" style="margin:0">Pon qué, cuánto y para cuándo. {{ nombre_ui }} podrá aceptar, pedir cambios o decir que no. Si acepta, queda en «Mis tratos». Para cerrarlo, talleres, maquinistas y proveedores deben estar verificados.</p>
     {% if propuesta_form.non_field_errors %}<p class="error" role="alert">{{ propuesta_form.non_field_errors|join:" " }}</p>{% endif %}
     <div class="prop-grid">
       {% for campo in propuesta_form %}

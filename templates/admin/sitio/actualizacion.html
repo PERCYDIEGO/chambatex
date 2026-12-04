@@ -1,4 +1,4 @@
-{% extends "admin/base_site.html" %}
+﻿{% extends "admin/base_site.html" %}
 {% block extrahead %}{{ block.super }}
 <style>
 .ct-op { max-width: 1240px; margin: 24px auto 0; display: grid; gap: 18px; }
@@ -114,7 +114,7 @@
       </div>
       <span class="ct-pill {{ estado_pc }}">{{ texto_pc }}</span>
     </div>
-    <p class="ct-lead">La PC sube sola lo nuevo cada 3 horas. {% if ultima_ok %}Última carga lista: <b>{{ ultima_ok.fin|default:ultima_ok.pedida|date:"d/m H:i" }}</b>{% if ultima_ok.resumen %} · {{ ultima_ok.resumen }}{% endif %}.{% else %}Todavía no hay ninguna carga lista.{% endif %}</p>
+    <p class="ct-lead">{% if pausado %}La carga automática está en pausa: solo se sube lo nuevo cuando lo pides.{% else %}La PC sube sola lo nuevo cada {{ frecuencia }}.{% endif %} Se cambia en Telegram (⏱️ Frecuencia) o en Configuración. {% if ultima_ok %}Última carga lista: <b>{{ ultima_ok.fin|default:ultima_ok.pedida|date:"d/m H:i" }}</b>{% if ultima_ok.resumen %} · {{ ultima_ok.resumen }}{% endif %}.{% else %}Todavía no hay ninguna carga lista.{% endif %}</p>
     {% if estado_pc != "ok" %}<p class="ct-alerta" role="status">{{ texto_pc }}{% if atrasada %} Hace más de 6 horas que no entra una carga.{% endif %}</p>
     {% elif atrasada and not en_camino %}<p class="ct-alerta" role="status">Hace más de 6 horas que no entra una carga. Solicítala con el botón.</p>{% endif %}
     {% if en_camino %}

@@ -24,7 +24,9 @@ rng = np.random.default_rng(11)
 def hablado(texto):
     """El subtítulo dicho en voz alta: sin comillas ni saltos y con la marca bien pronunciada."""
     t = texto.replace("\n", " ").replace("«", "").replace("»", "")
-    t = t.replace("www.chambatex.pe", "chamba tex punto pe").replace("chambatex.pe", "chamba tex punto pe").replace("ChambaTex", "Chamba Tex")
+    t = t.replace("www.chambatex.pe", "chamba tex punto pe").replace("chambatex.pe", "chamba tex punto pe")
+    # Percy 01-12-2026: «dilo así: CHAMBA..TEX, que se entienda; parece que dices chambetex»: pausa entre las dos palabras
+    t = re.sub(r"chamba\s*tex", "Chamba, Tex", t, flags=re.I)  # coma = pausa de ~0,34 s («...» daba 1 s)
     return re.sub(r"\s+", " ", t).strip()
 
 

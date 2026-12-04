@@ -80,6 +80,7 @@ def sitio(request):
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
+            "novedades_n": SimpleLazyObject(lambda: _novedades(u)),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
             "datos_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
@@ -87,6 +88,12 @@ def sitio(request):
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,
             "qr_yape_repo": _qr_repo(), "turnstile_site_key": _turnstile_key(request)}
 
+
+
+def _novedades(u):
+    """Campanita «Para ti» (Percy 03-12-2026): cuántas cosas nuevas hay para esta cuenta (caché de 5 min)."""
+    from .novedades import contar_cache
+    return contar_cache(u) if u is not None else 0
 
 
 def _turnstile_key(request):

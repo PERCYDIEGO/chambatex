@@ -66,6 +66,7 @@ def _portada_real():
                                 .filter(n__gt=0).order_by("-n")[:8]),
             "mas_taller": _mas_para_tu_taller(),
             "n_maquinas": len(items_venta("maquina")),
+            "n_personal": Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
 
@@ -82,6 +83,11 @@ def _mas_para_tu_taller():
     hay = set(Servicio.objects.filter(activo=True, slug__in=["tecnico-de-maquinas", "cursos-de-costura"]).values_list("slug", flat=True))
     # Claude 01-12-2026 (Percy: «hay 2 veces máquinas»): Máquinas ya es el atajo «Busco máquina»; su cuenta va ahí
     accesos = [
+        # Percy 01-12-2026: el atajo de servicios pasó a «Busco personal»; servicios queda aquí, primero
+        {"clave": "servicios", "titulo": "Servicios", "icono": "ph-scissors",
+         "url": reverse("directorio:explorar", args=["proveedores"]),
+         "n": recientes.filter(tipo=Tipo.PROVEEDOR).count(), "cuenta": ("{n} de bordado, estampado y más", "{n} de bordado, estampado y más"),
+         "vacio": "Bordado, estampado, corte y más"},
         {"clave": "tecnico", "titulo": "Técnico de máquinas", "icono": "ph-wrench",
          "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas",
          "n": n_servicio("tecnico-de-maquinas"), "cuenta": ("{n} repara y da mantenimiento", "{n} reparan y dan mantenimiento"), "vacio": "Reparación y mantenimiento",

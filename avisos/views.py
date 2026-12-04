@@ -1,6 +1,7 @@
 import re
 from datetime import timedelta
 
+from . import muestras
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -64,7 +65,7 @@ class AvisoForm(forms.ModelForm):
                    "precio": forms.NumberInput(attrs={"inputmode": "decimal", "min": "0", "step": "10", "placeholder": "Ej.: 1500"}),
                    "imagen": forms.FileInput(attrs={"accept": "image/*"})}
 
-    def __init__(self, *args, rol=None, perfil=None, **kwargs):
+    def __init__(self, *args, rol=None, perfil=None, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
         clave = perfil.tipo if perfil and perfil.tipo else rol
         permitidos = Aviso.TIPOS_POR_FICHA.get(clave, [Aviso.Tipo.TALLER])
@@ -101,6 +102,8 @@ class AvisoForm(forms.ModelForm):
                     self.fields[nombre].required = False
         for nombre in ("categoria", "tipo_maquina"):  # clean() los exige cuando se ven: no decir «(opcional)»
             self.fields[nombre].obligatorio_si_se_ve = True
+        muestras.agregar_campos(self)  # fotos y video de la muestra en «Busco taller» (03-12-2026)
+        self.usuario = usuario
 
     def clean_imagen(self):
         foto = self.cleaned_data.get("imagen")
@@ -133,6 +136,7 @@ class AvisoForm(forms.ModelForm):
             datos["pago"] = ""
         else:  # los demás avisos no llevan datos de venta
             datos.update(categoria="", tipo_maquina=None, marca="", estado_item="", rubro=None, precio=None, imagen=None)
+        muestras.clean_muestra(self, datos, self.usuario)  # saca fotos/video de los datos del aviso
         return datos
 
     def clean_titulo(self):
@@ -164,7 +168,7 @@ class PagoForm(forms.ModelForm):
 def lista(request):
     if request.GET.get("mios") and not request.user.is_authenticated:
         return redirect(f"/cuenta/entrar/?next={request.get_full_path()}")
-    avisos = Aviso.vigentes().select_related("perfil", "zona", "autor")
+    avisos = Aviso.vigentes().select_related("perfil", "zona", "autor").prefetch_related("adjuntos")
     tipo = request.GET.get("tipo")
     if tipo in Aviso.Tipo.values:
         avisos = avisos.filter(tipo=tipo)
@@ -208,7 +212,7 @@ def contexto_pedidos(request, modo):
     pedidos = []
     if modo == "lista":
         # Claude 29-11-2026: con annotate(Count) Django ignora Meta.ordering (GROUP BY): salían 40 en cualquier orden
-        qs = (PedidoVisto.recientes().exclude(whatsapp="", enlace="").annotate(n_contactos=Count("contactos"))
+        qs = (PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").annotate(n_contactos=Count("contactos"))
               .order_by("-publicado", "-pk"))
         if u.is_authenticated:
             qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
@@ -262,7 +266,7 @@ def nuevo(request):
         messages.info(request, cupo.texto + " Elige un plan para seguir publicando.")
         return redirect("avisos:planes")
     perfil = request.user.perfiles.first() if request.user.tiene_ficha_propia else None
-    form = AvisoForm(request.POST or None, request.FILES or None, rol=request.user.rol, perfil=perfil)
+    form = AvisoForm(request.POST or None, request.FILES or None, rol=request.user.rol, perfil=perfil, usuario=request.user)
     pedido = request.GET.get("tipo", "")  # 25-11-2026: «Tengo un taller y busco personal» llega con ?tipo=personal
     if request.method == "GET" and pedido in {v for v, _ in form.fields["tipo"].choices}:
         form.fields["tipo"].initial = pedido
@@ -273,7 +277,8 @@ def nuevo(request):
             form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
         else:
             try:
-                servicios.publicar(request.user, perfil=perfil, **form.cleaned_data)
+                aviso = servicios.publicar(request.user, perfil=perfil, **form.cleaned_data)
+                muestras.guardar(aviso, form)
             except PermissionError as e:
                 messages.warning(request, str(e))
                 return redirect("avisos:planes")
@@ -281,6 +286,24 @@ def nuevo(request):
             return redirect("/avisos/?mios=1&nuevo=1")
     from directorio.maquinas import MARCAS
     return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS})
+
+
+@login_required
+@require_POST
+def firmar_video(request):
+    """El navegador pide permiso para subir el video de la muestra directo a Supabase (03-12-2026)."""
+    from django.http import JsonResponse
+    if excede_usuario(request.user, "video-muestra", 5, 3600):
+        return JsonResponse({"error": "Subiste muchos videos seguidos. Espera un momento."}, status=429)
+    try:
+        tamano = int(request.POST.get("tamano") or 0)
+    except ValueError:
+        tamano = 0
+    try:
+        datos = muestras.firmar_video(request.user, request.POST.get("tipo", ""), tamano)
+    except Exception:
+        datos = {"error": "No pudimos preparar la subida del video. Prueba otra vez."}
+    return JsonResponse(datos, status=400 if datos.get("error") else 200)
 
 
 def detalle(request, pk):

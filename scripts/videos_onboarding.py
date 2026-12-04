@@ -297,19 +297,24 @@ def ff(*args):
 AZUL, AMBAR = "0x2E3A8C", "0xF2A93B"
 
 
-def tarjeta(nombre, linea1, linea2, segundos, final=False):
-    """Portada o cierre 1080x1920."""
+def tarjeta(nombre, linea1, linea2, segundos, final=False, lema=""):
+    """Portada o cierre 1080x1920. `lema`: el eslogan, al pie del cierre (Percy 01-12-2026).
+    Cada línea se centra por separado (drawtext alinea un bloque de varias líneas a la izquierda y se veía descuadrado)."""
     salida = TMP / f"{nombre}.mp4"
-    t1, t2 = txt(nombre + "_1", linea1), txt(nombre + "_2", linea2)
+
+    def lineas(clave, texto, tam, color, y0, paso, fuente=FUENTE):
+        return "".join(f"drawtext=fontfile='{fuente}':textfile='{txt(f'{nombre}_{clave}{k}', linea)}':fontsize={tam}:"
+                       f"fontcolor={color}:x=(w-text_w)/2:y={y0 + k * paso},"
+                       for k, linea in enumerate(texto.split(chr(10))))
+    n1 = linea1.count(chr(10)) + 1
     t3 = txt(nombre + "_3", URL_PUBLICA if final else "Mira cómo, en menos de 1 minuto")
-    filtro = (f"drawtext=fontfile='{FUENTE}':textfile='{t1}':fontsize=92:fontcolor=white:line_spacing=18:"
-              f"x=(w-text_w)/2:y=560,"
-              f"drawtext=fontfile='{FUENTE}':textfile='{t2}':fontsize=72:fontcolor={AMBAR}:line_spacing=16:"
-              f"x=(w-text_w)/2:y={560 + 130 * (linea1.count(chr(10)) + 1) + 60},"
-              f"drawtext=fontfile='{FUENTE if final else FUENTE_N}':textfile='{t3}':fontsize={70 if final else 46}:"
+    filtro = (lineas("1_", linea1, 92, "white", 560, 112)
+              + lineas("2_", linea2, 72, AMBAR, 560 + 112 * n1 + 70, 90)
+              + f"drawtext=fontfile='{FUENTE if final else FUENTE_N}':textfile='{t3}':fontsize={70 if final else 46}:"
               f"fontcolor=white:box=1:boxcolor=white@0.14:boxborderw=28:x=(w-text_w)/2:y=1330,"
               f"drawtext=fontfile='{FUENTE}':text='ChambaTex':fontsize=58:fontcolor=white@0.85:x=(w-text_w)/2:y=200,"
-              f"fade=t=in:st=0:d=0.4,fade=t=out:st={segundos - 0.4}:d=0.4")
+              + (lineas("lema", lema, 66, "white", 1530, 84) if lema else "")
+              + f"fade=t=in:st=0:d=0.4,fade=t=out:st={segundos - 0.4}:d=0.4")
     ff("-f", "lavfi", "-i", f"color=c={AZUL}:s=1080x1920:d={segundos}:r=30", "-vf", filtro,
        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", str(salida))
     return salida

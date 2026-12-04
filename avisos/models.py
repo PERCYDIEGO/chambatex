@@ -239,6 +239,35 @@ class Aviso(models.Model):
         super().save(*args, **kwargs)
 
 
+def _almacen_videos():
+    from .muestras import almacen_videos
+    return almacen_videos()
+
+
+def _ruta_adjunto(instancia, nombre):
+    carpeta = "muestras/videos" if instancia.tipo == "video" else "muestras/fotos"
+    return f"{carpeta}/{timezone.now():%Y/%m}/{nombre}"
+
+
+class AvisoAdjunto(models.Model):
+    """Foto o video de la muestra del aviso «Busco taller» (Percy 03-12-2026: para que los talleres coticen)."""
+
+    class Tipo(models.TextChoices):
+        FOTO = "foto", "Foto"
+        VIDEO = "video", "Video"
+
+    aviso = models.ForeignKey(Aviso, on_delete=models.CASCADE, related_name="adjuntos")
+    tipo = models.CharField(max_length=5, choices=Tipo.choices, default=Tipo.FOTO)
+    archivo = models.FileField(upload_to=_ruta_adjunto, max_length=200, storage=_almacen_videos)
+    orden = models.PositiveSmallIntegerField(default=0)
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["orden", "pk"]
+        verbose_name = "foto o video de la muestra"
+        verbose_name_plural = "fotos y videos de la muestra"
+
+
 class PedidoVisto(models.Model):
     """Pedido de un cliente que busca taller, visto en un grupo de confección. Percy 25-11-2026: «serían todos los
     leads de clientes» y luego «los 3»: (1) enlace a su publicación, (2) su WhatsApp vía /contactar/ (exige cuenta,
@@ -253,6 +282,8 @@ class PedidoVisto(models.Model):
     publicado = models.DateTimeField(db_index=True)
     enlace = models.URLField("publicación", max_length=300, blank=True, default="", db_default="")
     whatsapp = models.CharField(max_length=9, blank=True, default="", db_default="", help_text="Nunca se muestra")
+    facebook = models.CharField("perfil de Facebook", max_length=120, blank=True, default="", db_default="",
+                                help_text="Nunca se muestra: se abre su Messenger vía /contactar/ (02-12-2026)")
     invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)
     oculto = models.BooleanField("quitado a pedido del cliente", default=False, db_default=False)
 
@@ -284,6 +315,16 @@ class PedidoVisto(models.Model):
         return len(self.whatsapp) == 9
 
     @property
+    def tiene_facebook(self):
+        from directorio.models import PERFIL_FB
+        return bool(PERFIL_FB.match(self.facebook or ""))
+
+    def texto_contacto(self):
+        """Mismo mensaje para WhatsApp, Messenger y comentario (sin «te encontré en ChambaTex»: no publicó aquí)."""
+        return (f"Hola, vi tu publicación buscando taller para {self.prendas}. "
+                "Tenemos taller y podemos ayudarte. ¿Sigue disponible el pedido?")
+
+    @property
     def cupos_libres(self):
         return max(0, self.MAX_TALLERES - self.contactos.count())
 
@@ -295,7 +336,7 @@ class PedidoVisto(models.Model):
 
         def calcular():
             cuenta, total = Counter(), 0
-            for prendas in cls.recientes().exclude(whatsapp="", enlace="").values_list("prendas", flat=True):  # solo los contactables
+            for prendas in cls.recientes().exclude(whatsapp="", enlace="", facebook="").values_list("prendas", flat=True):  # solo los contactables
                 total += 1
                 cuenta.update({p.strip() for p in prendas.split(",") if p.strip()})
             return {"total": total, "prendas": cuenta.most_common(6)}

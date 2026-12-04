@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% block extrahead %}{{ block.super }}
+<style>
+.ct-rec { max-width: 1160px; margin: 24px auto 0; }
+.ct-card { padding: 24px; border: 1px solid var(--ct-line); border-radius: var(--ct-radius); background: var(--ct-surface); box-shadow: var(--ct-shadow); }
+.ct-card h2 { margin: 0 0 8px; font-size: 19px; }
+.ct-lead { margin: 0; color: var(--ct-muted); font-size: 14px; }
+.ct-aviso { margin: 18px 0 0; padding: 12px 14px; border-left: 4px solid var(--ct-primary); border-radius: 10px; background: var(--ct-surface-2); font-size: 13.5px; }
+.ct-tabla-wrap { width: 100%; margin-top: 18px; overflow-x: auto; }
+.ct-tabla { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+.ct-tabla th, .ct-tabla td { padding: 12px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--ct-line); }
+.ct-tabla th { color: var(--ct-muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.ct-tabla ul { margin: 0; padding-left: 16px; }
+.ct-tabla form { margin: 0; }
+.ct-tabla .button { min-height: 44px; padding: 0 12px; font-size: 12.5px; }
+.ct-tabla tr.hecho { opacity: .45; }
+.ct-vacio { margin-top: 22px; padding: 32px 20px; border: 1px dashed var(--ct-line); border-radius: 12px; text-align: center; }
+</style>
+{% endblock %}
+{% block content %}
+{# Claude 03-12-2026 — Percy «ok»: invitar a los talleres importados a reclamar su ficha, con sus números reales #}
+<div class="ct-rec"><div class="ct-card">
+  <h2>Invitar a reclamar su ficha</h2>
+  <p class="ct-lead">Fichas importadas sin dueño, con WhatsApp en su anuncio, ordenadas por interés (toques a su WhatsApp y visitas en 30 días). Son 2 pasos: <b>1. Pedir permiso</b> abre WhatsApp con un mensaje SIN enlace que pregunta si quiere manejar su ficha. <b>2.</b> Si responde que sí, abajo en «Ya invitadas» tocas <b>Mandar enlace</b>. Si responde QUITAR, tocas <b>Pidió quitar</b>: su ficha se oculta y su número no vuelve a entrar.</p>
+  <p class="ct-aviso"><b>Hoy invitaste a {{ hoy }}.</b> Escribe a unos 20 por día como máximo y, mejor, desde un número que NO sea el de atención: si varios lo marcan como spam, WhatsApp bloquea ese número.</p>
+  {% if filas %}
+  <div class="ct-tabla-wrap"><table class="ct-tabla">
+    <thead><tr><th>Ficha</th><th>Zona</th><th>Lo que ya pasó</th><th></th></tr></thead>
+    <tbody>{% for p, frases in filas %}
+      <tr><td><a href="{{ p.get_absolute_url }}" target="_blank" rel="noopener">{{ p.nombre }}</a><br><span class="ct-lead">{{ p.get_tipo_display }}</span></td>
+        <td>{{ p.zona.nombre|default:"Lima" }}</td>
+        <td>{% if frases %}<ul>{% for f in frases %}<li>{{ f }}</li>{% endfor %}</ul>{% else %}—{% endif %}</td>
+        <td><form method="post" action="{% url 'sitio_invitar_taller' p.pk %}" target="_blank" data-invitar>{% csrf_token %}
+          <button class="button default" type="submit">1. Pedir permiso por WhatsApp</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="ct-vacio" style="display:block"><strong>No hay fichas para invitar ahora.</strong><span>Aparecen cuando alguien visita una ficha importada o toca su WhatsApp.</span></div>
+  {% endif %}
+  {% if invitadas %}
+  <h2 style="margin-top:28px">Ya invitadas (últimos 14 días)</h2>
+  <div class="ct-tabla-wrap"><table class="ct-tabla">
+    <thead><tr><th>Ficha</th><th>Invitada</th><th>Si respondió que sí</th><th>Si respondió QUITAR</th></tr></thead>
+    <tbody>{% for p in invitadas %}
+      <tr><td><a href="{{ p.get_absolute_url }}" target="_blank" rel="noopener">{{ p.nombre }}</a></td>
+        <td>{{ p.invitado_reclamo|date:"j/n H:i" }}</td>
+        <td><form method="post" action="{% url 'sitio_invitar_taller' p.pk %}" target="_blank">{% csrf_token %}<input type="hidden" name="paso" value="enlace">
+          <button class="button" type="submit">2. Mandar enlace</button></form></td>
+        <td><form method="post" action="{% url 'sitio_invitar_taller' p.pk %}" onsubmit="return confirm('¿Ocultar su ficha y no volver a importar su número?')">{% csrf_token %}<input type="hidden" name="paso" value="quitar">
+          <button class="button" type="submit">Pidió quitar</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div></div>
+<script>
+document.querySelectorAll("[data-invitar]").forEach(function (f) {
+  f.addEventListener("submit", function () { var tr = f.closest("tr"); setTimeout(function () { tr.classList.add("hecho"); f.querySelector("button").textContent = "Enviado"; }, 50); });
+});
+</script>
+{% endblock %}

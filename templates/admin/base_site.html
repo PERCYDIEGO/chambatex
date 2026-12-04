@@ -473,10 +473,11 @@ body.login .errornote { background: var(--ct-error-soft); color: var(--ct-danger
 {% endblock %}
 
 {% block nav-global %}
-{% if perms.sitio.change_configuracion or perms.sitio.change_solicituddatos %}
+{% if perms.sitio.change_configuracion or perms.sitio.change_solicituddatos or perms.directorio.change_perfil %}
 <nav class="ct-atajos" aria-label="Accesos rápidos">
   {% if perms.sitio.change_configuracion %}<a href="{% url 'sitio_actualizar' %}" aria-label="Leads del buscador: actualizar fichas"><span class="ct-atajo-texto">Leads</span></a>{% endif %}
   {% if perms.sitio.change_solicituddatos %}<a href="{% url 'sitio_recuperaciones' %}" aria-label="Claves: pedidos de contraseña"><span class="ct-atajo-texto">Claves</span></a>{% endif %}
+  {% if perms.directorio.change_perfil %}<a href="{% url 'sitio_invitar_talleres' %}" aria-label="Invitar: talleres a reclamar su ficha"><span class="ct-atajo-texto">Invitar</span></a>{% endif %}
 </nav>
 {% endif %}
 {% endblock %}
@@ -497,6 +498,7 @@ body.login .errornote { background: var(--ct-error-soft); color: var(--ct-danger
   <div class="ct-atajos-grid">
     {% if perms.sitio.change_configuracion %}<a class="ct-quick" href="{% url 'sitio_actualizar' %}"><span class="ct-quick-k" aria-hidden="true">01</span><span><strong>Leads del buscador</strong><small>Actualiza las fichas y revisa la última carga de la PC.</small></span></a>{% endif %}
     {% if perms.sitio.change_solicituddatos %}<a class="ct-quick" href="{% url 'sitio_recuperaciones' %}"><span class="ct-quick-k" aria-hidden="true">02</span><span><strong>Pedidos de contraseña</strong><small>Atiende las solicitudes y entrega claves temporales.</small></span></a>{% endif %}
+    {% if perms.directorio.change_perfil %}<a class="ct-quick" href="{% url 'sitio_invitar_talleres' %}"><span class="ct-quick-k" aria-hidden="true">03</span><span><strong>Invitar a reclamar fichas</strong><small>Escribe a los talleres con más visitas para que hagan suya su ficha.</small></span></a>{% endif %}
     {% if site_url %}<a class="ct-quick ct-quick--sitio" href="{{ site_url }}" target="_blank" rel="noopener"><span class="ct-quick-k" aria-hidden="true">↗</span><span><strong>Ver el sitio</strong><small>Abre la web pública en una pestaña nueva.</small></span></a>{% endif %}
   </div>
 </div>

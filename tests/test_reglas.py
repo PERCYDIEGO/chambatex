@@ -450,7 +450,7 @@ class PortadaEInformacionTest(TestCase):
     def test_portada_reparte_a_cada_publico(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        for texto in ["Busco trabajo", "Busco taller", "Busco servicio", "Publicar aviso", "/talleres/?personal=1"]:
+        for texto in ["Busco trabajo", "Busco taller", "Busco personal", "/maquinistas/", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
             self.assertContains(r, texto)
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):
@@ -1071,14 +1071,14 @@ class MaquinistaFacebookTests(SegmentosImportadosTests):
         self.assertEqual((maq.facebook_nombre, taller.facebook_perfil), ("Marco Mercado", ""))
         self.assertTrue(maq.tiene_facebook and maq.activo)
         html = self.client.get(maq.get_absolute_url()).content.decode()
-        self.assertIn("Ofrecerle trabajo por Facebook", html)
+        self.assertIn("Ofrecerle trabajo por Messenger", html)
         self.assertIn('content="noindex', html)
         self.assertIn("Marco Mercado", html)
         self.assertNotIn("100007641135575", html)  # el perfil no va en el HTML
         url = reverse("directorio:contactar_facebook", args=[maq.pk])
         self.assertIn("/cuenta/entrar/", self.client.get(url).url)
         self.client.force_login(Usuario.objects.create_user(celular="955000997", nombre="Ana"))
-        self.assertEqual(self.client.post(url)["Location"], self.FB["perfil"])
+        self.assertTrue(self.client.post(url)["Location"].startswith("https://m.me/100007641135575?text="))  # Percy 01-12: Messenger directo
         self.assertEqual(maq.contactos.count(), 1)
         self.assertEqual(self.client.post(reverse("directorio:contactar_facebook", args=[taller.pk])).status_code, 404)
 
@@ -1448,7 +1448,7 @@ class ClaveTests(TestCase):
         u = Usuario.objects.create_user("987100450", "Olvidadiza", password="temporal99x", debe_cambiar_clave=True,
                                         clave_temporal_hasta=timezone.now() - timedelta(minutes=1))
         r = entrar_con_clave(self.client, "987100450", clave="temporal99x")
-        self.assertContains(r, "no son correctos")
+        self.assertContains(r, "temporal venció")  # mensaje propio (council 02-12-2026)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_otro_no_bloquea_a_la_duena(self):
@@ -2078,3 +2078,21 @@ class AvatarPersonalizadoTests(TestCase):
         self.assertEqual(grupos[0]["titulo"], "Color de piel")
         self.assertTrue(grupos[0]["color"])
         self.assertEqual(len(grupos[0]["opciones"]), 6)
+
+
+class IngresoEspaciosTests(TestCase):
+    """Percy 02-12-2026: «creé mi cuenta y no puedo entrar»."""
+
+    def test_entra_aunque_el_teclado_deje_un_espacio(self):
+        Usuario.objects.create_user("987650011", "Ana", password="Costura2026")
+        r = self.client.post("/cuenta/entrar/", {"celular": "987650011", "clave": "Costura2026 "})
+        self.assertEqual(r.status_code, 302)
+
+    def test_error_pide_el_mismo_celular(self):
+        r = self.client.post("/cuenta/entrar/", {"celular": "987650012", "clave": "Cualquiera1"})
+        self.assertContains(r, "Usa el mismo celular con el que creaste tu cuenta")
+
+    def test_no_crea_cuenta_con_clave_de_solo_espacios(self):
+        r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987650013", "clave": "          ", "acepto": "on"})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Usuario.objects.filter(celular="987650013").exists())

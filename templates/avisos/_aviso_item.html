@@ -9,6 +9,10 @@
     <b class="aviso-precio">{% if a.precio %}{% if a.tipo == "compra" %}Hasta {% endif %}{{ a.precio|soles }}{% else %}{% if a.tipo == "compra" %}Presupuesto a conversar{% else %}Precio a conversar{% endif %}{% endif %}</b></p>
   {% if a.imagen %}<a class="aviso-foto anuncio-foto" href="{{ a.imagen.url }}" target="_blank" rel="noopener"><img src="{{ a.imagen.url }}" alt="Foto de {{ a.que_es }}" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endif %}
   {% endif %}
+  {% with adj=a.adjuntos.all %}{% if adj %}{# 03-12-2026: muestra del pedido para que el taller cotice #}
+  <p class="small muted aviso-muestra-titulo"><i class="ph ph-images" aria-hidden="true"></i>Muestra que dejó el cliente</p>
+  <div class="aviso-muestra">{% for m in adj %}{% if m.tipo == "video" %}<video controls playsinline preload="metadata" src="{{ m.archivo.url }}" aria-label="Video de la muestra de «{{ a.titulo }}»"><a href="{{ m.archivo.url }}">Ver el video</a></video>{% else %}<a href="{{ m.archivo.url }}" target="_blank" rel="noopener"><img src="{{ m.archivo.url }}" alt="Foto {{ forloop.counter }} de la muestra de «{{ a.titulo }}»" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endif %}{% endfor %}</div>
+  {% endif %}{% endwith %}
   {% if a.foto %}<a class="aviso-foto anuncio-foto" href="{{ a.foto|media_url }}" target="_blank" rel="noopener"><img src="{{ a.foto|media_url }}" alt="Afiche del aviso «{{ a.titulo }}»" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endif %}
   {% if a.origen == "importado" %}<p class="anuncio-texto anuncio-texto-corto" id="txt-{{ a.pk }}" data-plegable>{{ a.detalle|texto_anuncio }}</p>{% else %}<p class="muted">{{ a.detalle|linebreaksbr }}</p>{% endif %}
   {% if a.origen == "importado" %}<p class="small muted aviso-origen"><i class="ph ph-info" aria-hidden="true"></i> Tomado de un anuncio público. ¿Es tu anuncio? <a href="{% url 'privacidad' %}#retirar">Pide que lo quitemos</a></p>{% endif %}

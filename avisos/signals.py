@@ -1,4 +1,16 @@
 from django.conf import settings
+from django.db.models.signals import post_delete as _post_delete
+from django.dispatch import receiver as _receiver
+
+
+@_receiver(_post_delete, sender="avisos.AvisoAdjunto")
+def _borrar_archivo_adjunto(sender, instance, **kwargs):  # 03-12-2026: sin archivos huérfanos en Storage
+    try:
+        instance.archivo.delete(save=False)
+    except Exception:
+        pass
+
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 

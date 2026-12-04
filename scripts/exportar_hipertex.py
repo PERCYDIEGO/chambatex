@@ -49,6 +49,10 @@ RE_ES_PERSONA = re.compile(r"\b(soy|me ofrezco|se manejar|manejo|busco (trabajo|
                            r"|experiencia (en|base en) (recta|remall\w*|recubr\w*|tapet\w*|costura))\b")
 # Solo estos servicios los puede dar una persona que sabe la máquina (sin tenerla)
 SERVICIO_A_MAQUINA = {"Remalle": "Remalladora", "Recubierto": "Recubridora", "Tapetera / collareta": "Tapetera"}
+# Percy 01-12-2026: «soluciona los leads de ayudante o habilitador». No nombran máquina (habilitan, cortan hilos,
+# doblan), así que antes nunca entraban como personal. Oficio sin máquina → especialidad de ChambaTex (slug).
+OFICIOS_SIN_MAQUINA = [(re.compile(r"\b(habilitad\w*|ayudant\w*)\b", re.I), "ayudante-de-costura")]
+RE_PERSONA_OFRECE = re.compile(r"\b(soy|me ofrezco|disponible|disponibilidad|busco (trabajo|chamba|empleo|laborar)|buscando (trabajo|chamba|empleo)|(quiero|deseo) (laborar|trabajar)|alguien (que|q) necesite)\b", re.I)
 
 
 def _plano(t: str) -> str:
@@ -148,7 +152,7 @@ def _publicaciones_personal(avisos, maximo=6):
 def _facebook_autor(a) -> dict:
     """Nombre y perfil de Facebook del autor del post, para escribirle por DM (Percy 19-11-2026). {} si no sirve."""
     perfil, nombre = (a.get("perfil") or "").split("?")[0].rstrip("/"), " ".join((a.get("autor") or "").split())
-    if a.get("red") != "facebook" or not PERFIL_FB.match(perfil) or not nombre or RE_ANONIMO.search(nombre):
+    if a.get("red") != "facebook" or not PERFIL_FB.match(perfil) or not nombre or RE_ANONIMO.search(nombre)             or RE_SEUDONIMO.match(nombre):
         return {}
     return {"perfil": perfil, "nombre": nombre[:80]}
 
@@ -156,6 +160,9 @@ def _facebook_autor(a) -> dict:
 # perfil de persona (id numérico o usuario); nunca grupos, páginas de posts ni enlaces raros
 PERFIL_FB = re.compile(r"^https://www\.facebook\.com/(\d{5,20}|profile\.php\?id=\d{5,20}|(?![\w.]*\.php$)[A-Za-z0-9.]{5,50})$")  # igual que directorio/models.py
 RE_ANONIMO = re.compile(r"an[oó]nim|participante|facebook user|usuario de facebook", re.I)
+# Percy 01-12-2026: el «participante anónimo» de un grupo sale con seudónimo tipo «TaupeRadish2851» y un perfil distinto
+# en cada post (no lleva a nadie) → sin botón de Facebook; se le contacta respondiendo en su publicación.
+RE_SEUDONIMO = re.compile(r"^[A-Z][a-z]+[A-Z][a-z]+\d{1,5}$")
 
 
 def _maquinistas(ya: set) -> list[dict]:
@@ -173,23 +180,39 @@ def _maquinistas(ya: set) -> list[dict]:
         tel = tel if len(tel) == 9 and tel.startswith("9") else ""
         fb = _facebook_autor(a)
         maquinas = [m.strip() for m in (a.get("maquinas") or "").split(",") if m.strip()]
-        if a.get("tipo") != "trabajador" or not (tel or fb) or not maquinas:
+        # Percy 01-12-2026: sin celular ni perfil (anónimo) también entra si trae el enlace a su post público
+        post = (a.get("url") or "").split("?")[0]
+        post = post if ENLACE_OK.match(post) else ""
+        # «ayudante»: tipo que la Central usa para ayudantes/habilitadores que se ofrecen (30-11-2026)
+        if a.get("tipo") not in ("trabajador", "ayudante") or not (tel or fb or post) or a.get("fuera_de_peru"):
             continue
-        if not RE_MAQUINISTA.search(texto) or RE_CONTRATA.search(texto) or a.get("fuera_de_peru"):
+        oficios = [slug for rx, slug in OFICIOS_SIN_MAQUINA if rx.search(texto)]
+        if RE_CONTRATA.search(texto):
             continue
-        clave = f"tel:{tel}" if tel else "fb:" + fb["perfil"].rsplit("/", 1)[-1].replace("profile.php?id=", "")
+        if maquinas and RE_MAQUINISTA.search(texto):
+            pass
+        elif oficios and (a.get("tipo") == "ayudante" or RE_PERSONA_OFRECE.search(texto) or RE_POSTULANTE.search(texto)):
+            pass
+        else:
+            continue
+        autor = " ".join((a.get("autor") or "").split())
+        clave = (f"tel:{tel}" if tel else "fb:" + fb["perfil"].rsplit("/", 1)[-1].replace("profile.php?id=", "") if fb
+                 else f"anon:{autor}" if RE_SEUDONIMO.match(autor) else f"post:{post}")
         if clave in ya:  # ya tiene ficha de taller o servicio
             continue
         p = personas.setdefault(clave, {"clave": clave, "tel": tel, "zona": "", "maquinas": [], "avisos": [], "ultima": "",
-                                        "facebook": {}})
+                                        "facebook": {}, "oficios": []})
+        p["oficios"] += [o for o in oficios if o not in p["oficios"]]
         p["facebook"] = p["facebook"] or fb
         p["zona"] = p["zona"] or a.get("distrito") or ""
         p["maquinas"] += [m for m in maquinas if m not in p["maquinas"]]
         fecha = (a.get("fecha_publicacion") or a.get("capturado") or "").replace("T", " ")
-        p["avisos"].append({"url": a.get("url") or "", "red": a.get("red") or "", "fecha": fecha, "imagen": "", "texto": texto})
+        # Percy 01-12-2026: también la foto del post (el importador la publica limpia: celulares difuminados, sin autor)
+        p["avisos"].append({"url": a.get("url") or "", "red": a.get("red") or "", "fecha": fecha,
+                            "imagen": a.get("imagen") or "", "texto": texto})
         p["ultima"] = max(p["ultima"], fecha)
     return [{"tipo": "maquinista", "clave": p["clave"], "tel": p["tel"], "zona": p["zona"], "prendas": [],
-             "maquinas": p["maquinas"], "servicios": [], "busca_personal": False, "facebook": p["facebook"],
+             "maquinas": p["maquinas"], "oficios": p["oficios"], "servicios": [], "busca_personal": False, "facebook": p["facebook"],
              **_actividad(p)} for p in personas.values()]
 
 
@@ -249,11 +272,14 @@ def _pedidos_clientes() -> list[dict]:
             tel = ""  # dudoso: queda solo el enlace a su publicación
         fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
                 "distrito": a.get("distrito") or "", "fecha": fecha,
-                "enlace": url if ENLACE_OK.match(url) else "", "tel": tel}
+                "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,
+                # Percy 02-12-2026: escribirle por Messenger con el mensaje listo (como WhatsApp). Solo el autor del
+                # post (no comentarios ajenos); ChambaTex nunca lo pone en el HTML: pasa por /contactar/
+                "facebook": (_facebook_autor(a).get("perfil", "") if a.get("encontrado_en") == "publicacion" else "")}
         previo = vistos.get(clave)
         if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
             if previo:
-                for k in ("cantidad", "distrito", "enlace", "tel"):
+                for k in ("cantidad", "distrito", "enlace", "tel", "facebook"):
                     fila[k] = fila[k] or previo[k]
             vistos[clave] = fila
     return list(vistos.values())

@@ -1,11 +1,13 @@
-import io
+﻿import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from html import escape
 
@@ -20,6 +22,9 @@ django.setup()
 
 from avisos.models import Aviso
 from cuentas.models import Usuario, normalizar_celular
+from publicidad import reporte as reporte_leads
+from publicidad import horas_pico
+from publicidad import pesos as publicidad_pesos
 from directorio import carga_manual
 from directorio.models import Perfil, Zona
 from django.db.models import Count, Q
@@ -135,6 +140,21 @@ def tg(method, params=None, timeout=60):
                 log(f"Telegram {method}: {resultado.get('description', 'sin detalle')}")
                 return None
             return resultado["result"]
+        except urllib.error.HTTPError as error:
+            # 4xx (p. ej. «message is not modified» al tocar Recargar sin cambios) no se arregla
+            # reintentando: antes bloqueaba el bot ~3 s y no respondía (council 01-12-2026).
+            if 400 <= error.code < 500:
+                try:
+                    detalle = json.loads(error.read().decode("utf-8")).get("description", "")
+                except Exception:  # noqa: BLE001
+                    detalle = ""
+                if "not modified" not in detalle:
+                    log(f"Telegram {method}: {error.code} {detalle[:120]}")
+                return None
+            if intento == 2:
+                log(f"Telegram {method} falló: HTTPError {error.code}")
+                return None
+            time.sleep(2 ** intento)
         except Exception as error:
             if intento == 2:
                 log(f"Telegram {method} falló: {type(error).__name__}")
@@ -153,6 +173,7 @@ MAIN_KB = {
         [{"text": "➕ Cargar lead"}, {"text": "🔎 Buscar"}],
         [{"text": "📁 Fichas"}, {"text": "📣 Avisos"}],
         [{"text": "👥 Usuarios"}, {"text": "✅ Verificar"}],
+        [{"text": "⏰ Horas pico"}, {"text": "👀 Visitas hoy"}],
         [{"text": "⚙️ Más"}],
     ],
     "resize_keyboard": True,
@@ -165,6 +186,11 @@ COMANDOS = [
     {"command": "menu", "description": "Abrir el menú"},
     {"command": "ayuda", "description": "Cómo usar el bot"},
     {"command": "estado", "description": "PC, latido y fecha de los leads"},
+    {"command": "reporte", "description": "Leads por hora de los últimos 7 días"},
+    {"command": "pico", "description": "Horas pico por red y a qué hora lanzar"},
+    {"command": "visitas", "description": "Personas distintas que entraron hoy a la web"},
+    {"command": "frecuencia", "description": "Cada cuánto se cargan solos los leads"},
+    {"command": "lanzar", "description": "Lanzar publicidad (video por tema o peso)"},
     {"command": "actualizar", "description": "Pedir carga de leads"},
     {"command": "progreso", "description": "Ver porcentaje de la carga"},
     {"command": "lead", "description": "Cargar un lead a mano"},
@@ -173,6 +199,7 @@ COMANDOS = [
     {"command": "avisos", "description": "Contar avisos"},
     {"command": "usuarios", "description": "Últimas cuentas creadas"},
     {"command": "verificar", "description": "Confirmar el celular de una cuenta"},
+    {"command": "clave", "description": "Dar contraseña temporal a quien no puede entrar"},
     {"command": "cancelar", "description": "Cancelar la acción en curso"},
     {"command": "logs", "description": "Últimas líneas del registro"},
     {"command": "admin", "description": "Enlaces del panel"},
@@ -207,7 +234,7 @@ def editar(chat, mensaje, texto, teclado=None, html=False):
         datos["text"] = esc(datos["text"])
     if teclado:
         datos["reply_markup"] = teclado
-    tg("editMessageText", datos, timeout=20)
+    return tg("editMessageText", datos, timeout=20)
 
 
 def escribiendo(chat):
@@ -333,7 +360,9 @@ def panel_mas():
         [boton("🔄 Actualizar", "a:actualizar"), boton("➕ Cargar lead", "a:lead")],
         [boton("🔎 Buscar", "a:buscar"), boton("📁 Fichas", "a:fichas")],
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
+        [boton("⏱️ Frecuencia de carga", "a:frecuencia")],
         [boton("👥 Usuarios", "a:usuarios"), boton("✅ Verificar celular", "v:pedir")],
+        [boton("🔑 Contraseña temporal", "k:pedir")],
         [boton("❓ Ayuda", "a:ayuda"), boton("🔗 Admin", "a:admin")],
         [boton("🔙 Menú", "a:menu")],
     ]}
@@ -384,6 +413,7 @@ def cmd_ayuda(chat, _=""):
            "Escribe cualquier pedido en lenguaje natural y OpenCode lo ejecuta en la carpeta ChambaTex.\n"
            "Los botones de abajo son atajos: estado, usuarios, verificar celular, progreso, actualizar leads, cargar un lead, buscar y ver logs.\n"
            "Para confirmar un celular: /verificar 9xxxxxxxx y ✅ Marcar verificado. No hace falta entrar al Admin.\n"
+           "Si alguien no puede entrar: /clave 9xxxxxxxx le da una contraseña temporal (24 h).\n"
            "Solo obedezco a Percy.\n"
            "Para empezar de cero: /nuevo. Para frenar al agente: /detener.", MAIN_KB, html=True)
 
@@ -391,6 +421,215 @@ def cmd_ayuda(chat, _=""):
 def cmd_estado(chat, _=""):
     enviar(chat, texto_estado(), {"inline_keyboard": [[boton("🔄 Actualizar", "a:actualizar"),
                                                          boton("📈 Progreso", "a:progreso")]]}, html=True)
+
+
+def cmd_reporte(chat, _=""):
+    pedidos = reporte_leads.leads_de_la_semana()
+    conteo = reporte_leads.conteo_por_hora(pedidos)
+    hoy = timezone.localdate()
+    total_hoy = sum(1 for m in pedidos if timezone.localtime(m).date() == hoy)
+    texto = reporte_leads.formatear_reporte(
+        conteo=conteo, total_semana=len(pedidos), total_hoy=total_hoy)
+    enviar(chat, texto, MAIN_KB)
+
+
+def teclado_pico(vista):
+    hoy = "✅ Hoy" if vista == "hoy" else "📅 Hoy"
+    catorce = "✅ 14 días" if vista == "14" else "🗓️ 14 días"
+    return {"inline_keyboard": [
+        [boton(hoy, "pico:hoy"), boton(catorce, "pico:14")],
+        [boton("🔄 Recargar", f"pico:{vista}"), boton("📣 Lanzar ahora", "a:lanzar")],
+    ]}
+
+
+def cmd_pico(chat, argumento="", mid=None, vista="hoy"):
+    """Horas pico de leads por red (Facebook, WhatsApp, TikTok) y hora sugerida de lanzamiento."""
+    if str(argumento).strip().lower() in ("14", "14d", "14 dias", "14 días"):
+        vista = "14"
+    try:
+        texto = horas_pico.reporte(vista)
+    except Exception as exc:  # noqa: BLE001
+        log(f"horas pico falló: {exc}")
+        texto = "No pude leer los leads de Hipertex ahora. Prueba en un momento."
+    if mid:
+        editar(chat, mid, texto, teclado_pico(vista), html=True)
+    else:
+        enviar(chat, texto, teclado_pico(vista), html=True)
+
+
+ORIGEN_VISITA = {"directo": "Directo / enlace guardado", "facebook": "Facebook", "whatsapp": "WhatsApp",
+                 "tiktok": "TikTok", "instagram": "Instagram", "google": "Google", "otro": "Otros sitios"}
+
+
+def cmd_visitas(chat, _="", mid=None):
+    """Personas distintas que entraron hoy a www.chambatex.pe (sin Percy ni su conexión)."""
+    crudo = manage_nube("visitas_hoy")
+    try:
+        d = json.loads(crudo)
+    except (TypeError, ValueError):
+        enviar(chat, "⚠️ No pude leer las visitas de la web ahora. Prueba en un momento.", MAIN_KB)
+        return
+    n, ayer = d["visitantes"], d.get("ayer", 0)
+    lineas = [f"<b>👀 Visitas de hoy</b> · hasta las {esc(d.get('hora', ''))}",
+              f"<b>{n} personas distintas</b> entraron a www.chambatex.pe (ayer en todo el día: {ayer})"]
+    if n:
+        _por_video = d.get("por_video") or []
+        lineas_video = [f"• {esc(ORIGEN_VISITA.get(o, o))} · {esc(ETIQUETAS_VIDEO.get(c, c))}: {k}" for o, c, k in _por_video]
+        lineas.append(f"📱 {d['movil']} desde celular · 👤 {d['con_cuenta']} con cuenta · "
+                      f"🆕 {d['registrados']} se registraron hoy")
+        origenes = sorted(d["por_origen"].items(), key=lambda par: -par[1])
+        lineas += ["", "<b>De dónde llegaron</b>"]
+        lineas += [f"• {esc(ORIGEN_VISITA.get(o, o))}: {c}" for o, c in origenes]
+        if lineas_video:  # enlaces cortos /w/ y /f/ de la publicidad (02-12-2026)
+            lineas += ["", "<b>🎬 Por video de la publicidad</b>"] + lineas_video
+        if d.get("por_hora"):
+            hora, cuantos = max(d["por_hora"].items(), key=lambda par: (par[1], -int(par[0])))
+            lineas += ["", f"⏰ Hora con más visitas: {int(hora):02d}:00 ({cuantos})"]
+        embudo = [fila for fila in d.get("embudo") or [] if isinstance(fila, list) and len(fila) == 3]
+        if embudo:  # Claude 02-12-2026: dónde se van los nuevos (Percy: «¿no los estamos espantando?»)
+            lineas += ["", "<b>🪜 Hasta dónde llegaron</b>", f"• Entraron a la web: {n}"]
+            lineas += [f"• {esc(etiqueta)}: {cuantos}" for _, etiqueta, cuantos in embudo]
+        if d.get("paginas"):
+            lineas += ["", "<b>Por dónde entraron</b>"]
+            lineas += [f"• {esc(p)}: {c}" for p, c in d["paginas"][:5]]
+    else:
+        lineas.append("Todavía nadie hoy (o el contador recién se activó).")
+    lineas += ["", "<i>Cuenta 1 por persona al día (conexión + navegador). No cuenta robots, ni a ti ni a "
+               f"quien use tu misma conexión hoy ({d.get('excluidos_equipo', 0)} visitas excluidas).</i>"]
+    teclado = {"inline_keyboard": [[boton("🔄 Recargar", "a:visitas"), boton("⏰ Horas pico", "a:pico")]]}
+    texto = "\n".join(lineas)
+    if mid:
+        editar(chat, mid, texto, teclado, html=True)
+    else:
+        enviar(chat, texto, teclado, html=True)
+
+
+ETIQUETAS_VIDEO = {
+    "clientes": "Clientes: necesitan taller",
+    "maquinista": "Maquinistas: buscan trabajo",
+    "personal": "Talleres: buscan personal",
+    "maquinas_compra": "Comprar máquina",
+    "maquinas_venta": "Vender máquina",
+}
+
+
+def video_para_lanzar(texto=""):
+    """'' = cada grupo recibe su propio video (por tema en WhatsApp, variado por peso en Facebook).
+    Solo se fuerza uno si Percy escribe un tema: «/lanzar busco taller» (02-12-2026)."""
+    if not (texto or "").strip():
+        return ""
+    videos = publicidad_pesos.cargar_videos()
+    return publicidad_pesos.video_por_tema(texto, videos) or ""
+
+
+def lanzar_publicidad_proceso(chat, mensaje, *, video_id, simular, dios=False):
+    # Usa SIEMPRE el python del venv (ruta absoluta): `shutil.which("python")` puede devolver
+    # el alias de la Microsoft Store y el proceso no arranca sin avisar (01-12-2026:
+    # "Publicar ahora" no hacía nada). Además guardamos su salida para poder diagnosticar.
+    interprete = PY if os.path.exists(PY) else (shutil.which("python") or "python")
+    if dios:
+        # Modo dios (Percy 03-12-2026): sin restricciones diarias (tope diario, 3 h entre mensajes,
+        # 1 anuncio por tipo y día, 3 días para repetir campaña, tope por video) pero SIN --video:
+        # cada grupo sigue recibiendo el video del tema que habla. lanzar_forzado.py solo parchea
+        # el proceso donde corre, por eso va UN proceso por red (WhatsApp y Facebook a la vez).
+        script = os.path.join(PROJECT, "publicidad", "lanzar_forzado.py")
+        tandas = [(red, [interprete, script, "--forzar", "todos", "--", "--sin-topes", "--tope", "99",
+                         "--redes", red] + (["--simular"] if simular else []))
+                  for red in ("whatsapp", "facebook")]
+    else:
+        script = os.path.join(PROJECT, "publicidad", "lanzar_publicidad.py")
+        tandas = [("", [interprete, script] + (["--video", video_id] if video_id else [])
+                   + (["--simular"] if simular else []))]
+    salida = os.path.join(PROJECT, "publicidad", "logs", f"lanzar_bot_{timezone.now():%Y%m%d}.log")
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    # UTF-8 en la salida: los emojis de los grupos («🪡🧵») tumbaban el envío en cp1252 (02-12-2026).
+    entorno = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    reintento = "lanz:diosok:" if dios else f"lanz:real:{video_id}"
+    lanzados = []
+    for red, argumentos in tandas:
+        try:
+            archivo = open(salida, "a", encoding="utf-8", errors="replace")
+            inicio = archivo.tell()
+            proceso = subprocess.Popen(argumentos, cwd=PROJECT, stdin=subprocess.DEVNULL,
+                                       stdout=archivo, stderr=archivo, env=entorno,
+                                       creationflags=NO_WINDOW | DETACHED_PROCESS)
+            archivo.close()
+            log(f"lanzar publicidad: {' '.join(argumentos)}")
+        except Exception as error:
+            log(f"no pude lanzar la publicidad {red}: {type(error).__name__}: {error}")
+            enviar(chat, f"No pude lanzar la publicidad {esc(red)}: {esc(error)}", MAIN_KB, html=True)
+            continue
+        nombre = f"modo dios {red}" if dios else ETIQUETAS_VIDEO.get(video_id, video_id)
+        threading.Thread(target=vigilar_lanzamiento, args=(chat, proceso, salida, inicio, nombre, reintento),
+                         daemon=True).start()
+        lanzados.append(red)
+    if not lanzados:
+        return
+    accion = "Simulando" if simular else "Publicando"
+    if dios:
+        texto = (f"⚡ {accion} en <b>modo dios</b> (sin topes diarios) en WhatsApp y Facebook: "
+                 "cada grupo recibe el video de su tema. Te aviso por aquí cuando termine.")
+    else:
+        texto = (f"{accion} " + (f"el video «{ETIQUETAS_VIDEO.get(video_id, video_id)}»" if video_id
+                                  else "un video distinto por grupo") + ". "
+                 "Te aviso por aquí cuando termine.")
+    # editMessageText solo acepta teclado inline: con MAIN_KB (teclado de abajo) Telegram
+    # respondía «400 inline keyboard expected». Se edita sin teclado (quita los botones).
+    if editar(chat, mensaje, texto, None, html=True) is None:
+        enviar(chat, texto, MAIN_KB, html=True)
+
+
+def vigilar_lanzamiento(chat, proceso, salida, inicio, nombre, reintento):
+    """Si el envío de publicidad termina con error, avisa por Telegram con las últimas líneas del log."""
+    codigo = proceso.wait()
+    if codigo == 0:
+        return  # lanzar_publicidad.py ya avisa por Telegram al terminar bien
+    try:
+        with open(salida, encoding="utf-8", errors="replace") as archivo:
+            archivo.seek(inicio)
+            lineas = [linea.rstrip() for linea in archivo if linea.strip()]
+    except OSError:
+        lineas = []
+    detalle = "\n".join(lineas[-6:])[-1200:]
+    log(f"lanzar publicidad terminó con error (código {codigo})")
+    enviar(chat, f"⚠️ La publicidad «{esc(nombre)}» se detuvo con un error "
+                 f"(código {codigo}). Puede que no se haya publicado nada.\n\n<pre>{esc(detalle)}</pre>",
+           {"inline_keyboard": [[boton("🔁 Reintentar", reintento)]]}, html=True)
+
+
+def cmd_lanzar(chat, texto=""):
+    try:
+        video_id = video_para_lanzar(texto)
+    except Exception as error:
+        enviar(chat, f"⚠️ No pude preparar la publicidad: {esc(error)}", MAIN_KB, html=True)
+        return
+    etiqueta = ETIQUETAS_VIDEO.get(video_id, video_id) if video_id else "uno distinto por grupo (según su tema o variado)"
+    aviso = ("<b>🚀 Publicidad de ChambaTex</b>\n\n"
+             f"Video: {esc(etiqueta)}\nRedes: Facebook + WhatsApp\n\n"
+             "Para mandar un solo video a todos, escribe el tema: /lanzar busco taller. "
+             "Revisa y decide:")
+    teclado = {"inline_keyboard": [
+        [boton("🚀 Publicar ahora", f"lanz:real:{video_id}")],
+        [boton("⚡ Publicar modo dios", "lanz:dios:")],
+        [boton("🖥 Simular", f"lanz:sim:{video_id}"), boton("❌ Cancelar", "lanz:x")],
+    ]}
+    enviar(chat, aviso, teclado, html=True)
+
+
+def confirmar_modo_dios(chat, mensaje):
+    """Paso de confirmación: el modo dios se salta todos los topes diarios (Percy 03-12-2026)."""
+    texto = ("<b>⚡ Publicar modo dios</b>\n\n"
+             "Manda YA a todos los grupos de WhatsApp y Facebook, aunque hoy ya hayan recibido su anuncio:\n"
+             "• sin tope diario ni 3 h entre mensajes\n"
+             "• sin «1 anuncio por día» ni espera de 3 días por campaña\n\n"
+             "Se respeta: cada grupo recibe el video del tema que habla, y la pausa de /pausar.\n"
+             "⚠️ Varios anuncios seguidos pueden hacer que un admin saque la cuenta del grupo.")
+    teclado = {"inline_keyboard": [
+        [boton("⚡ Sí, publicar modo dios", "lanz:diosok:")],
+        [boton("🖥 Simular modo dios", "lanz:diossim:"), boton("❌ Cancelar", "lanz:x")],
+    ]}
+    if editar(chat, mensaje, texto, teclado, html=True) is None:
+        enviar(chat, texto, teclado, html=True)
 
 
 def cmd_progreso(chat, _=""):
@@ -427,9 +666,56 @@ def cmd_actualizar(chat, _=""):
         cuando = "La PC la está arrancando ahora."
     except Exception as error:
         log(f"no pude disparar la carga #{pk}: {type(error).__name__}")
-        cuando = "La PC la toma en unos 10 minutos."
+        cuando = "La PC la toma en unos 5 minutos."
     enviar(chat, f"✅ Pedí la carga #{pk}. {cuando}\n"
-           "Te aviso el avance por aquí. Mira también con /progreso.", MAIN_KB)
+           "Te aviso el avance por aquí. Mira también con /progreso.\n"
+           "Cada cuánto se carga sola: /frecuencia", MAIN_KB)
+
+
+FRECUENCIAS = [(15, "15 min"), (30, "30 min"), (60, "1 hora"), (120, "2 horas"), (180, "3 horas"),
+               (360, "6 horas"), (720, "12 horas"), (1440, "1 día"), (0, "⏸ Solo a mano")]
+
+
+def texto_frecuencia(minutos):
+    return {15: "15 minutos", 30: "30 minutos", 60: "1 hora", 120: "2 horas", 180: "3 horas", 360: "6 horas",
+            720: "12 horas", 1440: "1 día"}.get(minutos, f"{minutos} minutos")
+
+
+def cmd_frecuencia(chat, _="", mid=None, nuevo=None):
+    """Cada cuánto sube la PC los leads nuevos a la web (Percy, 01-12-2026). Se guarda en la web
+    (Configuración), así el admin muestra lo mismo."""
+    argumentos = ["actualizacion", "frecuencia"] + (["--minutos", str(nuevo)] if nuevo is not None else [])
+    crudo = manage_nube(*argumentos)
+    partes = crudo.split("|") if crudo else []
+    if len(partes) != 3 or not partes[0].isdigit():
+        enviar(chat, "⚠️ No pude leer la frecuencia en la web. Prueba en un momento.", MAIN_KB)
+        return
+    minutos, ultima, proxima = int(partes[0]), partes[1], partes[2]
+    if minutos:
+        lineas = [f"<b>⏱️ Carga de leads: cada {texto_frecuencia(minutos)}</b>"]
+    else:
+        lineas = ["<b>⏱️ Carga de leads: en pausa</b>", "Solo se suben cuando tocas 🔄 Actualizar."]
+    if ultima:
+        lineas.append(f"Última carga: {esc(ultima[11:16])} del {esc(ultima[8:10])}/{esc(ultima[5:7])}")
+    if minutos and proxima:
+        lineas.append(f"Próxima: ~{esc(proxima[11:16])} (la PC revisa cada 5 min; una carga tarda ~10 min)")
+    if nuevo is not None:
+        lineas.insert(0, "✅ Guardado.")
+    lineas.append("\nElige cada cuánto:")
+    filas, fila = [], []
+    for valor, etiqueta in FRECUENCIAS:
+        fila.append(boton(("✅ " if valor == minutos else "") + etiqueta, f"frec:{valor}"))
+        if len(fila) == 3:
+            filas.append(fila)
+            fila = []
+    if fila:
+        filas.append(fila)
+    teclado = {"inline_keyboard": filas}
+    texto = "\n".join(lineas)
+    if mid:
+        editar(chat, mid, texto, teclado, html=True)
+    else:
+        enviar(chat, texto, teclado, html=True)
 
 
 def cmd_nuevo(chat, _=""):
@@ -500,9 +786,77 @@ def cmd_verificar(chat, texto=""):
     enviar(chat, texto, teclado, html=True)
 
 
+TEXTO_PEDIR_CLAVE = ("<b>🔑 Contraseña temporal</b>\n\n"
+                     "Para quien no puede entrar a la web. Escribe los 9 dígitos del celular <b>con el que creó la "
+                     "cuenta</b> (acepta +51).\nEscribe /cancelar para salir.")
+
+
+def cmd_clave(chat, texto=""):
+    """Percy 02-12-2026: contraseña temporal autogenerada (24 h); al entrar la web le pide crear la suya."""
+    celular = normalizar_celular(texto)
+    if len(celular) != 9 or not celular.startswith("9"):
+        ESTADO["esperando"] = "clave"
+        ESTADO["esperando_desde"] = time.time()
+        ESTADO.pop("clave", None)
+        guardar_estado()
+        enviar(chat, TEXTO_PEDIR_CLAVE, html=True)
+        return
+    crudo = manage_nube("clave_temporal", "buscar", celular)
+    try:
+        dato = json.loads(crudo)
+    except (TypeError, ValueError):
+        enviar(chat, "⚠️ No pude consultar la web ahora. Prueba en un momento.", MAIN_KB)
+        return
+    if not dato.get("encontrado"):
+        enviar(chat, "No hay ninguna cuenta con ese celular. Seguro la creó con otro número: pídele el otro y "
+               "vuelve a tocar 🔑. Si nunca la creó, que toque «Crear mi cuenta gratis».", MAIN_KB)
+        return
+    if dato.get("equipo"):
+        enviar(chat, "Esa es una cuenta del equipo: cambia su contraseña desde su perfil.", MAIN_KB)
+        return
+    ESTADO["clave"] = {"id": dato["id"], "celular": celular}
+    ESTADO.pop("esperando", None)
+    guardar_estado()
+    rol = dict(Usuario.Rol.choices).get(dato.get("rol"), "")
+    ingreso = f"Entró por última vez el {esc(dato['ultimo_ingreso'])}" if dato.get("ultimo_ingreso") else "Nunca entró"
+    enviar(chat, f"<b>¿Le doy una contraseña temporal?</b>\n\n<b>#{esc(dato['id'])} {esc(dato.get('nombre'))}</b>"
+           f" · {esc(rol)}\nCelular: {esc(dato.get('celular'))} · {ingreso}\n\n"
+           "Su contraseña de ahora deja de servir. Hazlo solo si te escribió desde ese número.",
+           {"inline_keyboard": [[boton("🔑 Generar", "k:generar"), boton("❌ Cancelar", "k:cancelar")]]}, html=True)
+
+
+def manejar_clave(chat, mensaje, accion):
+    if accion == "pedir":
+        ESTADO["esperando"] = "clave"
+        ESTADO["esperando_desde"] = time.time()
+        ESTADO.pop("clave", None)
+        guardar_estado()
+        editar(chat, mensaje, TEXTO_PEDIR_CLAVE, html=True)
+        return
+    pendiente = ESTADO.pop("clave", None)
+    guardar_estado()
+    if accion != "generar" or not pendiente:
+        editar(chat, mensaje, "Cancelado." if accion == "cancelar" else "Ya no hay nada pendiente.", MAIN_KB)
+        return
+    crudo = manage_nube("clave_temporal", "generar", pendiente["celular"], "--id", str(pendiente["id"]))
+    try:
+        dato = json.loads(crudo)
+    except (TypeError, ValueError):
+        editar(chat, mensaje, "⚠️ No pude generar la contraseña. Revisa /logs.", MAIN_KB)
+        return
+    log(f"clave temporal por Telegram: cuenta #{dato.get('id')} por chat {chat}")
+    editar(chat, mensaje, f"✅ <b>Contraseña temporal:</b> <code>{esc(dato['temporal'])}</code>\n"
+           f"Vence el {esc(dato['vence'])}. Reenvíale el mensaje de abajo 👇", html=True)
+    enviar(chat, f"Hola 👋 Esta es tu contraseña temporal de ChambaTex: <code>{esc(dato['temporal'])}</code>\n\n"
+           f"1. Entra a www.chambatex.pe/cuenta/entrar/\n"
+           f"2. Pon tu celular {esc(dato['celular'])} (el mismo con el que creaste la cuenta) y esta contraseña.\n"
+           "3. Te pedirá crear tu propia contraseña: anótala.\n\nSirve por 24 horas.", MAIN_KB, html=True)
+
+
 def cmd_cancelar(chat, _=""):
     borrar_wizard(chat)
     ESTADO.pop("verificar", None)
+    ESTADO.pop("clave", None)
     ESTADO.pop("esperando", None)
     guardar_estado()
     enviar(chat, "Cancelado.", MAIN_KB)
@@ -796,6 +1150,16 @@ def manejar_texto(chat, mensaje):
             enviar(chat, "Eso no es un celular de 9 dígitos, así que salí de «Verificar celular». "
                    "Si querías verificar, toca ✅ Verificar otra vez.", MAIN_KB)
         return
+    if esperando == "clave":
+        ESTADO.pop("esperando", None)
+        ESTADO.pop("esperando_desde", None)
+        guardar_estado()
+        celular = normalizar_celular(texto)
+        if len(celular) == 9 and celular.startswith("9"):
+            cmd_clave(chat, texto)
+        else:
+            enviar(chat, "Eso no es un celular de 9 dígitos, así que salí de «Contraseña temporal».", MAIN_KB)
+        return
     if esperando == "buscar":
         ESTADO.pop("esperando", None)
         guardar_estado()
@@ -825,8 +1189,34 @@ def manejar_callback(cq):
     responder(cq["id"])
     if chat != OWNER_ID:
         return
+    if datos.startswith("lanz:"):
+        partes = datos.split(":")
+        accion = partes[1] if len(partes) > 1 else ""
+        if accion == "x":
+            editar(chat, mid, "Cancelado.", MAIN_KB)
+            return
+        if accion == "dios":
+            confirmar_modo_dios(chat, mid)
+            return
+        if accion in ("diosok", "diossim"):
+            lanzar_publicidad_proceso(chat, mid, video_id="", simular=(accion == "diossim"), dios=True)
+            return
+        video_id = partes[2] if len(partes) > 2 else ""
+        lanzar_publicidad_proceso(chat, mid, video_id=video_id, simular=(accion == "sim"))
+        return
     if datos.startswith("v:"):
         manejar_verificacion(chat, mid, datos[2:])
+        return
+    if datos.startswith("k:"):
+        manejar_clave(chat, mid, datos[2:])
+        return
+    if datos.startswith("frec:"):
+        valor = datos.split(":", 1)[1]
+        if valor.isdigit() and int(valor) in dict(FRECUENCIAS):
+            cmd_frecuencia(chat, mid=mid, nuevo=int(valor))
+        return
+    if datos.startswith("pico:"):
+        cmd_pico(chat, mid=mid, vista=datos.split(":", 1)[1] or "hoy")
         return
     if datos == "x:cancel":
         borrar_wizard(chat)
@@ -873,6 +1263,12 @@ COMANDOS_TEXTO = {
     "/ayuda": cmd_ayuda,
     "/help": cmd_ayuda,
     "/estado": cmd_estado,
+    "/reporte": cmd_reporte,
+    "/pico": cmd_pico,
+    "/visitas": cmd_visitas,
+    "/clave": cmd_clave,
+    "/frecuencia": cmd_frecuencia,
+    "/lanzar": cmd_lanzar,
     "/progreso": cmd_progreso,
     "/actualizar": cmd_actualizar,
     "/lead": cmd_lead,
@@ -901,6 +1297,8 @@ BOTONES_TEXTO = {
     "👥 Usuarios": cmd_usuarios,
     "✅ Verificar": lambda c, a: cmd_verificar(c),
     "⚙️ Más": lambda c, a: enviar(c, *panel_mas()),
+    "⏰ Horas pico": cmd_pico,
+    "👀 Visitas hoy": cmd_visitas,
     "❓ Ayuda": cmd_ayuda,
 }
 
@@ -908,6 +1306,10 @@ ACCIONES = {
     "a:menu": lambda c, a: cmd_menu(c),
     "a:ayuda": lambda c, a: cmd_ayuda(c),
     "a:estado": lambda c, a: cmd_estado(c),
+    "a:lanzar": lambda c, a: cmd_lanzar(c),
+    "a:pico": lambda c, a: cmd_pico(c),
+    "a:visitas": lambda c, a: cmd_visitas(c),
+    "a:frecuencia": lambda c, a: cmd_frecuencia(c),
     "a:progreso": lambda c, a: cmd_progreso(c),
     "a:actualizar": lambda c, a: cmd_actualizar(c),
     "a:lead": lambda c, a: cmd_lead(c),

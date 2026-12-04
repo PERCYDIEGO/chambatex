@@ -30,6 +30,8 @@ MAQUINA_A_ESPECIALIDAD = {"recta": "rectista", "remalladora": "remalladora", "re
                           "plancha-industrial": "planchador", "bordadora": "bordador"}
 
 
+# participante anónimo de grupo de Facebook («TaupeRadish2851»): su perfil no lleva a nadie (01-12-2026)
+SEUDONIMO_FB = re.compile(r"^[A-Z][a-z]+[A-Z][a-z]+\d{1,5}$")
 ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\d+/?|tiktok\.com/@[\w.\-]+/video/\d+)$")
 # Percy 28-11-2026: las máquinas de Facebook Marketplace no traen celular (Facebook lo oculta): el enlace al artículo
 # es su ÚNICO contacto. Vale solo en los anuncios de las fichas (no en pedidos ni avisos de personal).
@@ -314,8 +316,8 @@ def enlaces_validos(lista, carpeta=MINIATURAS, ocr=None, rehacer=False, persona=
             (datetime.strptime(fecha, "%Y-%m-%d %H:%M") if len(fecha) == 16 else date.fromisoformat(fecha))
         except ValueError:
             fecha = ""
-        if persona:  # maquinista = persona natural: su post muestra nombre y celular; se queda solo el texto (council 19-11)
-            url, red = "", ""
+        # Percy 01-12-2026 («para todos»): también las personas (maquinistas, ayudantes…) llevan el enlace a su post;
+        # el texto en la ficha sigue con celulares tapados (antes, council 19-11, a las personas se les quitaba).
         salida.append({"url": url, "red": red, "fecha": fecha, "img": img, "texto": texto_anuncio(e.get("texto"), persona=persona)})
     return salida
 
@@ -557,6 +559,10 @@ class Command(BaseCommand):
         if perfil and perfil.reclamado:
             return None, False  # ya es de alguien: no se toca lo que el dueño editó
         nuevo = perfil is None
+        if nuevo and len(cel) == 9:  # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar
+            from directorio.gancho import pidio_quitar
+            if pidio_quitar(hash_celular(cel)):
+                return None, False
         perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
         perfil.zona = encontrar(zonas, f.get("zona"))
         perfil.nombre = perfil.nombre or {"taller": "Taller importado", "tienda": "Tienda importada", "maquinista": "Maquinista importado"}.get(f["tipo"], "Proveedor importado")
@@ -580,7 +586,8 @@ class Command(BaseCommand):
         perfil.whatsapp_anuncio = cel if len(cel) == 9 and cel.startswith("9") else ""
         # Percy 19-11-2026: maquinista de Facebook sin número → nombre y perfil para escribirle por DM
         fb = f.get("facebook") or {}
-        ok = f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
+        ok = (f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
+              and not SEUDONIMO_FB.match(" ".join(str(fb.get("nombre") or "").split())))
         perfil.facebook_perfil = str(fb["perfil"])[:200] if ok else ""
         perfil.facebook_nombre = " ".join(str(fb.get("nombre") or "").split())[:80] if ok else ""
         if nuevo:
@@ -612,6 +619,7 @@ class Command(BaseCommand):
         esp = {MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in maqs} - {None}
         if perfil.tipo == "maquinista":  # su especialidad = la primera máquina que nombra (19-11-2026)
             orden = [MAQUINA_A_ESPECIALIDAD.get(m.slug) for m in (encontrar(maquinas, x) for x in f.get("maquinas", [])) if m]
+            orden += list(f.get("oficios") or [])  # ayudante / habilitador sin máquina (01-12-2026)
             orden = list(dict.fromkeys(e for e in orden if e and e in esp_slug))
             principal = esp_slug[orden[0]] if orden else None
             perfil.especialidad = principal

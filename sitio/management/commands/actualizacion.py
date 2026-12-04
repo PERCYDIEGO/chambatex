@@ -1,4 +1,4 @@
-"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
+﻿"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
 
     manage.py actualizacion turno [--cada-horas 3]   → código 0 e imprime el id si toca actualizar ahora; 3 si no
     manage.py actualizacion terminar --id N --estado ok|error --archivo registro.txt
@@ -46,8 +46,11 @@ class Command(BaseCommand):
     help = "Turnos de la carga de leads del buscador a la web (lo usa la PC)"
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar", "ultima", "avisar"])
-        parser.add_argument("--cada-horas", type=float, default=3)
+        parser.add_argument("accion", choices=["turno", "progreso", "terminar", "pedir", "consultar", "ultima", "avisar",
+                                              "frecuencia"])
+        # Sin --cada-horas, el turno usa Configuracion.actualizar_cada_min (Telegram ⏱️ / admin).
+        parser.add_argument("--cada-horas", type=float, default=None)
+        parser.add_argument("--minutos", type=int, default=None, help="frecuencia: nuevo valor (0 = solo a mano)")
         parser.add_argument("--id", type=int)
         parser.add_argument("--porcentaje", type=int, default=0)
         parser.add_argument("--etapa", default="")
@@ -58,6 +61,9 @@ class Command(BaseCommand):
     def handle(self, *args, **o):
         if o["accion"] == "turno":
             sys.exit(self.turno(o["cada_horas"]))
+        if o["accion"] == "frecuencia":
+            self.frecuencia(o["minutos"])
+            return
         if o["accion"] == "progreso":
             self.progreso(o)
             return
@@ -121,6 +127,12 @@ class Command(BaseCommand):
         pedida = qs.filter(estado=Actualizacion.Estado.PEDIDA).order_by("pedida").first()
         if pedida is None and corriendo:  # la cortada se reintenta ya, sin esperar las 3 horas
             pedida = Actualizacion(origen=corriendo.origen, pedida_por=corriendo.pedida_por, pedida=ahora)
+        if pedida is None and cada_horas is None:
+            minutos = Configuracion.objects.filter(pk=1).values_list("actualizar_cada_min", flat=True).first()
+            minutos = 30 if minutos is None else minutos
+            if minutos <= 0:
+                return NADA  # pausado: solo cargas pedidas a mano
+            cada_horas = minutos / 60
         if pedida is None:
             ultima = Actualizacion.objects.exclude(estado=Actualizacion.Estado.PEDIDA).exclude(inicio=None).order_by("-inicio").first()
             momento = ahora.replace(second=0, microsecond=0)
@@ -134,6 +146,25 @@ class Command(BaseCommand):
         avisar_telegram(f"🔄 Actualización #{pedida.pk} iniciada · 0% · {pedida.etapa}")
         self.stdout.write(str(pedida.pk))
         return 0
+
+    def frecuencia(self, minutos):
+        """Muestra (y si se pasa --minutos, cambia) cada cuánto sube la PC los leads.
+        Imprime «minutos|inicio de la última carga ISO|próxima ISO» para el bot."""
+        from sitio.models import FRECUENCIAS_CARGA
+
+        conf, _ = Configuracion.objects.get_or_create(pk=1)
+        if minutos is not None:
+            if minutos not in dict(FRECUENCIAS_CARGA):
+                raise CommandError(f"Frecuencia no válida: {minutos}")
+            Configuracion.objects.filter(pk=1).update(actualizar_cada_min=minutos)
+            conf.actualizar_cada_min = minutos
+        ultima = (Actualizacion.objects.exclude(estado=Actualizacion.Estado.PEDIDA).exclude(inicio=None)
+                  .order_by("-inicio").first())
+        inicio = timezone.localtime(ultima.inicio) if ultima else None
+        proxima = ""
+        if conf.actualizar_cada_min and inicio:
+            proxima = max(inicio + timedelta(minutes=conf.actualizar_cada_min), timezone.localtime()).isoformat()
+        self.stdout.write(f"{conf.actualizar_cada_min}|{inicio.isoformat() if inicio else ''}|{proxima}")
 
     def progreso(self, o):
         if o["id"] is None:

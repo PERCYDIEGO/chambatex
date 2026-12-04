@@ -1,0 +1,665 @@
+﻿"""Lanza la publicidad de ChambaTex a Facebook y WhatsApp con el publicador de Hipertex.
+
+Elige uno de los 5 videos (uno por público):
+- En WhatsApp, antes de enviar a cada grupo, LEE sus mensajes recientes y manda el
+  video cuyo tema coincida (clientes, maquinista, personal, máquina compra/venta).
+  Si el grupo no tiene tema (o ese video ya llegó al tope), elige al azar con los
+  pesos de `publicidad/pesos.json`.
+- En Facebook se elige un video para toda la tanda: si `--mensajes` trae lo último
+  de un grupo se usa su tema; si no, al azar con los pesos. `--video` fuerza uno.
+
+La estructura de grupos sale de `publicidad/campanas_video/chambatex-video-leads.json`;
+el video y su texto se sobreescriben según el elegido. Respeta la pausa, los topes
+diarios y los descansos por grupo de `armar_plan` de hipertex-publicar.
+
+Uso:
+    python publicidad/lanzar_publicidad.py --simular
+    python publicidad/lanzar_publicidad.py --redes facebook whatsapp
+    python publicidad/lanzar_publicidad.py --video personal --simular
+    python publicidad/lanzar_publicidad.py --mensajes "busco taller para polos"
+"""
+from __future__ import annotations
+
+import argparse
+import atexit
+import contextlib
+import json
+import os
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+PROYECTO = Path(__file__).resolve().parent.parent
+RAIZ = Path(r"D:\proyectos\hipertex\hipertex-publicar")
+BASE_CAMP = PROYECTO / "publicidad" / "campanas_video" / "chambatex-video-leads.json"
+
+sys.path.insert(0, str(PROYECTO / "publicidad"))
+from pesos import (  # noqa: E402
+    cargar_estado,
+    cargar_pesos,
+    cargar_videos,
+    elegir_video,
+    elegir_video_para_textos,
+    explicar_tema,
+    mensaje_de_video,
+    registrar_publicacion,
+    video_por_tema,
+)
+
+LOG = PROYECTO / "publicidad" / "logs" / f"lanzar_publicidad_{datetime.now():%Y%m%d}.log"
+LOG.parent.mkdir(parents=True, exist_ok=True)
+
+REDES_VALIDAS = {"facebook", "whatsapp"}
+
+
+class Tee:
+    def __init__(self, *flujos):
+        self.flujos = flujos
+
+    def write(self, texto):
+        for flujo in self.flujos:
+            flujo.write(texto)
+            flujo.flush()
+
+    def flush(self):
+        for flujo in self.flujos:
+            flujo.flush()
+
+
+def ruta_absoluta(video: dict) -> str:
+    return str((PROYECTO / video["ruta"]).resolve())
+
+
+def avisar(captura_telegram, texto: str) -> None:
+    if os.environ.get("CHAMBATEX_SIN_TELEGRAM"):
+        print(f"[telegram omitido] {texto}")
+        return
+    captura_telegram.enviar_texto(texto, bot="chambatex")
+
+
+SLUG_VIDEO = {"maquinista": "chamba", "clientes": "taller", "personal": "personal",
+              "maquinas_compra": "maquinas", "maquinas_venta": "vender"}  # = sitio.views.DESTINO_VIDEO
+
+
+def enlace_video(video_id: str, red: str) -> str:
+    """www.chambatex.pe/w/chamba (WhatsApp) o /f/chamba (Facebook): abre la sección del video y anota de dónde vino."""
+    slug = SLUG_VIDEO.get(video_id)
+    return f"www.chambatex.pe/{'f' if red == 'facebook' else 'w'}/{slug}" if slug else "www.chambatex.pe"
+
+
+def armar_campana(video: dict, red: str = "whatsapp") -> dict:
+    camp = json.loads(BASE_CAMP.read_text(encoding="utf-8"))
+    camp["id"] = f"chambatex-video-{video['id']}"
+    camp["cartel"] = "fijo"
+    camp["imagenes"] = [ruta_absoluta(video)]
+    camp["video_whatsapp"] = ruta_absoluta(video)
+    datos = dict(camp.get("datos") or {})
+    enlace = enlace_video(video["id"], red)
+    datos["web"] = enlace
+    texto = mensaje_de_video(video["id"]) or "Mira el video: www.chambatex.pe"
+    datos["mensajes"] = [texto.replace("www.chambatex.pe", enlace, 1)]
+    camp["datos"] = datos
+    return camp
+
+
+def repartir_videos(plan: list[dict], videos: list[dict], pesos: dict, estado: dict, red: str, tope: int,
+                    forzado: str | None, publicar_mod) -> list[str]:
+    """Percy 02-12-2026: «¿por qué mandas solo una misma publicidad?». A cada grupo de la tanda le toca un video
+    distinto: por peso, sin repetir hasta usar todos y saltando los que llegaron al tope. --video fuerza uno."""
+    import random
+
+    por_id = {v["id"]: v for v in videos}
+    usados_tanda: list[str] = []
+    elegidos: list[str] = []
+    for entrega in plan:
+        if forzado and forzado in por_id:
+            vid = forzado
+        else:
+            libres = {k: p for k, p in pesos.items() if k in por_id and k not in usados_tanda}
+            if not libres:  # ya se usaron todos: empieza otra vuelta
+                usados_tanda.clear()
+                libres = {k: p for k, p in pesos.items() if k in por_id}
+            con_cupo = {k: p for k, p in libres.items()
+                        if int(estado.get(red, {}).get(k, {}).get("conteo", 0)) < tope} or libres
+            vid = random.choices(list(con_cupo), weights=[max(p, 0.01) for p in con_cupo.values()], k=1)[0]
+        usados_tanda.append(vid)
+        elegidos.append(vid)
+        camp = armar_campana(por_id[vid], red)
+        entrega["campana"] = camp
+        entrega["texto"] = publicar_mod.plantillas.texto_para_grupo(camp, entrega["grupo"]).replace("*", "")
+        entrega["imagenes"] = publicar_mod.imagenes_de(camp)
+    return elegidos
+
+
+def elegido(videos: list[dict], pesos: dict, estado: dict, red: str, tope: int,
+            mensajes: str, forzado: str | None) -> dict:
+    if forzado:
+        elegido_id = forzado
+    else:
+        tema = video_por_tema(mensajes, videos) if mensajes else None
+        elegido_id = elegir_video(pesos, estado, red, tope=tope, tema_video=tema)
+    for video in videos:
+        if video["id"] == elegido_id:
+            return video
+    return videos[0]
+
+
+def _grupo_de_item(item: dict) -> dict:
+    return {
+        "id": item.get("id", ""),
+        "nombre": item["grupo"],
+        "codigo": item["codigo"],
+        "url": item["url"],
+    }
+
+
+def vista_simulada(plan: list[dict], videos: list[dict], pesos_wa: dict, estado: dict,
+                   tope: int, forzado: str | None, mensajes: str) -> None:
+    """Muestra, sin abrir el navegador, el video que tocaría a cada grupo.
+
+    No lee el contexto real (eso necesita WhatsApp Web). Si se pasó `--mensajes`,
+    se usa como tema para todos; si no, se elige por pesos con un azar estable
+    por grupo y avanzando el tope en una copia (para que se vea variedad).
+    """
+    import copy
+    import hashlib
+    import random
+
+    if not plan:
+        return
+    estado_sim = copy.deepcopy(estado)
+    print("")
+    print("  (simulación por grupo: sin leer el contexto real; en el envío real cada")
+    print("   grupo usa el tema de sus mensajes recientes y, si no hay, los pesos)")
+    fuente = [mensajes] if mensajes else []
+    for item in plan:
+        if forzado:
+            video_id = forzado
+        else:
+            semilla = int(hashlib.md5(item["clave"].encode("utf-8")).hexdigest(), 16)
+            video_id = elegir_video_para_textos(
+                fuente, pesos_wa, estado_sim, "whatsapp", tope=tope,
+                rng=random.Random(semilla), videos=videos,
+            )
+        grupo = estado_sim.setdefault("whatsapp", {})
+        dato = grupo.setdefault(video_id, {"conteo": 0, "ultima": None})
+        dato["conteo"] = int(dato.get("conteo", 0)) + 1
+        print(f"    {item['grupo']}  ->  {video_id}")
+
+
+@contextlib.contextmanager
+def solo_envios_chambatex(whatsapp_estado):
+    """ChambaTex es aparte de Hipertex (Percy, 01-12-2026): su tope diario y sus reglas por
+    grupo cuentan solo los envíos de ChambaTex, aunque salgan del mismo WhatsApp.
+
+    Se filtra solo la LECTURA mientras se arma/muestra el plan; `registrar` nunca corre
+    aquí dentro, así no se pierde ningún envío de Hipertex del archivo.
+    """
+    original = whatsapp_estado.cargar
+
+    def cargar_chambatex():
+        datos = dict(original())
+        datos["enviados"] = [e for e in datos.get("enviados", [])
+                             if str(e.get("campana", "")).startswith("chambatex")]
+        return datos
+
+    whatsapp_estado.cargar = cargar_chambatex
+    try:
+        yield
+    finally:
+        whatsapp_estado.cargar = original
+
+
+WA_PAUSA = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\wa_pausa.json")
+
+
+def _pid_vivo(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name != "nt":
+        return True
+    import ctypes
+
+    h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not h:
+        return False
+    codigo = ctypes.c_ulong()
+    ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(codigo))
+    ctypes.windll.kernel32.CloseHandle(h)
+    return codigo.value == 259
+
+
+CANDADOS = PROYECTO / "publicidad" / ".lanzando"
+MAX_HORAS_TANDA = 8
+
+
+def _tomar_candado(red: str) -> bool:
+    """False si otra tanda viva ya esta publicando en esa red.
+
+    Dos publicadores con el mismo perfil de WhatsApp/Facebook se pelean por la
+    ventana (el segundo cierra la pagina del primero: "Target page, context or
+    browser has been closed") y ademas duplican anuncios. Un solo candado por red
+    evita que el boton se pueda apretar dos veces o que coincida con una tarea.
+    """
+    CANDADOS.mkdir(parents=True, exist_ok=True)
+    ruta = CANDADOS / f"{red}.json"
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        pid = int(datos.get("pid") or 0)
+        edad = time.time() - ruta.stat().st_mtime
+    except (OSError, ValueError, TypeError):
+        pid, edad = 0, 0.0
+    if pid and _pid_vivo(pid) and edad < MAX_HORAS_TANDA * 3600:
+        print(f"  [aviso] ya hay una publicacion de {red} en curso (pid {pid}, "
+              f"hace {edad / 60:.0f} min): no lanzo otra para no pelear por el perfil.")
+        return False
+    ruta.write_text(json.dumps({
+        "pid": os.getpid(), "red": red,
+        "desde": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    }), encoding="utf-8")
+    return True
+
+
+def _soltar_candado(red: str) -> None:
+    ruta = CANDADOS / f"{red}.json"
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if int(datos.get("pid") or 0) != os.getpid():
+            return
+    except (OSError, ValueError, TypeError):
+        pass
+    ruta.unlink(missing_ok=True)
+
+
+@contextlib.contextmanager
+def pedir_whatsapp_a_la_escucha():
+    """La escucha de Hipertex (monitor.py, «WhatsApp en vivo») usa el MISMO WhatsApp Web.
+    WhatsApp solo deja una pestaña activa: si no se le pide que ceda, recarga la suya y le
+    quita la sesión al publicador a mitad del envío («no se encontró el grupo», «no se pudo
+    enviar»; bug 01-12-2026). Mismo aviso que telegram_bot.py de Hipertex; con origen «cola»
+    + pid, la escucha solo cede mientras este proceso viva (si se cae, no queda trabada).
+    """
+    import time
+
+    propio = False
+    if WA_PAUSA.exists():
+        # Aviso viejo de una tanda nuestra que ya terminó (su pid murió): se reemplaza.
+        try:
+            viejo = json.loads(WA_PAUSA.read_text(encoding="utf-8"))
+            if viejo.get("quien") == "chambatex-publicidad" and not _pid_vivo(int(viejo.get("pid") or 0)):
+                WA_PAUSA.unlink(missing_ok=True)
+        except (OSError, ValueError, TypeError):
+            pass
+    if not WA_PAUSA.exists():
+        try:
+            WA_PAUSA.write_text(json.dumps({
+                "origen": "cola", "pid": os.getpid(), "quien": "chambatex-publicidad",
+                "desde": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+            }), encoding="utf-8")
+            propio = True
+            print("  Pido a la escucha de Hipertex que ceda WhatsApp Web (vuelve sola al terminar)...")
+            time.sleep(12)  # la escucha lo mira cada 3 s y cierra su pestaña
+        except OSError as exc:
+            print(f"  [aviso] no pude pedir a la escucha que ceda WhatsApp: {exc}")
+    try:
+        yield
+    finally:
+        if propio:
+            WA_PAUSA.unlink(missing_ok=True)
+
+
+PUBLICO_DE_VIDEO = {
+    "clientes": "clientes (buscan taller)",
+    "maquinista": "maquinistas (buscan chamba)",
+    "personal": "talleres que buscan personal",
+    "maquinas_compra": "quienes buscan máquina",
+    "maquinas_venta": "quienes venden máquina",
+}
+
+
+def motivo_eleccion(video_id: str, textos: list[str], videos: list[dict], forzado: str | None) -> str:
+    """Texto corto para Telegram: por qué este grupo recibió este video (Percy, 01-12-2026)."""
+    publico = PUBLICO_DE_VIDEO.get(video_id, video_id)
+    if forzado:
+        return f"📌 Motivo: video de {publico} elegido a mano al lanzar."
+    leidos = sum(1 for t in textos if str(t).strip())
+    if not leidos:
+        return (f"🎲 Motivo: no pude leer los mensajes del grupo; va el video de {publico} "
+                "por peso (más peso a clientes, personal y maquinistas).")
+    tema = explicar_tema(textos, videos)
+    if not tema:
+        return (f"🎲 Motivo: en los últimos {leidos} mensajes no hay un tema claro; va el video de "
+                f"{publico} por peso (más peso a clientes, personal y maquinistas).")
+    frases = ", ".join(f"«{f}»" for f in tema["frases"])
+    ejemplo = f"\n💬 Ej.: «{tema['ejemplo']}»" if tema["ejemplo"] else ""
+    if tema["video"] != video_id:
+        otro = PUBLICO_DE_VIDEO.get(tema["video"], tema["video"])
+        return (f"🎯 Motivo: el grupo habla de {otro} ({frases}), pero ese video ya llegó a su tope; "
+                f"va el de {publico} por peso.{ejemplo}")
+    return f"🎯 Motivo: en los últimos {leidos} mensajes hablan de {publico}: {frases}.{ejemplo}"
+
+
+@contextlib.contextmanager
+def abrir_bot_whatsapp():
+    """Abre WhatsApp esperando a que la escucha de Hipertex suelte el perfil.
+
+    La escucha cierra su navegador en cuanto ve `wa_pausa`; si el publicador se
+    conecta por CDP justo en ese momento, Playwright recibe "browser has been
+    closed". Se reintenta una vez con el perfil ya libre.
+    """
+    from whatsapp_bot import BotWhatsApp, ErrorWhatsApp
+
+    ultimo: ErrorWhatsApp | None = None
+    for intento in (1, 2):
+        bot = BotWhatsApp(headless=False)
+        try:
+            bot.__enter__()
+            bot.abrir()
+        except ErrorWhatsApp as exc:
+            ultimo = exc
+            try:
+                bot.__exit__(None, None, None)
+            except Exception:  # noqa: BLE001
+                pass
+            if intento == 1:
+                print(f"\n  [aviso] WhatsApp no abrió ({exc}); espero 15 s y reintento...")
+                time.sleep(15)
+                continue
+            raise
+        try:
+            yield bot
+        finally:
+            bot.__exit__(None, None, None)
+        return
+    if ultimo is not None:
+        raise ultimo
+
+
+def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dict],
+                                   pesos_wa: dict, estado: dict, tope: int,
+                                   forzado: str | None, mensajes_fallback: str,
+                                   captura_telegram) -> list[dict]:
+    """Envía a cada grupo de WhatsApp el video del tema de sus mensajes recientes.
+
+    Reutiliza el mismo bot y el mismo registro que `whatsapp_publicar.publicar`, pero
+    abre el grupo primero para leer su contexto y elegir el video antes de enviar.
+    """
+    import carteles_azar
+    import plantillas
+    import publicar
+    import whatsapp_estado
+    import whatsapp_publicar
+
+    ritmo = cfg.get("whatsapp_grupos", {})
+    # ~20 mensajes recientes: cada uno puede indicar su propio tema (busca, compra, venta, taller...).
+    limite = min(int(ritmo.get("mensajes_por_grupo", 80)), 25)
+    scrolls = min(int(ritmo.get("scrolls", 8)), 1)
+    resultados: list[dict] = []
+
+    with pedir_whatsapp_a_la_escucha(), abrir_bot_whatsapp() as bot:
+        # Grupos que no se encontraron (WhatsApp aún sincronizando, nombres con espacios raros):
+        # se reintentan UNA vez al final de la tanda. Los «no se pudo enviar» no, para no duplicar.
+        cola = list(plan)
+        reintentados: set[str] = set()
+        for i, item in enumerate(cola, 1):
+            # /pausar desde Telegram también corta una tanda que ya está corriendo.
+            try:
+                from publicar import cargar_config as _cfg
+                if (_cfg().get("pausa_publicaciones") or {}).get("activa"):
+                    print("")
+                    print(f"  ⏸ Pausado desde Telegram: me detengo antes del grupo {i}/{len(cola)}.")
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+
+            print("")
+            print(f"  [{i}/{len(cola)}] {item['grupo']}")
+            grupo = _grupo_de_item(item)
+            camp = None
+            video_id = None
+            tema = None
+            por_que = ""
+            texto = ""
+            ok = False
+            detalle = ""
+            try:
+                bot.abrir_grupo(grupo)
+                try:
+                    mensajes = bot.leer_mensajes(limite=limite, scrolls=scrolls)
+                    textos = [getattr(m, "texto", "") for m in mensajes]
+                except Exception as exc:  # noqa: BLE001
+                    textos = []
+                    print(f"      [aviso] no se pudo leer el contexto del grupo: {exc}")
+
+                hay_contexto = any(str(t).strip() for t in textos)
+                fuente = textos if hay_contexto else ([mensajes_fallback] if mensajes_fallback else [])
+                if hay_contexto:
+                    tema = video_por_tema(textos, videos)
+                if forzado:
+                    video_id = forzado
+                else:
+                    video_id = elegir_video_para_textos(
+                        fuente, pesos_wa, estado, "whatsapp", tope=tope, videos=videos,
+                    )
+                video = next((v for v in videos if v["id"] == video_id), videos[0])
+                camp = armar_campana(video)
+                whatsapp_estado._TIPOS_CACHE[camp["id"]] = publicar.tipo_publico(camp)
+                texto = plantillas.texto_para_grupo(camp, item["grupo"])
+                imagenes = carteles_azar.vigentes(whatsapp_publicar.adjuntos_whatsapp(camp), camp)
+
+                motivo = f"tema del grupo: {tema}" if tema else "sin tema: pesos"
+                print(f"      video: {video_id} ({motivo})")
+                por_que = motivo_eleccion(video_id, textos, videos, forzado)
+                print(f"      {por_que.splitlines()[0]}")
+
+                if bot.enviar(texto, imagenes):
+                    pendiente = bot._esperar_envio_completo()
+                    ok = not pendiente
+                    detalle = "publicado" if ok else pendiente
+                else:
+                    try:
+                        bot.diagnostico("enviar")
+                    except Exception:  # noqa: BLE001
+                        pass
+                    detalle = "no se pudo enviar el mensaje"
+            except Exception as exc:  # noqa: BLE001 - un grupo caído no corta la tanda
+                detalle = str(exc)
+
+            camp_id = camp["id"] if camp else item["campana"]["id"]
+            whatsapp_estado.registrar(camp_id, item["clave"], ok, detalle, item["codigo"])
+            print(f"      {'OK   ' if ok else 'FALLA'} {item['grupo']}: {detalle}")
+            if ok:
+                registrar_publicacion(estado, video_id=video_id, red="whatsapp")
+                try:
+                    captura_telegram.avisar_publicado(
+                        bot.page, "whatsapp", item["grupo"], camp_id, detalle, texto=texto,
+                        motivo=por_que,
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+            resultados.append({"grupo": item["grupo"], "video": video_id, "ok": ok, "detalle": detalle})
+            if (not ok and item["clave"] not in reintentados
+                    and ("no se encontró" in detalle or "no cargó" in detalle)):
+                reintentados.add(item["clave"])
+                cola.append(item)
+                print("      (lo vuelvo a intentar al final de la tanda)")
+
+            if i < len(cola):
+                whatsapp_publicar.esperar(ritmo.get("delay_min_seg", 180), ritmo.get("delay_max_seg", 300))
+
+    return resultados
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Lanza la publicidad de ChambaTex.")
+    parser.add_argument("--redes", nargs="*", default=["facebook", "whatsapp"], help="facebook whatsapp")
+    parser.add_argument("--simular", action="store_true", help="Muestra el plan y no publica.")
+    parser.add_argument("--tope", type=int, default=3, help="Máximo de veces por video y red.")
+    parser.add_argument("--video", default=None, help="Forzar un video (clientes, maquinista, personal, maquinas_compra, maquinas_venta).")
+    parser.add_argument("--mensajes", default="", help="Últimos mensajes de un grupo para elegir por tema.")
+    parser.add_argument("--grupos", nargs="*", default=None, help="Solo estos grupos de WhatsApp (nombre exacto o clave).")
+    args = parser.parse_args()
+
+    redes = [r for r in args.redes if r in REDES_VALIDAS]
+    ignoradas = [r for r in args.redes if r not in REDES_VALIDAS]
+    if ignoradas:
+        print(f"[aviso] Redes sin publicador todavía: {', '.join(ignoradas)} (solo facebook y whatsapp).")
+    if not redes:
+        print("No hay redes válidas para publicar.")
+        return 1
+
+    sys.path.insert(0, str(RAIZ))
+    os.chdir(RAIZ)
+    import captura_telegram  # noqa: E402
+    import publicar  # noqa: E402
+    import whatsapp_publicar  # noqa: E402
+    import whatsapp_estado  # noqa: E402
+
+    cfg = publicar.cargar_config()
+    if (cfg.get("pausa_publicaciones") or {}).get("activa") and not args.simular:
+        print("Publicaciones en pausa (Telegram /pausar): no se publicó nada.")
+        avisar(captura_telegram, "ChambaTex: no lancé la publicidad, las publicaciones están en pausa.")
+        return 0
+
+    ocupadas = []
+    tomadas = []
+    heredadas = set(filter(None, os.environ.get("CHAMBATEX_SIN_CANDADO", "").split(",")))
+    for red in redes:
+        if red in heredadas:
+            continue
+        if _tomar_candado(red):
+            tomadas.append(red)
+        else:
+            ocupadas.append(red)
+    if ocupadas:
+        avisar(captura_telegram, "ChambaTex: ya hay una publicidad en curso en "
+                                 f"{', '.join(ocupadas)}; no lancé otra copia.")
+        return 0
+    for red in tomadas:
+        atexit.register(_soltar_candado, red)
+
+    videos = cargar_videos()
+    pesos = cargar_pesos()
+    estado = cargar_estado()
+
+    # Todos los videos son de la misma campaña base (tipo "servicios" -> "clientes"):
+    # así el cupo diario de clientes por grupo se descuenta igual, elija el video que elija.
+    for video in videos:
+        whatsapp_estado._TIPOS_CACHE[f"chambatex-video-{video['id']}"] = "clientes"
+
+    planes = {"facebook": [], "whatsapp": []}
+    video_fb = None
+    if "whatsapp" in redes:
+        # La estructura de grupos/topes sale de armar_plan; el video se elige por grupo al enviar.
+        base = armar_campana(videos[0])
+        with solo_envios_chambatex(whatsapp_estado):
+            planes["whatsapp"] = whatsapp_publicar.armar_plan(
+                [base], cfg, set(args.grupos) if args.grupos else None)
+    if "facebook" in redes:
+        video_fb = elegido(videos, pesos["facebook"], estado, "facebook", args.tope, args.mensajes, args.video)
+        camp_fb = armar_campana(video_fb, "facebook")
+        planes["facebook"] = publicar.armar_plan([camp_fb], cfg, None)
+        videos_fb = repartir_videos(planes["facebook"], videos, pesos["facebook"], estado, "facebook",
+                                    args.tope, args.video, publicar)
+
+    piezas = []
+    if "whatsapp" in redes:
+        piezas.append(f"whatsapp: por grupo ({len(planes['whatsapp'])} grupos)")
+    if video_fb:
+        variados = ", ".join(dict.fromkeys(videos_fb)) or video_fb["id"]
+        piezas.append(f"facebook: {variados} ({len(planes['facebook'])} grupos)")
+    detalle = " · ".join(piezas)
+    print(f"{datetime.now():%Y-%m-%d %H:%M} · ChambaTex publicidad · {detalle or 'sin grupos'}")
+
+    print("\nWHATSAPP  (cupo propio de ChambaTex, aparte de Hipertex)")
+    with solo_envios_chambatex(whatsapp_estado):
+        whatsapp_publicar.mostrar_plan(planes["whatsapp"], cfg)
+    if planes["whatsapp"]:
+        print("  (cada grupo recibe el video de su tema reciente; si no hay tema, se elige por pesos)")
+    print("\nFACEBOOK")
+    publicar.mostrar_plan(planes["facebook"])
+
+    if args.simular:
+        vista_simulada(planes["whatsapp"], videos, pesos["whatsapp"], estado, args.tope,
+                       args.video, args.mensajes)
+        print("\n(simulación: no se publicó nada)")
+        avisar(captura_telegram, f"ChambaTex (simulación): {detalle or 'sin grupos'}")
+        return 0
+
+    avisar(captura_telegram, f"ChambaTex: lanzando publicidad · {detalle or 'sin grupos'}")
+
+    # WhatsApp y Facebook son independientes (navegadores y cupos distintos): si hay las
+    # dos, WhatsApp va en un proceso hijo y Facebook aquí, a la vez. Playwright sync no se
+    # comparte entre hilos, por eso es un proceso y no un hilo.
+    hijo = None
+    if planes["whatsapp"] and planes["facebook"]:
+        hijo = lanzar_whatsapp_en_paralelo(args)
+    try:
+        if planes["whatsapp"] and hijo is None:
+            print("\nWHATSAPP")
+            try:
+                publicar_whatsapp_por_contexto(
+                    planes["whatsapp"], cfg, videos, pesos["whatsapp"], estado, args.tope,
+                    args.video, args.mensajes, captura_telegram,
+                )
+            except Exception as exc:  # noqa: BLE001
+                from whatsapp_bot import ErrorWhatsApp
+
+                if not isinstance(exc, ErrorWhatsApp):
+                    raise
+                print(f"\n  [error] {exc}")
+        if planes["facebook"]:
+            print("\nFACEBOOK")
+            publicar.publicar(planes["facebook"], cfg)
+            for vid in videos_fb:  # uno por grupo (antes contaba 1 por tanda)
+                registrar_publicacion(estado, video_id=vid, red="facebook")
+        if hijo is not None:
+            print("\n  (Facebook terminó; espero a que WhatsApp termine su tanda)")
+            hijo.wait()
+            hijo = None
+    finally:
+        # Un servicio = un proceso: si este lanzador se corta, no deja el de WhatsApp suelto.
+        if hijo is not None and hijo.poll() is None:
+            hijo.terminate()
+            try:
+                hijo.wait(timeout=15)
+            except Exception:  # noqa: BLE001
+                hijo.kill()
+    avisar(captura_telegram, f"ChambaTex: publicidad terminada · {detalle or 'sin grupos'}")
+    return 0
+
+
+def lanzar_whatsapp_en_paralelo(args):
+    """Arranca este mismo script solo para WhatsApp (escribe en el mismo log)."""
+    import subprocess
+
+    cmd = [sys.executable, str(Path(__file__).resolve()), "--redes", "whatsapp", "--tope", str(args.tope)]
+    if args.video:
+        cmd += ["--video", args.video]
+    if args.mensajes:
+        cmd += ["--mensajes", args.mensajes]
+    if args.grupos:
+        cmd += ["--grupos", *args.grupos]
+    print("\n  WhatsApp va en paralelo (proceso aparte); aquí sigue Facebook.")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    entorno = dict(os.environ, CHAMBATEX_SIN_CANDADO="whatsapp")
+    try:
+        return subprocess.Popen(cmd, cwd=str(RAIZ), creationflags=flags, env=entorno)
+    except OSError as exc:
+        print(f"  [aviso] no pude abrir WhatsApp en paralelo ({exc}); va después de Facebook.")
+        return None
+
+
+if __name__ == "__main__":
+    # Lanzado desde el bot de Telegram, la salida va a un archivo en cp1252 y los emojis
+    # de los textos (🧵, 👆…) tumbaban el envío (02-12-2026). Forzar UTF-8 siempre.
+    for _flujo in (sys.stdout, sys.stderr):
+        try:
+            _flujo.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    with LOG.open("a", encoding="utf-8", errors="replace") as log, \
+            contextlib.redirect_stdout(Tee(sys.stdout, log)), \
+            contextlib.redirect_stderr(Tee(sys.stderr, log)):
+        raise SystemExit(main())

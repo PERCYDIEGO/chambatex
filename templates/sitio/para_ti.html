@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block titulo %}Para ti{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+{# Claude 03-12-2026 — Percy «ok»: lo nuevo que le sirve a cada cuenta desde su última visita + avisos al celular (council aplicado) #}
+<div class="page-head"><h1>Para ti</h1>
+  <p>{% if total %}<b>{{ total }} novedad{{ total|pluralize:"es" }}</b> desde tu última visita.{% else %}Aquí ves lo nuevo que te sirve desde tu última visita.{% endif %}</p></div>
+<div class="layout-2">
+  <div class="list">
+    {% for s in secciones %}
+    <section class="item novedades" aria-labelledby="nov-{{ s.clave }}">
+      <h2 id="nov-{{ s.clave }}"><i class="ph-fill {{ s.icono }}" aria-hidden="true"></i>{{ s.titulo }}</h2>
+      {% if s.nota %}<p class="small nov-nota"><i class="ph ph-info" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
+      {% if s.items %}
+      <ul class="nov-lista">
+        {% for i in s.items %}<li><a href="{{ i.url }}"><span class="nov-tit">{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }} · <time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time></span></a></li>{% endfor %}
+      </ul>
+      {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
+      <a class="btn-link nov-todos" href="{{ s.url_todos }}">{% if s.n > s.items|length %}Ver los {{ s.n }} nuevos y el resto{% else %}{{ s.texto_todos }}{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+    </section>
+    {% endfor %}
+  </div>
+  <aside class="nov-lado">
+    {% comment %}council 03-12-2026 (2.ª ronda UI/UX/a11y): UN panel. WhatsApp primero (un toque, llega siempre); el aviso del
+       celular es opcional y va plegado cuando WhatsApp ya envía. Estado con píldora; apagar es un enlace chico.{% endcomment %}
+    <section class="panel avisos-panel{% if whatsapp_si %} is-on{% endif %}" id="avisos-whatsapp" tabindex="-1" aria-labelledby="avisos-titulo">
+      <h2 id="avisos-titulo"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i> Avisos por WhatsApp</h2>
+      {% if whatsapp_si %}
+      <p class="estado-chip ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Activado</p>
+      {% if whatsapp_listo %}
+      <p class="small">Te llega 1 mensaje al día al celular terminado en {{ celular_fin }} cuando {{ push_beneficio }}.</p>
+      {% else %}
+      <p class="small"><i class="ph ph-clock" aria-hidden="true"></i> <b>Quedaste anotado.</b> Los avisos por WhatsApp empiezan pronto: te escribiremos el primero al celular terminado en {{ celular_fin }}.</p>
+      {% endif %}
+      <form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="no">
+        <button class="btn-link link-apagar" type="submit">Apagar avisos por WhatsApp</button></form>
+      {% else %}
+      <p class="estado-chip">Apagado</p>
+      <p class="small">Te llega como un mensaje normal de WhatsApp: 1 resumen al día cuando {{ push_beneficio }}, al celular terminado en {{ celular_fin }}. Lo apagas cuando quieras.</p>
+      <form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="si">
+        <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Avísame por WhatsApp</button></form>
+      {% endif %}
+
+      {% if vapid_publico %}
+      <details class="avisos-cel"{% if not whatsapp_listo or push_activo %} open{% endif %}>
+        <summary>{% include "includes/icono_campana.svg" %}<span>{% if whatsapp_listo %}También en este celular (opcional){% else %}Mientras tanto: avisos en este celular{% endif %}</span></summary>
+        <div data-push data-clave="{{ vapid_publico }}" data-activo="{{ push_activo|yesno:'1,0' }}"
+             data-url-activar="{% url 'push_suscribir' %}" data-url-quitar="{% url 'push_quitar' %}">{% csrf_token %}
+          <p class="estado-chip" data-push-chip>Revisando este celular…</p>
+          <p class="small" data-push-estado="apagado" hidden>Te sale un aviso arriba en la pantalla cuando {{ push_beneficio }}. Máximo 1 cada 4 horas, solo de día.</p>
+          <p class="small" data-push-estado="activo" hidden>Te sale un aviso arriba en la pantalla cuando {{ push_beneficio }}.</p>
+          <p class="small" data-push-estado="bloqueado" hidden>Tu celular tiene apagados los avisos de ChambaTex. Toca el candado 🔒 arriba, junto a chambatex.pe → <b>Notificaciones → Permitir</b>. Luego vuelve aquí.</p>
+          <p class="small" data-push-estado="iphone" hidden>En iPhone, primero toca <b>Compartir → Agregar a pantalla de inicio</b>, abre ChambaTex desde ese ícono y vuelve aquí.</p>
+          <p class="small" data-push-estado="no" hidden>Desde aquí no se pueden activar estos avisos. Abre chambatex.pe en Chrome. Los de WhatsApp sí te llegan.</p>
+          <p class="small" data-push-estado="error" hidden>No pudimos preparar los avisos. Recarga la página.</p>
+          <button class="btn btn-block" type="button" data-push-activar hidden>{% include "includes/icono_campana.svg" %}Activar avisos en este celular</button>
+          <button class="btn btn-block" type="button" data-push-revisar hidden><i class="ph ph-arrow-clockwise" aria-hidden="true"></i>Ya lo activé, revisar</button>
+          <button class="btn btn-block" type="button" data-push-probar hidden>{% include "includes/icono_campana.svg" %}Probar un aviso ahora</button>
+          <div class="push-pregunta" hidden>
+            <p class="small"><b>Te mandamos un aviso. ¿Te apareció arriba en el celular?</b></p>
+            <div class="push-resp"><button class="btn btn-primary btn-sm" type="button" data-push-si>Sí, me llegó</button><button class="btn btn-sm" type="button" data-push-no>No me llegó</button></div>
+            <div class="push-ayuda" hidden tabindex="-1">
+              <ol class="small"><li>Baja la cortina de arriba del celular.</li><li>Si ves ChambaTex en gris, mantén el dedo encima y elige <b>Alertar</b>.</li><li>Si no aparece: Ajustes → Apps → Chrome → Notificaciones → actívalas.</li></ol>
+              <button class="btn btn-block btn-sm" type="button" data-push-otra>Probar otra vez</button>
+              <p class="small muted">¿Sigue sin llegar? Usa los avisos por WhatsApp: esos siempre llegan.</p>
+            </div>
+          </div>
+          <p class="small push-msg" role="status" aria-live="polite"></p>
+          <button class="btn-link link-apagar" type="button" data-push-quitar hidden>Apagar en este celular</button>
+        </div>
+      </details>
+      {% endif %}
+    </section>
+    {% if ficha %}
+    <section class="panel novedades" aria-labelledby="nov-ficha">
+      <h2 id="nov-ficha"><i class="ph-fill ph-identification-card" aria-hidden="true"></i>Tu ficha esta semana</h2>
+      {% if ficha.vistas or ficha.contactos %}
+      <div class="nov-cifras">
+        <p><b>{{ ficha.vistas }}</b><span class="small muted">visita{{ ficha.vistas|pluralize }}</span></p>
+        <p><b>{{ ficha.contactos }}</b><span class="small muted">{% if ficha.contactos == 1 %}tocó{% else %}tocaron{% endif %} tu WhatsApp</span></p>
+      </div>
+      <a class="btn btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Mejorar mi ficha</a>
+      {% else %}
+      <p class="small">Aún sin visitas esta semana. Las fichas con <b>fotos de tus prendas y tus máquinas</b> reciben más visitas y salen antes en las búsquedas.</p>
+      <a class="btn btn-primary btn-block" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-camera" aria-hidden="true"></i>Subir fotos a mi ficha</a>
+      {% endif %}
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Percy 24-11-2026: página «Actualizar leads» del admin.
+﻿"""Percy 24-11-2026: página «Actualizar leads» del admin.
 
 - Estado de la PC que trae los leads del buscador de Hipertex (latido cada 10 min) y de las últimas cargas.
 - Botón «Actualizar ahora»: deja un pedido que la PC toma en su próxima vuelta.
@@ -18,7 +18,7 @@ from django.utils import timezone
 from directorio import carga_manual
 from directorio.models import Rubro, Zona
 
-from .models import Actualizacion, Configuracion
+from .models import Actualizacion, Configuracion, texto_frecuencia
 
 FOTO_MAX = 4 * 1024 * 1024  # Vercel no deja pasar más de ~4.5 MB por pedido
 PERMISO = "sitio.change_configuracion"
@@ -78,7 +78,7 @@ def actualizar(request):
         else:
             Actualizacion.objects.create(pedida_por=request.user, origen=Actualizacion.Origen.BOTON)
             if estado == "ok":
-                messages.success(request, "Listo: la PC la toma en unos 10 minutos. Recarga esta página para ver cómo va.")
+                messages.success(request, "Listo: la PC la toma en unos 5 minutos. Recarga esta página para ver cómo va.")
             else:
                 messages.warning(request, "Quedó pedida, pero la PC no responde: se hará cuando la prendas.")
         return redirect("sitio_actualizar")
@@ -107,7 +107,8 @@ def actualizar(request):
     ok = next((a for a in ultimas if a.estado == Actualizacion.Estado.OK), None)
     return TemplateResponse(request, "admin/sitio/actualizacion.html", {
         **admin.site.each_context(request),
-        "title": "Actualizar leads", "estado_pc": estado, "texto_pc": texto_pc, "ultimas": ultimas, "ultima_ok": ok,
+        "title": "Actualizar leads", "frecuencia": texto_frecuencia(conf.actualizar_cada_min),
+        "pausado": not conf.actualizar_cada_min, "estado_pc": estado, "texto_pc": texto_pc, "ultimas": ultimas, "ultima_ok": ok,
         "en_camino": next((a for a in ultimas if a.estado in (Actualizacion.Estado.PEDIDA, Actualizacion.Estado.CORRIENDO)), None),
         "atrasada": not ok or timezone.now() - (ok.fin or ok.pedida) > timedelta(hours=6),
         "form": form, "ultimo_lead": request.session.pop("ultimo_lead", None),

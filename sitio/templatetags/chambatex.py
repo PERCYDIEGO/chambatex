@@ -573,3 +573,11 @@ def titulo_eco(titulo, detalle) -> bool:
         return re.sub(r"[^a-z0-9ñáéíóúü]+", " ", str(t or "").lower()).strip()
     t, d = plano(str(titulo or "").rstrip("…. ")), plano(detalle)
     return bool(t) and d.startswith(t[: max(12, len(t) - 3)])
+
+
+@register.simple_tag(takes_context=True)
+def texto_facebook(context, perfil):
+    """Percy 01-12-2026: el mensaje que el botón de Facebook copia y lleva a Messenger (mismo texto que el servidor)."""
+    from directorio.contacto import texto_facebook as _texto
+    request = context.get("request")
+    return _texto(perfil, getattr(request, "user", None))

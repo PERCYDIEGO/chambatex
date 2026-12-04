@@ -93,7 +93,19 @@ def proponer(conv, usuario, **datos) -> Propuesta:
     prop = Propuesta.objects.create(conversacion=conv, autor=usuario, **datos)
     Mensaje.objects.create(conversacion=conv, autor=usuario, tipo=Mensaje.Tipo.PROPUESTA, propuesta=prop)
     conv.save(update_fields=["actualizado"])
+    _avisar_verificacion(conv)
     return prop
+
+
+def _avisar_verificacion(conv):
+    """Percy 03-12-2026: la verificación es el paso previo al trato. Con la 1.ª propuesta se avisa (una vez) quién falta."""
+    from directorio.verificacion import pendientes_para_trato
+    pend = [p for p in pendientes_para_trato(conv) if p["estado"] != "revision"]
+    if not pend or conv.mensajes.filter(tipo=Mensaje.Tipo.SISTEMA, texto__startswith="Para cerrar el trato").exists():
+        return
+    nombres = " y ".join(p["nombre"] for p in pend)
+    _sistema(conv, f"Para cerrar el trato, {nombres} debe{'n' if len(pend) > 1 else ''} verificarse primero "
+                   "(recibo, local y fotos; una sola vez, en «Mi ficha → Verificar»). Mientras, pueden seguir conversando.")
 
 
 RESPUESTAS = {
@@ -113,6 +125,11 @@ def responder(prop: Propuesta, usuario, accion: str, motivo: str = "") -> str | 
         return "No puedes responder tu propia propuesta."
     if prop.estado != Propuesta.Estado.PENDIENTE:
         return "Esta propuesta ya fue respondida o reemplazada."
+    if accion == "aceptar":  # Percy 03-12-2026: la verificación es el paso previo a cerrar el trato
+        from directorio.verificacion import error_para_trato
+        error = error_para_trato(prop.conversacion, usuario)
+        if error:
+            return error
     estado, texto = RESPUESTAS[accion]
     prop.estado, prop.respondida_por, prop.respondida = estado, usuario, timezone.now()
     prop.save(update_fields=["estado", "respondida_por", "respondida"])

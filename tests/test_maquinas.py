@@ -169,10 +169,44 @@ class BuscadorMaquinasTests(TestCase):
         self.assertRedirects(r, self.p.get_absolute_url(), fetch_redirect_response=False)
         self.assertEqual(self.client.get("/maquinas/ver/999999-00000000/").status_code, 404)
 
+    def test_detalle_de_maquina_con_facebook_copia_el_mensaje(self):
+        """Percy 01-12-2026: en la página de la máquina, el botón de Facebook también deja copiado el mensaje (como en la ficha)."""
+        import re
+        p = tienda("Vendedora FB", ["Vendo recta Juki 900 soles"], imgs=["anuncios/unica-fb.webp"], zona=self.zona)
+        Perfil.objects.filter(pk=p.pk).update(facebook_nombre="Rosa Quispe",
+                                              facebook_perfil="https://www.facebook.com/100012345678")
+        p.refresh_from_db()
+        self.assertTrue(p.tiene_facebook)
+        u = Usuario.objects.create_user("955000888", "Taller Sur", password="clave-segura-123")
+        self.client.force_login(u)
+        html = self.client.get("/maquinas/").content.decode()
+        url = re.search(rf'href="(/maquinas/ver/{p.pk}-[0-9a-f]+/)"', html).group(1)
+        detalle = self.client.get(url)
+        self.assertContains(detalle, "data-copiar-fb=")
+        self.assertContains(detalle, "Mandarle un mensaje por Facebook")
+
+    def test_detalle_de_maquina_con_publicacion_sin_facebook_tiene_salida(self):
+        """Percy 01-12-2026: si el anuncio trae el enlace de su publicación pero no un perfil de Facebook, igual hay
+        botón «Ver publicación» (nunca un callejón sin salida)."""
+        import re
+        p = tienda("Vendedora Post", ["Vendo recta Juki 950 soles"], imgs=["anuncios/unica-post.webp"], zona=self.zona)
+        Perfil.objects.filter(pk=p.pk).update(enlaces=[{
+            "url": "https://www.facebook.com/groups/telas/posts/123456", "red": "facebook",
+            "fecha": "2026-11-27 09:00", "img": "anuncios/unica-post.webp", "texto": "Vendo recta Juki 950 soles"}])
+        p.refresh_from_db()
+        self.assertFalse(p.tiene_facebook)
+        html = self.client.get("/maquinas/").content.decode()
+        url = re.search(rf'href="(/maquinas/ver/{p.pk}-[0-9a-f]+/)"', html).group(1)
+        detalle = self.client.get(url)
+        self.assertContains(detalle, "Ver publicación y escribirle")
+
     def test_cabecera_dice_cuando_se_actualizaron_los_anuncios(self):
         from django.utils import timezone
+        from django.core.cache import cache
 
         from sitio.models import Actualizacion
+        # Limpiar cache de actualización para que use la que creamos
+        cache.delete("leads:actualizado")
         Actualizacion.objects.create(estado="ok", fin=timezone.now())
         html = self.client.get("/maquinas/").content.decode()
         self.assertIn("Anuncios actualizados", html)

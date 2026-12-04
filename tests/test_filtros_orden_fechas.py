@@ -17,6 +17,26 @@ class FiltrosYOrdenDirectorioTests(TestCase):
         self.url = reverse("directorio:explorar", args=["talleres"])
 
     def test_filtros_frecuentes_y_orden_son_visibles(self):
+        # Crear datos para que frecuentes() tenga opciones (Perfil SIN dueño con aviso personal)
+        from datetime import timedelta
+        from django.utils import timezone
+        from avisos.models import Aviso
+        from cuentas.models import Usuario
+        from django.core.cache import cache
+
+        # Limpiar cache de búsqueda para evitar interferencia de tests previos
+        cache.clear()
+
+        u = Usuario.objects.create_user("987654321", "Taller Sin Dueño")
+        perfil = Perfil.objects.create(
+            tipo="taller", nombre="Taller Sin Dueño", zona=self.zona,
+            creado=timezone.now(), tiene_dueno=False,
+            ultimo_anuncio=timezone.now().date()
+        )
+        Aviso.objects.create(perfil=perfil, autor=u, tipo="personal", estado="activo",
+                            titulo="Se necesita costurera", zona=self.zona,
+                            creado=timezone.now(), vence=timezone.now() + timedelta(days=10))
+
         r = self.client.get(self.url)
         self.assertContains(r, 'aria-label="Filtros rápidos"')
         self.assertContains(r, 'aria-label="Ordenar resultados"')
@@ -36,11 +56,14 @@ class FiltrosYOrdenDirectorioTests(TestCase):
         self.assertIn('href="?zona=gamarra" aria-current="true" aria-label="Quitar filtro Zona: Ate"', html)
 
     def test_elegir_nuevos_cambia_el_orden(self):
+        # Perfiles con tiene_dueno=True para que ordenen por puntaje_orden (el orden "mejor" usa -tiene_dueno, -puntaje_orden)
         viejo = Perfil.objects.create(tipo="taller", nombre="Viejo", zona=self.zona,
-                                      creado=timezone.now() - timedelta(days=40), puntaje_orden=5)
+                                      creado=timezone.now() - timedelta(days=40), tiene_dueno=True, puntaje_orden=5)
         nuevo = Perfil.objects.create(tipo="taller", nombre="Nuevo", zona=self.zona,
-                                      creado=timezone.now(), puntaje_orden=1)
+                                      creado=timezone.now(), tiene_dueno=True, puntaje_orden=1)
+        # Con orden "mejor" (default), viejo debe ir primero por mayor puntaje_orden
         self.assertEqual(self.client.get(self.url).context["pagina"].object_list[0].pk, viejo.pk)
+        # Con orden "nuevos", nuevo debe ir primero por fecha de creación más reciente
         r = self.client.get(self.url, {"orden": "nuevos"})
         self.assertEqual(r.context["pagina"].object_list[0].pk, nuevo.pk)
 

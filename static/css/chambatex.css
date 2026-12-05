@@ -201,7 +201,83 @@ i.ph,i[class^="ph-"]{line-height:1}
 .badge i{font-size:14px}
 .badge-ok{background:var(--ok-soft);color:var(--ok)} .badge-warn{background:var(--warn-soft);color:var(--warn)}
 .badge-accent{background:var(--accent-soft);color:var(--accent-soft-fg)}
-.badge-brand{background:var(--brand-2);color:var(--brand-2-fg)}
+.badge-dinero{background:var(--brand-2);color:var(--brand-2-fg)}
+.badge-neutro{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}
+.icono-accent{color:var(--accent)}
+.precio-total{font:800 36px/1.2 var(--f-head);color:var(--accent);margin:0}
+
+/* ===== Armado module styles ===== */
+/* Estilos para calculadora y detalle de armado */
+.calc-section{margin-top:8px}
+.calc-section .sect{scroll-margin-top:92px}
+
+/* Item de operación en calculadora/detalle */
+.op-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.op-item .op-info{flex:1 1 200px;min-width:150px}
+.op-item .op-vals{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.op-item .op-label{display:flex;flex-direction:column;gap:2px;min-width:80px}
+.op-item .op-label--veces{min-width:80px}
+.op-item .op-label--valor{min-width:120px}
+.op-item .op-input{width:80px;padding:14px 10px;font-size:16px;text-align:center;min-height:44px}
+.op-item .op-input--valor{width:120px;padding:14px 10px;font-size:16px;text-align:right;min-height:44px}
+.op-item .subtotal-display{font-size:16px;text-align:right}
+
+/* Subtotal por grupo */
+.grupo-subtotal{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.grupo-subtotal span{color:var(--text-2)}
+.grupo-subtotal b{font-size:16px}
+
+/* Panel lateral sticky con position variable */
+.panel-side{position:sticky;top:84px}
+
+/* Calculadora: item card de operación */
+.calc-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}
+.calc-item-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.calc-item-header .orden{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text-2);min-width:30px}
+.calc-item-header i{font-size:20px;color:var(--accent)}
+.calc-item-header strong{flex:1}
+.calc-item-inputs{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.calc-item-label{display:flex;flex-direction:column;gap:2px;min-width:80px}
+.calc-item-label--valor{min-width:120px}
+.calc-item-input{width:80px;padding:14px 10px;font-size:16px;text-align:center;min-height:44px;border:1px solid var(--border-input);background:var(--surface);border-radius:var(--r-md)}
+.calc-item-input--valor{width:120px;padding:14px 10px;font-size:16px;text-align:right;min-height:44px;border:1px solid var(--border-input);background:var(--surface);border-radius:var(--r-md)}
+.calc-item-input.editado{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.calc-item-input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 15%,transparent)}
+.calc-item-subtotal{padding-top:36px;text-align:right}
+
+/* Dialog actions para calculadora */
+.dialog-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* Móvil: apilar inputs de calculadora */
+@media (max-width: 559px) {
+  .calc-item-inputs{flex-direction:column;align-items:stretch;gap:8px;width:100%}
+  .calc-item-label{min-width:0;width:100%}
+  .calc-item-label--valor{min-width:0;width:100%}
+  .calc-item-input{width:100%!important;text-align:center}
+  .calc-item-input--valor{width:100%!important;text-align:left}
+  .calc-item-subtotal{padding-top:0;text-align:left;width:100%}
+}
+
+/* Botón de reset en calculadora */
+.btn-reset{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+.btn-reset:hover{background:var(--surface-2)}
+
+/* Focus visible para inputs de calculadora */
+.op-input:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+
+/* Móvil: apilar inputs */
+@media (max-width: 559px) {
+  .op-item{flex-direction:column;align-items:stretch;gap:8px}
+  .op-item .op-info{width:100%}
+  .op-item .op-vals{width:100%;flex-direction:column;gap:8px}
+  .op-item .op-label{min-width:0;width:100%}
+  .op-item .op-label--veces{width:100%}
+  .op-item .op-label--valor{width:100%}
+  .op-item .op-input{width:100%!important}
+  .op-item .op-input--valor{width:100%!important;text-align:left}
+  .op-item .subtotal-display{width:100%!important;text-align:left;padding-top:0}
+  .grupo-subtotal .subtotal{display:block;width:100%!important;text-align:left}
+}
 .empty{padding:48px 16px;text-align:center;color:var(--text-2);display:grid;gap:12px;justify-items:center}
 .empty i{font-size:40px}
 

@@ -9,25 +9,26 @@
 </div>
 
 {% if prendas %}
-<div class="grid" style="padding-top:8px">
+<div class="grid calc-section">
   {% for p in prendas %}
   <article class="card">
     <div class="card-body">
       <div class="card-row">
         <h3 class="card-title">{{ p.prenda_catalogo.nombre }}</h3>
-        <span class="badge badge-accent">{{ p.total_ops }} ops</span>
+        <span class="badge badge-neutro">{{ p.total_ops }} operaciones</span>
       </div>
-      <p class="small muted">{{ p.prenda_catalogo.get_tipo_display }}</p>
       {% if p.costo_total %}
       <div class="ficha-actividad">
         <i class="ph ph-currency-circle" aria-hidden="true"></i>
-        <b class="price-range">{{ p.costo_total|soles }}</b>
+        <b class="price-range badge-dinero">{{ p.costo_total|soles }}</b>
         <span class="small muted">costo estimado total</span>
       </div>
       {% endif %}
       <div class="card-chips" style="margin-top:8px">
         <a class="chip" href="{% url 'armado:detalle' p.codigo %}"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle</a>
+        {% if p.receta %}
         <a class="chip" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora</a>
+        {% endif %}
       </div>
     </div>
   </article>

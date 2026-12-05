@@ -8,9 +8,8 @@
 <div class="ficha-head">
   <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
   <div class="ficha-sub">
-    <span class="badge badge-accent">{{ prenda.prenda_catalogo.get_tipo_display }}</span>
     <span class="badge">{{ total_ops }} operaciones</span>
-    <span class="badge badge-accent">S/ {{ costo_total|floatformat:2 }}</span>
+    <span class="badge badge-dinero">S/ {{ costo_total|floatformat:2 }}</span>
   </div>
 </div>
 
@@ -21,63 +20,99 @@
     <section class="sect" aria-labelledby="grupo-{{ forloop.counter }}">
       <h2 id="grupo-{{ forloop.counter }}"><i class="ph {{ grupo_nombre|grupo_icono }}" aria-hidden="true"></i>{{ grupo_nombre }}</h2>
 
-      <table class="list-plana" style="margin-top:8px">
+      <table class="list-plana calc-section">
         <thead>
           <tr>
-            <th scope="col" style="width:50px">#</th>
+            <th scope="col"></th>
             <th scope="col">Operación</th>
-            <th scope="col" style="width:120px;text-align:right">Veces</th>
-            <th scope="col" style="width:140px;text-align:right">Unitario</th>
-            <th scope="col" style="width:140px;text-align:right">Subtotal</th>
+            <th scope="col">Veces</th>
+            <th scope="col">Unitario</th>
+            <th scope="col">Subtotal</th>
           </tr>
         </thead>
         <tbody>
           {% for op in ops_grupo %}
           <tr>
-            <td style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--text-2)">{{ op.orden }}</td>
-            <td>
-              <div style="display:flex;align-items:center;gap:8px">
-                <i class="ph {{ op.icono }}" style="font-size:20px;color:var(--accent)" aria-hidden="true"></i>
+            <td class="op-item">{{ op.orden }}</td>
+            <td class="op-item">
+              <div class="op-info">
+                <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
                 <div>
                   <b>{{ op.nombre }}</b>
-                  <div class="meta-actividad" style="margin-top:2px">
+                  <div class="meta-actividad">
                     {% if op.servicio %}<span class="badge badge-accent">{{ op.servicio }}</span>{% endif %}
-                    {% if op.maquina %}<span class="badge badge-brand">{{ op.maquina }}</span>{% endif %}
+                    {% if op.maquina %}<span class="badge badge-accent">{{ op.maquina }}</span>{% endif %}
                     <span class="small muted">{{ op.unidad }}</span>
                   </div>
                 </div>
               </div>
-              {% if op.notas %}<p class="small muted" style="margin-top:4px">{{ op.notas }}</p>{% endif %}
-              {% if op.es_opcional %}<span class="badge badge-warn" style="margin-top:4px">Opcional</span>{% endif %}
+              {% if op.notas %}<p class="small muted">{{ op.notas }}</p>{% endif %}
+              {% if op.es_opcional %}<span class="badge badge-neutro">Opcional</span>{% endif %}
             </td>
-            <td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600">{{ op.veces }}</td>
-            <td style="text-align:right;font-variant-numeric:tabular-nums">{{ op.valor_unitario|soles }}</td>
-            <td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">{{ op.subtotal|soles }}</td>
+            <td class="op-item">{{ op.veces }}</td>
+            <td class="op-item">{{ op.valor_unitario|soles }}</td>
+            <td class="op-item">{{ op.subtotal|soles }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
 
-      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+      <!-- Versión mobile: tarjetas -->
+      <div class="list-plana-mobile" aria-hidden="true">
+        {% for op in ops_grupo %}
+        <article class="op-card">
+          <header class="op-card-header">
+            <span class="orden">{{ op.orden }}</span>
+            <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
+            <strong>{{ op.nombre }}</strong>
+          </header>
+          <div class="op-card-meta">
+            {% if op.servicio %}<span class="badge badge-accent">{{ op.servicio }}</span>{% endif %}
+            {% if op.maquina %}<span class="badge badge-accent">{{ op.maquina }}</span>{% endif %}
+            <span class="unidad">{{ op.unidad }}</span>
+            {% if op.es_opcional %}<span class="badge badge-neutro">Opcional</span>{% endif %}
+          </div>
+          <div class="op-card-valores">
+            <div>
+              <label>Veces</label>
+              <span>{{ op.veces }}</span>
+            </div>
+            <div>
+              <label>Unitario</label>
+              <span>{{ op.valor_unitario|soles }}</span>
+            </div>
+            <div>
+              <label>Subtotal</label>
+              <span class="subtotal">{{ op.subtotal|soles }}</span>
+            </div>
+          </div>
+          {% if op.notas %}
+          <div class="op-card-notas">{{ op.notas }}</div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="grupo-subtotal">
         <span class="muted">Subtotal {{ grupo_nombre }}</span>
-        <b style="font-size:16px">{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
+        <b>{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
       </div>
     </section>
     {% endfor %}
 
-    <section class="sect" style="background:var(--accent-soft);border-radius:var(--r-lg);margin-top:16px;padding:20px">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <section class="sect sect-destacada">
+      <div class="row">
         <div>
-          <p class="muted" style="margin:0">Costo total estimado de armado</p>
-          <p style="font:800 28px/1.2 var(--f-head);color:var(--accent)">{{ costo_total|soles }}</p>
+          <p class="muted">Costo total estimado de armado</p>
+          <p class="precio-total">{{ costo_total|soles }}</p>
         </div>
-        <a class="btn btn-grande" href="{% url 'armado:calculadora' prenda.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Abrir calculadora</a>
+        <a class="btn btn-primary btn-grande" href="{% url 'armado:calculadora' prenda.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Abrir calculadora</a>
       </div>
     </section>
 
   </div>
 
-  <aside class="panel side">
+  <aside class="panel side panel-side">
     <h2>Resumen</h2>
     <div class="facts">
       <div class="fact">
@@ -98,7 +133,7 @@
       </div>
     </div>
 
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+    <div class="sect">
       <p class="small muted">Los costos son referenciales basados en precios de mercado en Gamarra/Lima 2026. Usa la calculadora para ajustar cantidades y valores según tu taller.</p>
     </div>
   </aside>
@@ -111,3 +146,94 @@
 {% endif %}
 
 {% endblock %}
+
+<style>
+/* Móvil: tabla a tarjetas */
+@media (max-width: 559px) {
+  .sect table.list-plana {
+    display: none;
+  }
+  .sect .list-plana-mobile {
+    display: block;
+  }
+}
+
+/* Desktop: ocultar versión mobile */
+@media (min-width: 560px) {
+  .sect .list-plana-mobile {
+    display: none;
+  }
+}
+
+/* Estilo tarjeta mobile para operaciones */
+.list-plana-mobile .op-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px;
+  margin-bottom: 8px;
+}
+.list-plana-mobile .op-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.list-plana-mobile .op-card-header i {
+  font-size: 20px;
+  color: var(--accent);
+}
+.list-plana-mobile .op-card-header strong {
+  flex: 1;
+}
+.list-plana-mobile .op-card-header .orden {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text-2);
+  min-width: 30px;
+}
+.list-plana-mobile .op-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.list-plana-mobile .op-card-meta .badge {
+  font-size: 11px;
+}
+.list-plana-mobile .op-card-meta .unidad {
+  color: var(--text-2);
+}
+.list-plana-mobile .op-card-valores {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.list-plana-mobile .op-card-valores > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.list-plana-mobile .op-card-valores label {
+  font-size: 11px;
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+.list-plana-mobile .op-card-valores span {
+  font-weight: 600;
+}
+.list-plana-mobile .op-card-valores .subtotal {
+  font-weight: 700;
+  color: var(--accent);
+}
+.list-plana-mobile .op-card-notas {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
+</style>

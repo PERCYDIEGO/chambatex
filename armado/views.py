@@ -155,7 +155,7 @@ class ArmadoCalculadoraView(View):
                 grupos[grupo] = []
             subtotales_grupo[grupo] += subtotal
 
-            grupos[grupo].append({
+            op_data = {
                 'id': op.id,
                 'orden': ro.orden,
                 'nombre': op.nombre,
@@ -166,7 +166,9 @@ class ArmadoCalculadoraView(View):
                 'unidad': op.get_unidad_display(),
                 'valor_unitario': valor,
                 'subtotal': subtotal,
-            })
+            }
+            operaciones.append(op_data)
+            grupos[grupo].append(op_data)
 
         return render(request, 'armado/calculadora.html', {
             'prenda': prenda,

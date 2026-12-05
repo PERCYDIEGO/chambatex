@@ -8,7 +8,6 @@
 <div class="ficha-head">
   <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
   <div class="ficha-sub">
-    <span class="badge badge-accent">{{ prenda.prenda_catalogo.get_tipo_display }}</span>
     <span class="badge">{{ operaciones|length }} operaciones</span>
   </div>
 </div>
@@ -17,39 +16,35 @@
 <form id="calc-form" class="layout-2" novalidate>
   <div>
     {% for grupo_nombre, ops_grupo in grupos.items %}
-    <section class="sect" aria-labelledby="calc-grupo-{{ forloop.counter }}">
+    <section class="sect calc-section" aria-labelledby="calc-grupo-{{ forloop.counter }}">
       <h2 id="calc-grupo-{{ forloop.counter }}"><i class="ph {{ grupo_nombre|grupo_icono }}" aria-hidden="true"></i>{{ grupo_nombre }}</h2>
 
-      <div class="list-plana" style="margin-top:8px">
+      <div class="list-plana calc-section">
         {% for op in ops_grupo %}
-        <article class="item" style="padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px">
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">
-              <i class="ph {{ op.icono }}" style="font-size:22px;color:var(--accent)" aria-hidden="true"></i>
-              <div>
-                <b>{{ op.nombre }}</b>
-                <div class="meta-actividad" style="margin-top:2px">
-                  <span class="small muted">{{ op.unidad }}</span>
-                </div>
-              </div>
+        <article class="calc-item">
+          <header class="calc-item-header">
+            <span class="orden">{{ op.orden }}</span>
+            <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
+            <strong>{{ op.nombre }}</strong>
+          </header>
+
+          <div class="calc-item-inputs op-item">
+            <div class="calc-item-label op-label">
+              <label>Veces</label>
+              <input type="number" name="veces_{{ op.id }}" value="{{ op.veces }}" min="1" max="99" class="calc-item-input op-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="veces-desc-{{ op.id }}">
+              <span id="veces-desc-{{ op.id }}" class="sr-only">Número de veces que se repite la operación</span>
+              <span id="veces-error-{{ op.id }}" class="error small" style="display:none;color:var(--danger)" aria-live="polite"></span>
             </div>
 
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <label style="display:flex;flex-direction:column;gap:2px;min-width:80px">
-                <span class="small muted">Veces</span>
-                <input type="number" name="veces_{{ op.id }}" value="{{ op.veces }}" min="1" max="99" class="field" style="width:80px;padding:12px 10px;font-size:16px;text-align:center" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="veces-desc-{{ op.id }}">
-                <span id="veces-desc-{{ op.id }}" class="sr-only">Número de veces que se repite la operación</span>
-              </label>
+            <div class="calc-item-label op-label op-label--valor">
+              <label>Unitario (S/)</label>
+              <input type="number" name="valor_{{ op.id }}" value="{{ op.valor_unitario }}" min="0" step="0.10" class="calc-item-input op-input op-input--valor" inputmode="decimal" pattern="[0-9]*\.?[0-9]+" autocomplete="off" aria-describedby="valor-desc-{{ op.id }}">
+              <span id="valor-desc-{{ op.id }}" class="sr-only">Precio unitario de la operación en soles</span>
+              <span id="valor-error-{{ op.id }}" class="error small" style="display:none;color:var(--danger)" aria-live="polite"></span>
+            </div>
 
-              <label style="display:flex;flex-direction:column;gap:2px;min-width:120px">
-                <span class="small muted">Unitario (S/)</span>
-                <input type="number" name="valor_{{ op.id }}" value="{{ op.valor_unitario }}" min="0" step="0.10" class="field" style="width:120px;padding:12px 10px;font-size:16px;text-align:right" inputmode="decimal" pattern="[0-9]*\.?[0-9]+" autocomplete="off" aria-describedby="valor-desc-{{ op.id }}">
-                <span id="valor-desc-{{ op.id }}" class="sr-only">Precio unitario de la operación en soles</span>
-              </label>
-
-              <div style="min-width:120px;text-align:right;padding-top:36px" aria-live="polite" aria-atomic="true">
-                <b class="subtotal-display" data-op-id="{{ op.id }}" style="font-size:16px">{{ op.subtotal|soles }}</b>
-              </div>
+            <div class="calc-item-subtotal op-vals op-item-col">
+              <b class="subtotal-display" data-op-id="{{ op.id }}">{{ op.subtotal|soles }}</b>
             </div>
           </div>
 
@@ -60,29 +55,39 @@
         {% endfor %}
       </div>
 
-      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+      <div class="grupo-subtotal">
         <span class="muted">Subtotal {{ grupo_nombre }}</span>
-        <b style="font-size:16px">{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
+        <b>{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
       </div>
     </section>
     {% endfor %}
   </div>
 
-  <aside class="panel side" style="position:sticky;top:84px">
+  <aside class="panel side panel-side">
     <h2>Total en tiempo real</h2>
-    <div style="background:var(--surface-2);border-radius:var(--r-lg);padding:20px;text-align:center">
-      <p class="muted" style="margin:0 0 8px">Costo total estimado</p>
-      <p id="total-display" style="font:800 36px/1.2 var(--f-head);color:var(--accent);margin:0" aria-live="polite" aria-atomic="true">S/ 0.00</p>
+    <div class="precio-total">
+      <p class="muted">Costo total estimado</p>
+      <p id="total-display" aria-live="polite" aria-atomic="true">S/ 0.00</p>
     </div>
 
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+    <div class="sect">
       <p class="small muted">Ajusta las cantidades y precios. Los cambios se reflejan al instante.</p>
     </div>
 
-    <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
-      <button type="button" class="btn btn-ghost btn-block btn-grande" onclick="calculadora.resetear()"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>Restablecer valores originales</button>
-      <a href="{% url 'armado:detalle' prenda.codigo %}" class="btn btn-block" style="text-align:center"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle sin editar</a>
+    <div class="vf-acciones">
+      <button type="button" class="btn btn-ghost btn-block btn-grande" id="btn-reset"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>Restablecer valores originales</button>
+      <a href="{% url 'armado:detalle' prenda.codigo %}" class="btn btn-block"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle sin editar</a>
     </div>
+
+    <!-- Dialog accesible para confirmar reset -->
+    <dialog id="dialog-reset" class="dialog" role="alertdialog" aria-labelledby="dialog-reset-title" aria-describedby="dialog-reset-desc">
+      <h3 id="dialog-reset-title">Restablecer valores</h3>
+      <p id="dialog-reset-desc">¿Restablecer todos los valores (veces y precios unitarios) a los originales? Se perderán los cambios actuales.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="dialog-reset-cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="dialog-reset-confirm">Restablecer</button>
+      </div>
+    </dialog>
   </aside>
 </form>
 {% else %}
@@ -111,7 +116,7 @@
     let total = 0;
 
     // Agrupar por operación
-    document.querySelectorAll('.item').forEach(item => {
+    document.querySelectorAll('.calc-item').forEach(item => {
       const vecesInput = item.querySelector('input[name^="veces_"]');
       const valorInput = item.querySelector('input[name^="valor_"]');
       const subtotalDisplay = item.querySelector('.subtotal-display');
@@ -130,7 +135,6 @@
   }
 
   function resetear() {
-    if (!confirm('¿Restablecer todos los valores a los originales?')) return;
     inputs.forEach(input => {
       if (originales[input.name] !== undefined) {
         input.value = originales[input.name];
@@ -138,6 +142,49 @@
       }
     });
     calcularTotal();
+    // Limpiar mensajes de error
+    document.querySelectorAll('.error').forEach(el => el.style.display = 'none');
+  }
+
+  // Dialog accesible para confirmar reset
+  const dialogReset = document.getElementById('dialog-reset');
+  const btnReset = document.getElementById('btn-reset');
+  const btnCancel = document.getElementById('dialog-reset-cancel');
+  const btnConfirm = document.getElementById('dialog-reset-confirm');
+
+  btnReset.addEventListener('click', () => dialogReset.showModal());
+  btnCancel.addEventListener('click', () => dialogReset.close());
+  btnConfirm.addEventListener('click', () => {
+    resetear();
+    dialogReset.close();
+  });
+  // Cerrar con Escape
+  dialogReset.addEventListener('keydown', e => {
+    if (e.key === 'Escape') dialogReset.close();
+  });
+
+  // Validación con mensaje visible
+  function validarInput(input) {
+    const min = parseFloat(input.min);
+    const max = parseFloat(input.max);
+    const val = parseFloat(input.value);
+    const errorId = input.name.startsWith('veces_') ? `veces-error-${input.name.split('_')[1]}` : `valor-error-${input.name.split('_')[1]}`;
+    const errorEl = document.getElementById(errorId);
+
+    if (!isNaN(val) && ((!isNaN(min) && val < min) || (!isNaN(max) && val > max))) {
+      input.setAttribute('aria-invalid', 'true');
+      if (errorEl) {
+        errorEl.textContent = !isNaN(min) && val < min ? `Mínimo: ${min}` : `Máximo: ${max}`;
+        errorEl.style.display = 'block';
+      }
+      return false;
+    } else {
+      input.removeAttribute('aria-invalid');
+      if (errorEl) {
+        errorEl.style.display = 'none';
+      }
+      return true;
+    }
   }
 
   // Event listeners
@@ -145,21 +192,10 @@
     input.addEventListener('input', () => {
       input.classList.add('editado');
       calcularTotal();
+      validarInput(input); // Validación en tiempo real
     });
     input.addEventListener('change', calcularTotal);
-    // Validación simple
-    input.addEventListener('blur', () => {
-      if (input.type === 'number') {
-        const min = parseFloat(input.min);
-        const max = parseFloat(input.max);
-        const val = parseFloat(input.value);
-        if (!isNaN(val) && ((!isNaN(min) && val < min) || (!isNaN(max) && val > max))) {
-          input.setAttribute('aria-invalid', 'true');
-        } else {
-          input.removeAttribute('aria-invalid');
-        }
-      }
-    });
+    input.addEventListener('blur', () => validarInput(input));
   });
 
   // Inicializar
@@ -169,18 +205,5 @@
   window.calculadora = { resetear };
 })();
 </script>
-
-<style>
-/* Feedback visual al editar */
-.item input.editado {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-  transition: border-color .15s, box-shadow .15s;
-}
-.item input[aria-invalid="true"] {
-  border-color: var(--rojo-marca);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rojo-marca) 15%, transparent);
-}
-</style>
 
 {% endblock %}

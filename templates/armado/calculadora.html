@@ -9,6 +9,9 @@
   <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
   <div class="ficha-sub">
     <span class="badge">{{ operaciones|length }} operaciones</span>
+    {% if costo_maquilaje %}
+    <span class="badge badge-dinero badge-destacado">Maquilaje: {{ costo_maquilaje|soles }}</span>
+    {% endif %}
   </div>
 </div>
 
@@ -66,9 +69,15 @@
   <aside class="panel side panel-side">
     <h2>Total en tiempo real</h2>
     <div class="precio-total">
-      <p class="muted">Costo total estimado</p>
+      <p class="muted">Costo total estimado (suma de operaciones)</p>
       <p id="total-display" aria-live="polite" aria-atomic="true">S/ 0.00</p>
     </div>
+    {% if costo_maquilaje %}
+    <div class="precio-maquilaje-box">
+      <p class="muted">Precio de maquilaje (referencia)</p>
+      <p class="precio-maquilaje">{{ costo_maquilaje|soles }}</p>
+    </div>
+    {% endif %}
 
     <div class="sect">
       <p class="small muted">Ajusta las cantidades y precios. Los cambios se reflejan al instante.</p>

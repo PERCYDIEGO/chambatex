@@ -7,7 +7,7 @@ from django.views.decorators.cache import cache_page
 from django.utils.decorators import method_decorator
 from django.views import View
 
-from .models import PrendaArmado, OperacionArmado, RecetaPrenda, CostoOperacion
+from .models import PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion
 
 
 class ArmadoIndexView(View):
@@ -15,27 +15,18 @@ class ArmadoIndexView(View):
 
     def get(self, request):
         prendas = PrendaArmado.objects.filter(activa=True).select_related(
-            'prenda_catalogo'
-        ).prefetch_related(
-            Prefetch(
-                'receta__operaciones',
-                queryset=OperacionArmado.objects.filter(activa=True).select_related(
-                    'servicio_ref', 'maquina_requerida', 'costo'
-                ).order_by('orden'),
-                to_attr='ops_activas'
-            )
+            'prenda_catalogo', 'receta'
         ).order_by('orden', 'prenda_catalogo__nombre')
 
-        # Precalcular totales por prenda
         for prenda in prendas:
-            ops = getattr(prenda.receta, 'ops_activas', [])
-            prenda.total_ops = len(ops)
-            prenda.costo_total = sum(
-                float(op.costo.valor) * ro.veces
-                for op in ops
-                for ro in [next((r for r in prenda.receta.recetaoperacion_set.all() if r.operacion_id == op.id), None)]
-                if ro
-            )
+            receta = getattr(prenda, 'receta', None)
+            if receta:
+                prenda.total_ops = receta.total_operaciones
+                # Usar costo_referencia_total precalculado (maquilaje) en lugar de sumar operaciones
+                prenda.costo_total = float(receta.costo_referencia_total)
+            else:
+                prenda.total_ops = 0
+                prenda.costo_total = 0
 
         return render(request, 'armado/index.html', {
             'prendas': prendas,
@@ -59,7 +50,11 @@ class ArmadoDetalleView(View):
             return render(request, 'armado/detalle.html', {
                 'prenda': prenda,
                 'operaciones': [],
+                'grupos': {},
+                'subtotales_grupo': {},
                 'costo_total': 0,
+                'costo_maquilaje': 0,
+                'total_ops': 0,
                 'title': f'Armado: {prenda.prenda_catalogo.nombre}',
             })
 
@@ -69,14 +64,14 @@ class ArmadoDetalleView(View):
         ).order_by('orden')
 
         operaciones = []
-        costo_total = 0
+        costo_total_ops = 0
 
         for ro in ops_receta:
             op = ro.operacion
             costo = getattr(op, 'costo', None)
             valor = float(costo.valor) if costo else 0
             subtotal = valor * ro.veces
-            costo_total += subtotal
+            costo_total_ops += subtotal
 
             operaciones.append({
                 'orden': ro.orden,
@@ -105,12 +100,16 @@ class ArmadoDetalleView(View):
             grupos[g].append(op)
             subtotales_grupo[g] += op['subtotal']
 
+        # Costo de maquilaje (precalculado) - es el precio real que se cobra
+        costo_maquilaje = float(receta.costo_referencia_total)
+
         return render(request, 'armado/detalle.html', {
             'prenda': prenda,
             'operaciones': operaciones,
             'grupos': grupos,
             'subtotales_grupo': subtotales_grupo,
-            'costo_total': costo_total,
+            'costo_total': costo_total_ops,       # suma de operaciones (informativo)
+            'costo_maquilaje': costo_maquilaje,   # precio real de maquilaje
             'total_ops': len(operaciones),
             'title': f'Armado: {prenda.prenda_catalogo.nombre}',
         })
@@ -131,6 +130,10 @@ class ArmadoCalculadoraView(View):
             return render(request, 'armado/calculadora.html', {
                 'prenda': prenda,
                 'operaciones': [],
+                'grupos': {},
+                'subtotales_grupo': {},
+                'costo_total': 0,
+                'costo_maquilaje': 0,
             })
 
         ops_receta = receta.recetaoperacion_set.select_related(
@@ -138,7 +141,7 @@ class ArmadoCalculadoraView(View):
         ).order_by('orden')
 
         operaciones = []
-        costo_total = 0
+        costo_total_ops = 0
         subtotales_grupo = {}
         grupos = {}
 
@@ -147,7 +150,7 @@ class ArmadoCalculadoraView(View):
             costo = getattr(op, 'costo', None)
             valor = float(costo.valor) if costo else 0
             subtotal = valor * ro.veces
-            costo_total += subtotal
+            costo_total_ops += subtotal
 
             grupo = op.get_grupo_display()
             if grupo not in subtotales_grupo:
@@ -170,11 +173,15 @@ class ArmadoCalculadoraView(View):
             operaciones.append(op_data)
             grupos[grupo].append(op_data)
 
+        # Precio de maquilaje (precalculado) - es el valor real que se cobra
+        costo_maquilaje = float(receta.costo_referencia_total)
+
         return render(request, 'armado/calculadora.html', {
             'prenda': prenda,
             'operaciones': operaciones,
             'grupos': grupos,
             'subtotales_grupo': subtotales_grupo,
-            'costo_total': costo_total,
+            'costo_total': costo_total_ops,       # suma de operaciones (informativo)
+            'costo_maquilaje': costo_maquilaje,   # precio real de maquilaje
             'title': f'Calculadora: {prenda.prenda_catalogo.nombre}',
         })

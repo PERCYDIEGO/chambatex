@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html
 from .models import PrendaArmado, OperacionArmado, CostoOperacion, RecetaPrenda, RecetaOperacion
 
 
@@ -25,10 +26,20 @@ class PrendaArmadoAdmin(admin.ModelAdmin):
     search_fields = ['codigo', 'prenda_catalogo__nombre', 'descripcion']
     ordering = ['orden', 'prenda_catalogo__nombre']
     inlines = [OperacionArmadoInline]
+    readonly_fields = ['imagen_thumb'] if True else []
+
+    fields = ['prenda_catalogo', 'codigo', 'icono', 'imagen', 'imagen_thumb', 'descripcion',
+              'orden', 'activa', 'creada', 'actualizada']
 
     def total_ops(self, obj):
         return obj.operaciones.filter(activa=True).count()
     total_ops.short_description = 'Ops activas'
+
+    def imagen_thumb(self, obj):
+        if obj.imagen:
+            return format_html('<img src="{}" style="max-height: 100px; max-width: 100px;">', obj.imagen.url)
+        return "(sin imagen)"
+    imagen_thumb.short_description = "Vista previa"
 
 
 @admin.register(OperacionArmado)

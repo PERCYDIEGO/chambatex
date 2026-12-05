@@ -8,6 +8,8 @@ class PrendaArmado(models.Model):
     prenda_catalogo = models.OneToOneField('directorio.Prenda', on_delete=models.PROTECT, related_name='armado')
     codigo = models.SlugField(unique=True)              # "polo-basico", "casaca-bomber"
     icono = models.CharField(max_length=50, default="t-shirt")  # Phosphor icon
+    imagen = models.ImageField("foto de prenda", upload_to="armado/fotos/", blank=True,
+                               help_text="Foto de la prenda lista para publicar en fichas. JPG/PNG/WebP.")
     descripcion = models.TextField(blank=True)
     orden = models.PositiveIntegerField(default=0)
     activa = models.BooleanField(default=True)

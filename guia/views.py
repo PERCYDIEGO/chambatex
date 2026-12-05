@@ -118,9 +118,11 @@ def _portada_real():
             "n_maquinas": len(items_venta("maquina")),
             "n_personal": Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
             # Fotos para atajos (council 04-12-2026 BLOQUEANTE)
+            # Cliente: usa la misma foto que chamba (talleres que buscan personal son los clientes que buscan taller)
             "atajos": {
                 "taller": {"foto": taller_con_foto.fotos.first().imagen.url if taller_con_foto and taller_con_foto.fotos.exists() else None},
                 "chamba": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
+                "clientes": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
                 "personal": {"foto": personal_con_foto.fotos.first().imagen.url if personal_con_foto and personal_con_foto.fotos.exists() else None},
                 "maquina": {"foto": maquina_con_foto.foto if maquina_con_foto and maquina_con_foto.foto else None},
             },

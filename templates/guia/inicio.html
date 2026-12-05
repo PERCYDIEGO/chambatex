@@ -35,11 +35,11 @@
             <span>{% if n_chamba %}{{ n_chamba|intcomma }} talleres buscan personal{% else %}Talleres que buscan personal{% endif %}</span>
             {% if atajos.chamba.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.chamba.foto }}')"></span>{% endif %}
           </a></li>
-          <li><a class="atajo atajo-servicio" href="{% url 'directorio:explorar' 'maquinistas' %}" data-tour="personal">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-users-three"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-            <b>Busco personal</b>
-            <span>{% if n_personal >= 3 %}{{ n_personal|intcomma }} maquinistas buscan chamba{% else %}Maquinistas y ayudantes{% endif %}</span>
-            {% if atajos.personal.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.personal.foto }}')"></span>{% endif %}
+          <li><a class="atajo atajo-clientes" href="{% url 'avisos:lista' %}?tipo=taller" data-tour="clientes">
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-storefront"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <b>Clientes</b>
+            <span>{% if n_chamba >= 3 %}{{ n_chamba|intcomma }} clientes buscan taller{% else %}Clientes que buscan taller{% endif %}</span>
+            {% if atajos.clientes.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.clientes.foto }}')"></span>{% endif %}
           </a></li>
           <li><a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina">
             <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>

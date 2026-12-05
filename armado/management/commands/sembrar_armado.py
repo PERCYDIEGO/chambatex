@@ -15,7 +15,7 @@ from armado.models import PrendaArmado, OperacionArmado, CostoOperacion, RecetaP
 PRENDAS_BASE = [
     # (nombre_catalogo_chambatex, codigo, icono_phosphor, orden, descripcion)
     ("Polos", "polo-basico", "t-shirt", 1, "Polo cuello redondo manga corta, algodón jersey"),
-    ("Polos", "polo-polo", "shirt-folded", 2, "Polo tipo polo (cuello con tapeta y botones)"),
+    ("Polo (con tapeta)", "polo-polo", "shirt-folded", 2, "Polo tipo polo (cuello con tapeta y botones)"),
     ("Casacas", "casaca-bomber", "jacket", 3, "Casaca bomber con cierre, bolsillos, puños y pretina elástica"),
     ("Pantalones", "pantalon-jogger", "pants", 4, "Pantalón jogger con elástico, bolsillos, pretina"),
     ("Jeans", "jean-clasico", "pants", 5, "Jean 5 bolsillos, bragueta, remaches, presillas"),
@@ -127,6 +127,29 @@ OPERACIONES_BASE = [
     ("bordado", "Bordado (por 1000 puntadas)", "personalizada", "flower-lotus", 120, 5.00, 1, "unidad", "bordadora", "bordado"),
     ("estampado", "Estampado DTF/sublimación (por unidad)", "personalizada", "stamp", 121, 8.00, 1, "unidad", "prensa-termica", "estampado"),
 ]
+
+
+# COSTOS DE MAQUILAJE POR PRENDA (precio total por prenda armada, no suma de operaciones)
+# Solicitado por Percy 2026-12-05: polo básico S/ 2.50, polo con tapeta S/ 2.75
+COSTOS_MAQUILAJE = {
+    "polo-basico": 2.50,
+    "polo-polo": 2.75,
+    "casaca-bomber": 8.00,
+    "pantalon-jogger": 6.00,
+    "jean-clasico": 9.00,
+    "camisa-casual": 10.00,
+    "blusa-manga-corta": 5.00,
+    "vestido-casual": 7.00,
+    "polera-hoodie": 8.00,
+    "buzo-cuello-redondo": 6.50,
+    "short-bermuda": 5.00,
+    "leggings-deportivo": 4.00,
+    "conjunto-bebe": 5.50,
+    "uniforme-polo": 3.50,
+    "chompa-punto": 7.00,
+    "gorra-bordada": 4.00,
+    "conjunto-lenceria": 6.00,
+}
 
 
 # RECETAS POR PRENDA (operaciones en orden + veces)
@@ -289,6 +312,9 @@ class Command(BaseCommand):
         maquina_cache = {m.slug: m for m in TipoMaquina.objects.all()}
 
         # 1. Crear PrendaArmado vinculando al catálogo
+        # NOTA: Usamos codigo como criterio único, no prenda_catalogo, porque
+        # puede haber múltiples prendas con el mismo nombre de catálogo
+        # (ej: "Polos básico" y "Polo polo" ambos llaman "Polos" en el catálogo)
         self.stdout.write('Creando PrendaArmado...')
         prendas_armado = {}
         for nombre_cat, codigo, icono, orden, descripcion in PRENDAS_BASE:
@@ -298,9 +324,9 @@ class Command(BaseCommand):
                 continue
 
             pa, created = PrendaArmado.objects.update_or_create(
-                prenda_catalogo=catalogo,
+                codigo=codigo,
                 defaults={
-                    'codigo': codigo,
+                    'prenda_catalogo': catalogo,
                     'icono': icono,
                     'orden': orden,
                     'descripcion': descripcion,
@@ -308,8 +334,10 @@ class Command(BaseCommand):
                 }
             )
             prendas_armado[codigo] = pa
-            if created:
-                self.stdout.write(f'  [OK] {pa.prenda_catalogo.nombre} ({codigo})')
+            status = 'Creado' if created else 'Actualizado'
+            self.stdout.write(f'  [{status}] {pa.prenda_catalogo.nombre} ({codigo})')
+        if 'polo-basico' not in prendas_armado:
+            self.stdout.write(self.style.WARNING('  ¡Advertencia! polo-basico no se creó correctamente'))
 
         # 2. Crear OperacionArmado globales (una vez, reutilizables)
         self.stdout.write('Creando OperacionArmado...')
@@ -397,11 +425,13 @@ class Command(BaseCommand):
                 )
 
             # Actualizar totales en la receta
+            # Usar costo de maquilaje (precio total por prenda armada) en lugar de suma de operaciones
+            costo_maquilaje = COSTOS_MAQUILAJE.get(prenda_codigo, costo_total)
             receta.total_operaciones = total_ops
-            receta.costo_referencia_total = costo_total
+            receta.costo_referencia_total = costo_maquilaje
             receta.save()
 
-            self.stdout.write(f'  [OK] {prenda.prenda_catalogo.nombre}: {total_ops} ops, S/ {costo_total:.2f}')
+            self.stdout.write(f'  [OK] {prenda.prenda_catalogo.nombre}: {total_ops} ops, S/ {costo_total:.2f} (suma ops) == S/ {costo_maquilaje:.2f} (maquilaje)')
 
         self.stdout.write(self.style.SUCCESS('\n[OK] Armado de prendas sembrado correctamente'))
         self.stdout.write(f'  - {PrendaArmado.objects.count()} prendas')

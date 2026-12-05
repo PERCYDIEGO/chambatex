@@ -9,7 +9,11 @@
   <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
   <div class="ficha-sub">
     <span class="badge">{{ total_ops }} operaciones</span>
+    {% if costo_maquilaje %}
+    <span class="badge badge-dinero badge-destacado">Maquilaje: {{ costo_maquilaje|soles }}</span>
+    {% else %}
     <span class="badge badge-dinero">S/ {{ costo_total|floatformat:2 }}</span>
+    {% endif %}
   </div>
 </div>
 
@@ -103,9 +107,15 @@
     <section class="sect sect-destacada">
       <div class="row">
         <div>
-          <p class="muted">Costo total estimado de armado</p>
+          <p class="muted">Costo total estimado de armado (suma de operaciones)</p>
           <p class="precio-total">{{ costo_total|soles }}</p>
         </div>
+        {% if costo_maquilaje %}
+        <div>
+          <p class="muted">Precio de maquilaje (precio real)</p>
+          <p class="precio-maquilaje">{{ costo_maquilaje|soles }}</p>
+        </div>
+        {% endif %}
         <a class="btn btn-primary btn-grande" href="{% url 'armado:calculadora' prenda.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Abrir calculadora</a>
       </div>
     </section>
@@ -125,8 +135,14 @@
       </div>
       <div class="fact">
         <i class="ph ph-currency-circle" aria-hidden="true"></i>
-        <div><b>{{ costo_total|soles }}</b><span class="small muted">total armado</span></div>
+        <div><b>{{ costo_total|soles }}</b><span class="small muted">total armado (suma ops)</span></div>
       </div>
+      {% if costo_maquilaje %}
+      <div class="fact fact-destacado">
+        <i class="ph ph-tag" aria-hidden="true"></i>
+        <div><b>{{ costo_maquilaje|soles }}</b><span class="small muted">precio maquilaje</span></div>
+      </div>
+      {% endif %}
       <div class="fact">
         <i class="ph ph-users-three" aria-hidden="true"></i>
         <div><b>{{ prenda.prenda_catalogo.especialidad.nombre }}</b><span class="small muted">especialidad principal</span></div>

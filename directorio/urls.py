@@ -7,6 +7,7 @@ app_name = "directorio"
 TIPOS = "talleres|maquinistas|proveedores|tiendas"
 urlpatterns = [
     path("mi-ficha/", views.mi_ficha, name="mi_ficha"),
+    path("ficha/nueva/", RedirectView.as_view(url="/mi-ficha/", permanent=False)),
     path("mi-ficha/verificar/", views.verificar, name="verificar"),
     path("mi-ficha/verificar/<int:pk>/quitar/", views.verificar_quitar, name="verificar_quitar"),
     path("maquinas/", views.maquinas, name="maquinas"),

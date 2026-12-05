@@ -1,4 +1,5 @@
 import re
+import uuid
 from datetime import timedelta
 
 from . import muestras
@@ -11,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from directorio.models import Contacto, Zona
+from directorio.models import Contacto, Zona, Prenda
 from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede_usuario, sin_limite
 from sitio.models import Beneficio
@@ -41,9 +42,9 @@ MOSTRAR_SI = {"categoria": COMERCIO, "tipo_maquina": COMERCIO + ";categoria=maqu
 class AvisoForm(forms.ModelForm):
     class Meta:
         model = Aviso
-        fields = ["tipo", "categoria", "tipo_maquina", "marca", "estado_item", "rubro", "titulo", "zona", "detalle",
+        fields = ["tipo", "categoria", "tipo_maquina", "marca", "estado_item", "rubro", "titulo", "zona", "prenda", "detalle",
                   "precio", "imagen", "pago"]
-        labels = {"tipo": "¿Qué necesitas?", "titulo": "Título del aviso", "zona": "¿Dónde?",
+        labels = {"tipo": "¿Qué necesitas?", "titulo": "Título del aviso", "zona": "¿Dónde?", "prenda": "Prenda principal",
                   "detalle": "Cuéntanos un poco más", "pago": "Remuneración", "categoria": "¿Qué vendes o buscas?",
                   "tipo_maquina": "Tipo de máquina", "marca": "Marca", "estado_item": "Estado", "rubro": "¿Qué es?",
                   "precio": "Precio en soles", "imagen": "Una foto"}
@@ -63,7 +64,8 @@ class AvisoForm(forms.ModelForm):
                    "marca": forms.TextInput(attrs={"placeholder": "Ej.: Juki, Siruba, Jack", "list": "marcas-maquina",
                                                    "autocomplete": "off"}),
                    "precio": forms.NumberInput(attrs={"inputmode": "decimal", "min": "0", "step": "10", "placeholder": "Ej.: 1500"}),
-                   "imagen": forms.FileInput(attrs={"accept": "image/*"})}
+                   "imagen": forms.FileInput(attrs={"accept": "image/*"}),
+                   "prenda": forms.Select(attrs={"class": "form-select", "aria-label": "Prenda principal"})}
 
     def __init__(self, *args, rol=None, perfil=None, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -80,6 +82,10 @@ class AvisoForm(forms.ModelForm):
         self.fields["zona"].empty_label = "Elige el distrito"
         if perfil and perfil.zona_id:
             self.fields["zona"].initial = perfil.zona_id
+        self.fields["prenda"].queryset = Prenda.objects.filter(activo=True).order_by("orden", "nombre")
+        self.fields["prenda"].empty_label = "Elige la prenda (opcional)"
+        self.fields["prenda"].required = False
+        self.fields["prenda"].help_text = "Para «Busco taller»: la prenda principal ayuda a sugerir talleres especializados."
         # Vendo / Busco comprar: opcionales en el formulario; clean() exige lo que corresponde según el tipo
         from directorio.models import Rubro, TipoMaquina
         from directorio.busqueda import RUBROS_MAQUINA
@@ -259,6 +265,7 @@ def _oferta(request):
 
 @login_required
 def nuevo(request):
+    """Publicar aviso(s). Si viene 'lote' en POST, crea múltiples avisos (una prenda = un aviso)."""
     if not celular_verificado(request.user):
         return pedir_verificacion(request, "Confirma tu celular para publicar avisos.")
     cupo = servicios.cupo(request.user)
@@ -272,20 +279,85 @@ def nuevo(request):
         form.fields["tipo"].initial = pedido
     if request.method == "GET" and request.GET.get("categoria") in Aviso.Categoria.values:  # «Vender mi máquina»
         form.fields["categoria"].initial = request.GET["categoria"]
-    if request.method == "POST" and form.is_valid():
-        if excede_usuario(request.user, "aviso", 20, 3600):
-            form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
-        else:
-            try:
-                aviso = servicios.publicar(request.user, perfil=perfil, **form.cleaned_data)
-                muestras.guardar(aviso, form)
-            except PermissionError as e:
-                messages.warning(request, str(e))
-                return redirect("avisos:planes")
-            messages.success(request, "Tu aviso ya está publicado.")
-            return redirect("/avisos/?mios=1&nuevo=1")
+
+    if request.method == "POST":
+        if "lote" in request.POST:  # flujo multi-aviso: checklist de prendas
+            return _nuevo_lote(request, cupo, perfil, form)
+        elif form.is_valid():
+            if excede_usuario(request.user, "aviso", 20, 3600):
+                form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
+            else:
+                try:
+                    aviso = servicios.publicar(request.user, perfil=perfil, **form.cleaned_data)
+                    muestras.guardar(aviso, form)
+                except PermissionError as e:
+                    messages.warning(request, str(e))
+                    return redirect("avisos:planes")
+                messages.success(request, "Tu aviso ya está publicado.")
+                return redirect("/avisos/?mios=1&nuevo=1")
+
     from directorio.maquinas import MARCAS
-    return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS})
+    from directorio.models import Prenda
+    prendas = Prenda.objects.filter(activo=True).order_by("orden", "nombre")
+    avisos_restantes = cupo.suscripcion.avisos_restantes if cupo.suscripcion and cupo.suscripcion.avisos_restantes is not None else None
+    return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS,
+                                                 "prendas": prendas, "avisos_restantes": avisos_restantes})
+
+
+def _nuevo_lote(request, cupo, perfil, form):
+    """Crea múltiples avisos a partir de un lote (una prenda = un aviso)."""
+    if excede_usuario(request.user, "aviso", 20, 3600):
+        form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
+        from directorio.maquinas import MARCAS
+        from directorio.models import Prenda
+        prendas = Prenda.objects.filter(activo=True).order_by("orden", "nombre")
+        return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS,
+                                                     "prendas": prendas, "avisos_restantes": cupo.suscripcion.avisos_restantes if cupo.suscripcion else None})
+
+    prendas_seleccionadas = request.POST.getlist("prendas")
+    if not prendas_seleccionadas:
+        form.add_error(None, "Elige al menos una prenda.")
+        from directorio.maquinas import MARCAS
+        from directorio.models import Prenda
+        prendas = Prenda.objects.filter(activo=True).order_by("orden", "nombre")
+        return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS,
+                                                     "prendas": prendas, "avisos_restantes": cupo.suscripcion.avisos_restantes if cupo.suscripcion else None})
+
+    # validar cupo: cada prenda = 1 aviso
+    cupo_disp = cupo.suscripcion.avisos_restantes if cupo.suscripcion and cupo.suscripcion.avisos_restantes is not None else 1
+    if len(prendas_seleccionadas) > cupo_disp:
+        form.add_error(None, f"Solo tienes cupo para {cupo_disp} aviso{'s' if cupo_disp > 1 else ''}. Elige menos prendas o mejora tu plan.")
+        from directorio.maquinas import MARCAS
+        from directorio.models import Prenda
+        prendas = Prenda.objects.filter(activo=True).order_by("orden", "nombre")
+        return render(request, "avisos/nuevo.html", {"form": form, "cupo": cupo, "marcas": MARCAS,
+                                                     "prendas": prendas, "avisos_restantes": cupo_disp})
+
+    # datos base (sin prendas ni campos que cambian por aviso)
+    datos_base = form.cleaned_data.copy() if form.is_valid() else form.data.copy()
+    # quitamos campos que no van en los avisos del lote
+    for k in ("prendas", "lote", "csrfmiddlewaretoken"):
+        datos_base.pop(k, None)
+
+    lote_id = uuid.uuid4()
+
+    avisos_creados = []
+    for prenda_id in prendas_seleccionadas:
+        datos = datos_base.copy()
+        datos["prenda_id"] = prenda_id  # se usa en clean() si el form lo espera
+        datos["lote_id"] = lote_id
+        try:
+            aviso = servicios.publicar(request.user, perfil=perfil, **datos)
+            avisos_creados.append(aviso)
+        except PermissionError as e:
+            messages.warning(request, str(e))
+            return redirect("avisos:planes")
+
+    if len(avisos_creados) == 1:
+        messages.success(request, "Tu aviso ya está publicado.")
+    else:
+        messages.success(request, f"Se publicaron {len(avisos_creados)} avisos (uno por prenda).")
+    return redirect("/avisos/?mios=1&nuevo=1")
 
 
 @login_required

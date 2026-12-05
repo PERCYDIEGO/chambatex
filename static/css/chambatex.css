@@ -4,10 +4,13 @@
   color-scheme: light;
   --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFECE4; --text:#1B1E29; --text-2:#4F5565; --text-3:#646979;
   --border:#E2DED3; --border-strong:#8F8A7C; --border-input:#8A8778;
+  /* Tokens de marca (GUIA_DISENO §9): rojo ≤10%, petróleo, ámbar, X mark */
+  --rojo-marca:#C02B2B; --rojo-marca-fg:#FFFFFF; --rojo-marca-soft:#FCECEC; --rojo-marca-soft-fg:#7A1A1A;
+  --petroleo:#1A3A4A; --petroleo-fg:#FFFFFF; --petroleo-soft:#E0EFF3; --petroleo-soft-fg:#0E2530;
   --brand-2:#F0B34A; --brand-2-fg:#1B1E29; --tile-s:30%; --tile-l:34%; --on-tile:#FFFFFF; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(20 20 30/.06);
   --accent:#2E3D8F; --accent-hover:#25327A; --accent-fg:#FFFFFF; --accent-soft:#E7EAF6; --accent-soft-fg:#26336F;
   --star:#A8650A; --ok:#22693F; --ok-soft:#E3F1E8; --warn:#7A4F00; --warn-soft:#FBF0D9; --danger:#A03526; --danger-soft:#F8E5E1;
-  --wa:#0F7A53; --focus:#2E3D8F; --banda:#2E3D8F; --banda-fg:#FFFFFF;
+  --wa:#0F7A53; --focus:var(--rojo-marca); --banda:#2E3D8F; --banda-fg:#FFFFFF;
   --shadow:0 1px 2px rgb(20 20 30/.06),0 6px 20px rgb(20 20 30/.07);
   --r-sm:6px; --r-md:8px; --r-lg:12px;
   --f-head:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif;
@@ -17,10 +20,13 @@
     color-scheme: dark;
     --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
     --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
+    /* Tokens de marca en oscuro (GUIA_DISENO §9) */
+    --rojo-marca:#E05A5A; --rojo-marca-fg:#111319; --rojo-marca-soft:#3A1A1A; --rojo-marca-soft-fg:#F5A0A0;
+    --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
     --brand-2:#F0B34A; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
     --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
     --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
-    --wa:#25D366; --focus:#A3BDFF; --banda:#26306E; --banda-fg:#FFFFFF;
+    --wa:#25D366; --focus:var(--rojo-marca); --banda:#26306E; --banda-fg:#FFFFFF;
     --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
   }
 }
@@ -28,10 +34,13 @@
   color-scheme: dark;
   --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
   --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
+    /* Tokens de marca en oscuro (GUIA_DISENO §9) */
+    --rojo-marca:#E05A5A; --rojo-marca-fg:#111319; --rojo-marca-soft:#3A1A1A; --rojo-marca-soft-fg:#F5A0A0;
+    --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
     --brand-2:#F0B34A; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
   --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
   --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
-  --wa:#25D366; --focus:#A3BDFF; --banda:#26306E; --banda-fg:#FFFFFF;
+  --wa:#25D366; --focus:var(--rojo-marca); --banda:#26306E; --banda-fg:#FFFFFF;
   --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
 }
 

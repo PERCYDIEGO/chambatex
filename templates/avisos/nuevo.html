@@ -10,18 +10,56 @@
       z-index: 5;
     }
   }
+  .prenda-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; }
+  .prenda-checklist label { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 2px solid var(--borde); border-radius: 10px; background: var(--fondo-2); cursor: pointer; transition: border-color .15s, background .15s; min-height: 48px; }
+  .prenda-checklist label:hover { border-color: var(--rojo-marca); background: color-mix(in srgb, var(--rojo-marca) 8%, var(--fondo-2)); }
+  .prenda-checklist input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--rojo-marca); flex-shrink: 0; }
+  .prenda-checklist input[type="checkbox"]:checked + span { font-weight: 600; color: var(--rojo-marca); }
+  .prenda-checklist input[type="checkbox"]:focus-visible { outline: 2px solid var(--rojo-marca); outline-offset: 2px; border-radius: 3px; }
+  .cupo-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+  .cupo-badge.gratis { background: color-mix(in srgb, var(--petroleo) 15%, var(--fondo-2)); color: var(--petroleo); }
+  .cupo-badge.limite { background: color-mix(in srgb, #e07b2e 15%, var(--fondo-2)); color: #e07b2e; }
+  .cupo-badge.ilimitado { background: color-mix(in srgb, var(--exito) 15%, var(--fondo-2)); color: var(--exito); }
+  .lote-info { margin-top: 8px; padding: 10px 12px; background: var(--fondo-2); border-radius: 10px; font-size: .9rem; }
+  .lote-info strong { color: var(--rojo-marca); }
 </style>
 <div class="form-page">
   <div class="page-head" style="padding-top:12px">
     <h1>Publicar aviso</h1>
-    <p>{{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.</p>
+    <p>
+      {{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.
+      {% if avisos_restantes is not None %}
+        <span class="cupo-badge {% if avisos_restantes == 0 %}gratis{% elif avisos_restantes > 99 %}ilimitado{% else %}limite{% endif %}">
+          {% if avisos_restantes > 99 %}Ilimitado{% else %}{{ avisos_restantes }} aviso{{ avisos_restantes|pluralize }} restante{{ avisos_restantes|pluralize }}{% endif %}
+        </span>
+      {% endif %}
+    </p>
     <p class="small muted">Datos rápidos: qué necesitas, título, dónde y un detalle breve. Si vendes o buscas una máquina, también el tipo, la marca y el precio.</p>
+
+    {% if prendas %}
+    <div class="lote-info">
+      <strong>¿Varias prendas?</strong> Marca las prendas de este lote y crearemos un aviso por cada una (mismo título, detalle y fotos).
+      <span class="small muted" style="margin-left:8px">Cada prenda = 1 aviso de tu cupo.</span>
+    </div>
+    <fieldset class="prenda-checklist" aria-label="Prendas de este lote">
+      <legend>Prendas</legend>
+      {% for p in prendas %}
+      <label>
+        <input type="checkbox" name="prendas" value="{{ p.id }}" id="prenda-{{ p.id }}">
+        <span>{{ p.nombre }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <input type="hidden" name="lote" value="1">
+    {% endif %}
   </div>
   <form method="post" class="form" enctype="multipart/form-data" novalidate>{% csrf_token %}
     <datalist id="marcas-maquina">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>
     {% include "includes/errores_form.html" %}
     {% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
-    <button class="btn btn-primary btn-block" type="submit">Publicar mi aviso</button>
+    <button class="btn btn-primary btn-block" type="submit">
+      {% if prendas %}Publicar lote de avisos{% else %}Publicar mi aviso{% endif %}
+    </button>
   </form>
 </div>
 {% endblock %}

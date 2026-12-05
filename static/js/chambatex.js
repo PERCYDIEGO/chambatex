@@ -58,6 +58,7 @@
   var panel = document.getElementById("form-filtros");
   if (panel) {
     var boton = panel.querySelector("[data-ver]");
+    if (!boton) return; // guard: no botón de ver → no hay conteo en vivo
     var temporizador;
     panel.addEventListener("change", function () {
       clearTimeout(temporizador);

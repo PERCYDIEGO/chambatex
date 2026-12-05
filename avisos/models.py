@@ -169,6 +169,8 @@ class Aviso(models.Model):
     rubro = models.ForeignKey("directorio.Rubro", null=True, blank=True, on_delete=models.SET_NULL, verbose_name="rubro")
     imagen = models.ImageField("foto", upload_to="avisos/%Y/%m/", blank=True, db_default="")
     zona = models.ForeignKey(Zona, null=True, blank=True, on_delete=models.SET_NULL)
+    prenda = models.ForeignKey("directorio.Prenda", null=True, blank=True, on_delete=models.SET_NULL,
+                               verbose_name="prenda", help_text="Prenda principal de este aviso (en lote, cada aviso tiene su prenda)")
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     suscripcion = models.ForeignKey(Suscripcion, null=True, blank=True, on_delete=models.SET_NULL, related_name="avisos",
                                     help_text="Vacío = aviso del plan gratis")
@@ -176,6 +178,8 @@ class Aviso(models.Model):
     destacado_hasta = models.DateTimeField("destacado hasta", null=True, blank=True)
     creado = models.DateTimeField(default=timezone.now)
     vence = models.DateTimeField()
+    # Multi-aviso lote (Percy 04-12-2026): agrupa avisos creados en el mismo lote
+    lote_id = models.UUIDField("ID de lote", null=True, blank=True, db_index=True)
 
     class Meta:
         verbose_name = "aviso"

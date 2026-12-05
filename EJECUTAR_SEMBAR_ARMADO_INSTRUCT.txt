@@ -6,27 +6,39 @@ Puebla la base de datos con precios de maquilaje correctos:
 - Polo con tapeta: S/ 2.75
 - Casaca bomber: S/ 8.00, etc.
 
-## Cómo ejecutar
-1. Asegúrate de que el servidor esté detenido
-2. Conéctate al directorio correcto:
-   ```
-   cd D:\proyectos\chambatex
-   ```
+## Cómo ejecutar (Windows - PowerShell)
 
-3. Ejecuta el comando:
-   ```
-   .venv\Scripts\python.exe manage.py sembrar_armado --borrar
-   ```
+### Opción 1: Script .bat (recomendado)
+```powershell
+cd D:\proyectos\chambatex
+.\EJECUTAR_SEMBAR_ARMADO.bat
+```
+> El script cargará las variables de `.env.nube` automáticamente.
 
-4. O con los ambientes necesarios:
-   ```bat
-   set DATABASE_URL=postgresql://postgres:TaB7a2ZlpocW8-KiOPyEa7jiqYlcI_3u@aws-1-sa-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true
-   set SECRET_KEY=TU_SECRET_KEY_DE_PRODUCCION
-   set DEBUG=False
-   set ALLOWED_HOSTS=chambatex.pe,www.chambatex.pe
+### Opción 2: Script Python con variables de entorno
+```powershell
+# Configurar variables de entorno
+$env:DATABASE_URL="postgresql://postgres:PASSWORD@aws-1-sa-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+$env:SECRET_KEY="TU_SECRET_KEY"
 
-   .venv\Scripts\python.exe manage.py sembrar_armado --borrar
-   ```
+# Ejecutar
+cd D:\proyectos\chambatex
+& .\.venv\Scripts\python.exe scripts/ejecutar_sembrar_armado.py --borrar
+```
+
+### Opción 3: Comando directo
+```powershell
+# Activar entorno virtual
+. .\.venv\Scripts\Activate.ps1
+
+# Ejecutar sembrar_armado
+python manage.py sembrar_armado --borrar
+```
+
+## Notas importantes
+- El sembrador usa el campo `codigo` como criterio único (no `prenda_catalogo`)
+- El flag `--borrar` elimina registros existentes antes de crear nuevos
+- Para obtener credenciales reales, ver el archivo `.env.nube`
 
 ## Qué se crea
 - PrendaArmado para 17 tipos de prendas
@@ -38,8 +50,5 @@ Puebla la base de datos con precios de maquilaje correctos:
 - Visitar: https://www.chambatex.pe/armado/polo-basico/
 - Debe mostrar: "Maquilaje: S/ 2.50"
 
-## Archivos modificados
-- armado/views.py (usar costo_maquilaje)
-- armado/templates/armado/*.html (mostrar precios)
-- static/css/chambatex.css (estilos .precio-maquilaje)
-- tests/test_armado.py (nuevas pruebas)
+---
+*Documentado por Claude Code - 2026-12-05*

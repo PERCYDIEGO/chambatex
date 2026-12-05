@@ -1,12 +1,13 @@
 """Íconos Phosphor propios y recortados (council móvil 18-11-2026).
 
-Antes: script de unpkg que cargaba los 6 grosores (~340 KB, otro dominio, íconos vacíos varios segundos en 3G).
+Antes: script de unpkg que cargaba los 6 grotores (~340 KB, otro dominio, íconos vacíos varios segundos en 3G).
 Ahora: static/vendor/phosphor/ con solo los íconos que usa la web (regular + relleno).
 
     python scripts\\generar_iconos_subset.py <carpeta con regular.css, fill.css, Phosphor-regular.woff2, Phosphor-fill.woff2>
 
 Vuelve a correrlo si agregas un ícono nuevo (en plantillas, código o en los catálogos del admin).
 """
+import hashlib
 import re
 import subprocess
 import sys
@@ -37,11 +38,13 @@ def usados() -> set[str]:
 
 def reglas(css: str, prefijo: str) -> dict[str, str]:
     """{nombre: codigo} de '.ph.ph-acorn:before { content: "\\eb9a"; }'."""
-    return {m.group(1): m.group(2) for m in re.finditer(
-        rf"\.{re.escape(prefijo)}\.ph-([a-z0-9-]+):before\s*\{{\s*content:\s*\"\\([0-9a-f]+)\"", css)}
+    pattern = r"\." + prefijo + r"\.ph-([a-z0-9-]+):before\s*\{\s*content:\s*\"\\([0-9a-f]+)\""
+    return {m.group(1): m.group(2) for m in re.finditer(pattern, css)}
 
 
 def main():
+    from fontTools.ttLib import TTFont
+
     nombres = usados()
     reg = reglas((FUENTE / "regular.css").read_text(encoding="utf-8"), "ph")
     fil = reglas((FUENTE / "fill.css").read_text(encoding="utf-8"), "ph-fill")
@@ -59,13 +62,23 @@ def main():
         s.populate(unicodes=cods)
         s.subset(f)
         subset.save_font(f, str(DESTINO / salida), opciones)
-    import hashlib
+
+    # Eliminar tablas problemáticas que pueden causar problemas de renderizado
+    # GPOS y GSUB pueden contener referencias a glyphs que ya no existen
+    for salida in ("Phosphor.woff2", "Phosphor-Fill.woff2"):
+        font_path = DESTINO / salida
+        font = TTFont(str(font_path))
+        for tabla in ["GPOS", "GSUB"]:
+            if tabla in font:
+                del font[tabla]
+        font.save(str(font_path))
+
     vr = hashlib.md5((DESTINO / "Phosphor.woff2").read_bytes()).hexdigest()[:8]
     vf = hashlib.md5((DESTINO / "Phosphor-Fill.woff2").read_bytes()).hexdigest()[:8]
     base = """/* Phosphor Icons (MIT) recortado: solo los íconos que usa ChambaTex. Generado por scripts/generar_iconos_subset.py */
 @font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=VR") format("woff2");font-weight:normal;font-style:normal;font-display:block}
 @font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=VF") format("woff2");font-weight:normal;font-style:normal;font-display:block}
-.ph,.ph-fill{font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;speak:never;
+.ph,.ph-fill{font-style:normal;font-variant:normal;text-transform:none;line-height:1;speak:never;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:inline-block}
 .ph{font-family:"Phosphor"!important}
 .ph-fill{font-family:"Phosphor-Fill"!important}

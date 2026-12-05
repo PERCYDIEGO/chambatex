@@ -30,7 +30,7 @@
 <link rel="preload" href="{% static 'vendor/fuentes/instrument.woff2' %}?v={{ static_v.fuente }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{% static 'vendor/phosphor/Phosphor.woff2' %}?v=28eae9d3" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{% static 'vendor/fuentes/fuentes.css' %}?v={{ static_v.css }}">
-<link rel="stylesheet" href="{% static 'vendor/phosphor/phosphor.css' %}?v=10e54474">
+<link rel="stylesheet" href="{% static 'vendor/phosphor/phosphor.css' %}?v=abaca106">
 <link rel="stylesheet" href="{% static 'css/chambatex.css' %}?v={{ static_v.css }}">
 </head>
 <body data-autenticado="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-rol="{{ user.rol|default:'' }}" data-tiene-ficha="{% if user.is_authenticated and user.tiene_ficha_propia %}1{% else %}0{% endif %}" data-onboarding-journey="">

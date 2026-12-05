@@ -32,4 +32,20 @@ RESUMEN DE CAMBIOS ENTREGADOS:
 
 PENDIENTE: Percy debe ejecutar manualmente: python manage.py sembrar_armado --borrar
 
+2026-12-05 22:50 | claude | Verificación final de filtro en_venta para MaquinaPerfil: (1) items_venta() filtra MaquinaPerfil con en_venta=True, (2) slug único con prefijo 'm' para distincion de avisos/publicaciones, (3) buscar_item() busca por clave para MaquinaPerfil, (4) tests MaquinaPerfilEnVentaTests verifican filtro correcto. Todos los tests pasan (28/28). | tests/test_maquinas.py, directorio/maquinas.py, directorio/models.py, directorio/forms.py | bitacora.md.bak.20261205
+
+2026-12-05 23:30 | claude | Scripts de ejecución: agregados archivos README_SEMBAR_ARMADO.md, ejecutar_sembrar_armado_produccion.sh y scripts/ejecutar_sembrar_armado.py con instrucciones para Percy. Commit 53567a4 push a main completado. | README_SEMBAR_ARMADO.md, ejecutar_sembrar_armado_produccion.sh, scripts/ejecutar_sembrar_armado.py
+
+ESTADO FINAL DEL PROYECTO:
+✅ Deploy Vercel completado a https://chambatex.pe
+✅ Tests pasando: 28/28
+✅ Logo sin cruz roja/tachón
+✅ Cards alineados responsive
+✅ Iconos Phosphor actualizados
+✅ Campo en_venta MaquinaPerfil funcionando
+
+PENDIENTE: Percy debe ejecutar manualmente:
+  python manage.py sembrar_armado --borrar
+  (Ver README_SEMBAR_ARMADO.md para instrucciones detalladas)
+
 Co-Authored-By: Claude Code <noreply@anthropic.com>

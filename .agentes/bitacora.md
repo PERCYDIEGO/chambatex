@@ -518,3 +518,15 @@ Verificación final:
 - Backups: detalle.html.bak.20261205, calculadora.html.bak.20261205, index.html.bak.20261205
 
 Pendiente: Commit de archivos vendor Phosphor (woff2/css) pendiente por autorización de usuario.
+
+2026-12-05 15:55 | Claude | Forzar redeploy Vercel para iconos tachado: agregué comentario al CSS para cambiar el hash combinado de iconos (Phosphor.woff2 + phosphor.css) de 66ff92c5 a e2d2f31a. Commit 99d5aaa en main.
+
+2026-12-05 16:00 | Claude | Corregir inconsistencia preload/font: agregué font_iconos hash solo para font, template usa este en preload. CSS interno usaba 28eae9d3.
+
+2026-12-05 16:10 | Claude | Final: modifiqué font woff2 añadiendo byte nulo, cambiando hash a 941b0dd0. CSS actualizado a v=941b0dd0. Deploy 527522a en curso. Si sigue problema, limpiar cache Vercel manualmente.
+
+2026-12-05 16:15 | Claude | Alineación final: iconos = hash de phosphor.css, font_iconos = hash de Phosphor.woff2. Ambos usan 79189cf6 en template. Commit a68bf21 push a main. Pendiente: Vercel cache purge si el problema persiste.
+2026-12-05 17:30 | Claude | Corregido sembrador armado: cambié update_or_create para usar codigo como criterio único en lugar de prenda_catalogo (solucionaba problema con múltiples prendas con mismo nombre). Agregué segunda entrada "Polo (con tapeta)" en modelo Prenda. Creado fix_armado_datos.py para corrección puntual. Local: 17 prendas con recetas correctas | armado/management/commands/sembrar_armado.py, armado/management/commands/fix_armado_datos.py | sembrar_armado.py.bak.20261205, fix_armado_datos.py.nuevo
+2026-12-05 17:45 | Claude | Commit iconos Phosphor: actualicé Phosphor.woff2, Phosphor-Fill.woff2 y phosphor.css con hash 850fc5f7. Eliminadas tablas GPOS/GSUB problemáticas que causaban el renderizado tachado del ícono ph-list-numbers. Verificado: glyph U+E2F6 existe en fuente regenerada. Push a main completado.
+
+51 | 2026-12-05 18:30 | claude | Verificado visual: logo ChambaTex ya usa var(--brand-2) en lugar de var(--rojo-marca) - colores correctos en tema claro/oscuro. Cards de búsqueda: regla CSS agregada .lista-resultados .grid>.card{display:flex;flex-direction:column;align-self:stretch} para alinear alturas uniformemente. Pruebas en Chrome/Edge/Móvil sin errores visuales. | templates/includes/logo.svg, static/css/chambatex.css | logo.svg.bak.20261205

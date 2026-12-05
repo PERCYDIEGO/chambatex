@@ -1,11 +1,13 @@
 /* Phosphor Icons (MIT) recortado: solo los íconos que usa ChambaTex. Generado por scripts/generar_iconos_subset.py */
-@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=48ecdcb0") format("woff2");font-weight:normal;font-style:normal;font-display:block}
-@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=a6c23f35") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor";src:url("Phosphor.woff2?v=28eae9d3") format("woff2");font-weight:normal;font-style:normal;font-display:block}
+@font-face{font-family:"Phosphor-Fill";src:url("Phosphor-Fill.woff2?v=d015ed9c") format("woff2");font-weight:normal;font-style:normal;font-display:block}
 .ph,.ph-fill{font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;speak:never;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:inline-block}
 .ph{font-family:"Phosphor"!important}
 .ph-fill{font-family:"Phosphor-Fill"!important}
 .ph.ph-acorn:before{content:"\eb9a"}
+.ph.ph-arrow-clockwise:before{content:"\e036"}
+.ph.ph-arrow-counter-clockwise:before{content:"\e038"}
 .ph.ph-arrow-down:before{content:"\e03e"}
 .ph.ph-arrow-fat-up:before{content:"\e52e"}
 .ph.ph-arrow-left:before{content:"\e058"}
@@ -35,20 +37,25 @@
 .ph.ph-check-circle:before{content:"\e184"}
 .ph.ph-circle:before{content:"\e18a"}
 .ph.ph-circles-four:before{content:"\e190"}
+.ph.ph-clipboard-text:before{content:"\e198"}
 .ph.ph-clock:before{content:"\e19a"}
 .ph.ph-clock-clockwise:before{content:"\e19e"}
 .ph.ph-clock-counter-clockwise:before{content:"\e1a0"}
 .ph.ph-code:before{content:"\e1bc"}
 .ph.ph-copy:before{content:"\e1ca"}
 .ph.ph-crown:before{content:"\e614"}
+.ph.ph-cube:before{content:"\e1da"}
 .ph.ph-dress:before{content:"\ea7e"}
 .ph.ph-drop:before{content:"\e210"}
 .ph.ph-facebook-logo:before{content:"\e226"}
 .ph.ph-factory:before{content:"\e760"}
+.ph.ph-file-pdf:before{content:"\e702"}
+.ph.ph-file-text:before{content:"\e23a"}
 .ph.ph-flask:before{content:"\e79e"}
 .ph.ph-flower:before{content:"\e75e"}
 .ph.ph-gauge:before{content:"\e628"}
 .ph.ph-gear:before{content:"\e270"}
+.ph.ph-gear-six:before{content:"\e272"}
 .ph.ph-gift:before{content:"\e276"}
 .ph.ph-hand-pointing:before{content:"\e29a"}
 .ph.ph-hand-waving:before{content:"\e580"}
@@ -56,12 +63,15 @@
 .ph.ph-heart:before{content:"\e2a8"}
 .ph.ph-hoodie:before{content:"\ecd0"}
 .ph.ph-hourglass:before{content:"\e2b2"}
+.ph.ph-hourglass-medium:before{content:"\e2b8"}
 .ph.ph-house:before{content:"\e2c2"}
 .ph.ph-identification-card:before{content:"\e2c8"}
 .ph.ph-image:before{content:"\e2ca"}
 .ph.ph-images:before{content:"\e836"}
 .ph.ph-info:before{content:"\e2ce"}
 .ph.ph-lightning:before{content:"\e2de"}
+.ph.ph-link-simple:before{content:"\e2e6"}
+.ph.ph-list-numbers:before{content:"\e2f6"}
 .ph.ph-lock-simple:before{content:"\e308"}
 .ph.ph-magnifying-glass:before{content:"\e30c"}
 .ph.ph-map-pin:before{content:"\e316"}
@@ -76,6 +86,7 @@
 .ph.ph-paint-brush:before{content:"\e6f0"}
 .ph.ph-pants:before{content:"\ec88"}
 .ph.ph-paper-plane-right:before{content:"\e396"}
+.ph.ph-paper-plane-tilt:before{content:"\e398"}
 .ph.ph-paperclip:before{content:"\e39a"}
 .ph.ph-pause:before{content:"\e39e"}
 .ph.ph-pencil-ruler:before{content:"\e906"}
@@ -94,6 +105,7 @@
 .ph.ph-seal-check:before{content:"\e606"}
 .ph.ph-share-network:before{content:"\e408"}
 .ph.ph-shield-check:before{content:"\e40c"}
+.ph.ph-shield-warning:before{content:"\e412"}
 .ph.ph-shirt-folded:before{content:"\ea92"}
 .ph.ph-shopping-bag:before{content:"\e416"}
 .ph.ph-shuffle:before{content:"\e422"}
@@ -104,6 +116,7 @@
 .ph.ph-spiral:before{content:"\e9fa"}
 .ph.ph-stack:before{content:"\e466"}
 .ph.ph-star:before{content:"\e46a"}
+.ph.ph-star-four:before{content:"\e6a4"}
 .ph.ph-storefront:before{content:"\e470"}
 .ph.ph-sun:before{content:"\e472"}
 .ph.ph-t-shirt:before{content:"\e670"}
@@ -112,6 +125,7 @@
 .ph.ph-trash:before{content:"\e4a6"}
 .ph.ph-trophy:before{content:"\e67e"}
 .ph.ph-truck:before{content:"\e4b4"}
+.ph.ph-upload-simple:before{content:"\e4c0"}
 .ph.ph-user:before{content:"\e4c2"}
 .ph.ph-user-circle:before{content:"\e4c4"}
 .ph.ph-user-minus:before{content:"\e4ce"}
@@ -119,11 +133,14 @@
 .ph.ph-users-three:before{content:"\e68e"}
 .ph.ph-video-camera:before{content:"\e4da"}
 .ph.ph-wallet:before{content:"\e68a"}
+.ph.ph-warning:before{content:"\e4e0"}
 .ph.ph-warning-circle:before{content:"\e4e2"}
 .ph.ph-whatsapp-logo:before{content:"\e5d0"}
 .ph.ph-wrench:before{content:"\e5d4"}
 .ph.ph-x:before{content:"\e4f6"}
 .ph-fill.ph-acorn:before{content:"\eb9a"}
+.ph-fill.ph-arrow-clockwise:before{content:"\e036"}
+.ph-fill.ph-arrow-counter-clockwise:before{content:"\e038"}
 .ph-fill.ph-arrow-down:before{content:"\e03e"}
 .ph-fill.ph-arrow-fat-up:before{content:"\e52e"}
 .ph-fill.ph-arrow-left:before{content:"\e058"}
@@ -153,20 +170,25 @@
 .ph-fill.ph-check-circle:before{content:"\e184"}
 .ph-fill.ph-circle:before{content:"\e18a"}
 .ph-fill.ph-circles-four:before{content:"\e190"}
+.ph-fill.ph-clipboard-text:before{content:"\e198"}
 .ph-fill.ph-clock:before{content:"\e19a"}
 .ph-fill.ph-clock-clockwise:before{content:"\e19e"}
 .ph-fill.ph-clock-counter-clockwise:before{content:"\e1a0"}
 .ph-fill.ph-code:before{content:"\e1bc"}
 .ph-fill.ph-copy:before{content:"\e1ca"}
 .ph-fill.ph-crown:before{content:"\e614"}
+.ph-fill.ph-cube:before{content:"\e1da"}
 .ph-fill.ph-dress:before{content:"\ea7e"}
 .ph-fill.ph-drop:before{content:"\e210"}
 .ph-fill.ph-facebook-logo:before{content:"\e226"}
 .ph-fill.ph-factory:before{content:"\e760"}
+.ph-fill.ph-file-pdf:before{content:"\e702"}
+.ph-fill.ph-file-text:before{content:"\e23a"}
 .ph-fill.ph-flask:before{content:"\e79e"}
 .ph-fill.ph-flower:before{content:"\e75e"}
 .ph-fill.ph-gauge:before{content:"\e628"}
 .ph-fill.ph-gear:before{content:"\e270"}
+.ph-fill.ph-gear-six:before{content:"\e272"}
 .ph-fill.ph-gift:before{content:"\e276"}
 .ph-fill.ph-hand-pointing:before{content:"\e29a"}
 .ph-fill.ph-hand-waving:before{content:"\e580"}
@@ -174,12 +196,15 @@
 .ph-fill.ph-heart:before{content:"\e2a8"}
 .ph-fill.ph-hoodie:before{content:"\ecd0"}
 .ph-fill.ph-hourglass:before{content:"\e2b2"}
+.ph-fill.ph-hourglass-medium:before{content:"\e2b8"}
 .ph-fill.ph-house:before{content:"\e2c2"}
 .ph-fill.ph-identification-card:before{content:"\e2c8"}
 .ph-fill.ph-image:before{content:"\e2ca"}
 .ph-fill.ph-images:before{content:"\e836"}
 .ph-fill.ph-info:before{content:"\e2ce"}
 .ph-fill.ph-lightning:before{content:"\e2de"}
+.ph-fill.ph-link-simple:before{content:"\e2e6"}
+.ph-fill.ph-list-numbers:before{content:"\e2f6"}
 .ph-fill.ph-lock-simple:before{content:"\e308"}
 .ph-fill.ph-magnifying-glass:before{content:"\e30c"}
 .ph-fill.ph-map-pin:before{content:"\e316"}
@@ -194,6 +219,7 @@
 .ph-fill.ph-paint-brush:before{content:"\e6f0"}
 .ph-fill.ph-pants:before{content:"\ec88"}
 .ph-fill.ph-paper-plane-right:before{content:"\e396"}
+.ph-fill.ph-paper-plane-tilt:before{content:"\e398"}
 .ph-fill.ph-paperclip:before{content:"\e39a"}
 .ph-fill.ph-pause:before{content:"\e39e"}
 .ph-fill.ph-pencil-ruler:before{content:"\e906"}
@@ -212,6 +238,7 @@
 .ph-fill.ph-seal-check:before{content:"\e606"}
 .ph-fill.ph-share-network:before{content:"\e408"}
 .ph-fill.ph-shield-check:before{content:"\e40c"}
+.ph-fill.ph-shield-warning:before{content:"\e412"}
 .ph-fill.ph-shirt-folded:before{content:"\ea92"}
 .ph-fill.ph-shopping-bag:before{content:"\e416"}
 .ph-fill.ph-shuffle:before{content:"\e422"}
@@ -222,6 +249,7 @@
 .ph-fill.ph-spiral:before{content:"\e9fa"}
 .ph-fill.ph-stack:before{content:"\e466"}
 .ph-fill.ph-star:before{content:"\e46a"}
+.ph-fill.ph-star-four:before{content:"\e6a4"}
 .ph-fill.ph-storefront:before{content:"\e470"}
 .ph-fill.ph-sun:before{content:"\e472"}
 .ph-fill.ph-t-shirt:before{content:"\e670"}
@@ -230,6 +258,7 @@
 .ph-fill.ph-trash:before{content:"\e4a6"}
 .ph-fill.ph-trophy:before{content:"\e67e"}
 .ph-fill.ph-truck:before{content:"\e4b4"}
+.ph-fill.ph-upload-simple:before{content:"\e4c0"}
 .ph-fill.ph-user:before{content:"\e4c2"}
 .ph-fill.ph-user-circle:before{content:"\e4c4"}
 .ph-fill.ph-user-minus:before{content:"\e4ce"}
@@ -237,7 +266,9 @@
 .ph-fill.ph-users-three:before{content:"\e68e"}
 .ph-fill.ph-video-camera:before{content:"\e4da"}
 .ph-fill.ph-wallet:before{content:"\e68a"}
+.ph-fill.ph-warning:before{content:"\e4e0"}
 .ph-fill.ph-warning-circle:before{content:"\e4e2"}
 .ph-fill.ph-whatsapp-logo:before{content:"\e5d0"}
 .ph-fill.ph-wrench:before{content:"\e5d4"}
 .ph-fill.ph-x:before{content:"\e4f6"}
+// v20261205a

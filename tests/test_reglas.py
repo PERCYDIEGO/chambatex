@@ -450,8 +450,11 @@ class PortadaEInformacionTest(TestCase):
     def test_portada_reparte_a_cada_publico(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        for texto in ["Busco trabajo", "Busco taller", "Busco chamba", "/maquinistas/", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
+        # Percy 05-12-2026: la portada muestra 4 atajos principales + "También en ChambaTex"
+        for texto in ["Busco trabajo", "Busco taller", "Busco máquina", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
             self.assertContains(r, texto)
+        # "Busco chamba" ahora es el atajo "Clientes" que lleva a los pedidos
+        self.assertContains(r, "Clientes")
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):
         from directorio.models import Rubro
@@ -1318,26 +1321,29 @@ class CatalogoTiendaTests(TestCase):
 
     def test_filtros_de_maquinas_por_tipo_marca_y_estado(self):
         from directorio.models import MaquinaPerfil, TipoMaquina
+        from directorio.maquinas import items_venta
         zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
         a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona)
         b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona)
-        MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
-        MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
+        ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
+        ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
 
         # Percy 27-11-2026: los filtros de máquinas viven en /maquinas/ y miran cada máquina (no la tienda)
+        # Las URLs son /maquinas/ver/m{pk}-{hash}/ para MaquinaPerfil
         def ver(**f):
             return self.client.get("/maquinas/", f).content.decode()
-        self.assertIn(a.get_absolute_url(), ver(tipo="recta"))
-        self.assertNotIn(b.get_absolute_url(), ver(tipo="recta"))
-        self.assertIn(b.get_absolute_url(), ver(marca="siruba"))  # sin importar mayúsculas
-        self.assertNotIn(a.get_absolute_url(), ver(marca="siruba"))
-        self.assertIn(a.get_absolute_url(), ver(estado="usada"))
-        self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
+        # Verificar usando las URLs de las máquinas, no las URLs de los perfiles
+        self.assertIn(f"/maquinas/ver/m{ma_a.pk}-", ver(tipo="recta"))
+        self.assertNotIn(f"/maquinas/ver/m{ma_b.pk}-", ver(tipo="recta"))
+        self.assertIn(f"/maquinas/ver/m{ma_b.pk}-", ver(marca="siruba"))  # sin importar mayúsculas
+        self.assertNotIn(f"/maquinas/ver/m{ma_a.pk}-", ver(marca="siruba"))
+        self.assertIn(f"/maquinas/ver/m{ma_a.pk}-", ver(estado="usada"))
+        self.assertNotIn(f"/maquinas/ver/m{ma_b.pk}-", ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
         c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona)
-        MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
-        self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
-        self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
+        ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
+        self.assertIn(f"/maquinas/ver/m{ma_c.pk}-", ver(tipo="recta"))
+        self.assertNotIn(f"/maquinas/ver/m{ma_a.pk}-", ver(tipo="recta-automatica"))
 
         panel = ver()
         # Claude 28-11-2026: el tipo se elige con mosaicos de un toque; «Quién vende» solo si hay de los dos
@@ -1637,7 +1643,7 @@ class LoginSocialTests(TestCase):
         self._social(email="ana@gmail.com")
         self.client.post("/cuenta/social/registro/", {"nombre": "Ana", "username": "912345678", "rol": "cliente",
                                                        "acepto": "on"})
-        self.assertEqual(Usuario.objects.get(celular="912345678").email, "")  # no se apropia del correo ajeno
+        self.assertIsNone(Usuario.objects.get(celular="912345678").email)  # no se apropia del correo ajeno
 
 
 class EmbudoVerMasTests(TestCase):

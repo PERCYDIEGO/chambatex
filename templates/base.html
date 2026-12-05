@@ -28,7 +28,7 @@
 <link rel="manifest" href="{% static 'site.webmanifest' %}">
 {# Council móvil 18-11-2026: fuentes e íconos propios y recortados (antes ~450 KB de Google y unpkg; ahora ~90 KB) #}
 <link rel="preload" href="{% static 'vendor/fuentes/instrument.woff2' %}?v={{ static_v.fuente }}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{% static 'vendor/phosphor/Phosphor.woff2' %}?v={{ static_v.iconos }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'vendor/phosphor/Phosphor.woff2' %}?v={{ static_v.font_iconos }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{% static 'vendor/fuentes/fuentes.css' %}?v={{ static_v.css }}">
 <link rel="stylesheet" href="{% static 'vendor/phosphor/phosphor.css' %}?v={{ static_v.iconos }}">
 <link rel="stylesheet" href="{% static 'css/chambatex.css' %}?v={{ static_v.css }}">

@@ -7,7 +7,7 @@ from django.test import TestCase
 from avisos.models import Aviso
 from cuentas.models import Usuario
 from directorio.maquinas import clasificar
-from directorio.models import Perfil, Zona
+from directorio.models import MaquinaPerfil, Perfil, Zona
 
 
 def tienda(nombre, textos, imgs=None, zona=None):
@@ -244,9 +244,39 @@ class CatalogoDelVendedorTests(TestCase):
 
     def test_el_catalogo_pegado_no_suma_tipos(self):
         cola = ("\n✅️Compra y venta de máquinas de coser Remalladora Recubridora, recta , ojaladora, multiagujas, "
-                "todo tipo de máquina de coser todas las marcas recojo a domicilio")
+                "todo tipo de máquina de coser todas las marcas recoyo a domicilio")
         self.assertEqual(clasificar("REMALLADORA JUKI OPERATIVA S/29 La Victoria" + cola)["tipos"], ["remalladora"])
         self.assertEqual(clasificar("OJALADORA JUKI OCASIÓN OPERATIVA S/6.000" + cola)["tipos"], ["ojaladora"])
+
+
+class MaquinaPerfilEnVentaTests(TestCase):
+    """Percy 05-12-2026: solo las máquinas con en_venta=True deben aparecer en /maquinas/."""
+
+    def setUp(self):
+        from datetime import date
+        self.zona = Zona.objects.filter(slug="san-juan-de-lurigancho").first() or Zona.objects.create(nombre="SJL", slug="sjl")
+
+    def test_maquinaperfil_sin_en_venta_no_aparece_en_maquinas(self):
+        """Un taller que declara que 'poseo' una máquina (en_venta=False) no debe aparecer en /maquinas/."""
+        from directorio.models import TipoMaquina, Tipo
+        tm = TipoMaquina.objects.get(slug="recta-automatica")
+        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Posee", zona=self.zona, activo=True,
+                                  ultimo_anuncio=date.today())
+        # MaquinaPerfil con en_venta=False (por defecto)
+        MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=False)
+        # No aparece en /maquinas/
+        self.assertNotIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
+
+    def test_maquinaperfil_con_en_venta_si_aparece_en_maquinas(self):
+        """Un taller que declara que 'vende' una máquina (en_venta=True) debe aparecer en /maquinas/."""
+        from directorio.models import TipoMaquina, Tipo
+        tm = TipoMaquina.objects.get(slug="recta-automatica")
+        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Vende", zona=self.zona, activo=True,
+                                  ultimo_anuncio=date.today())
+        # MaquinaPerfil con en_venta=True
+        MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
+        # Aparece en /maquinas/
+        self.assertIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]

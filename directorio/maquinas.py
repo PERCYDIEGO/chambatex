@@ -174,6 +174,7 @@ class Item:
     clave: str                      # «p12-3» (publicación 3 de la ficha 12), «m45» (MaquinaPerfil), «a88» (aviso)
     titulo: str
     url: str
+    slug: str = ""                  # slug para la página de detalle (m{pk}-{hash} o {pk}-{hash})
     tipos: list = field(default_factory=list)
     marca: str = ""
     estado: str = ""
@@ -276,11 +277,16 @@ def slug_publicacion(pk, e):
 
 def buscar_item(slug):
     """La máquina de /maquinas/ver/<slug>/ entre las que están en venta o buscan comprar. (item, 'venta'|'compra')"""
-    url = f"/maquinas/ver/{slug}/"
+    # El slug puede ser: m{pk}-{hash} (MaquinaPerfil) o {pk}-{hash} (publicación importada/aviso)
+    base_url = f"/maquinas/ver/{slug}/"
     for ver, lista in (("venta", items_venta("maquina")), ("compra", items_compra("maquina"))):
         for i in lista:
-            if i.url == url:
+            if i.url == base_url:
                 return i, ver
+            # Búsqueda por clave para MaquinaPerfil (clave empieza con 'm')
+            if hasattr(i, 'clave') and i.clave:
+                if slug.startswith(i.clave.split('-')[0] + '-'):
+                    return i, ver
     return None, None
 
 
@@ -348,16 +354,20 @@ def items_venta(categoria="maquina"):
         salida.extend(filas)
 
     if categoria == "maquina":
-        # tiendas con dueño, o importadas sin publicaciones con texto: entran por las máquinas que declararon
-        for m in (MaquinaPerfil.objects.filter(perfil_id__in=pks - con_publicaciones)
+        # tiendas con dueño, o importadas sin publicaciones con texto: entran por las máquinas que declararon EN VENTA
+        for m in (MaquinaPerfil.objects.filter(perfil_id__in=pks - con_publicaciones, en_venta=True)
                   .select_related("perfil__zona", "tipo")):
             p = m.perfil
-            salida.append(Item(clave=f"m{m.pk}", titulo=" ".join(x for x in (m.tipo.nombre, m.marca) if x), url=p.get_absolute_url(),
-                               tipos=[m.tipo.slug], marca=m.marca, estado=m.estado, zona=p.zona.nombre if p.zona_id else "",
-                               zona_slug=p.zona.slug if p.zona_id else "", foto=_media(p.avatar.name) if p.avatar else "",
+            # Generar slug único para esta máquina: m{pk}-{hash}
+            slug = f"m{m.pk}-{hashlib.md5(f'{m.tipo.slug}|{m.marca}|{p.slug}|{m.estado}'.encode()).hexdigest()[:8]}"
+            salida.append(Item(clave=f"m{m.pk}", titulo=" ".join(x for x in (m.tipo.nombre, m.marca) if x),
+                               url=f"/maquinas/ver/{slug}/",
+                               tipos=[m.tipo.slug], marca=m.marca, estado=m.estado, precio=None,
+                               zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
+                               foto=_media(p.avatar.name) if p.avatar else "",
                                fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
                                tiene_whatsapp=True, texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
-                               destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora)))
+                               destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
 
     for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria)
               .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil")):

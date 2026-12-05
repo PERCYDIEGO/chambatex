@@ -172,9 +172,11 @@ class PerfilForm(forms.ModelForm):
 class MaquinaPerfilForm(forms.ModelForm):
     class Meta:
         model = MaquinaPerfil
-        fields = ["tipo", "marca", "estado", "cantidad"]
-        labels = {"tipo": "Tipo de máquina", "marca": "Marca", "estado": "Estado", "cantidad": "Cantidad"}
-        widgets = {"cantidad": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"})}
+        fields = ["tipo", "marca", "estado", "cantidad", "en_venta"]
+        labels = {"tipo": "Tipo de máquina", "marca": "Marca", "estado": "Estado", "cantidad": "Cantidad",
+                  "en_venta": "¿Esta máquina está en venta?"}
+        widgets = {"cantidad": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
+                   "en_venta": forms.CheckboxInput(attrs={"class": "form-checkbox"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

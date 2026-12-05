@@ -513,6 +513,9 @@ class MaquinaPerfil(models.Model):
     marca = models.CharField("marca", max_length=40, blank=True)
     estado = models.CharField("estado", max_length=16, choices=Estado.choices, blank=True, db_index=True)
     cantidad = models.PositiveSmallIntegerField(default=1)
+    # Percy 05-12-2026: diferencia entre "poseo" (máquinas que el taller tiene) y "vendo" (máquinas que el taller ofrece)
+    en_venta = models.BooleanField("en venta", default=False, db_index=True,
+                                    help_text="Solo las máquinas marcadas como 'en venta' aparecen en /maquinas/")
 
     class Meta:
         verbose_name = "máquina"

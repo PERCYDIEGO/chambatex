@@ -122,7 +122,7 @@ def _portada_real():
                 "taller": {"foto": taller_con_foto.fotos.first().imagen.url if taller_con_foto and taller_con_foto.fotos.exists() else None},
                 "chamba": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
                 "personal": {"foto": personal_con_foto.fotos.first().imagen.url if personal_con_foto and personal_con_foto.fotos.exists() else None},
-                "maquina": {"foto": maquina_con_foto.fotos.first().imagen.url if maquina_con_foto and maquina_con_foto.fotos.exists() else None},
+                "maquina": {"foto": maquina_con_foto.foto if maquina_con_foto and maquina_con_foto.foto else None},
             },
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),

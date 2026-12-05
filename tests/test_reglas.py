@@ -450,7 +450,7 @@ class PortadaEInformacionTest(TestCase):
     def test_portada_reparte_a_cada_publico(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        for texto in ["Busco trabajo", "Busco taller", "Busco personal", "/maquinistas/", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
+        for texto in ["Busco trabajo", "Busco taller", "Busco chamba", "/maquinistas/", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
             self.assertContains(r, texto)
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):
@@ -1321,8 +1321,8 @@ class CatalogoTiendaTests(TestCase):
         zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
         a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona)
         b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona)
-        MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada")
-        MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva")
+        MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
+        MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
 
         # Percy 27-11-2026: los filtros de máquinas viven en /maquinas/ y miran cada máquina (no la tienda)
         def ver(**f):
@@ -1335,7 +1335,7 @@ class CatalogoTiendaTests(TestCase):
         self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
         c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona)
-        MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack")
+        MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
         self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
         self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
 
@@ -1351,7 +1351,7 @@ class CatalogoTiendaTests(TestCase):
         from directorio.models import MaquinaPerfil, Rubro, TipoMaquina
         zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
         tienda = Perfil.objects.create(tipo="tienda", nombre="Máquinas y telas Lima", origen="registro", zona=zona)
-        MaquinaPerfil.objects.create(perfil=tienda, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada")
+        MaquinaPerfil.objects.create(perfil=tienda, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
         tienda.rubros.set(Rubro.objects.filter(slug="telas"))
 
         html = self.client.get("/").content.decode()

@@ -52,7 +52,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         PARTICULAR = "particular", "Compro o vendo (sin tienda)"
 
     celular = models.CharField(max_length=9, unique=True, validators=[celular_valido])
-    email = models.EmailField("correo", blank=True)
+    email = models.EmailField("correo", blank=True, null=True)
     nombre = models.CharField(max_length=80)
     rol = models.CharField(max_length=12, choices=Rol.choices, default=Rol.TALLER)
     celular_verificado = models.BooleanField(default=False)

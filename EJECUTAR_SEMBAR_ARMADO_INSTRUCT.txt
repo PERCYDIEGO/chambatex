@@ -1,0 +1,45 @@
+# INSTRUCCIONES PARA EJECUTAR SEMBRADOR ARMADO
+
+## Qué hace
+Puebla la base de datos con precios de maquilaje correctos:
+- Polo básico: S/ 2.50
+- Polo con tapeta: S/ 2.75
+- Casaca bomber: S/ 8.00, etc.
+
+## Cómo ejecutar
+1. Asegúrate de que el servidor esté detenido
+2. Conéctate al directorio correcto:
+   ```
+   cd D:\proyectos\chambatex
+   ```
+
+3. Ejecuta el comando:
+   ```
+   .venv\Scripts\python.exe manage.py sembrar_armado --borrar
+   ```
+
+4. O con los ambientes necesarios:
+   ```bat
+   set DATABASE_URL=postgresql://postgres:TaB7a2ZlpocW8-KiOPyEa7jiqYlcI_3u@aws-1-sa-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true
+   set SECRET_KEY=TU_SECRET_KEY_DE_PRODUCCION
+   set DEBUG=False
+   set ALLOWED_HOSTS=chambatex.pe,www.chambatex.pe
+
+   .venv\Scripts\python.exe manage.py sembrar_armado --borrar
+   ```
+
+## Qué se crea
+- PrendaArmado para 17 tipos de prendas
+- OperacionArmado para ~60 operaciones
+- RecetaPrenda con costo_referencia_total (precio maquilaje)
+- RecetaOperacion vinculando operaciones a prendas
+
+## Verificación
+- Visitar: https://www.chambatex.pe/armado/polo-basico/
+- Debe mostrar: "Maquilaje: S/ 2.50"
+
+## Archivos modificados
+- armado/views.py (usar costo_maquilaje)
+- armado/templates/armado/*.html (mostrar precios)
+- static/css/chambatex.css (estilos .precio-maquilaje)
+- tests/test_armado.py (nuevas pruebas)

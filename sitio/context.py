@@ -20,7 +20,7 @@ def _versiones():
                 pass
         return m.hexdigest()[:8]
     return {"css": h("css/chambatex.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
-            "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/Phosphor.woff2", "vendor/phosphor/phosphor.css"),
+            "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/phosphor.css"),
             "font_iconos": h("vendor/phosphor/Phosphor.woff2"),
             "qr": h(RUTA_QR_REPO)}
 

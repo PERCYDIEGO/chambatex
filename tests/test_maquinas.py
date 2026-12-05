@@ -274,9 +274,9 @@ class MaquinaPerfilEnVentaTests(TestCase):
         p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Vende", zona=self.zona, activo=True,
                                   ultimo_anuncio=date.today())
         # MaquinaPerfil con en_venta=True
-        MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
-        # Aparece en /maquinas/
-        self.assertIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
+        mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
+        # Aparece en /maquinas/ (usando pk de MaquinaPerfil con prefijo m)
+        self.assertIn(f'/maquinas/ver/m{mp.pk}-', self.client.get("/maquinas/").content.decode())
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]

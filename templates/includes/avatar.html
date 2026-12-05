@@ -1,8 +1,16 @@
 {% load chambatex %}{# Avatar de una ficha: su foto/logo o su personaje ilustrado (18-11-2026). tam: sm | md | lg #}
 {# 25-11-2026: la insignia de abajo dice el TIPO (taller, maquinista, servicio, tienda) con su color; el sello de verificado va arriba #}
-<span class="av av-{{ tam|default:'md' }} {{ perfil|clase_tipo }}{% if perfil.muy_recomendado %} av-top{% endif %}{% if not perfil.avatar %} av-ilustrado{% endif %}" aria-hidden="true">
-  {% if perfil.avatar %}<img src="{{ perfil.avatar.url }}" alt="" loading="lazy" decoding="async">
-  {% else %}{{ perfil|personaje }}{% endif %}
+{# Council 04-12-2026 (A11y BLOQUEANTE #1): alt descriptivo en avatar; si es ilustrado, aria-hidden en contenedor #}
+{% if perfil.avatar %}
+<span class="av av-{{ tam|default:'md' }} {{ perfil|clase_tipo }}{% if perfil.muy_recomendado %} av-top{% endif %}" aria-hidden="true">
+  <img src="{{ perfil.avatar.url }}" alt="{{ perfil.titulo_publico|default:'Foto de perfil' }}" loading="lazy" decoding="async">
   {% if perfil.verificado and tam != "sm" %}<span class="av-check"><i class="ph-fill ph-seal-check"></i></span>{% endif %}
   <span class="av-oficio"><i class="ph-fill {{ perfil|icono_tipo }}"></i></span>
 </span>
+{% else %}
+<span class="av av-{{ tam|default:'md' }} {{ perfil|clase_tipo }}{% if perfil.muy_recomendado %} av-top{% endif %} av-ilustrado" aria-hidden="true">
+  {{ perfil|personaje }}
+  {% if perfil.verificado and tam != "sm" %}<span class="av-check"><i class="ph-fill ph-seal-check"></i></span>{% endif %}
+  <span class="av-oficio"><i class="ph-fill {{ perfil|icono_tipo }}"></i></span>
+</span>
+{% endif %}

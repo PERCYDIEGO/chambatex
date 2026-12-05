@@ -1,8 +1,9 @@
 {% load chambatex %}{% firstof sin_foto_ajena "" as ajena %}{% with f=perfil.fotos.all|first anuncio=perfil|foto_anuncio:ajena %}
 {# Portada de la tarjeta: foto del dueño > foto de su anuncio (referencia, 18-11-2026) > mosaico de color con su prenda #}
+{# Council 04-12-2026 (A11y BLOQUEANTE #2): alt descriptivo en thumbnails #}
 <div class="thumb{% if not f and not anuncio %} sin-foto{% elif not f %} thumb-anuncio{% endif %}" {% if not f and not anuncio %}style="--h:{{ perfil|tono_ficha }}"{% elif not f %}style="--img:url('{{ anuncio|media_url }}')"{% endif %}>
-  {% if f %}<img src="{{ f.imagen.url }}" alt="" loading="lazy" decoding="async">
-  {% elif anuncio %}<img src="{{ anuncio|media_url }}" alt="" loading="lazy" decoding="async"><span class="thumb-fuente">Foto de su anuncio</span>
+  {% if f %}<img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }} de {{ perfil.titulo_publico }}" loading="lazy" decoding="async">
+  {% elif anuncio %}<img src="{{ anuncio|media_url }}" alt="Afiche del aviso {{ anuncio.titulo }}" loading="lazy" decoding="async"><span class="thumb-fuente">Foto de su anuncio</span>
   {% else %}
     <span class="sin-foto-txt" aria-hidden="true"><i class="ph {{ perfil|icono_ficha }} icono"></i>
       {% if perfil.tipo == "tienda" and perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>

@@ -7,42 +7,47 @@
 {% comment %} Claude 30-11-2026 (Percy «si»: portada en 5 bloques para gente con poca experiencia digital):
    1) qué necesitas hoy · 2) lo nuevo de hoy (mural) · 3) pedidos para talleres · 4) publica gratis en 3 pasos · 5) ¿dudas?
    El resto (servicios, máquinas, insumos, zonas, destacados, preguntas, precios, guías) vive en «Buscar» y en el menú. {% endcomment %}
-<section class="home-hero hero2">
+<section class="home-hero hero2"{% if hero_img %} style="--hero-img:url('{{ hero_img }}')"{% endif %}>
   <div class="hero2-grid">
     <div class="hero-body">
       {# Claude 03-12-2026 (Percy «sale todo feo»): quité la píldora de arriba; el mismo número ya sale en «Busco chamba» y en la pizarra #}
       <h1>¿Qué estás buscando?</h1>
       <p class="hero-sub">Talleres, chamba, servicios y máquinas de Gamarra y Lima. <b>Gratis.</b></p>
       <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get" data-tour="buscar">
-        <label class="search-field">
+        <label class="search-field" for="q-home">
           <span class="search-titulo">¿Qué buscas? Taller, chamba, servicio o máquina</span>
-          <span class="search-fila"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search"></span>
+          <span class="search-fila"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input id="q-home" name="q" value="{{ q_home }}" list="dl-acc" placeholder="Ej.: polos, bordado, Gamarra" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search"></span>
         </label>
         <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
       </form>
       <datalist id="dl-acc">{% include "includes/_autocomplete.html" with autocomplete=autocomplete %}</datalist>
       <nav class="atajos" aria-label="Qué quieres hacer">
-        <a class="atajo atajo-chamba" href="{% url 'directorio:explorar' 'talleres' %}?personal=1" data-tour="chamba">
-          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-          <b>Busco chamba</b>
-          <span>{% if n_chamba %}{{ n_chamba|intcomma }} talleres buscan personal{% else %}Talleres que buscan personal{% endif %}</span>
-        </a>
-        <a class="atajo atajo-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller">
-          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-factory"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-          <b>Busco taller</b>
-          <span>Para hacer mi ropa</span>
-        </a>
-        {# Percy 01-12-2026: «Busco servicio» → «Busco personal» (servicios sigue en «También en ChambaTex») #}
-        <a class="atajo atajo-servicio" href="{% url 'directorio:explorar' 'maquinistas' %}" data-tour="personal">
-          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-users-three"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-          <b>Busco personal</b>
-          <span>{% if n_personal >= 3 %}{{ n_personal|intcomma }} maquinistas buscan chamba{% else %}Maquinistas y ayudantes{% endif %}</span>
-        </a>
-        <a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina">
-          <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-          <b>Busco máquina</b>
-          <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} en venta: rectas, remalladoras…{% else %}Rectas, remalladoras y más{% endif %}</span>
-        </a>
+        <ul role="list">
+          <li><a class="atajo atajo-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller">
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-factory"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <b>Busco taller</b>
+            <span>Para hacer mi ropa</span>
+            {% if atajos.taller.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.taller.foto }}')"></span>{% endif %}
+          </a></li>
+          <li><a class="atajo atajo-chamba" href="{% url 'directorio:explorar' 'talleres' %}?personal=1" data-tour="chamba">
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <b>Busco chamba</b>
+            <span>{% if n_chamba %}{{ n_chamba|intcomma }} talleres buscan personal{% else %}Talleres que buscan personal{% endif %}</span>
+            {% if atajos.chamba.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.chamba.foto }}')"></span>{% endif %}
+          </a></li>
+          <li><a class="atajo atajo-servicio" href="{% url 'directorio:explorar' 'maquinistas' %}" data-tour="personal">
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-users-three"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <b>Busco personal</b>
+            <span>{% if n_personal >= 3 %}{{ n_personal|intcomma }} maquinistas buscan chamba{% else %}Maquinistas y ayudantes{% endif %}</span>
+            {% if atajos.personal.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.personal.foto }}')"></span>{% endif %}
+          </a></li>
+          <li><a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina">
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <b>Busco máquina</b>
+            <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} en venta: rectas, remalladoras…{% else %}Rectas, remalladoras y más{% endif %}</span>
+            {% if atajos.maquina.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.maquina.foto }}')"></span>{% endif %}
+          </a></li>
+        </ul>
       </nav>
       {% if mas_taller %}
       <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
@@ -55,16 +60,16 @@
       <p class="guia-link"><button class="btn-link" type="button" data-ayuda-abrir aria-haspopup="dialog"><i class="ph ph-question" aria-hidden="true"></i>¿Tienes dudas? Pregunta a la ayuda</button></p>
     </div>
     {% if chamba %}
-    <aside class="pizarra" aria-labelledby="pz-t" data-pizarra>
+    <aside class="pizarra" aria-label="Avisos de personal de hoy" data-pizarra>
       <header class="pizarra-cab">
         <h2 id="pz-t" class="pizarra-titulo">Lo nuevo de hoy</h2>
         <p class="pizarra-ayuda">Toca un aviso para verlo en el taller</p>
         <p class="pizarra-seccion"><span><span class="punto-vivo" aria-hidden="true"></span><span>{{ n_chamba|intcomma }} talleres buscan personal<span class="pz-semana"> en los últimos 14 días</span></span></span><button class="btn-link pizarra-pausa" type="button" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span data-pausa-txt>Pausar</span><span class="sr-only"> avisos</span></button></p>
       </header>
       <ol class="pizarra-lista" role="list">
-        {% for perfil in chamba %}{% if forloop.counter <= 7 %}<li class="cartel">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}
+        {% for perfil in chamba %}{% if forloop.counter <= 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}
       </ol>
-      <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 7 %}<li class="cartel">{% include "guia/_cartel.html" %}</li>{% endif %}{% endfor %}</template>
+      <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}</template>
       <a class="pizarra-mas" href="{% url 'directorio:explorar' 'talleres' %}?personal=1">Ver los {{ n_chamba|intcomma }} talleres que buscan personal <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </aside>
     {% endif %}

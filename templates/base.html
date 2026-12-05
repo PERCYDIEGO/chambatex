@@ -49,6 +49,7 @@
       <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u == "lista" %}aria-current="page"{% endif %}>Avisos</a>
       <a class="nav-planes" href="{% url 'avisos:planes' %}" {% if s == "avisos" and u == "planes" %}aria-current="page"{% endif %}>Planes</a>
       <a href="{% url 'guia:guias' %}" {% if s == "guia" %}aria-current="page"{% endif %}>Guías</a>
+      <a href="{% url 'armado:index' %}" {% if s == "armado" %}aria-current="page"{% endif %}>Armado</a>
       <a href="{% url 'comunidad:lista' %}" {% if s == "comunidad" %}aria-current="page"{% endif %}>Preguntas</a>
     </nav>
     {% endwith %}
@@ -106,6 +107,7 @@
 <footer>
   <div class="wrap">
     <span>{{ sitio.nombre_sitio }} · {{ sitio.lema }}</span>
+    <a href="{% url 'armado:index' %}">Armado</a>
     <a href="{% url 'guia:precios' %}">Precios</a>
     <a href="{% url 'guia:guias' %}">Guías y ferias</a>
     <a href="{% url 'guia:zonas' %}">Por zonas</a>
@@ -124,6 +126,7 @@
   <a href="{% url 'directorio:explorar' 'talleres' %}" {% if s == "directorio" and u == "explorar" %}aria-current="page"{% endif %}><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Directorio</a>
   <a class="bottom-publicar" data-tour="publicar" href="{% url 'avisos:nuevo' %}" {% if u == "nuevo" %}aria-current="page"{% endif %}><span class="bottom-mas" aria-hidden="true"><i class="ph ph-plus"></i></span>Publicar</a>
   <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u == "lista" %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
+  <a href="{% url 'armado:index' %}" {% if s == "armado" %}aria-current="page"{% endif %}><i class="ph ph-list-numbers" aria-hidden="true"></i>Armado</a>
   {% if user.is_authenticated %}
   <a href="{% if user.tiene_ficha_propia %}{% url 'directorio:mi_ficha' %}{% else %}{% url 'avisos:lista' %}?mios=1{% endif %}" class="btn-contador" data-tour="cuenta" {% if u == "mi_ficha" or request.GET.mios or s == "chat" or s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span><span class="sr-only">, {{ chat_sin_leer }} con mensajes nuevos</span>{% endif %}</a>
   {% else %}

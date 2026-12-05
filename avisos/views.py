@@ -201,7 +201,23 @@ def lista(request):
     # Claude 27-11-2026 (laterales): cuántos avisos vigentes hay de cada tipo, para la barra lateral de Avisos
     from django.db.models import Count
     conteo_tipos = dict(Aviso.vigentes().values_list("tipo").annotate(n=Count("id")))
-    tipos_lateral = [(v, e, conteo_tipos.get(v, 0)) for v, e in Aviso.Tipo.choices]
+    # Percy 04-12-2026: "Busco taller" suma avisos de ChambaTex + pedidos de clientes importados de FB (contactables)
+    pedidos_contactables = 0
+    if Aviso.Tipo.TALLER in conteo_tipos:
+        from .models import PedidoVisto
+        pedidos_contactables = PedidoVisto.contactables().count()
+        conteo_tipos[Aviso.Tipo.TALLER] += pedidos_contactables
+    # Pasar desglose para el template (icono y origen)
+    tipos_lateral = []
+    for v, e in Aviso.Tipo.choices:
+        n = conteo_tipos.get(v, 0)
+        icono = Aviso.ICONOS.get(v, "ph-megaphone")
+        # Para "taller", incluir desglose de origen
+        desglose = None
+        if v == Aviso.Tipo.TALLER:
+            avisos_chambatex = conteo_tipos.get(v, 0) - pedidos_contactables
+            desglose = {"chambatex": avisos_chambatex, "fb": pedidos_contactables}
+        tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose})
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,

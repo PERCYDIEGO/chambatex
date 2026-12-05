@@ -33,6 +33,31 @@ def _secciones():
     return cache.get_or_set("guia:secciones", calcular, 300)
 
 
+def _hero_imagen():
+    """Foto textil real para el hero de la portada (council 04-12-2026: foto real, no gradiente).
+    Busca: 1) anuncio reciente con foto, 2) taller con foto, 3) maquinista con foto."""
+    from directorio.models import Perfil
+    from directorio.busqueda import buscan_personal
+
+    # Anuncio reciente con foto
+    qs = Perfil.objects.recientes().filter(ultimo_anuncio__isnull=False).exclude(enlaces=[]).select_related("zona").prefetch_related("fotos")
+    for p in qs[:20]:
+        if p.portada_anuncio:
+            return p.portada_anuncio
+
+    # Taller con foto
+    taller = Perfil.objects.recientes().filter(tipo=Tipo.TALLER).exclude(fotos__isnull=False).first()
+    if taller and taller.fotos.exists():
+        return taller.fotos.first().imagen.url
+
+    # Maquinista con foto
+    maquinista = Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).exclude(fotos__isnull=False).first()
+    if maquinista and maquinista.fotos.exists():
+        return maquinista.fotos.first().imagen.url
+
+    return None
+
+
 def _portada_real():
     """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
     prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
@@ -43,6 +68,31 @@ def _portada_real():
     def calcular():
         talleres = Perfil.objects.recientes().filter(tipo=Tipo.TALLER)
         chamba_qs = buscan_personal(talleres)
+
+        # Fotos reales para los 4 atajos (council 04-12-2026: MÁS IMÁGENES, menos texto)
+        # Busco taller: taller con foto
+        taller_con_foto = Perfil.objects.recientes().filter(tipo=Tipo.TALLER).exclude(fotos__isnull=False).first()
+        if not taller_con_foto:
+            taller_con_foto = Perfil.objects.recientes().filter(tipo=Tipo.TALLER).first()
+
+        # Busco chamba: taller que busca personal con foto
+        chamba_con_foto = chamba_qs.exclude(fotos__isnull=False).first()
+        if not chamba_con_foto:
+            chamba_con_foto = chamba_qs.first()
+
+        # Busco personal: maquinista con foto
+        personal_con_foto = Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).exclude(fotos__isnull=False).first()
+        if not personal_con_foto:
+            personal_con_foto = Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).first()
+
+        # Busco máquina: máquina en venta con foto
+        from directorio.maquinas import items_venta
+        maquina_con_foto = None
+        for m in items_venta("maquina"):
+            if m.foto:
+                maquina_con_foto = m
+                break
+
         return {
             "n_chamba": chamba_qs.count(),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
@@ -67,6 +117,15 @@ def _portada_real():
             "mas_taller": _mas_para_tu_taller(),
             "n_maquinas": len(items_venta("maquina")),
             "n_personal": Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
+            # Fotos para atajos (council 04-12-2026 BLOQUEANTE)
+            "atajos": {
+                "taller": {"foto": taller_con_foto.fotos.first().imagen.url if taller_con_foto and taller_con_foto.fotos.exists() else None},
+                "chamba": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
+                "personal": {"foto": personal_con_foto.fotos.first().imagen.url if personal_con_foto and personal_con_foto.fotos.exists() else None},
+                "maquina": {"foto": maquina_con_foto.fotos.first().imagen.url if maquina_con_foto and maquina_con_foto.fotos.exists() else None},
+            },
+            # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
+            "hero_img": _hero_imagen(),
         }
     return cache.get_or_set("guia:portada_real", calcular, 300)
 

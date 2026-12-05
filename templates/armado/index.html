@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Armado de Prendas{% endblock %}
+{% block descripcion %}Secuencia de operaciones para armar cada prenda, con costos por operación y total. Datos reales de Gamarra y Lima.{% endblock %}
+{% block contenido %}
+
+<div class="page-head">
+  <h1>Armado de Prendas</h1>
+  <p>Secuencia paso a paso de cómo se arman las prendas, con sus operaciones en orden, costo por operación y total. Basado en datos reales de talleres de Gamarra y Lima.</p>
+</div>
+
+{% if prendas %}
+<div class="grid" style="padding-top:8px">
+  {% for p in prendas %}
+  <article class="card">
+    <div class="card-body">
+      <div class="card-row">
+        <h3 class="card-title">{{ p.prenda_catalogo.nombre }}</h3>
+        <span class="badge badge-accent">{{ p.total_ops }} ops</span>
+      </div>
+      <p class="small muted">{{ p.prenda_catalogo.get_tipo_display }}</p>
+      {% if p.costo_total %}
+      <div class="ficha-actividad">
+        <i class="ph ph-currency-circle" aria-hidden="true"></i>
+        <b class="price-range">{{ p.costo_total|soles }}</b>
+        <span class="small muted">costo estimado total</span>
+      </div>
+      {% endif %}
+      <div class="card-chips" style="margin-top:8px">
+        <a class="chip" href="{% url 'armado:detalle' p.codigo %}"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle</a>
+        <a class="chip" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><i class="ph ph-boxes" aria-hidden="true"></i><p>No hay prendas con armado configurado todavía.</p></div>
+{% endif %}
+
+{% endblock %}

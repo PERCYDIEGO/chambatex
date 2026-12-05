@@ -96,6 +96,7 @@ INSTALLED_APPS = [
     "opiniones",
     "guia",
     "chat",
+    "armado",
 ]
 
 MIDDLEWARE = [

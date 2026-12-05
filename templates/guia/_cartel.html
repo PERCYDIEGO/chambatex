@@ -1,6 +1,15 @@
 {% load chambatex %}{# Aviso pegado en el mural de la portada (Percy 25-11-2026: «como un quiosco o mural donde ponen avisos, no un periódico»): hoja de color con chinche y tiritas para arrancar (decorativas; el número nunca va en el HTML). El clic lleva al anuncio exacto, resaltado dentro de la ficha del taller. #}
 {# Percy 27-11-2026 (opción 2): oficio en grande; zona y título del aviso en la meta; sin nombre de taller porque puede venir de la publicación #}
-{% with aviso=perfil.avisos_personal.0 o=perfil.busca_personal.all.0 %}<a href="{{ perfil.get_absolute_url }}{% if aviso %}#aviso-{{ aviso.pk }}{% else %}#t-busca{% endif %}">
+{# Council 04-12-2026: añadir avatar del taller, aria-label accesible en el enlace, y sr-only "Ver aviso" #}
+{% with aviso=perfil.avisos_personal.0 o=perfil.busca_personal.all.0 %}
+<a href="{{ perfil.get_absolute_url }}{% if aviso %}#aviso-{{ aviso.pk }}{% else %}#t-busca{% endif %}"
+   aria-label="Ver aviso de {% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %} en {% if aviso.zona %}{{ aviso.zona.nombre }}{% elif perfil.zona %}{{ perfil.zona.nombre }}{% else %}Lima{% endif %}{% if aviso %} · {{ aviso.titulo|sin_gritos }}{% endif %}">
+  <span class="sr-only">Ver aviso</span>
+  {% if show_avatar and perfil.avatar %}
+  <span class="cartel-avatar" aria-hidden="true">
+    {% include "includes/avatar.html" with tam="sm" %}
+  </span>
+  {% endif %}
   <small class="cartel-kicker" aria-hidden="true">Se necesita</small>
   <b class="cartel-oficio">{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}</b>
   <span class="cartel-meta">en {% if aviso.zona %}{{ aviso.zona.nombre }}{% elif perfil.zona %}{{ perfil.zona.nombre }}{% else %}Lima{% endif %}{% if aviso %} · {{ aviso.titulo|sin_gritos }}{% else %}.{% endif %}</span>

@@ -1,0 +1,113 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ prenda.prenda_catalogo.nombre }} — Armado{% endblock %}
+{% block descripcion %}Secuencia completa de operaciones para armar {{ prenda.prenda_catalogo.nombre }}, con costos por operación y total en soles.{% endblock %}
+{% block contenido %}
+
+<a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver al armado</a>
+
+<div class="ficha-head">
+  <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
+  <div class="ficha-sub">
+    <span class="badge badge-accent">{{ prenda.prenda_catalogo.get_tipo_display }}</span>
+    <span class="badge">{{ total_ops }} operaciones</span>
+    <span class="badge badge-accent">S/ {{ costo_total|floatformat:2 }}</span>
+  </div>
+</div>
+
+{% if operaciones %}
+<div class="layout-2">
+  <div>
+    {% for grupo_nombre, ops_grupo in grupos.items %}
+    <section class="sect" aria-labelledby="grupo-{{ forloop.counter }}">
+      <h2 id="grupo-{{ forloop.counter }}"><i class="ph {{ grupo_nombre|grupo_icono }}" aria-hidden="true"></i>{{ grupo_nombre }}</h2>
+
+      <table class="list-plana" style="margin-top:8px">
+        <thead>
+          <tr>
+            <th scope="col" style="width:50px">#</th>
+            <th scope="col">Operación</th>
+            <th scope="col" style="width:120px;text-align:right">Veces</th>
+            <th scope="col" style="width:140px;text-align:right">Unitario</th>
+            <th scope="col" style="width:140px;text-align:right">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for op in ops_grupo %}
+          <tr>
+            <td style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--text-2)">{{ op.orden }}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <i class="ph {{ op.icono }}" style="font-size:20px;color:var(--accent)" aria-hidden="true"></i>
+                <div>
+                  <b>{{ op.nombre }}</b>
+                  <div class="meta-actividad" style="margin-top:2px">
+                    {% if op.servicio %}<span class="badge badge-accent">{{ op.servicio }}</span>{% endif %}
+                    {% if op.maquina %}<span class="badge badge-brand">{{ op.maquina }}</span>{% endif %}
+                    <span class="small muted">{{ op.unidad }}</span>
+                  </div>
+                </div>
+              </div>
+              {% if op.notas %}<p class="small muted" style="margin-top:4px">{{ op.notas }}</p>{% endif %}
+              {% if op.es_opcional %}<span class="badge badge-warn" style="margin-top:4px">Opcional</span>{% endif %}
+            </td>
+            <td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600">{{ op.veces }}</td>
+            <td style="text-align:right;font-variant-numeric:tabular-nums">{{ op.valor_unitario|soles }}</td>
+            <td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">{{ op.subtotal|soles }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+        <span class="muted">Subtotal {{ grupo_nombre }}</span>
+        <b style="font-size:16px">{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
+      </div>
+    </section>
+    {% endfor %}
+
+    <section class="sect" style="background:var(--accent-soft);border-radius:var(--r-lg);margin-top:16px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+        <div>
+          <p class="muted" style="margin:0">Costo total estimado de armado</p>
+          <p style="font:800 28px/1.2 var(--f-head);color:var(--accent)">{{ costo_total|soles }}</p>
+        </div>
+        <a class="btn btn-grande" href="{% url 'armado:calculadora' prenda.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Abrir calculadora</a>
+      </div>
+    </section>
+
+  </div>
+
+  <aside class="panel side">
+    <h2>Resumen</h2>
+    <div class="facts">
+      <div class="fact">
+        <i class="ph ph-cube" aria-hidden="true"></i>
+        <div><b>{{ prenda.prenda_catalogo.nombre }}</b><span class="small muted">{{ prenda.prenda_catalogo.get_tipo_display }}</span></div>
+      </div>
+      <div class="fact">
+        <i class="ph ph-list-numbers" aria-hidden="true"></i>
+        <div><b>{{ total_ops }}</b><span class="small muted">operaciones</span></div>
+      </div>
+      <div class="fact">
+        <i class="ph ph-currency-circle" aria-hidden="true"></i>
+        <div><b>{{ costo_total|soles }}</b><span class="small muted">total armado</span></div>
+      </div>
+      <div class="fact">
+        <i class="ph ph-users-three" aria-hidden="true"></i>
+        <div><b>{{ prenda.prenda_catalogo.especialidad.nombre }}</b><span class="small muted">especialidad principal</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <p class="small muted">Los costos son referenciales basados en precios de mercado en Gamarra/Lima 2026. Usa la calculadora para ajustar cantidades y valores según tu taller.</p>
+    </div>
+  </aside>
+</div>
+{% else %}
+<div class="empty" style="margin-top:48px">
+  <i class="ph ph-boxes" aria-hidden="true"></i>
+  <p>Esta prenda no tiene receta de armado configurada todavía.</p>
+</div>
+{% endif %}
+
+{% endblock %}

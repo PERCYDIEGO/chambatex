@@ -314,6 +314,11 @@ class PedidoVisto(models.Model):
         return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_RECIENTES), oculto=False)
                 .select_related("zona"))
 
+    @classmethod
+    def contactables(cls):
+        """Pedidos recientes con WhatsApp, enlace o Facebook Messenger disponible."""
+        return cls.recientes().exclude(whatsapp="", enlace="", facebook="")
+
     @property
     def contactable(self):
         return len(self.whatsapp) == 9

@@ -1,0 +1,186 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}{{ prenda.prenda_catalogo.nombre }} — Calculadora{% endblock %}
+{% block descripcion %}Calculadora interactiva para {{ prenda.prenda_catalogo.nombre }}: ajusta cantidades y precios por operación y ve el total en tiempo real.{% endblock %}
+{% block contenido %}
+
+<a class="back" href="{% url 'armado:detalle' prenda.codigo %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Ver detalle</a>
+
+<div class="ficha-head">
+  <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
+  <div class="ficha-sub">
+    <span class="badge badge-accent">{{ prenda.prenda_catalogo.get_tipo_display }}</span>
+    <span class="badge">{{ operaciones|length }} operaciones</span>
+  </div>
+</div>
+
+{% if operaciones %}
+<form id="calc-form" class="layout-2" novalidate>
+  <div>
+    {% for grupo_nombre, ops_grupo in grupos.items %}
+    <section class="sect" aria-labelledby="calc-grupo-{{ forloop.counter }}">
+      <h2 id="calc-grupo-{{ forloop.counter }}"><i class="ph {{ grupo_nombre|grupo_icono }}" aria-hidden="true"></i>{{ grupo_nombre }}</h2>
+
+      <div class="list-plana" style="margin-top:8px">
+        {% for op in ops_grupo %}
+        <article class="item" style="padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:200px">
+              <i class="ph {{ op.icono }}" style="font-size:22px;color:var(--accent)" aria-hidden="true"></i>
+              <div>
+                <b>{{ op.nombre }}</b>
+                <div class="meta-actividad" style="margin-top:2px">
+                  <span class="small muted">{{ op.unidad }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <label style="display:flex;flex-direction:column;gap:2px;min-width:80px">
+                <span class="small muted">Veces</span>
+                <input type="number" name="veces_{{ op.id }}" value="{{ op.veces }}" min="1" max="99" class="field" style="width:80px;padding:12px 10px;font-size:16px;text-align:center" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="veces-desc-{{ op.id }}">
+                <span id="veces-desc-{{ op.id }}" class="sr-only">Número de veces que se repite la operación</span>
+              </label>
+
+              <label style="display:flex;flex-direction:column;gap:2px;min-width:120px">
+                <span class="small muted">Unitario (S/)</span>
+                <input type="number" name="valor_{{ op.id }}" value="{{ op.valor_unitario }}" min="0" step="0.10" class="field" style="width:120px;padding:12px 10px;font-size:16px;text-align:right" inputmode="decimal" pattern="[0-9]*\.?[0-9]+" autocomplete="off" aria-describedby="valor-desc-{{ op.id }}">
+                <span id="valor-desc-{{ op.id }}" class="sr-only">Precio unitario de la operación en soles</span>
+              </label>
+
+              <div style="min-width:120px;text-align:right;padding-top:36px" aria-live="polite" aria-atomic="true">
+                <b class="subtotal-display" data-op-id="{{ op.id }}" style="font-size:16px">{{ op.subtotal|soles }}</b>
+              </div>
+            </div>
+          </div>
+
+          <input type="hidden" name="orden_{{ op.id }}" value="{{ op.orden }}">
+          <input type="hidden" name="nombre_{{ op.id }}" value="{{ op.nombre }}">
+          <input type="hidden" name="grupo_{{ op.id }}" value="{{ grupo_nombre }}">
+        </article>
+        {% endfor %}
+      </div>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+        <span class="muted">Subtotal {{ grupo_nombre }}</span>
+        <b style="font-size:16px">{{ subtotales_grupo|get_item:grupo_nombre|soles }}</b>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  <aside class="panel side" style="position:sticky;top:84px">
+    <h2>Total en tiempo real</h2>
+    <div style="background:var(--surface-2);border-radius:var(--r-lg);padding:20px;text-align:center">
+      <p class="muted" style="margin:0 0 8px">Costo total estimado</p>
+      <p id="total-display" style="font:800 36px/1.2 var(--f-head);color:var(--accent);margin:0" aria-live="polite" aria-atomic="true">S/ 0.00</p>
+    </div>
+
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <p class="small muted">Ajusta las cantidades y precios. Los cambios se reflejan al instante.</p>
+    </div>
+
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-ghost btn-block btn-grande" onclick="calculadora.resetear()"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>Restablecer valores originales</button>
+      <a href="{% url 'armado:detalle' prenda.codigo %}" class="btn btn-block" style="text-align:center"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle sin editar</a>
+    </div>
+  </aside>
+</form>
+{% else %}
+<div class="empty" style="margin-top:48px">
+  <i class="ph ph-calculator" aria-hidden="true"></i>
+  <p>Esta prenda no tiene receta de armado configurada todavía.</p>
+</div>
+{% endif %}
+
+<script>
+(function() {
+  'use strict';
+
+  // Formateador de moneda PEN
+  const fmtPEN = new Intl.NumberFormat('es-PE', {style: 'currency', currency: 'PEN', minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  // Obtener valores originales
+  const inputs = document.querySelectorAll('#calc-form input[type="number"][name^="veces_"], #calc-form input[type="number"][name^="valor_"]');
+  const originales = {};
+
+  inputs.forEach(input => {
+    originales[input.name] = parseFloat(input.value) || 0;
+  });
+
+  function calcularTotal() {
+    let total = 0;
+
+    // Agrupar por operación
+    document.querySelectorAll('.item').forEach(item => {
+      const vecesInput = item.querySelector('input[name^="veces_"]');
+      const valorInput = item.querySelector('input[name^="valor_"]');
+      const subtotalDisplay = item.querySelector('.subtotal-display');
+
+      if (vecesInput && valorInput && subtotalDisplay) {
+        const veces = parseFloat(vecesInput.value) || 0;
+        const valor = parseFloat(valorInput.value) || 0;
+        const subtotal = veces * valor;
+
+        subtotalDisplay.textContent = fmtPEN.format(subtotal);
+        total += subtotal;
+      }
+    });
+
+    document.getElementById('total-display').textContent = fmtPEN.format(total);
+  }
+
+  function resetear() {
+    if (!confirm('¿Restablecer todos los valores a los originales?')) return;
+    inputs.forEach(input => {
+      if (originales[input.name] !== undefined) {
+        input.value = originales[input.name];
+        input.classList.remove('editado');
+      }
+    });
+    calcularTotal();
+  }
+
+  // Event listeners
+  inputs.forEach(input => {
+    input.addEventListener('input', () => {
+      input.classList.add('editado');
+      calcularTotal();
+    });
+    input.addEventListener('change', calcularTotal);
+    // Validación simple
+    input.addEventListener('blur', () => {
+      if (input.type === 'number') {
+        const min = parseFloat(input.min);
+        const max = parseFloat(input.max);
+        const val = parseFloat(input.value);
+        if (!isNaN(val) && ((!isNaN(min) && val < min) || (!isNaN(max) && val > max))) {
+          input.setAttribute('aria-invalid', 'true');
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      }
+    });
+  });
+
+  // Inicializar
+  calcularTotal();
+
+  // Exponer para botón
+  window.calculadora = { resetear };
+})();
+</script>
+
+<style>
+/* Feedback visual al editar */
+.item input.editado {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  transition: border-color .15s, box-shadow .15s;
+}
+.item input[aria-invalid="true"] {
+  border-color: var(--rojo-marca);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rojo-marca) 15%, transparent);
+}
+</style>
+
+{% endblock %}

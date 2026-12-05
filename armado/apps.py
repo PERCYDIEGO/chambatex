@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class ArmadoConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'armado'
+    verbose_name = 'Armado de prendas'

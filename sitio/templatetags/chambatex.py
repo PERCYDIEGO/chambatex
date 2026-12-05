@@ -125,6 +125,33 @@ def get_item(diccionario, clave):
 
 
 @register.filter
+def grupo_icono(nombre_grupo):
+    """Ícono Phosphor para cada grupo de operaciones de armado."""
+    iconos = {
+        'corte': 'ph-scissors',
+        'preparación': 'ph-gear-six',
+        'preparacion': 'ph-gear-six',
+        'costura': 'ph-needle',
+        'acabados': 'ph-sparkle',
+        'terminados': 'ph-check-circle',
+        'control': 'ph-clipboard-text',
+        'embalaje': 'ph-box',
+        'empaque': 'ph-box',
+        'planchado': 'ph-iron',
+        'lavado': 'ph-droplet',
+        'bordado': 'ph-star-four',
+        'estampado': 'ph-paint-brush',
+        'corte y marcado': 'ph-scissors',
+        'preparación y marcado': 'ph-gear-six',
+        'preparacion y marcado': 'ph-gear-six',
+        'costura principal': 'ph-needle',
+        'acabados finales': 'ph-sparkle',
+    }
+    clave = str(nombre_grupo or '').lower().strip()
+    return iconos.get(clave, 'ph-list-numbers')
+
+
+@register.filter
 def estrellas_html(valor):
     """Estrellas con el mismo ícono del resto de la web (llenas y vacías)."""
     try:

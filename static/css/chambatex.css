@@ -114,7 +114,14 @@ i.ph,i[class^="ph-"]{line-height:1}
   flex:none;
 }
 .atajo .atajo-ico i{font-size:28px;color:var(--tinte-fg);margin:0}
-@media(max-width:559px){ .atajo:focus-visible{outline-offset:4px; box-shadow:0 0 0 6px var(--focus)} }
+@media(max-width:559px){
+  .atajo:focus-visible{outline-offset:4px; box-shadow:0 0 0 6px var(--focus)}
+  .atajo .atajo-ico{width:40px;height:40px;border-radius:12px}
+  .atajo .atajo-ico i{font-size:22px}
+  .atajo b{font-size:14px}
+  .atajo>span:last-child:not(.atajo-img){font-size:12px}
+  .atajo-ir{font-size:14px}
+}
 /* barra superior */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
 .top .wrap{display:flex;align-items:center;gap:12px;height:64px}
@@ -620,9 +627,9 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 /* ── 17-11-2026 · portada simple para gente que entra desde el celular (frases cortas, botones grandes) ── */
 .hero-body .hero-sub{font-size:18px;color:var(--text-2);margin:0 0 8px}
 .hero-body .search label span{text-transform:none;letter-spacing:0;font-size:14px}
-.atajos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 4px;align-items:stretch}
+.atajos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 4px;align-items:stretch}
 .atajos > ul > li{display:flex}
-@media(min-width:900px){.atajos{grid-template-columns:repeat(4,1fr);gap:12px}}
+@media(min-width:900px){.atajos{gap:12px}}
 .hub-bajada{margin:-4px 0 16px}
 .h2-ico{color:var(--brand-2);margin-right:8px;vertical-align:-2px}
 .btn-grande{min-height:52px;font-size:17px;padding:0 20px}
@@ -1047,7 +1054,7 @@ body.teclado .bottom{display:none}
 @media(min-width:1000px){.hero2-grid{align-items:stretch}.muro{align-content:center}}
 @media (prefers-reduced-motion: reduce){.muro-pausa{display:none}}
 @media(max-width:559px){.cifras{display:flex;gap:6px 20px}.cifras li{flex-direction:row;align-items:baseline;gap:6px}.cifras b{font-size:20px}}
-@media(max-width:559px){.atajo{min-height:96px;padding:12px}}
+@media(max-width:559px){.atajo{min-height:80px;padding:8px}}
 .hero-body .atajos{margin-top:8px}
 .carrusel:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:var(--r-lg)}
 
@@ -1069,7 +1076,7 @@ body.teclado .bottom{display:none}
 
 @media (prefers-reduced-motion: reduce){.card,.card .thumb img,.anuncio-foto img,.chip-grande{transition:none}}
 .carrusel,.anuncio-ref{position:relative}
-@media(min-width:1000px){.hero-body .atajos{grid-template-columns:repeat(2,1fr)}.hero-body .atajo{min-height:96px}}
+@media(min-width:1000px){.hero-body .atajos{grid-template-columns:repeat(4,1fr)}.hero-body .atajo{min-height:96px}}
 
 /* Percy 19-11-2026: fecha/hora y descripción del anuncio; la red de origen solo la ve el admin (council aplicado) */
 .anuncio-fecha{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-weight:600}

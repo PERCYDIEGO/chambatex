@@ -2102,3 +2102,23 @@ class IngresoEspaciosTests(TestCase):
         r = self.client.post("/cuenta/crear-cuenta/", {"celular": "987650013", "clave": "          ", "acepto": "on"})
         self.assertEqual(r.status_code, 200)
         self.assertFalse(Usuario.objects.filter(celular="987650013").exists())
+
+
+class CSRFRecuperacionTests(TestCase):
+    """Un token CSRF caducado no debe dejar a la persona en un 403 sin salida."""
+
+    def test_formulario_de_registro_caducado_vuelve_con_aviso(self):
+        c = Client(enforce_csrf_checks=True)
+        r = c.post(reverse("cuentas:registro"), {"celular": "987650014", "clave": CLAVE, "acepto": "on"})
+        self.assertEqual(r.status_code, 303)
+        self.assertEqual(r["Location"], reverse("cuentas:registro") + "?seguridad=1")
+        r2 = c.get(r["Location"])
+        self.assertEqual(r2.status_code, 200)
+        self.assertContains(r2, "actualizamos el formulario")
+        self.assertIn("csrftoken", r2.cookies)
+
+    def test_otro_post_sin_token_muestra_403_amable(self):
+        c = Client(enforce_csrf_checks=True)
+        r = c.post("/avisos/nuevo/", {})
+        self.assertEqual(r.status_code, 403)
+        self.assertContains(r, "No pudimos comprobar tu formulario", status_code=403)

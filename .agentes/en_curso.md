@@ -1,0 +1,1 @@
+2026-12-06 14:45 | claude | Iniciando despliegue de cambios pendientes de Hermes/OpenCode (fix 403, 2x2 grid, logo/iconos restaurados) a www.chambatex.pe. | .agentes/en_curso.md | 

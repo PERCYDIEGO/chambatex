@@ -10,9 +10,19 @@ from directorio.maquinas import clasificar
 from directorio.models import MaquinaPerfil, Perfil, Zona
 
 
-def tienda(nombre, textos, imgs=None, zona=None):
+_TEL = [966000000]
+
+
+def dueno(nombre):
+    """Cuenta registrada de la tienda: /maquinas/ solo muestra fichas con dueño (06-12-2026)."""
+    _TEL[0] += 1
+    return Usuario.objects.create_user(str(_TEL[0]), nombre, rol="tienda")
+
+
+def tienda(nombre, textos, imgs=None, zona=None, con_dueno=True):
     imgs = imgs or [f"anuncios/{nombre[:3]}{i}.webp" for i in range(len(textos))]
     return Perfil.objects.create(tipo="tienda", nombre=nombre, origen="importado", zona=zona, ultimo_anuncio=date.today(),
+                                 dueno=dueno(nombre) if con_dueno else None,
                                  enlaces=[{"url": "", "red": "", "fecha": "2026-11-27 09:00", "img": im, "texto": t}
                                           for t, im in zip(textos, imgs)])
 
@@ -200,16 +210,10 @@ class BuscadorMaquinasTests(TestCase):
         detalle = self.client.get(url)
         self.assertContains(detalle, "Ver publicación y escribirle")
 
-    def test_cabecera_dice_cuando_se_actualizaron_los_anuncios(self):
-        from django.utils import timezone
-        from django.core.cache import cache
-
-        from sitio.models import Actualizacion
-        # Limpiar cache de actualización para que use la que creamos
-        cache.delete("leads:actualizado")
-        Actualizacion.objects.create(estado="ok", fin=timezone.now())
+    def test_cabecera_dice_cuando_se_publico_la_maquina(self):
+        tienda("Anuncios de hoy", ["Vendo recta Juki S/900"])
         html = self.client.get("/maquinas/").content.decode()
-        self.assertIn("Anuncios actualizados", html)
+        self.assertIn("Publicado en ChambaTex", html)
         self.assertIn("hoy a la", html)
 
 
@@ -261,18 +265,27 @@ class MaquinaPerfilEnVentaTests(TestCase):
         from directorio.models import TipoMaquina, Tipo
         tm = TipoMaquina.objects.get(slug="recta-automatica")
         p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Posee", zona=self.zona, activo=True,
-                                  ultimo_anuncio=date.today())
+                                  dueno=dueno("Taller Posee"), ultimo_anuncio=date.today())
         # MaquinaPerfil con en_venta=False (por defecto)
         MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=False)
         # No aparece en /maquinas/
         self.assertNotIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
+
+    def test_maquinaperfil_sin_dueno_no_aparece_en_maquinas(self):
+        """Un perfil importado sin cuenta reclamada no publica máquinas en /maquinas/."""
+        from directorio.models import TipoMaquina, Tipo
+        tm = TipoMaquina.objects.get(slug="recta-automatica")
+        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Importada Sin Cuenta", zona=self.zona, activo=True,
+                                  ultimo_anuncio=date.today())
+        mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
+        self.assertNotIn(f'/maquinas/ver/m{mp.pk}-', self.client.get("/maquinas/").content.decode())
 
     def test_maquinaperfil_con_en_venta_si_aparece_en_maquinas(self):
         """Un taller que declara que 'vende' una máquina (en_venta=True) debe aparecer en /maquinas/."""
         from directorio.models import TipoMaquina, Tipo
         tm = TipoMaquina.objects.get(slug="recta-automatica")
         p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Vende", zona=self.zona, activo=True,
-                                  ultimo_anuncio=date.today())
+                                  dueno=dueno("Taller Vende"), ultimo_anuncio=date.today())
         # MaquinaPerfil con en_venta=True
         mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
         # Aparece en /maquinas/ (usando pk de MaquinaPerfil con prefijo m)
@@ -295,14 +308,14 @@ class MaquinaPerfilEnVentaTests(TestCase):
         self.assertEqual(tipos, ["remalladora", "recta"])  # el texto nombra las dos
         self.assertEqual(tipos_principales(tipos), ["remalladora"])
         self.assertEqual(tipos_principales(["recta", "repuestos-y-motores"]), ["recta", "repuestos-y-motores"])
-        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Victoria", enlaces=[
+        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Victoria", dueno=dueno("Victoria"), enlaces=[
             {"texto": "Vendo remalladora siruba514 y recta Gensy S/1.200", "url": "https://fb.com/9", "fecha": "2026-12-01 09:00"}])
         self.assertEqual([i.tipos for i in items_venta("maquina")], [["remalladora"]])
 
     def test_precio_gancho_no_se_muestra(self):
         from directorio.maquinas import items_venta
         from directorio.models import Tipo
-        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Máquinas Victoria", enlaces=[
+        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Máquinas Victoria", dueno=dueno("Máquinas Victoria"), enlaces=[
             {"texto": "REMALLADORA JUKI OPERATIVA S/29 La Victoria", "url": "https://fb.com/1", "fecha": "2026-12-01 09:00"},
             {"texto": "RECTA JUKI S/1.500", "url": "https://fb.com/2", "fecha": "2026-12-01 09:00"}])
         precios = {i.titulo: i.precio for i in items_venta("maquina")}

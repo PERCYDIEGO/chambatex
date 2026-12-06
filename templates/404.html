@@ -1,2 +1,2 @@
-{% extends "base.html" %}{% block titulo %}No encontramos esta página{% endblock %}
-{% block contenido %}<div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><h1>No encontramos esta página</h1><p>Puede que la ficha o el aviso ya no exista.</p><a class="btn btn-primary" href="/">Ir al inicio</a></div>{% endblock %}
+{% extends "base.html" %}{% block titulo %}{{ titulo_error|default:"No encontramos esta página" }}{% endblock %}
+{% block contenido %}<div class="empty"><i class="ph {{ icono_error|default:'ph-magnifying-glass' }}" aria-hidden="true"></i><h1>{{ titulo_error|default:"No encontramos esta página" }}</h1><p>{{ mensaje_error|default:"Puede que la ficha o el aviso ya no exista." }}</p><a class="btn btn-primary" href="{{ enlace_error|default:'/' }}">{{ boton_error|default:"Ir al inicio" }}</a></div>{% endblock %}

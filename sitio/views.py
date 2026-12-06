@@ -1,4 +1,6 @@
+import logging
 import mimetypes
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
@@ -7,10 +9,11 @@ from django.core.cache import cache
 from django.core.files.storage import storages
 from django.core.signing import BadSignature, SignatureExpired, loads
 from django.db import connection
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .avatar import ACCESORIOOPC, FONDOOPC, GENEROOPC, LENTESOPC, PEINADOPC, PELOOPC, PIELOPC, ROPAOPC, SONRISAOPC
 from .forms import SolicitudDatosForm, solo_digitos
@@ -34,6 +37,36 @@ def robots(request):
     # Claude 01-12-2026: la ruta del admin NO va aquí (robots.txt es público y la delataba); el admin ya pide clave
     lineas = ["User-agent: *", "Disallow: /cuenta/", "Disallow: /contactar/", f"Sitemap: {dominio}/sitemap.xml"]
     return HttpResponse("\n".join(lineas), content_type="text/plain")
+
+
+_RUTAS_CSRF_RECUPERABLES = frozenset({
+    "/cuenta/crear-cuenta/",
+    "/cuenta/entrar/",
+    "/cuenta/olvide-mi-clave/",
+    "/cuenta/crear-clave/",
+    "/cuenta/clave/",
+    "/cuenta/verificar-celular/",
+})
+
+
+def fallo_csrf(request, reason=""):
+    """Si el token CSRF caducó, devuelve a la persona al formulario en vez de dejarla en un 403 sin salida."""
+    logging.getLogger("django.security.csrf").warning("CSRF rechazado en %s: %s", request.path, reason)
+    if request.method == "POST" and request.path in _RUTAS_CSRF_RECUPERABLES:
+        datos = {"seguridad": "1"}
+        siguiente = request.POST.get("next") or request.GET.get("next")
+        if siguiente and url_has_allowed_host_and_scheme(siguiente, {request.get_host()}, require_https=request.is_secure()):
+            datos["next"] = siguiente
+        respuesta = HttpResponseRedirect(f"{request.path}?{urlencode(datos)}")
+        respuesta.status_code = 303  # después del POST, el navegador debe pedir el formulario con GET
+        return respuesta
+    return render(request, "404.html", {
+        "titulo_error": "No pudimos comprobar tu formulario",
+        "mensaje_error": "Por seguridad, el formulario caducó. Vuelve a abrirlo y envíalo otra vez.",
+        "boton_error": "Volver al inicio",
+        "enlace_error": "/",
+        "icono_error": "ph-shield-warning",
+    }, status=403)
 
 
 def salud(request):

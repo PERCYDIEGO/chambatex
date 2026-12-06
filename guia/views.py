@@ -58,6 +58,19 @@ def _hero_imagen():
     return None
 
 
+def _foto_aviso_cliente():
+    """Foto real de un cliente que busca taller. Primero la muestra que subió al aviso;
+    si no, la foto del aviso. Los pedidos importados de Facebook no tienen foto por privacidad."""
+    for aviso in (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False)
+                  .prefetch_related("adjuntos").order_by("-creado")[:12]):
+        for adjunto in aviso.adjuntos.all():
+            if adjunto.tipo == "foto" and adjunto.archivo:
+                return adjunto.archivo.url
+        if aviso.imagen:
+            return aviso.imagen.url
+    return None
+
+
 def _portada_real():
     """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
     prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
@@ -93,8 +106,13 @@ def _portada_real():
                 maquina_con_foto = m
                 break
 
+        from avisos.models import PedidoVisto
+        foto_cliente = _foto_aviso_cliente()
+
         return {
             "n_chamba": chamba_qs.count(),
+            "n_clientes": (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
+                           + PedidoVisto.resumen()["total"]),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
             "chamba": sorted(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
                              .order_by("-ultimo_anuncio", "-id")[:14], key=lambda p: not p.busca_personal.all()),
@@ -118,18 +136,18 @@ def _portada_real():
             "n_maquinas": len(items_venta("maquina")),
             "n_personal": Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
             # Fotos para atajos (council 04-12-2026 BLOQUEANTE)
-            # Cliente: usa la misma foto que chamba (talleres que buscan personal son los clientes que buscan taller)
             "atajos": {
                 "taller": {"foto": taller_con_foto.fotos.first().imagen.url if taller_con_foto and taller_con_foto.fotos.exists() else None},
                 "chamba": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
-                "clientes": {"foto": chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None},
+                # Cliente: foto del aviso/muestra de un cliente, no una foto de chamba
+                "clientes": {"foto": foto_cliente or (chamba_con_foto.fotos.first().imagen.url if chamba_con_foto and chamba_con_foto.fotos.exists() else None)},
                 "personal": {"foto": personal_con_foto.fotos.first().imagen.url if personal_con_foto and personal_con_foto.fotos.exists() else None},
                 "maquina": {"foto": maquina_con_foto.foto if maquina_con_foto and maquina_con_foto.foto else None},
             },
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),
         }
-    return cache.get_or_set("guia:portada_real", calcular, 300)
+    return cache.get_or_set("guia:portada_real:v2", calcular, 300)
 
 
 def _mas_para_tu_taller():

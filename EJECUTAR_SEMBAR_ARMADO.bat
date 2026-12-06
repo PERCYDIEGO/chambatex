@@ -1,33 +1,42 @@
 @echo off
 REM ============================================
-REM Script para sembrar datos de Armado en producción
+REM Script para sembrar datos de Armado en producción (solo siembra)
 REM ============================================
+
+REM Cargar .env.produccion si existe
+if exist .env.produccion (
+    echo Cargando .env.produccion...
+    for /f "usebackq tokens=1,* delims==" %%a in (.env.produccion) do (
+        if not "%%a"=="" if not "%%a"=="#*" set "%%a=%%b"
+    )
+) else (
+    echo ERROR: No se encuentra .env.produccion
+    pause
+    exit /b 1
+)
+
+REM Verificar DATABASE_URL
+if not defined DATABASE_URL (
+    echo ERROR: DATABASE_URL no está definido en .env.produccion
+    pause
+    exit /b 1
+)
+
+REM Verificar SECRET_KEY
+if not defined SECRET_KEY (
+    echo WARNING: SECRET_KEY no está definido en .env.produccion
+)
 
 REM Activar entorno virtual
-call .venv\Scripts\activate.bat
-
-REM ============================================
-REM CARGAR variables de .env.nube (producción)
-REM ============================================
-REM DATABASE_URL conecta a Supabase via pooler
-set DATABASE_URL=postgresql://postgres:TaB7a2ZlpocW8-KiOPyEa7jiqYlcI_3u@aws-1-sa-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true
-
-REM SECRET_KEY - obtener de .env.produccion o definir manualmente
-REM Si tienes un .env.local con SECRET_KEY, se usará ese
-if exist .env.local (
-    for /f "usebackq tokens=1,* delims==" %%a in (.env.local) do (
-        if "%%a"=="SECRET_KEY" set "SECRET_KEY=%%b"
-    )
+if exist .venv\Scripts\activate.bat (
+    call .venv\Scripts\activate.bat
+) else (
+    echo WARNING: No se encontró .venv, usando python del sistema
 )
-if not defined SECRET_KEY echo WARNING: SECRET_KEY no está definido. El comando puede fallar.
-
-set DEBUG=False
-set ALLOWED_HOSTS=chambatex.pe,www.chambatex.pe
 
 echo ============================================
 echo Ejecutando sembrar_armado --borrar...
 echo Database: %DATABASE_URL:~0,60%...
-echo Secret Key: %SECRET_KEY:~0,10%...
 echo.
 
 python manage.py sembrar_armado --borrar

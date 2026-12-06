@@ -1,0 +1,41 @@
+MARCA CHAMBATEX - REVISIÓN DE ATALOGOS DE PORTADA
+================================================
+
+Hallazgos ordenados por gravedad (máx. 6 findings):
+
+1. [Importante] FALTA DE REGLAS CSS PARA .atajo-taller Y .atajo-clientes
+   - ARCHIVO: D:\proyectos\chambatex\static\css\chambatex.css:2326-2329
+   - QUÉ ESTÁ MAL: El template inicio.html define 4 atajos (taller, chamba, clientes, maquina), pero el CSS solo tiene reglas específicas de --tinte para .atajo-chamba, .atajo-servicio y .atajo-maquina. Los atajos .atajo-taller y .atajo-clientes heredan el valor por defecto de .atajo (--tinte:var(--accent-soft), --tinte-fg:var(--accent)), que usa índigo en lugar de un tono acorde a su intención.
+   - POR QUÉ (regla): GUIA_DISENO §9 establece que cada intención debe tener su tono característico. Los colores de marca son: --brand-2 (#F0B34A ámbar), --accent (#2E3D8F índigo), --rojo-marca ≤10% solo para alertas críticas. El atajo "Busco taller" debería usar ámbar (brand-2) y "Clientes" un tono coherente, no caer de regreso al índigo por defecto.
+   - ARREGLO CONCRETO: Agregar reglas CSS específicas:
+     .atajo-taller{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)}
+     .atajo-clientes{--tinte:var(--accent-soft);--tinte-fg:var(--accent-fg)} /* o un tono específico */
+
+2. [Importante] DESCOMPATIBILIDAD ENTRE TEMPLATE Y PÁGINA RENDERIZADA
+   - ARCHIVO: D:\proyectos\chambatex\homepage_capture.html:97-121 vs D:\proyectos\chambatex\templates\guia\inicio.html:24-51
+   - QUÉ ESTÁ MAL: El template tiene 4 atajos (taller, chamba, clientes, maquina), pero la captura renderizada muestra 5 atajos incluyendo "Busco personal" con clase .atajo-servicio y ícono ph-users-three. Esta quinta entrada no existe en el template HTML fuente.
+   - POR QUÉ (regla): Inconsistencia que rompe la coherencia del diseño y sugiere que hay lógica dinámica que añade atajos no documentados en el template. El council requiere que la portada sea predecible y auditables.
+   - ARREGLO CONCRETO: Revisar la vista _portada_real() en guia/views.py para determinar si "servicio"/"personal" debe ser un atajo oficial de la portada. Si no, removerlo de la salida HTML. Si sí, agregar la entrada al template inicio.html con su respectiva clase CSS.
+
+3. [Menor] .atajo-servicio usa color --ok (verde) que no coincide con la paleta de marca
+   - ARCHIVO: D:\proyectos\chambatex\static\css\chambatex.css:2328
+   - QUÉ ESTÁ MAL: La regla .atajo-servicio define --tinte:var(--ok-soft) y --tinte-fg:var(--ok), usando verde (#22693F / --ok y #E3F1E8 / --ok-soft). Según GUIA_DISENO §9, el verde --ok está reservado para estatus "ok" o éxito, no para la intención "busco personal/servicio". Esto crea ruido visual y confunde el sistema de colores.
+   - POR QUÉ (regla): El sistema de tokens asigna significados semánticos a colores: --ok = éxito, --warn = precaución, --danger = error, --rojo-marca ≤10% = alertas críticas. Usar --ok para "personal" viola este asignamiento.
+   - ARREGLO CONCRETO: Cambiar .atajo-servicio a un tono coherente con la marca, p. ej.: --tinte:var(--brand-2-soft) si existe, o un tono ámbar claro, o reconsiderar si este atajo debería tener clase distinta.
+
+4. [Menor] .atajo-maquina usa color hardcodeado #F6E3D8 en lugar de token de marca
+   - ARCHIVO: D:\proyectos\chambatex\static\css\chambatex.css:2329
+   - QUÉ ESTÁ MAL: La regla .atajo-maquina usa --tinte:#F6E3D8 (únicamente un hex) y --tinte-fg:#9A4522, en lugar de un token de la definición :root. Aunque el color es ámbar claro y es temáticamente apropiado para "máquina", no sigue el patrón establecido donde los demás atajos usan tokens (--accent-soft, var(--ok-soft)). Además, la regla media query para dark mode usa otro hex hardcodeado #3A2419.
+   - POR QUÉ (regla): GUIA_DISENO §9 requiere que "todo color salga de" los tokens definidos en :root. Los hardcodeados dificultan el mantenimiento consistente de light/dark mode y no aprovechan el sistema de tokens ya definido (hay tokens como --tile-s, --tile-l, --on-tile que podrían inspirar el tono, o simplemente reusar --brand-2 con variantes).
+   - ARREGLO CONCRETO: Reemplazar los hex por tokens: .atajo-maquina{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)} para modo claro, y en media query dark: .atajo-maquina{--tinte:color-mix(in srgb, var(--brand-2), black 30%); ...} o similar que use el token --brand-2 existente.
+
+5. [Informativo] El logo SVG usa correctamente --brand-2 y --logo-fg
+   - ARCHIVO: D:\proyectos\chambatex\templates\includes\logo.svg:1
+   - Hallazgo: El logo usa fill="var(--logo-bg)" para el rectángulo y stroke="var(--logo-fg)" para el camino, y la aguja usa stroke="var(--brand-2)" correcto. Cumple con GUIA_DISENO §9: el needle y X-mark usan ámbar --brand-2 (#F0B34A). Sin embargo, el atributo aria-hidden="true" en el SVG principal es correcto ya que el nombre de marca se comunica por otros medios.
+
+6. [Informativo] Los íconos Phosphor son oficiales y consistentes
+   - ARCHIVOS: inicio.html usa ph-fill ph-factory, ph-hand-waving, ph-storefront, ph-gear
+   - Hallazgo: Todos los íconos de los atajos usan la familia Phosphor con variantes ph-fill, que es el conjunto oficial establecido en el proyecto. Los colores se controlan via CSS vars (--tinte-fg), lo que permite que cada atajo tenga su tono sin necesidad de cambiar los íconos. Cumple con las directrices del council.
+
+================================================
+TOTAL: 6 findings (2 importante, 2 menor, 2 informativo)

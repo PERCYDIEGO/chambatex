@@ -1,0 +1,36 @@
+{
+  "fecha": "2026-12-05T21:45:24.685743",
+  "archivos_modificados": [
+    "static/css/chambatex.css",
+    "templates/guia/inicio.html (sin cambios, solo verificaci\u00f3n)"
+  ],
+  "verificacion": {
+    "iconos_phosphor": {
+      "ph-factory": "definido en phosphor.css linea ~74",
+      "ph-hand-waving": "definido en phosphor.css",
+      "ph-storefront": "definido en phosphor.css",
+      "ph-gear": "definido en phosphor.css",
+      "ph-list-numbers": "definido en phosphor.css linea 74"
+    },
+    "clases_css": {
+      ".atajo": "definido lineas 82-96",
+      ".atajo-chamba": "var --tinte/var --tinte-fg linea 100",
+      ".atajo-taller": "linea 101",
+      ".atajo-clientes": "linea 102",
+      ".atajo-servicio": "linea 103",
+      ".atajo-maquina": "linea 104"
+    },
+    "logo_svg": {
+      "path_agujas": "stroke=var(--brand-2) #F0B34A",
+      "logo-bg": "var(--brand-2)",
+      "logo-fg": "var(--brand-2-fg)"
+    },
+    "mediaqueries": {
+      "mobile_lt_560": ".hero-body .atajo min-height:80px linea 132",
+      "desktop_gte_1000": "repeat(4,1fr) linea 2358"
+    }
+  },
+  "tests_django": 519,
+  "tests_total": 520,
+  "error_pywebpush": "No cr\u00edtico"
+}

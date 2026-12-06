@@ -40,6 +40,9 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# Un formulario viejo (pestaña abierta antes de entrar en otra, o token caducado) no debe terminar en un 403 seco:
+# las vistas públicas de cuenta vuelven al formulario con un aviso y un token nuevo.
+CSRF_FAILURE_VIEW = "sitio.views.fallo_csrf"
 SITE_ID = 1
 if EN_VERCEL:
     # la dirección que Vercel le da a cada versión (producción y desarrollo)

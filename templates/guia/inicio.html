@@ -24,25 +24,25 @@
       <nav class="atajos" aria-label="Qué quieres hacer">
         <ul role="list">
           <li><a class="atajo atajo-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph ph-factory"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-factory"></i><span class="sr-only">Busco taller</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
             <b>Busco taller</b>
             <span>Para hacer mi ropa</span>
             {% if atajos.taller.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.taller.foto }}')"></span>{% endif %}
           </a></li>
           <li><a class="atajo atajo-chamba" href="{% url 'directorio:explorar' 'talleres' %}?personal=1" data-tour="chamba">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph ph-hand-waving"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i><span class="sr-only">Busco chamba</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
             <b>Busco chamba</b>
             <span>{% if n_chamba %}{{ n_chamba|intcomma }} talleres buscan personal{% else %}Talleres que buscan personal{% endif %}</span>
             {% if atajos.chamba.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.chamba.foto }}')"></span>{% endif %}
           </a></li>
           <li><a class="atajo atajo-clientes" href="{% url 'avisos:lista' %}?tipo=taller" data-tour="clientes">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph ph-storefront"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-storefront"></i><span class="sr-only">Clientes</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
             <b>Clientes</b>
-            <span>{% if n_chamba >= 3 %}{{ n_chamba|intcomma }} clientes buscan taller{% else %}Clientes que buscan taller{% endif %}</span>
+            <span>{% if n_clientes >= 3 %}{{ n_clientes|intcomma }} clientes buscan taller{% else %}Clientes que buscan taller{% endif %}</span>
             {% if atajos.clientes.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.clientes.foto }}')"></span>{% endif %}
           </a></li>
           <li><a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph ph-gear"></i></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
+            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i><span class="sr-only">Busco máquina</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
             <b>Busco máquina</b>
             <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} en venta: rectas, remalladoras…{% else %}Rectas, remalladoras y más{% endif %}</span>
             {% if atajos.maquina.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.maquina.foto }}')"></span>{% endif %}
@@ -53,7 +53,7 @@
       <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
         <h2 id="mt-t" class="mas-taller-t">También en ChambaTex</h2>
         <ul role="list">
-          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
+          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
         </ul>
       </nav>
       {% endif %}
@@ -80,7 +80,7 @@
 {% if pedidos_resumen.total %}
 <section class="hub-sect bloque-pedidos" aria-labelledby="t-pedidos" data-revelar>
   <div class="relieve-panel">
-    <h2 id="t-pedidos" class="hub-h2"><i class="ph ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
+    <h2 id="t-pedidos" class="hub-h2"><i class="ph-fill ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
     <p class="bloque-cifra"><b>{{ pedidos_resumen.total }}</b> cliente{{ pedidos_resumen.total|pluralize }} buscan taller esta semana</p>
     {% if pedidos_resumen.prendas %}<ul class="tags" role="list" aria-label="Lo que más piden">{% for prenda, n in pedidos_resumen.prendas|slice:":4" %}<li class="tag">{{ prenda|capfirst }} · {{ n }}</li>{% endfor %}</ul>{% endif %}
     <a class="btn btn-primary btn-block btn-grande btn-ancho-auto" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver pedidos de clientes</a>

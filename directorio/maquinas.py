@@ -1,10 +1,10 @@
 """Sección Máquinas (Percy 27-11-2026): cada máquina en venta es su propia tarjeta, con filtros por tipo, marca,
-estado, zona y precio. Junta tres fuentes:
-  1. publicaciones importadas de vendedores (Perfil tipo tienda, sin dueño, campo `enlaces`), clasificadas por texto;
-  2. máquinas que declaró una tienda con dueño en Mi ficha (MaquinaPerfil);
-  3. avisos «Vendo» de cualquier persona (Aviso tipo venta, categoría máquina).
-Los que BUSCAN comprar salen aparte (avisos «Busco comprar» + publicaciones importadas que piden una máquina).
-Son unos cientos de filas: se filtra en Python, sin consultas por tarjeta."""
+estado, zona y precio. Desde el 06-12-2026 solo muestra máquinas de personas con cuenta en ChambaTex:
+  1. publicaciones de fichas reclamadas (Perfil con dueño, campo `enlaces`), clasificadas por texto;
+  2. máquinas que el taller o tienda marcó como «en venta» en Mi ficha (MaquinaPerfil);
+  3. avisos «Vendo» publicados en ChambaTex (Aviso tipo venta, con autor).
+Los que BUSCAN comprar salen aparte (avisos «Busco comprar» y publicaciones de fichas reclamadas que piden una máquina).
+Se filtra en Python, sin consultas por tarjeta."""
 import difflib
 import hashlib
 import re
@@ -292,26 +292,23 @@ def buscar_item(slug):
 
 @_memo
 def items_venta(categoria="maquina"):
-    """Todo lo que está en venta en esa categoría (maquina | insumo), de las tres fuentes."""
+    """Todo lo que está en venta en esa categoría (maquina | insumo), solo de cuentas registradas."""
     from avisos.models import Aviso
     from sitio.templatetags.chambatex import precio_venta, producto_venta
 
-    from .models import MaquinaPerfil, Perfil, Tipo, q_reciente
+    from .models import MaquinaPerfil, Perfil, q_reciente
 
     from .models import TipoMaquina
     nombres = dict(TipoMaquina.objects.values_list("slug", "nombre"))
     salida = []
-    tiendas = (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True).filter(q_reciente())
-               .select_related("zona").prefetch_related("rubros"))
+    perfiles = (Perfil.objects.filter(activo=True, dueno__isnull=False).filter(q_reciente())
+                .select_related("zona").prefetch_related("rubros"))
     ahora = timezone.now()
-    con_publicaciones, pks = set(), set()
+    con_publicaciones = set()
     vistos = set()  # Percy 27-11-2026: un anuncio = una tarjeta, aunque lo hayan publicado en dos grupos o fichas
-    for p in tiendas:
-        pks.add(p.pk)
+    for p in perfiles:
         zona, zslug = (p.zona.nombre, p.zona.slug) if p.zona_id else ("", "")
         destacado = bool(p.destacado_hasta and p.destacado_hasta > ahora)
-        if p.dueno_id:
-            continue  # las tiendas con dueño entran por sus máquinas declaradas (abajo) o, en insumos, como ficha
         filas, previos = [], []
         for i, e in enumerate(p.enlaces_vista):
             texto = e.get("texto") or ""
@@ -354,8 +351,9 @@ def items_venta(categoria="maquina"):
         salida.extend(filas)
 
     if categoria == "maquina":
-        # tiendas con dueño, o importadas sin publicaciones con texto: entran por las máquinas que declararon EN VENTA
-        for m in (MaquinaPerfil.objects.filter(perfil_id__in=pks - con_publicaciones, en_venta=True)
+        # talleres y tiendas con cuenta: entran por las máquinas que marcaron EN VENTA en Mi ficha
+        for m in (MaquinaPerfil.objects.filter(en_venta=True, perfil__activo=True, perfil__dueno__isnull=False)
+                  .exclude(perfil_id__in=con_publicaciones)
                   .select_related("perfil__zona", "tipo")):
             p = m.perfil
             # Generar slug único para esta máquina: m{pk}-{hash}
@@ -369,7 +367,7 @@ def items_venta(categoria="maquina"):
                                tiene_whatsapp=True, texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
                                destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
 
-    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria)
+    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria, autor__isnull=False)
               .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil")):
         salida.append(_item_aviso(a))
     return salida
@@ -377,16 +375,16 @@ def items_venta(categoria="maquina"):
 
 @_memo
 def items_compra(categoria="maquina"):
-    """Quienes buscan comprar: avisos «Busco comprar» y publicaciones importadas que piden una máquina."""
+    """Quienes buscan comprar: avisos «Busco comprar» de cuentas registradas y publicaciones de fichas reclamadas."""
     from avisos.models import Aviso
 
     from .models import Perfil, Tipo, q_reciente
 
-    salida = [_item_aviso(a) for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, categoria=categoria)
+    salida = [_item_aviso(a) for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, categoria=categoria, autor__isnull=False)
                                        .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil"))]
     if categoria != "maquina":
         return salida
-    for p in (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True, dueno__isnull=True).filter(q_reciente()).select_related("zona")):
+    for p in (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True, dueno__isnull=False).filter(q_reciente()).select_related("zona")):
         for i, e in enumerate(p.enlaces_vista):
             texto = e.get("texto") or ""
             c = clasificar(texto)

@@ -42,7 +42,7 @@ def pestanas():
         filas = [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values]
         filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_venta("maquina"))))
         return filas
-    return cache.get_or_set("pestanas:v5", armar, 300)
+        return cache.get_or_set("pestanas:v6", armar, 300)
 
 
 def explorar(request, ruta="talleres"):
@@ -348,14 +348,18 @@ def maquinas(request):
         "ordenes": ORDENES_MAQ, "pestanas": pestanas(), "ruta": "maquinas",
         "n_venta": len(items) if ver == "venta" else len(items_venta("maquina")),
         "n_compra": len(items) if ver == "compra" else len(items_compra("maquina")),
-        "actualizado": (act := ultima_actualizacion(items)), "actualizado_txt": texto_cuando(act),
+        "actualizado": (act := ultima_actualizacion(items, solo_items=True)), "actualizado_txt": texto_cuando(act),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
     })
 
 
-def ultima_actualizacion(items=()):
+def ultima_actualizacion(items=(), solo_items=False):
     """Percy 28-11-2026: «en la cabecera indica la fecha y hora en que se actualizaron los leads». Es el fin de la
-    última carga correcta desde la PC (sitio.Actualizacion); si no hay registro, el anuncio más nuevo de la lista."""
+    última carga correcta desde la PC (sitio.Actualizacion); si no hay registro, el anuncio más nuevo de la lista.
+    `solo_items=True` para MÁQUINAS: ahora solo mostramos publicaciones de cuentas registradas, no la carga de leads."""
+    if solo_items:
+        fechas = [i.fecha for i in items if i.fecha]
+        return max(fechas) if fechas else None
     from sitio.models import Actualizacion
 
     def calcular():

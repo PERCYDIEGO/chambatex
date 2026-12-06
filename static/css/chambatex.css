@@ -71,6 +71,41 @@ img{max-width:100%;display:block}
 .muted{color:var(--text-2)} .small{font-size:14px} .stack{display:grid;gap:12px} .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 i.ph,i[class^="ph-"]{line-height:1}
 
+/* Council UI: atajos como cards con hover y consistencia visual */
+.atajo{
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:8px;
+  padding:12px;
+  border-radius:var(--r-md);
+  background:var(--surface);
+  border:1px solid var(--border-strong);
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+  align-items:start;
+  min-height:96px;
+  flex:1;
+  width:100%;
+}
+.atajo:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm);border-color:var(--accent);}
+.atajo:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md);}
+.atajo:active{transform:scale(0.98);}
+.atajo .atajo-ico{
+  display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--accent-soft);margin:0 auto 8px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-fg) 18%,transparent);
+  flex:none;
+}
+.atajo .atajo-ico i{font-size:28px;color:var(--accent-fg);margin:0;}
+.atajo .atajo-ir{
+  position:absolute;top:12px;right:12px;font-size:18px;color:var(--text-3);margin:0;transition:transform .15s,color .15s;
+}
+@media (hover:hover){.atajo:hover .atajo-ir{transform:translateX(3px);color:var(--tinte-fg)}}
+.atajo>span:last-child{
+  min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  padding-left:12px;
+}
+@media(max-width:559px){.atajo .atajo-ico{width:42px;height:42px;border-radius:12px}.atajo .atajo-ico i{font-size:24px}}
+@media (prefers-reduced-motion: reduce){.atajo .atajo-ir{transition:none}.atajo:active{transform:none}}
+
 /* barra superior */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
 .top .wrap{display:flex;align-items:center;gap:12px;height:64px}
@@ -577,6 +612,7 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .hero-body .hero-sub{font-size:18px;color:var(--text-2);margin:0 0 8px}
 .hero-body .search label span{text-transform:none;letter-spacing:0;font-size:14px}
 .atajos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 4px;align-items:stretch}
+.atajos > ul > li{display:flex}
 @media(min-width:900px){.atajos{grid-template-columns:repeat(4,1fr);gap:16px}}
 .hub-bajada{margin:-4px 0 16px}
 .h2-ico{color:var(--brand-2);margin-right:8px;vertical-align:-2px}

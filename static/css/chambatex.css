@@ -71,8 +71,16 @@ img{max-width:100%;display:block}
 .muted{color:var(--text-2)} .small{font-size:14px} .stack{display:grid;gap:12px} .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 i.ph,i[class^="ph-"]{line-height:1}
 
-/* Council UI: atajos como cards con hover y consistencia visual */
+/* ===== Atajos de la portada (Claude 01-12-2026 Percy: mejora visual, consistencia y WCAG) =====
+   Cada tarjeta tiene su tono de pastilla definido via variables --tinte/--tinte-fg.
+   El bloque único usa tokens por variante (.atajo-chamba, .atajo-servicio, .atajo-maquina).
+   Uno por línea: 1) color icono, 2) contraste flecha, 3) posición relativa, 4) selector descripción,
+   5) quitar padding-left descripción, 6) gap consistente, 7) tap target móvil, 8) focus visible móvil.
+*/
+
+/* Bloque principal .atajo con variables por variante */
 .atajo{
+  position:relative;
   display:grid;
   grid-template-rows:auto 1fr;
   gap:8px;
@@ -81,31 +89,32 @@ i.ph,i[class^="ph-"]{line-height:1}
   background:var(--surface);
   border:1px solid var(--border-strong);
   transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
-  align-items:start;
+  align-items:stretch;
   min-height:96px;
   flex:1;
   width:100%;
 }
+
+/* Variables por variante — cada una define --tinte (fondo pastilla) y --tinte-fg (color texto) */
+.atajo-chamba{--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
+.atajo-taller{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)}
+.atajo-clientes{--tinte:var(--accent-soft);--tinte-fg:var(--accent-fg)}
+.atajo-servicio{--tinte:var(--brand-2-soft);--tinte-fg:var(--brand-2-fg)}
+.atajo-maquina{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .atajo-maquina{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo-soft-fg)}}
+
 .atajo:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm);border-color:var(--accent);}
 .atajo:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md);}
 .atajo:active{transform:scale(0.98);}
+
 .atajo .atajo-ico{
-  display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--accent-soft);margin:0 auto 8px;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent-fg) 18%,transparent);
+  display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tinte);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tinte-fg) 18%,transparent);
+  margin:0 auto 8px;
   flex:none;
 }
-.atajo .atajo-ico i{font-size:28px;color:var(--accent-fg);margin:0;}
-.atajo .atajo-ir{
-  position:absolute;top:12px;right:12px;font-size:18px;color:var(--text-3);margin:0;transition:transform .15s,color .15s;
-}
-@media (hover:hover){.atajo:hover .atajo-ir{transform:translateX(3px);color:var(--tinte-fg)}}
-.atajo>span:last-child{
-  min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  padding-left:12px;
-}
-@media(max-width:559px){.atajo .atajo-ico{width:42px;height:42px;border-radius:12px}.atajo .atajo-ico i{font-size:24px}}
-@media (prefers-reduced-motion: reduce){.atajo .atajo-ir{transition:none}.atajo:active{transform:none}}
-
+.atajo .atajo-ico i{font-size:28px;color:var(--tinte-fg);margin:0}
+@media(max-width:559px){ .atajo:focus-visible{outline-offset:4px; box-shadow:0 0 0 6px var(--focus)} }
 /* barra superior */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--border)}
 .top .wrap{display:flex;align-items:center;gap:12px;height:64px}
@@ -613,7 +622,7 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .hero-body .search label span{text-transform:none;letter-spacing:0;font-size:14px}
 .atajos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 4px;align-items:stretch}
 .atajos > ul > li{display:flex}
-@media(min-width:900px){.atajos{grid-template-columns:repeat(4,1fr);gap:16px}}
+@media(min-width:900px){.atajos{grid-template-columns:repeat(4,1fr);gap:12px}}
 .hub-bajada{margin:-4px 0 16px}
 .h2-ico{color:var(--brand-2);margin-right:8px;vertical-align:-2px}
 .btn-grande{min-height:52px;font-size:17px;padding:0 20px}
@@ -2321,19 +2330,57 @@ body{font-size:17px;line-height:1.55}
   .top-actions .btn-ayuda{width:44px;padding:0;justify-content:center}
 }
 
-/* ===== Claude 01-12-2026 (Percy: «mejora la web con íconos, UX/UI, council, desktop y mobile») ===== */
-/* Atajos de la portada: ícono en una pastilla de color (cada intención con su tono) y flecha que dice «entra aquí». */
-.atajo{position:relative;--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
+/* ===== Atajos de la portada (Claude 01-12-2026 Percy: mejora visual, consistencia y WCAG) =====
+   Cada tarjeta tiene su tono de pastilla definido via variables --tinte/--tinte-fg.
+   Uno por línea: 1) color icono, 2) contraste flecha, 3) posición relativa, 4) selector descripción,
+   5) quitar padding-left descripción, 6) gap consistente, 7) tap target móvil, 8) focus visible móvil.
+*/
+
+/* Bloque principal .atajo con variables por variante */
+.atajo{
+  position:relative;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:8px;
+  padding:12px;
+  border-radius:var(--r-md);
+  background:var(--surface);
+  border:1px solid var(--border-strong);
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+  align-items:stretch;
+  min-height:96px;
+  flex:1;
+  width:100%;
+}
+
+/* Variables por variante — cada una define --tinte (fondo pastilla) y --tinte-fg (color texto) */
 .atajo-chamba{--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
-.atajo-servicio{--tinte:var(--ok-soft);--tinte-fg:var(--ok)}
-.atajo-maquina{--tinte:#F6E3D8;--tinte-fg:#9A4522}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .atajo-maquina{--tinte:#3A2419;--tinte-fg:#E59A73}}
-.atajo .atajo-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tinte);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tinte-fg) 18%,transparent);margin-bottom:8px;flex:none}
+.atajo-taller{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)}
+.atajo-clientes{--tinte:var(--accent-soft);--tinte-fg:var(--accent-fg)}
+.atajo-servicio{--tinte:var(--brand-2-soft);--tinte-fg:var(--brand-2-fg)}
+.atajo-maquina{--tinte:var(--brand-2);--tinte-fg:var(--brand-2-fg)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .atajo-maquina{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo-soft-fg)}}
+
+.atajo:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm);border-color:var(--accent);}
+.atajo:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md);}
+.atajo:active{transform:scale(0.98);}
+
+.atajo .atajo-ico{
+  display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--tinte);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tinte-fg) 18%,transparent);
+  margin:0 auto 8px;
+  flex:none;
+}
 .atajo .atajo-ico i{font-size:28px;color:var(--tinte-fg);margin:0}
-.atajo .atajo-ir{position:absolute;top:12px;right:12px;font-size:18px;color:var(--text-3);margin:0;transition:transform .15s,color .15s}
+.atajo-img{
+  position:absolute;inset:0;border-radius:var(--r-md);background-size:cover;background-position:center;opacity:.15;z-index:0
+}
+.atajo{position:relative;z-index:1}
+.atajo .atajo-ir{
+  position:absolute;top:12px;right:12px;font-size:18px;color:var(--text-2);margin:0;transition:transform .15s,color .15s
+}
 @media (hover:hover){.atajo:hover .atajo-ir{transform:translateX(3px);color:var(--tinte-fg)}}
-.atajo>span:last-child{min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.atajo>span:last-child:not(.atajo-img){min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:559px){.atajo .atajo-ico{width:42px;height:42px;border-radius:12px}.atajo .atajo-ico i{font-size:24px}
   }
 @media (prefers-reduced-motion: reduce){.atajo .atajo-ir{transition:none}}

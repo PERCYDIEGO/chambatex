@@ -349,10 +349,106 @@ class Perfil(models.Model):
 
     @property
     def grupos_fotos(self):
-        es_negocio = self.tipo != Tipo.MAQUINISTA
-        return [("local", "Fotos del local", self.fotos_de("local") if es_negocio else []),
-                ("maquinas", "Fotos de las máquinas", self.fotos_de("maquinas") if es_negocio else []),
-                ("trabajos", "Trabajos hechos", self.fotos_de("trabajos"))]
+        return [(c, t, self.fotos_de(c)) for c, t, _ in self.galerias_tipo()]
+
+    @property
+    def es_muestrista(self):
+        """Muestrista = su oficio principal u otro oficio es «Muestrista» (Percy 07-12-2026)."""
+        if self.tipo != Tipo.MAQUINISTA:
+            return False
+        if self.especialidad_id and self.especialidad.slug == "muestrista":
+            return True
+        return bool(self.pk) and any(o.slug == "muestrista" for o in self.otros_oficios.all())
+
+    def galerias_tipo(self):
+        """(clave, título, texto si está vacía) de las galerías que corresponden a este tipo de ficha."""
+        if self.tipo == Tipo.MAQUINISTA:
+            salida = [("trabajando", "Trabajando en máquina", "Aún no subió una foto trabajando.")]
+            if self.es_muestrista or self.fotos_de("muestras"):
+                salida.append(("muestras", "Muestras de prendas que hizo", "Aún no subió fotos de sus muestras."))
+            salida.append(("trabajos", "Trabajos hechos", "Aún no subió fotos de sus trabajos."))
+            return salida
+        salida = [("local", "Fotos del local", "Aún no subió fotos de su local.")]
+        if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
+            salida.append(("maquinas", "Fotos de las máquinas", "Aún no subió fotos de sus máquinas."))
+        if self.tipo != Tipo.TIENDA:
+            salida.append(("trabajos", "Trabajos hechos", "Aún no subió fotos de sus trabajos."))
+        return salida
+
+    FOTOS_FALTAN = {"local": "del local", "maquinas": "de las máquinas", "trabajos": "de sus trabajos",
+                    "trabajando": "trabajando", "muestras": "de sus muestras"}
+
+    def galerias_ficha(self):
+        """Council 07-12-2026: galerías con fotos y, aparte, el texto de las vacías en UNA línea para el visitante."""
+        llenas, vacias = [], []
+        for c, t, v in self.galerias_tipo():
+            fotos = self.fotos_de(c)
+            (llenas if fotos else vacias).append({"clave": c, "titulo": t, "vacio": v, "fotos": fotos})
+        partes = [self.FOTOS_FALTAN[g["clave"]] for g in vacias]
+        texto = (", ".join(partes[:-1]) + " ni " + partes[-1]) if len(partes) > 1 else (partes[0] if partes else "")
+        return {"llenas": llenas, "vacias": vacias, "faltan_texto": texto}
+
+    def estructura(self):
+        """Percy 07-12-2026: la ficha muestra SIEMPRE lo que debería tener según su tipo, aunque esté vacío
+        («Aún no lo registró»), para que se vea qué tiene y qué le falta. [{clave, titulo, icono, valor}]"""
+        def lista(qs):
+            return ", ".join(str(x) for x in qs) or None
+        prendas = lista(self.prendas.all()) if self.pk else None
+        zona = self.zona.nombre if self.zona_id else None
+        donde = (f"{self.direccion}, {zona}" if self.mostrar_direccion and self.direccion and zona else zona)
+        anios = f"{self.anios_experiencia} años" if self.anios_experiencia else None
+        filas = []
+        if self.tipo == Tipo.MAQUINISTA:
+            otros = self.oficios[1:]
+            filas = [
+                ("oficio", "Oficio", "ph-needle", (self.especialidad.nombre if self.especialidad_id else None)),
+                ("otros", "También hace", "ph-plus-circle", ", ".join(otros) or None),
+                ("prendas", "Prendas en que es experto" if not self.es_muestrista else "Prendas que hace en muestra",
+                 "ph-t-shirt", prendas),
+                ("experiencia", "Experiencia", "ph-calendar", anios),
+                ("tarifa", "Modalidad y tarifa", "ph-money",
+                 " · ".join(x for x in (self.modalidad, self.tarifa) if x) or None),
+                ("disponibilidad", "Disponibilidad", "ph-clock", self.get_disponibilidad_display() or None),
+                ("zona", "Zona", "ph-map-pin", zona),
+            ]
+        elif self.tipo == Tipo.TIENDA:
+            filas = [
+                ("rubros", "Qué vende", "ph-package", lista(self.rubros.all()) if self.pk else None),
+                ("entrega", "Entrega", "ph-truck", self.entrega or None),
+                ("experiencia", "Experiencia", "ph-calendar", anios),
+                ("donde", "Dónde está", "ph-map-pin", donde),
+            ]
+        else:
+            if self.tipo == Tipo.PROVEEDOR:
+                filas.append(("servicios", "Servicios", "ph-wrench", lista(self.servicios.all()) if self.pk else None))
+            filas += [
+                ("prendas", "Prendas que trabaja", "ph-t-shirt", prendas),
+                ("personal", "Personas que trabajan", "ph-users-three",
+                 f"{self.trabajadores} persona{'s' if self.trabajadores != 1 else ''}" if self.trabajadores else None),
+            ]
+            if self.tipo == Tipo.TALLER:
+                filas.append(("capacidad", "Capacidad", "ph-gauge",
+                              f"{self.capacidad_semana:,} prendas por semana" if self.capacidad_semana else None))
+            filas += [
+                ("minimo", "Pedido mínimo", "ph-package", f"{self.pedido_minimo:,} prendas" if self.pedido_minimo else None),
+            ]
+            if self.tipo == Tipo.PROVEEDOR:
+                filas.append(("entrega", "Entrega", "ph-truck", self.entrega or None))
+            filas += [("experiencia", "Experiencia", "ph-calendar", anios),
+                      ("donde", "Dónde está", "ph-map-pin", donde)]
+        return [{"clave": c, "titulo": t, "icono": i, "valor": v} for c, t, i, v in filas]
+
+    @property
+    def titulo_estructura(self):
+        if self.tipo == Tipo.MAQUINISTA:
+            return "Su perfil de muestrista" if self.es_muestrista else "Su perfil de trabajo"
+        return {Tipo.TALLER: "Datos del taller", Tipo.PROVEEDOR: "Datos del servicio", Tipo.TIENDA: "Datos de la tienda"}[self.tipo]
+
+    @property
+    def titulo_maquinas(self):
+        if self.tipo == Tipo.MAQUINISTA:
+            return "Máquinas que maneja"
+        return "Máquinas del taller" if self.tipo == Tipo.TALLER else "Máquinas y equipos"
 
     @property
     def fotos_local(self):
@@ -566,10 +662,15 @@ class Perfil(models.Model):
         if self.tipo == Tipo.MAQUINISTA:
             items += [
                 ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
+                ("prendas", "Prendas en que eres experto", bool(self.pk and self.prendas.exists()), editar + "#id_prendas", "ph-t-shirt"),
                 ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
                 ("tarifa", "Tarifa o modalidad", bool(self.tarifa or self.modalidad), editar + "#id_tarifa", "ph-money"),
-                ("trabajos", "Fotos de trabajos hechos", "trabajos" in fotos_tipo, editar + "#fotos", "ph-t-shirt"),
+                ("trabajando", "Foto tuya trabajando", "trabajando" in fotos_tipo, editar + "#fotos", "ph-camera"),
             ]
+            if self.es_muestrista:
+                items.append(("muestras", "Fotos de tus muestras", "muestras" in fotos_tipo, editar + "#fotos", "ph-images"))
+            else:
+                items.append(("trabajos", "Fotos de trabajos hechos", "trabajos" in fotos_tipo, editar + "#fotos", "ph-images"))
         else:
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("personal", "Cuántas personas trabajan", bool(self.trabajadores), editar + "#id_trabajadores", "ph-users-three"))
@@ -624,9 +725,12 @@ PARA_QUE = {"avatar": "Los clientes lo ven primero", "descripcion": "Cuenta qué
             "maquinas": "Te buscan por la máquina que su prenda necesita", "fotos_maquinas": "Prueba que las tienes",
             "serie": "Hace única a cada máquina", "local": "Da confianza antes del primer pedido",
             "verificado": "Te da el sello «Verificado»", "oficio": "Los talleres te buscan por tu oficio",
-            "tarifa": "Evita preguntas de más", "trabajos": "Muestra la calidad de tu trabajo"}
+            "tarifa": "Evita preguntas de más", "trabajos": "Muestra la calidad de tu trabajo",
+            "prendas": "Te buscan por la prenda que dominas", "trabajando": "Prueba que manejas la máquina",
+            "muestras": "Los clientes eligen muestrista viendo sus muestras"}
 PUBLICO = {"maquinas": "sus máquinas", "fotos_maquinas": "fotos de sus máquinas", "local": "fotos de su local",
-           "trabajos": "fotos de sus trabajos", "personal": "cuántas personas trabajan"}
+           "trabajos": "fotos de sus trabajos", "personal": "cuántas personas trabajan",
+           "trabajando": "una foto trabajando", "muestras": "fotos de sus muestras", "prendas": "en qué prendas es experto"}
 
 
 class MaquinaPerfil(models.Model):
@@ -738,6 +842,9 @@ class FotoPerfil(models.Model):
         LOCAL = "local", "El local"
         MAQUINAS = "maquinas", "Las máquinas"
         TRABAJOS = "trabajos", "Trabajos hechos"
+        # Percy 07-12-2026: «maquinistas su foto trabajando… muestristas que puedan cargar un grupo de muestras»
+        TRABAJANDO = "trabajando", "Trabajando en máquina"
+        MUESTRAS = "muestras", "Muestras de prendas"
 
     perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="fotos")
     imagen = models.ImageField(upload_to=ruta_foto)

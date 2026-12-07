@@ -44,6 +44,16 @@ DIAS_VIGENCIA = 14
 RE_PIDE_PERSONAL = re.compile(r"\b(se\s+necesita|necesito|se\s+busca|busco|buscamos|requiero|solicito|se\s+requiere)\b"
                               r"[^.\n]{0,40}\b(costurer|rect(er|ist)|remall|recub|operari|ayudante|maquinist|personal|"
                               r"cortador|planchador|habilitador|basteador|bordador|estampador|empaquetador)", re.I)
+# Percy 07-12-2026 («antes había más leads de habilitadores»): «busco trabajo de ayudante» es alguien que OFRECE su
+# trabajo; RE_PIDE_PERSONAL lo tomaba por un taller que pide gente y lo descartaba (34 de 40 habilitadores sin aviso).
+RE_OFRECE_TRABAJO = re.compile(r"\b(busc\w*|necesit\w*|requier\w*)\s+(un\s+|una\s+)?(trabajo|chamba|empleo|chambita)\b"
+                               r"|\bme\s+ofrezco\b|\bofrezco\s+mis\s+servicios\b|\bestoy\s+disponible\b", re.I)
+
+
+def pide_personal(texto):
+    return bool(RE_PIDE_PERSONAL.search(texto)) and not RE_OFRECE_TRABAJO.search(texto)
+
+
 TIPO_POR_FICHA = {Tipo.PROVEEDOR: Aviso.Tipo.SERVICIO, Tipo.TALLER: Aviso.Tipo.SERVICIO, Tipo.MAQUINISTA: Aviso.Tipo.TRABAJO}
 
 
@@ -123,7 +133,7 @@ class Command(BaseCommand):
                             precio = None
                         datos["precio"] = precio
                 else:
-                    if RE_PIDE_PERSONAL.search(crudo):
+                    if pide_personal(crudo):
                         n["personal"] += 1
                         continue
                     tipo = TIPO_POR_FICHA.get(p.tipo)

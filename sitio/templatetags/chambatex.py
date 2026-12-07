@@ -620,3 +620,12 @@ def texto_facebook(context, perfil):
     from directorio.contacto import texto_facebook as _texto
     request = context.get("request")
     return _texto(perfil, getattr(request, "user", None))
+
+
+@register.filter
+def fotos_tipo(perfil, clave):
+    """Fotos de la ficha de un tipo («local», «trabajando», «muestras»…). Claude 07-12-2026."""
+    try:
+        return perfil.fotos_de(clave)
+    except Exception:  # noqa: BLE001 - un filtro nunca rompe la ficha
+        return []

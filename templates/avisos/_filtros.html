@@ -10,7 +10,7 @@
   <input type="hidden" name="orden" value="{{ orden }}">
   {% for g in filtros_grupos %}
   <fieldset class="filtros-grupo">
-    <legend>{{ g.titulo }}</legend>
+    <legend>{{ g.titulo }}</legend>{% if g.ayuda %}<p class="small muted filtros-ayuda">{{ g.ayuda }}</p>{% endif %}
     <div class="lista-larga{% if g.extra %} plegada{% endif %}" id="op-{{ g.clave }}" data-plegado-propio>
       {% if not g.varias %}<label class="opcion"><input type="radio" name="{{ g.clave }}" value="" {% if not g.hay_activa %}checked{% endif %}>{{ g.neutro }}</label>{% endif %}
       {% for o in g.opciones %}

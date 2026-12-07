@@ -80,7 +80,7 @@ class ConfianzaTests(TestCase):
         r = self.client.get(self.p.get_absolute_url())  # visitante
         self.assertContains(r, "Confianza")
         self.assertContains(r, "Aún no verificó su local")
-        self.assertContains(r, "Todavía no muestra")
+        self.assertContains(r, "lo que aún no muestra")
         self.assertNotContains(r, "Tu ficha: 0 de")
         self.client.force_login(self.u)  # dueño
         r = self.client.get(self.p.get_absolute_url())
@@ -99,8 +99,8 @@ class ConfianzaTests(TestCase):
         self.assertEqual(av["faltan"], [])
         r = self.client.get(self.p.get_absolute_url())
         self.assertContains(r, "Dirección verificada")
-        self.assertContains(r, "6 personas trabajando")
-        self.assertContains(r, "1 con n.º de serie")
+        self.assertContains(r, "6 personas")
+        self.assertContains(r, "Serie …214A")
 
     # ---------- recordatorio semanal ----------
     def test_recordatorio_cuenta_una_vez_por_semana(self):
@@ -182,3 +182,63 @@ class ConfianzaTests(TestCase):
         self.assertIn("maquinas", claves)
         self.assertNotIn("serie", claves)
         self.assertNotIn("fotos_maquinas", claves)
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class EstructuraFichaTests(TestCase):
+    """Percy 07-12-2026: la ficha con dueño muestra lo que debería tener según su tipo, aunque esté vacío, y sus datos
+    van ANTES del aviso que publicó. Maquinista: foto trabajando y prendas; muestrista: grupo de muestras."""
+
+    def setUp(self):
+        cache.clear()
+        from directorio.models import Especialidad
+        self.zona = Zona.objects.filter(activo=True).first()
+        self.u = Usuario.objects.create_user("955300101", "Taller Vacio", rol="taller", celular_verificado=True)
+        self.p = Perfil.objects.create(tipo=Tipo.TALLER, nombre="Punta vacia", dueno=self.u, zona=self.zona)
+        self.muestrista = Especialidad.objects.get_or_create(slug="muestrista", defaults={"nombre": "Muestrista"})[0]
+
+    def test_taller_vacio_muestra_su_estructura_antes_del_aviso(self):
+        avisos_srv.publicar(self.u, tipo=Aviso.Tipo.PERSONAL, titulo="Costureros", detalle="Personal al destajo.", perfil=self.p)
+        html = self.client.get(self.p.get_absolute_url()).content.decode()
+        for texto in ("Datos del taller", "Personas que trabajan", "Capacidad", "Pedido mínimo", "Máquinas del taller",
+                      "Aún no registró sus máquinas", "Aún no subió fotos del local, de las máquinas ni de sus trabajos"):
+            self.assertIn(texto, html)
+        self.assertIn("Aún no lo registró", html)
+        self.assertLess(html.index("Datos del taller"), html.index("Costureros"))  # los datos van antes del aviso
+
+    def test_dueno_ve_enlaces_para_completar(self):
+        self.client.force_login(self.u)
+        html = self.client.get(self.p.get_absolute_url()).content.decode()
+        self.assertIn("Agregar mis máquinas", html)
+        self.assertIn("Subir fotos", html)
+
+    def test_muestrista_con_prendas_y_muestras(self):
+        u = Usuario.objects.create_user("955300102", "Rosa Muestras", rol="maquinista")
+        m = Perfil.objects.create(tipo=Tipo.MAQUINISTA, nombre="Rosa Muestras", dueno=u, zona=self.zona, especialidad=self.muestrista)
+        self.assertTrue(m.es_muestrista)
+        self.assertEqual([c for c, _, _ in m.galerias_tipo()], ["trabajando", "muestras", "trabajos"])
+        claves = [d["clave"] for d in m.datos_ficha()]
+        self.assertIn("muestras", claves)
+        self.assertIn("trabajando", claves)
+        self.assertIn("prendas", claves)
+        html = self.client.get(m.get_absolute_url()).content.decode()
+        for texto in ("Su perfil de muestrista", "Prendas que hace en muestra", "Máquinas que maneja",
+                      "Aún no subió fotos trabajando, de sus muestras ni de sus trabajos"):
+            self.assertIn(texto, html)
+        # sube un grupo de muestras desde Mi ficha
+        self.client.force_login(u)
+        r = self.client.get(reverse("directorio:mi_ficha"))
+        self.assertContains(r, "Muestras de prendas")
+        self.assertContains(r, "¿En qué prendas eres experto?")
+
+    def test_maquinista_sin_oficio_muestrista_no_pide_muestras(self):
+        u = Usuario.objects.create_user("955300103", "Juan Recta", rol="maquinista")
+        m = Perfil.objects.create(tipo=Tipo.MAQUINISTA, nombre="Juan Recta", dueno=u, zona=self.zona)
+        self.assertNotIn("muestras", [c for c, _, _ in m.galerias_tipo()])
+        self.assertEqual(m.titulo_estructura, "Su perfil de trabajo")
+
+    def test_ficha_importada_sigue_igual(self):
+        imp = Perfil.objects.create(tipo=Tipo.TALLER, nombre="Importado", zona=self.zona, origen="importado")
+        html = self.client.get(imp.get_absolute_url()).content.decode()
+        self.assertNotIn("Datos del taller", html)
+        self.assertNotIn("Aún no lo registró", html)

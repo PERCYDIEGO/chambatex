@@ -85,16 +85,25 @@
       {% for campo in form.extras %}{% include "includes/campo.html" %}{% endfor %}
       {# Percy 07-12-2026: foto del local, de las máquinas y de trabajos hechos, cada una en su lugar de la ficha #}
       <fieldset class="field fotos-tipos" id="fotos" tabindex="-1">
-        <legend class="field-label">Fotos <span class="muted small">(hasta 4 por botón y 12 en total)</span></legend>
-        <p class="hint" id="fotos-hint">Las fichas con fotos reciben más mensajes. Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</p>
+        <legend class="field-label">Fotos <span class="muted small">(hasta 4 por botón{% if tipo == "maquinista" %}, 8 de muestras{% endif %} y 24 en total)</span></legend>
+        <p class="hint" id="fotos-hint">Las fichas con fotos reciben más mensajes. Les quitamos la ubicación y otros datos ocultos antes de publicarlas.{% if tipo == "maquinista" %} Estas se ven en tu ficha; la foto que mandas en «Verificar» es privada.{% endif %}</p>
         <div class="fotos-botones">
-          {% if tipo != "maquinista" %}<input class="sr-only" type="file" id="fotos_local" name="fotos_local" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          {% if tipo == "maquinista" %}
+          {# Percy 07-12-2026: foto trabajando y grupo de muestras (muestristas) #}
+          <input class="sr-only" type="file" id="fotos_trabajando" name="fotos_trabajando" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          <label class="btn" for="fotos_trabajando"><i class="ph ph-camera" aria-hidden="true"></i>Foto mía trabajando</label>
+          <input class="sr-only" type="file" id="fotos_muestras" name="fotos_muestras" accept="image/*" multiple data-comprimir="1280" data-max-fotos="8" aria-describedby="fotos-hint fotos-muestras-hint">
+          <label class="btn" for="fotos_muestras"><i class="ph ph-images" aria-hidden="true"></i>Muestras de prendas</label>
+          {% else %}
+          <input class="sr-only" type="file" id="fotos_local" name="fotos_local" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
           <label class="btn" for="fotos_local"><i class="ph ph-storefront" aria-hidden="true"></i>Fotos del local</label>
-          <input class="sr-only" type="file" id="fotos_maquinas" name="fotos_maquinas" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          {% if tipo == "taller" or tipo == "proveedor" %}<input class="sr-only" type="file" id="fotos_maquinas" name="fotos_maquinas" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
           <label class="btn" for="fotos_maquinas"><i class="ph ph-gear" aria-hidden="true"></i>Fotos de las máquinas</label>{% endif %}
-          <input class="sr-only" type="file" id="fotos_trabajos" name="fotos_trabajos" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
-          <label class="btn" for="fotos_trabajos"><i class="ph ph-t-shirt" aria-hidden="true"></i>Fotos de trabajos hechos</label>
+          {% endif %}
+          {% if tipo != "tienda" %}<input class="sr-only" type="file" id="fotos_trabajos" name="fotos_trabajos" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          <label class="btn" for="fotos_trabajos"><i class="ph ph-t-shirt" aria-hidden="true"></i>Fotos de trabajos hechos</label>{% endif %}
         </div>
+        {% if tipo == "maquinista" %}<p class="hint" id="fotos-muestras-hint">Muestras: sube de una vez hasta 8 fotos de prendas que hiciste (polo, casaca, vestido…). Así el cliente ve tu acabado.</p>{% endif %}
         <span class="small" aria-live="polite" id="fotos-estado"></span>
       </fieldset>
       {% if perfil and tipo != "tienda" %}{% with vv=perfil.verificacion_o_none %}

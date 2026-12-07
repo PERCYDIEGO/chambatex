@@ -25,6 +25,8 @@ from .busqueda import ORDENES, Busqueda
 from .forms import MaquinaFormSet, PerfilForm, ReclamoForm, TipoFichaForm
 from .models import RUTA_TIPO, TIPO_RUTA, FotoPerfil, Perfil, Tipo
 from .vistas import sumar_vista
+
+MAX_FOTOS_FICHA = 24  # Percy 07-12-2026: entra un grupo de muestras además del local, máquinas y trabajos
 from sitio.templatetags.chambatex import precio_venta, producto_venta
 
 POR_PAGINA = 24
@@ -292,15 +294,18 @@ def mi_ficha(request):
             messages.info(request, "Como cambiaste el nombre, tu ficha tiene una dirección nueva. Los enlaces antiguos siguen funcionando.")
         if avatar_viejo and avatar_viejo != (nuevo.avatar.name or ""):
             nuevo.avatar.storage.delete(avatar_viejo)  # «Quitar foto» o foto nueva: la anterior deja de estar en línea
-        # Percy 07-12-2026: fotos del local, de las máquinas y de trabajos hechos (hasta 12 en total)
+        # Percy 07-12-2026: fotos por tipo de ficha (local, máquinas, trabajos; maquinista: trabajando y muestras)
         base = nuevo.fotos.count()
-        errores, libres = 0, max(0, 12 - base)
+        errores, libres = 0, max(0, MAX_FOTOS_FICHA - base)
         subidas = [(FotoPerfil.Tipo.TRABAJOS, f) for f in request.FILES.getlist("fotos")]
-        claves = [FotoPerfil.Tipo.TRABAJOS] if tipo == Tipo.MAQUINISTA else FotoPerfil.Tipo.values  # el maquinista no tiene local
+        claves = [c for c, _, _ in nuevo.galerias_tipo()]
+        if tipo == Tipo.MAQUINISTA and FotoPerfil.Tipo.MUESTRAS not in claves:
+            claves.append(FotoPerfil.Tipo.MUESTRAS)  # cualquier oficio puede mostrar muestras
         for clave in claves:
-            subidas += [(clave, f) for f in request.FILES.getlist(f"fotos_{clave}")]
+            tope = 8 if clave == FotoPerfil.Tipo.MUESTRAS else 4
+            subidas += [(clave, f) for f in request.FILES.getlist(f"fotos_{clave}")[:tope]]
         if len(subidas) > libres:
-            messages.warning(request, f"Solo entran 12 fotos: {len(subidas) - libres} no se subieron. Quita alguna para poner otras.")
+            messages.warning(request, f"Solo entran {MAX_FOTOS_FICHA} fotos: {len(subidas) - libres} no se subieron. Quita alguna para poner otras.")
         for i, (clave, f) in enumerate(subidas[:libres]):
             try:
                 FotoPerfil.objects.create(perfil=nuevo, imagen=f, tipo=clave, orden=base + i)

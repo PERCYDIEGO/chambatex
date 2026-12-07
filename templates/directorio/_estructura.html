@@ -1,0 +1,50 @@
+{# Percy 07-12-2026 («en lo que te dije de talleres… solo veo el aviso que publicó»; «igual para maquinistas, muestristas… y #}
+{# todo lo que sea necesario en el directorio»): la ficha con dueño muestra SIEMPRE lo que debería tener según su tipo. #}
+{# Lo vacío dice «Aún no lo registró» (al dueño, con enlace para completarlo). #}
+{% load chambatex %}
+<section class="sect estructura" aria-labelledby="t-estructura">
+  <h2 id="t-estructura">{{ perfil.titulo_estructura }}</h2>
+  <dl class="estr-lista">
+    {% for f in perfil.estructura %}
+    <div class="estr-fila{% if not f.valor %} vacia{% endif %}">
+      <dt><i class="ph {{ f.icono }}" aria-hidden="true"></i>{{ f.titulo }}</dt>
+      <dd>{% if f.valor %}{{ f.valor }}{% elif es_dueno %}<a href="{% url 'directorio:mi_ficha' %}{% if f.clave == "donde" %}#id_direccion{% elif f.clave == "personal" %}#id_trabajadores{% elif f.clave == "capacidad" %}#id_capacidad_semana{% elif f.clave == "minimo" %}#id_pedido_minimo{% elif f.clave == "experiencia" %}#id_anios_experiencia{% elif f.clave == "oficio" %}#id_especialidad{% elif f.clave == "otros" %}#id_otros_oficios{% elif f.clave == "tarifa" %}#id_tarifa{% else %}#id_{{ f.clave }}{% endif %}">Agregar<span class="sr-only"> {{ f.titulo|lower }}</span></a>{% else %}Aún no lo registró{% endif %}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+
+{% if perfil.tipo != "tienda" %}
+<section class="sect" aria-labelledby="t-maquinas">
+  <h2 id="t-maquinas">{{ perfil.titulo_maquinas }}</h2>
+  {% with maqs=perfil.maquinas.all %}{% if maqs %}
+  <ul class="maq-ficha" role="list">{% for m in maqs %}
+    <li class="maq-ficha-item">{% if m.foto %}<img src="{{ m.foto.url }}" alt="{{ m.tipo }}{% if m.marca %} {{ m.marca }}{% endif %}" loading="lazy" decoding="async">{% else %}<span class="maq-ficha-ico" aria-hidden="true"><i class="ph ph-gear"></i></span>{% endif %}
+      <span><b>{{ m.tipo }}</b><span class="small muted">{% if m.marca %}{{ m.marca }}{% endif %}{% if m.marca and m.estado %} · {% endif %}{% if m.estado %}{{ m.get_estado_display|lower }}{% endif %}{% if not m.foto and perfil.tipo != "maquinista" %}{% if m.marca or m.estado %} · {% endif %}sin foto{% endif %}</span>{% if m.series_publicas %}<span class="maq-serie small"><i class="ph ph-tag" aria-hidden="true"></i><span aria-hidden="true">Serie {{ m.series_publicas|join:", " }}</span><span class="sr-only">Serie terminada en {% for s in m.series_publicas %}{{ s|slice:"1:" }}{% if not forloop.last %} y en {% endif %}{% endfor %}</span></span>{% endif %}</span>
+      {% if perfil.tipo != "maquinista" %}<span class="maq-ficha-n">× {{ m.cantidad }}</span>{% endif %}</li>
+  {% endfor %}</ul>
+  {% else %}
+  <p class="estr-vacio"><i class="ph ph-gear" aria-hidden="true"></i><span>{% if es_dueno %}Aún no registras tus máquinas. <a href="{% url 'directorio:mi_ficha' %}#maquinas">Agregar mis máquinas</a>{% elif perfil.tipo == "maquinista" %}Aún no dice qué máquinas maneja.{% else %}Aún no registró sus máquinas.{% endif %}</span></p>
+  {% endif %}{% endwith %}
+</section>
+{% endif %}
+
+{% with gal=perfil.galerias_ficha %}
+{% for g in gal.llenas %}
+<section class="sect fotos-grupo" aria-labelledby="t-fotos-{{ g.clave }}">
+  <h2 id="t-fotos-{{ g.clave }}">{{ g.titulo }} <span class="small muted">({{ g.fotos|length }})</span></h2>
+  <div class="fotos-grid">{% for f in g.fotos %}<a href="{{ f.imagen.url }}" target="_blank" rel="noopener"><img src="{{ f.imagen.url }}" alt="{{ g.titulo }}: foto {{ forloop.counter }} de {{ perfil.titulo_publico }}" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endfor %}</div>
+</section>
+{% endfor %}
+{% if gal.vacias %}{% if es_dueno %}{% for g in gal.vacias %}
+<section class="sect fotos-grupo" aria-labelledby="t-fotos-{{ g.clave }}">
+  <h2 id="t-fotos-{{ g.clave }}">{{ g.titulo }}</h2>
+  <p class="estr-vacio"><i class="ph ph-camera" aria-hidden="true"></i><span>Aún no subes estas fotos. <a href="{% url 'directorio:mi_ficha' %}#fotos">Subir fotos<span class="sr-only">: {{ g.titulo|lower }}</span></a></span></p>
+</section>
+{% endfor %}{% else %}
+<section class="sect fotos-grupo" aria-labelledby="t-fotos">
+  <h2 id="t-fotos">Fotos</h2>
+  <p class="estr-vacio"><i class="ph ph-camera" aria-hidden="true"></i><span>Aún no subió fotos {{ gal.faltan_texto }}.</span></p>
+</section>
+{% endif %}{% endif %}
+{% endwith %}

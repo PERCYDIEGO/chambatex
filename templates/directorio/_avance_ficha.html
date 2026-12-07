@@ -1,3 +1,4 @@
+{% load chambatex %}
 {# Percy 07-12-2026 («Lista para el dueño»): lo que le falta a su ficha para dar confianza, cada dato con su botón #}
 {% with av=perfil.avance_ficha %}{% if av.total %}
 <section class="avance-ficha{% if not av.faltan %} completa{% endif %}" aria-labelledby="avance-titulo">

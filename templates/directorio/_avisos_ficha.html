@@ -1,0 +1,38 @@
+{% load chambatex humanize %}
+{# Claude 07-12-2026: avisos de la ficha («Ahora busca personal», «Lo que busca ahora»). En fichas con dueño van #}
+{# DESPUÉS de sus datos (Percy: «solo veo el aviso que publicó»); en las importadas, arriba (es lo único que tienen). #}
+{% with avp=perfil.avisos_personal %}{% if avp %}
+<section class="busca-personal-ref" aria-labelledby="t-busca">
+  <div class="hub-head"><h2 id="t-busca" tabindex="-1"><i class="ph ph-users-three" aria-hidden="true"></i> Ahora busca personal</h2></div>
+  {# Claude 27-11-2026: primero los oficios (lo mismo que dice el mural), luego sus avisos #}
+  {% if perfil.busca_personal.all %}<div class="tags busca-oficios">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div>{% endif %}
+  <ul class="avisos-mini">{% for a in avp %}
+    {% with eco=a.titulo|titulo_eco:a.detalle %}
+    <li id="aviso-{{ a.pk }}"><article class="aviso-mini lead-fila{% if not a.foto %} sin-imagen{% endif %}" tabindex="-1">
+      <span class="lead-llegada"><i class="ph ph-sparkle" aria-hidden="true"></i> Abriste este aviso desde el mural</span>
+      {% if a.foto %}<a class="lead-imagen" href="{% if a.enlace %}{{ a.enlace }}{% else %}{{ a.foto|media_url }}{% endif %}" target="_blank" rel="noopener nofollow ugc external" aria-label="{% if a.enlace %}Ver publicación original{% else %}Ver foto del anuncio{% endif %} (se abre aparte)"><img src="{{ a.foto|media_url }}" alt="Afiche del aviso" loading="lazy" decoding="async"></a>{% endif %}
+      <div class="lead-txt">
+        <span class="lead-chips"><span class="chip-tipo chip-personal"><i class="ph ph-users-three" aria-hidden="true"></i>Busca personal</span>{% if a.zona %}<span class="small muted">{{ a.zona.nombre }}</span>{% endif %}</span>
+        <b class="lead-resumen">{% if eco %}{% if perfil.busca_personal.all %}Busca {% for b in perfil.busca_personal.all|slice:":3" %}{{ b.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Busca personal{% endif %}{% if a.pago %} · {{ a.pago }}{% endif %}{% else %}{{ a.titulo|sin_gritos }}{% endif %}</b>
+        <span class="lead-cita">“{% if a.origen == "importado" %}{{ a.detalle|texto_anuncio }}{% else %}{{ a.detalle }}{% endif %}”</span>
+        <span class="lead-meta small muted"><time datetime="{{ a.creado|date:'c' }}" title="{{ a.creado|date:'j M, g:i a'|lower }}">Publicado el {{ a.creado|date:"j M, g:i a"|lower }}</time> · vence el {{ a.vence|date:"j M"|lower }}</span>
+      </div>
+      <div class="aviso-mini-cuerpo">
+        {% if a.pago or a.zona %}<p class="small"><b>{{ a.pago|default:"Pago a conversar" }}</b>{% if a.zona %} · {{ a.zona.nombre }}{% endif %}</p>{% endif %}
+        {% if a.enlace %}<p><a class="btn ver-publicacion" href="{{ a.enlace }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Ver publicación<span class="sr-only"> (se abre aparte)</span></a></p>{% elif a.foto %}<p><a class="btn ver-publicacion" href="{{ a.foto|media_url }}" target="_blank" rel="noopener"><i class="ph ph-image" aria-hidden="true"></i>Ver foto del anuncio<span class="sr-only"> (se abre aparte)</span></a></p><p class="small muted">El aviso salió en un grupo; no trae enlace a la publicación.</p>{% else %}<p class="small muted">Este aviso no trae enlace a la publicación.</p>{% endif %}
+        {% if a.origen == "importado" %}<p class="small muted"><i class="ph ph-info" aria-hidden="true"></i> Tomado de un anuncio público; ocultamos los números. ¿Es tu anuncio? <a href="{% url 'privacidad' %}#retirar">Pide que lo quitemos</a></p>{% endif %}
+      </div>
+    </article></li>
+    {% endwith %}
+  {% endfor %}</ul>
+</section>
+{% endif %}{% endwith %}
+{% with ahora=perfil.avisos_ahora %}{% if ahora %}
+{# Percy 07-12-2026: su aviso vigente aparece en su ficha como «lo que está buscando ahora mismo» #}
+<section class="ahora-busca" aria-labelledby="t-ahora">
+  <div class="hub-head"><h2 id="t-ahora"><i class="ph ph-lightning" aria-hidden="true"></i> Lo que busca ahora</h2></div>
+  <ul class="ahora-lista" role="list">{% for a in ahora %}
+    <li><a class="ahora-item" href="{% url 'avisos:detalle' a.pk %}"><span class="chip-tipo"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_tipo_display }}</span><b>{{ a.titulo|sin_gritos }}</b><span class="small muted">{% if a.zona %}{{ a.zona.nombre }} · {% endif %}vence el {{ a.vence|date:"j M"|lower }}</span></a></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}{% endwith %}

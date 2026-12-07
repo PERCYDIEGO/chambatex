@@ -105,6 +105,9 @@ class PerfilForm(forms.ModelForm):
             self.fields["disponibilidad"].choices = [("", "Sin indicar")] + [c for c in self.fields["disponibilidad"].choices if c[0]]
         textos = {"descripcion": ({Tipo.MAQUINISTA: "Descripción de tu trabajo", Tipo.TIENDA: "Qué vendes y cómo atiendes"}.get(tipo, "Descripción de tu negocio"), ""),
                   "trabajadores": ("¿Cuántas personas trabajan contigo?", "Ej.: 8"),
+                  # Percy 07-12-2026: «muestristas que coloquen en qué tipo de prenda es experto»
+                  "prendas": ({Tipo.MAQUINISTA: "¿En qué prendas eres experto?", Tipo.PROVEEDOR: "¿Con qué prendas trabajas?"}
+                              .get(tipo, "¿Qué prendas confeccionas?"), ""),
                   "direccion": ("Dirección del local", "Ej.: Jr. Gamarra 1050, galería El Rey, stand 214"),
                   "capacidad_semana": ("¿Cuántas prendas sacas a la semana?", ""),
                   "pedido_minimo": ("¿Desde cuántas prendas aceptas un pedido?", ""),

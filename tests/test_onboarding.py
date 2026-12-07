@@ -496,4 +496,6 @@ class EnlacesAvisosTests(TestCase):
         # council 27-11-2026: el principal guardado sigue en la lista (si lo cambia, puede marcarlo como «otro»)
         from directorio.forms import PerfilForm
         self.assertIn(principal, PerfilForm(instance=p, tipo=p.tipo).fields["otros_oficios"].queryset)
-        self.assertContains(self.client.get(p.get_absolute_url()), "También hace: Remalladora")
+        html = self.client.get(p.get_absolute_url()).content.decode()
+        self.assertIn("También hace</dt>", html)  # 07-12-2026: datos en filas (título y valor)
+        self.assertIn("<dd>Remalladora</dd>", html)

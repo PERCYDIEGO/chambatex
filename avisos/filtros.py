@@ -25,6 +25,8 @@ GRUPOS = {
     "estado_item": ("Estado", "estado_item", dict(Aviso.EstadoItem.choices), False),
     "rubro": ("Rubro", "rubro__slug", "rubro__nombre", True),
     "oficio": ("Oficio que buscan", "perfil__busca_personal__slug", "perfil__busca_personal__nombre", True),
+    # Percy 07-12-2026: «en busco trabajo no te olvides los filtros de remallador, rectista, muestrista, habilitador»
+    "sabe": ("Oficio", "perfil__especialidad__slug", "perfil__especialidad__nombre", True),
     "servicio": ("Servicio", "perfil__servicios__slug", "perfil__servicios__nombre", True),
     "prenda": ("Prenda", "prenda__slug", "prenda__nombre", True),
     "zona": ("Zona", "zona__slug", "zona__nombre", True),
@@ -35,7 +37,7 @@ POR_TIPO = {
     Aviso.Tipo.COMPRA: ["categoria", "tipo_maquina", "marca", "rubro", "zona", "fecha"],
     Aviso.Tipo.PERSONAL: ["oficio", "zona", "fecha"],
     Aviso.Tipo.SERVICIO: ["servicio", "zona", "fecha"],
-    Aviso.Tipo.TRABAJO: ["zona", "fecha"],
+    Aviso.Tipo.TRABAJO: ["sabe", "zona", "fecha"],
     Aviso.Tipo.TALLER: ["prenda", "zona", "fecha"],
 }
 TODOS = ["zona", "fecha"]
@@ -63,6 +65,9 @@ def _existe(clave, valor):
         return Prenda.objects.filter(slug=valor).exists()
     if clave == "marca":
         return Aviso.objects.filter(marca__iexact=valor).exists()
+    if clave == "sabe":
+        from directorio.models import Especialidad
+        return Especialidad.objects.filter(slug=valor).exists()
     return Aviso.objects.filter(**{GRUPOS[clave][1]: valor}).exists()
 
 
@@ -98,6 +103,8 @@ def _filtrar(qs, clave, valores):
     campo = GRUPOS[clave][1]
     if clave == "tipo_maquina":  # «Recta» trae a sus hijos (recta automática, electrónica…)
         return qs.filter(Q(tipo_maquina__slug__in=valores) | Q(tipo_maquina__padre__slug__in=valores))
+    if clave == "sabe":  # oficio principal u otro oficio que también hace
+        return qs.filter(Q(perfil__especialidad__slug__in=valores) | Q(perfil__otros_oficios__slug__in=valores)).distinct()
     if clave == "marca":
         q = Q()
         for v in valores:
@@ -203,6 +210,16 @@ def grupos(base, get, tipo):
             if activos:  # un tipo «hijo» que vino en la URL (recta-electronica) se muestra con su nombre
                 from directorio.models import TipoMaquina
                 nombres.update(dict(TipoMaquina.objects.filter(slug__in=activos).values_list("slug", "nombre")))
+        elif clave == "sabe":  # cada aviso cuenta en su oficio principal y en los otros que también hace
+            from directorio.models import Especialidad
+            por_aviso = {}
+            for pk, principal, otro in qs.values_list("pk", "perfil__especialidad__slug", "perfil__otros_oficios__slug"):
+                por_aviso.setdefault(pk, set()).update(x for x in (principal, otro) if x)
+            cuenta = {}
+            for oficios in por_aviso.values():
+                for o in oficios:
+                    cuenta[o] = cuenta.get(o, 0) + 1
+            nombres = dict(Especialidad.objects.filter(slug__in=list(cuenta) + list(activos)).values_list("slug", "nombre"))
         else:
             filas = (qs.exclude(**{campo: ""}).exclude(**{f"{campo}__isnull": True}).values(campo)
                      .annotate(n=Count("id", distinct=True)))
@@ -230,6 +247,7 @@ def grupos(base, get, tipo):
         if len(opciones) > 1 or activos:
             salida.append({"clave": clave, "titulo": titulo, "varias": multi, "neutro": NEUTRO.get(clave, "Todos"),
                            "opciones": opciones, "hay_activa": bool(activos),
+                           "ayuda": "Incluye los oficios que también hacen" if clave == "sabe" else "",
                            "extra": max(0, len(opciones) - VISIBLES)})
     return salida
 

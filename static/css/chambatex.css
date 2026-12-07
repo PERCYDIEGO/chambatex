@@ -2941,3 +2941,18 @@ body{font-size:17px;line-height:1.55}
 [data-push] [hidden]{display:none!important}
 [data-push] [aria-busy="true"]{opacity:.7;cursor:progress}
 [data-push]{display:grid;gap:12px;margin-top:8px}
+
+/* Percy 07-12-2026: estructura de la ficha por tipo, con lo vacío a la vista («Aún no lo registró») */
+.estr-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0}
+.estr-fila{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);min-width:0}
+.estr-fila dt{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);font-weight:600}
+.estr-fila dt .ph{font-size:18px;color:var(--accent)}
+.estr-fila dd{margin:0;font-weight:600;overflow-wrap:break-word}
+.estr-fila.vacia{border-style:dashed;background:transparent}
+.estr-fila.vacia dt .ph{color:var(--text-2)}
+.estr-fila.vacia dd{color:var(--text-2);font-weight:400}
+.estr-fila.vacia dd a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.estr-vacio{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--text-2)}
+.estr-vacio>.ph{font-size:22px;flex:none}
+.estr-vacio a{font-weight:600}
+.filtros-ayuda{clear:both;margin:0 0 6px}

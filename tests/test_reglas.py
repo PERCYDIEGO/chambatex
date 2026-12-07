@@ -1301,10 +1301,11 @@ class CatalogoTiendaTests(TestCase):
     def test_cada_publicacion_de_tienda_es_su_card(self):
         """Percy 24-11-2026: 3 máquinas distintas del mismo vendedor = 3 cards en /tiendas/, cada una a su máquina."""
         zona = Zona.objects.first() or Zona.objects.create(nombre="Santa Anita", slug="santa-anita")
+        dueño = Usuario.objects.create_user("987100900", "Dueña Tienda")
         textos = ["Venta de recta jack a2c precio 950 soles", "Venta de recubridora zoje precio 1100 soles",
                   "Venta de cortadora esda precio 750 soles"]
         p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
-                                  ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
+                                  dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
         # Percy 27-11-2026: las máquinas salen en /maquinas/ (ya no en /tiendas/, que es Telas e insumos)
         html = self.client.get("/maquinas/").content.decode()
         # Claude 28-11-2026: cada máquina abre su página /maquinas/ver/<ficha>-<huella>/
@@ -1317,14 +1318,17 @@ class CatalogoTiendaTests(TestCase):
         html = self.client.get("/maquinas/", {"q": "recubridora"}).content.decode()
         self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 1)
         self.assertIn("Recubridora Zoje", html)
-        self.assertIn('id="producto-3"', self.client.get(p.get_absolute_url()).content.decode())
+        # Percy 27-11-2026: las fichas de perfiles reclamados no muestran tarjetas de productos
+        # (las máquinas van a /maquinas/, no a la ficha del vendedor)
+        self.assertNotIn("id=\"producto-1\"", self.client.get(p.get_absolute_url()).content.decode())
 
     def test_filtros_de_maquinas_por_tipo_marca_y_estado(self):
         from directorio.models import MaquinaPerfil, TipoMaquina
         from directorio.maquinas import items_venta
         zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
-        a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona)
-        b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona)
+        dueño = Usuario.objects.create_user("987100901", "Dueño Filtros")
+        a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona, dueno=dueño)
+        b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona, dueno=dueño)
         ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
         ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
 
@@ -1340,7 +1344,7 @@ class CatalogoTiendaTests(TestCase):
         self.assertIn(f"/maquinas/ver/m{ma_a.pk}-", ver(estado="usada"))
         self.assertNotIn(f"/maquinas/ver/m{ma_b.pk}-", ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
-        c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona)
+        c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona, dueno=dueño)
         ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
         self.assertIn(f"/maquinas/ver/m{ma_c.pk}-", ver(tipo="recta"))
         self.assertNotIn(f"/maquinas/ver/m{ma_a.pk}-", ver(tipo="recta-automatica"))

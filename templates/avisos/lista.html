@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load chambatex static %}
 {% block titulo %}Avisos: trabajo textil, personal y servicios{% endblock %}
-{% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=1">{% endif %}{% endblock %}
+{% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=2">{% endif %}{% endblock %}
 {% block contenido %}
 <div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Clientes que buscan taller{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% elif tipo == "venta" %}Máquinas, telas e insumos que venden talleres y proveedores. {% elif tipo == "compra" %}Quién busca comprar máquinas, telas o insumos.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Los avisos con ficha muestran su calificación; los de clientes y marcas no.{% endif %}</p></div>
 {% if not request.GET.mios %}<form class="search search-avisos" role="search" method="get" action="{% url 'avisos:lista' %}">

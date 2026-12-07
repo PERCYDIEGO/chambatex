@@ -224,25 +224,47 @@ def lista(request):
                                                   "oferta": _oferta(request) if request.GET.get("mios") else None})
 
 
-def contexto_pedidos(request, modo):
-    """Pedidos de clientes vistos en grupos (Percy 25-11-2026, «los 3») para includes/pedidos_vistos.html.
-    Con cuenta: ver su publicación y escribirle por WhatsApp (máx. PedidoVisto.MAX_TALLERES talleres)."""
+def pedidos_anotados(u, pk=None):
+    """Pedidos contactables (con WhatsApp, enlace o Messenger) con n_contactos, ya_escribi, libres y sin_respuesta.
+    Lo comparten la lista (portadas) y la página de cada pedido (Percy 06-12-2026)."""
     from django.db.models import Count, Exists, OuterRef
 
     from .models import PedidoContacto, PedidoVisto
+    # Claude 29-11-2026: con annotate(Count) Django ignora Meta.ordering (GROUP BY): salían 40 en cualquier orden
+    qs = (PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").annotate(n_contactos=Count("contactos"))
+          .order_by("-publicado", "-pk"))
+    if pk is not None:
+        qs = qs.filter(pk=pk)
+    if u.is_authenticated:
+        qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
+    pedidos = list(qs[:40])
+    limite_sin_respuesta = timezone.now() - timedelta(hours=servicios.HORAS_SIN_RESPUESTA)
+    for p in pedidos:
+        p.libres = max(0, PedidoVisto.MAX_TALLERES - p.n_contactos)
+        p.sin_respuesta = not p.n_contactos and p.publicado <= limite_sin_respuesta
+    return pedidos
+
+
+def pedido_detalle(request, pk):
+    """Un pedido de cliente con su enlace propio (Percy 06-12-2026): la lista muestra la portada (foto del lead) y aquí
+    va el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733)."""
+    from django.http import Http404
+    encontrados = pedidos_anotados(request.user, pk=pk)
+    if not encontrados:
+        raise Http404
+    ctx = contexto_pedidos(request, "detalle")
+    ctx["p"] = encontrados[0]
+    return render(request, "avisos/pedido.html", ctx)
+
+
+def contexto_pedidos(request, modo):
+    """Pedidos de clientes vistos en grupos (Percy 25-11-2026, «los 3») para includes/pedidos_vistos.html.
+    Con cuenta: ver su publicación y escribirle por WhatsApp (máx. PedidoVisto.MAX_TALLERES talleres)."""
+    from .models import PedidoVisto
     u = request.user
     pedidos = []
     if modo == "lista":
-        # Claude 29-11-2026: con annotate(Count) Django ignora Meta.ordering (GROUP BY): salían 40 en cualquier orden
-        qs = (PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").annotate(n_contactos=Count("contactos"))
-              .order_by("-publicado", "-pk"))
-        if u.is_authenticated:
-            qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
-        pedidos = list(qs[:40])
-        limite_sin_respuesta = timezone.now() - timedelta(hours=servicios.HORAS_SIN_RESPUESTA)
-        for p in pedidos:
-            p.libres = max(0, PedidoVisto.MAX_TALLERES - p.n_contactos)
-            p.sin_respuesta = not p.n_contactos and p.publicado <= limite_sin_respuesta
+        pedidos = pedidos_anotados(u)[:40]
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
     acceso = servicios.acceso_pedidos(u, request)  # Ilimitado: todos; paquete/prueba: 3 por semana; sin plan: 1
     return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,

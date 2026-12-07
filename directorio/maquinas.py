@@ -364,7 +364,7 @@ def items_venta(categoria="maquina"):
                                zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
                                foto=_media(p.avatar.name) if p.avatar else "",
                                fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
-                               tiene_whatsapp=True, texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
+                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
                                destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
 
     for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria, autor__isnull=False)

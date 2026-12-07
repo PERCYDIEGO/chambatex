@@ -30,7 +30,8 @@ class PedidoMessengerTests(TestCase):
 
     def test_lista_muestra_botones_sin_perfil_en_html(self):
         self.client.force_login(self.u)
-        r = self.client.get("/avisos/?tipo=taller")
+        self.assertNotContains(self.client.get("/avisos/?tipo=taller"), "1000123456789")
+        r = self.client.get(f"/avisos/pedido/{self.p.pk}/")
         self.assertContains(r, "Escribirle por Messenger")
         self.assertContains(r, "Comentar en su publicación")
         self.assertNotContains(r, "1000123456789")

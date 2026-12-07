@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load static pedidos chambatex %}
+{% block titulo %}Cliente busca taller: {{ p.lista_prendas|join:", "|capfirst }}{% endblock %}
+{% block descripcion %}Pedido de {{ p.lista_prendas|join:", " }}{% if p.zona %} en {{ p.zona.nombre }}{% endif %}, visto en grupos de confección.{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=2">{% endblock %}
+{% block contenido %}
+{# Percy 06-12-2026: la lista muestra la portada (foto del lead); aquí el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733) #}
+<p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>
+<div class="layout-2">
+  <article class="card pedido-detalle">
+    {% if p.foto %}<img class="pedido-detalle-foto" src="{{ p.foto|media_url }}" alt="Foto que publicó el cliente con su pedido" decoding="async">{% endif %}
+    <p class="small muted pedido-detalle-tipo"><i class="ph ph-t-shirt" aria-hidden="true"></i> Cliente busca taller</p>
+    <h1 class="pedido-detalle-titulo">{{ p.lista_prendas|join:", "|capfirst }}</h1>
+    <dl class="pedido-detalle-datos">
+      <div><dt><i class="ph ph-stack" aria-hidden="true"></i>Cantidad</dt><dd>{% if p.cantidad %}{{ p.cantidad|miles }} prendas{% else %}No dijo cuántas{% endif %}</dd></div>
+      <div><dt><i class="ph ph-map-pin" aria-hidden="true"></i>Zona</dt><dd>{% if p.zona %}{{ p.zona.nombre }}{% else %}Sin decir{% endif %}</dd></div>
+      <div><dt><i class="ph ph-clock" aria-hidden="true"></i>Publicado</dt><dd><time datetime="{{ p.publicado|date:'c' }}">{{ p.publicado|date:"j M Y, H:i" }}</time> <span class="muted">({{ p.publicado|hace }})</span></dd></div>
+      <div><dt><i class="ph ph-chat-circle-dots" aria-hidden="true"></i>Cómo escribirle</dt><dd>{% if p.whatsapp %}WhatsApp{% if p.tiene_facebook or p.enlace %} o Facebook{% endif %}{% elif p.tiene_facebook %}Messenger{% if p.enlace %} o comentario en su publicación{% endif %}{% else %}Comentario en su publicación{% endif %}</dd></div>
+      {% if not es_visitante %}<div><dt><i class="ph ph-users-three" aria-hidden="true"></i>Talleres que le escribieron</dt><dd>{{ p.n_contactos }} de {{ max_talleres }}{% if not p.libres %} · ya no recibe más{% endif %}</dd></div>{% endif %}
+    </dl>
+    <section class="pedido-respuesta" aria-labelledby="respuesta-titulo">
+      <h2 id="respuesta-titulo" class="pedido-respuesta-titulo"><i class="ph ph-robot" aria-hidden="true"></i>Respuesta automática</h2>
+      <p class="small muted">Este mensaje va escrito al abrir WhatsApp o Messenger. Puedes cambiarlo antes de enviarlo.</p>
+      <blockquote class="pedido-respuesta-texto">{{ p.texto_contacto }}</blockquote>
+      <button class="btn btn-ghost" type="button" data-copiar="{{ p.texto_contacto }}"><i class="ph ph-copy" aria-hidden="true"></i>Copiar mensaje</button>
+    </section>
+    {% include "includes/pedido_acciones.html" %}
+    <p class="small muted pedido-detalle-pie"><i class="ph ph-info" aria-hidden="true"></i> Tomado de una publicación en un grupo de confección. ¿Es tu pedido? <a href="{% url 'privacidad' %}#pedidos">Pide que lo quitemos</a></p>
+  </article>
+  <aside class="panel">
+    <h2>A cada cliente, hasta {{ max_talleres }} talleres</h2>
+    {% if es_visitante %}<p class="small">Entra gratis con tu celular para escribirle.</p>
+    {% elif acceso.restantes is None %}<p class="small">Con tu plan le escribes a todos los clientes.</p>
+    {% elif acceso.restantes %}<p class="small">Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} cliente{{ acceso.restantes|pluralize }} esta semana.</p>
+    {% else %}<p class="small">Ya usaste tus clientes de esta semana.</p>{% endif %}
+    <a class="btn btn-block" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Ver planes</a>
+    <a class="btn btn-ghost btn-block" href="/avisos/?tipo=taller">Ver más clientes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+  </aside>
+</div>
+{% endblock %}

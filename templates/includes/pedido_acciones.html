@@ -1,0 +1,27 @@
+{% load pedidos chambatex %}{# Acciones de un pedido (escribirle, publicación, Messenger, invitar). Va en la página del pedido: la lista solo muestra la portada (Percy 06-12-2026) #}
+<span class="pedido-acciones">
+  {% if es_visitante %}
+    <a class="btn" href="{% url 'cuentas:entrar' %}?next={% url 'avisos:pedido' p.pk %}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entra para {% if p.whatsapp or p.tiene_facebook %}escribirle{% else %}ver su publicación{% endif %}</a>
+  {% elif not p.ya_escribi and acceso.motivo == "rol" or not p.ya_escribi and acceso.motivo == "ficha" %}
+    {% if acceso.motivo == "ficha" %}<a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-arrow-right" aria-hidden="true"></i>Completa tu ficha para escribirle</a>{% else %}<span class="small muted">Estos pedidos son para talleres y servicios.</span>{% endif %}
+  {% elif not p.ya_escribi and acceso.motivo == "cupo" and p.libres and not p.sin_respuesta %}
+    <a class="btn" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Escríbele con el plan Ilimitado<span class="sr-only"> a quien busca {{ p.lista_prendas|join:", " }}</span></a>
+  {% else %}
+    {% with aparte=p.ya_escribi %}{# solo se abre aparte lo que ya es suyo: si no, el aviso de «no se pudo» quedaba en otra pestaña (council) #}
+    {% if p.whatsapp %}
+      {% if p.ya_escribi or p.libres or user.is_superuser %}<form method="post" action="{% url 'directorio:contactar_pedido' p.pk %}"{% if aparte or acceso.restantes is None %} target="_blank"{% endif %} rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn btn-wa" type="submit">{% icono_whatsapp %}{% if p.ya_escribi %}Volver a escribirle{% else %}Escribirle{% endif %}<span class="sr-only"> a quien busca {{ p.lista_prendas|join:", " }} (se abre en WhatsApp)</span></button></form>
+      {% else %}<span class="small muted pedido-lleno">Ya le escribieron {{ max_talleres }} talleres</span>{% endif %}
+    {% endif %}
+    {% if p.libres or p.ya_escribi or user.is_superuser %}{% if p.whatsapp %}
+    {% if p.enlace %}<form method="post" action="{% url 'directorio:pedido_publicacion' p.pk %}"{% if aparte or acceso.restantes is None %} target="_blank"{% endif %} rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">Ver publicación<span class="sr-only"> de quien busca {{ p.lista_prendas|join:", " }}</span></button></form>{% endif %}
+    {% else %}{# Percy 02-12-2026: sin WhatsApp, igual que WhatsApp: mensaje listo. Messenger lo trae escrito (y se copia por si sale vacío); en la publicación se copia para pegarlo como comentario #}
+    {% if p.tiene_facebook %}<form method="post" action="{% url 'directorio:pedido_messenger' p.pk %}"{% if aparte or acceso.restantes is None %} target="_blank"{% endif %} rel="noopener nofollow" class="inline-form" data-copiar-fb="{{ p.texto_contacto }}">{% csrf_token %}<button class="btn btn-fb" type="submit" aria-describedby="pedido-msg-{{ p.pk }}"><i class="ph-fill ph-facebook-logo" aria-hidden="true"></i>Escribirle por Messenger<span class="sr-only"> a quien busca {{ p.lista_prendas|join:", " }} (se abre Messenger con el mensaje escrito{% if aparte or acceso.restantes is None %}, en otra pestaña{% endif %})</span></button></form>{% endif %}
+    {% if p.enlace %}<form method="post" action="{% url 'directorio:pedido_publicacion' p.pk %}"{% if aparte or acceso.restantes is None %} target="_blank"{% endif %} rel="noopener nofollow" class="inline-form" data-copiar-fb="{{ p.texto_contacto }}">{% csrf_token %}<button class="btn{% if not p.tiene_facebook %} btn-primary{% endif %}" type="submit" aria-describedby="pedido-msg-{{ p.pk }}"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Comentar en su publicación<span class="sr-only"> de quien busca {{ p.lista_prendas|join:", " }} (se copia el mensaje y se abre Facebook{% if aparte or acceso.restantes is None %} en otra pestaña{% endif %})</span></button></form>{% endif %}
+    {% if p.tiene_facebook or p.enlace %}<span class="small muted pedido-mensaje" id="pedido-msg-{{ p.pk }}">Mensaje que se copia: <q>{{ p.texto_contacto }}</q>{% if p.enlace %}<br>Para comentar: en su publicación toca «Comentar» y pega. Tu comentario lo ve todo el grupo.{% endif %}</span>{% endif %}
+    {% endif %}{% endif %}
+    {% if not p.whatsapp and not p.libres and not p.ya_escribi and not user.is_superuser %}<span class="small muted pedido-lleno">Ya le escribieron {{ max_talleres }} talleres</span>{% endif %}{# 03-12-2026: antes los botones desaparecían sin decir por qué #}
+    {% if es_equipo and p.whatsapp %}<form method="post" action="{% url 'directorio:pedido_invitar' p.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn btn-ghost" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>{% if p.invitado %}Ya invitado{% else %}Invitar a ChambaTex{% endif %}<span class="badge badge-solo-admin">equipo</span><span class="sr-only"> (se abre en WhatsApp)</span></button></form>{% endif %}
+    {% if not p.ya_escribi and acceso.restantes is not None and p.libres %}<span class="small muted pedido-nota{% if not p.whatsapp %} pedido-nota-arriba{% endif %}">{% if p.sin_respuesta %}Nadie le escribió: es gratis, no gasta tu cupo{% else %}Usa 1 de tus clientes de la semana{% if not p.whatsapp %} (los dos botones cuentan 1 sola vez){% endif %}{% endif %}</span>{% endif %}
+    {% endwith %}
+  {% endif %}
+</span>

@@ -42,7 +42,7 @@ def pestanas():
         filas = [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values]
         filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_venta("maquina"))))
         return filas
-        return cache.get_or_set("pestanas:v6", armar, 300)
+    return cache.get_or_set("pestanas:v6", armar, 300)
 
 
 def explorar(request, ruta="talleres"):

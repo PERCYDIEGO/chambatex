@@ -52,16 +52,17 @@ class PedidosConPlanTests(TestCase):
         self.client.force_login(taller("955100001"))
         html = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Sin plan puedes escribir a 1 cliente gratis por semana", html)
-        self.assertIn("Usa 1 de tus clientes de la semana", html)
+        self.assertIn(f"/avisos/pedido/{a.pk}/", html)  # la portada lleva al detalle
+        self.assertIn("Usa 1 de tus clientes de la semana", self.client.get(f"/avisos/pedido/{a.pk}/").content.decode())
         self.assertTrue(self.abre(a).startswith("https://wa.me/"))
         self.assertEqual(self.abre(b), "/avisos/planes/")
         self.assertEqual(self.abre(b, "publicacion/"), "/avisos/planes/")
         self.assertFalse(PedidoContacto.objects.filter(pedido=b).exists())
         self.assertTrue(self.abre(a).startswith("https://wa.me/"))  # al que ya le escribió puede volver
+        self.assertIn("Escríbele con el plan Ilimitado", self.client.get(f"/avisos/pedido/{b.pk}/").content.decode())
         html = self.client.get("/avisos/?tipo=taller").content.decode()
-        self.assertIn("Escríbele con el plan Ilimitado", html)
         self.assertIn("Ya tomaste tu cliente gratis de esta semana", html)
-        self.assertIn("Tendrás otro el", html)
+        self.assertIn("tienes otro", html)
 
     def test_ilimitado_escribe_a_todos(self):
         u = taller("955100002")
@@ -109,7 +110,7 @@ class PedidosConPlanTests(TestCase):
     def test_sin_respuesta_en_48h_es_gratis_y_no_gasta_cupo(self):
         viejo, nuevo = self.pedido(40, horas=50), self.pedido(41)
         self.client.force_login(taller("955100007"))
-        self.assertIn("Nadie le escribió", self.client.get("/avisos/?tipo=taller").content.decode())
+        self.assertIn("Nadie le escribió", self.client.get(f"/avisos/pedido/{viejo.pk}/").content.decode())
         self.assertTrue(self.abre(viejo).startswith("https://wa.me/"))
         self.assertTrue(PedidoContacto.objects.get(pedido=viejo).gratis_sin_respuesta)
         self.assertTrue(self.abre(nuevo).startswith("https://wa.me/"))  # su cliente gratis sigue disponible

@@ -102,7 +102,7 @@ def _pedidos_clientes(desde, perfil, usuario=None):
         if _coincide(p.prendas, raices):
             cant = f"{p.cantidad} prendas · " if p.cantidad else ""
             items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
-                          "cuando": p.publicado, "url": f"/avisos/?tipo=taller#pedido-{p.pk}"})
+                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/"})
     for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, creado__gt=desde).select_related("zona")
               .order_by("-creado")[:100]):
         if _coincide(f"{a.titulo} {a.detalle}", raices):

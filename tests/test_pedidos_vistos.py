@@ -74,15 +74,19 @@ class PedidosVistosTests(TestCase):
         self.assertEqual(PedidoVisto.objects.count(), 2)
 
     def test_visitante_ve_pedidos_sin_numero_y_le_pide_cuenta(self):
-        self._pedido(cantidad=1200)
+        p = self._pedido(cantidad=1200)
         r = self.client.get("/avisos/?tipo=taller")
         html = r.content.decode()
         self.assertIn(">1</span> cliente buscando taller", html)
         self.assertIn("1,200 prendas", html)
         self.assertIn("Gamarra", html)
         self.assertIn("Hace 3 h", html)
+        self.assertIn(f"/avisos/pedido/{p.pk}/", html)  # portada → detalle
+        self.assertNotIn("987654321", html)
+        html = self.client.get(f"/avisos/pedido/{p.pk}/").content.decode()  # dentro: detalle y acciones
         self.assertIn("Entra para escribirle", html)
-        self.assertNotIn("btn-wa", html.split('id="pedidos-titulo"')[1])  # sin verde que lleva a login
+        self.assertNotIn("btn-wa", html)  # sin verde que lleva a login
+        self.assertNotIn('method="post"', html.lower())
         self.assertNotIn("987654321", html)  # el número nunca va en el HTML
         self.assertNotIn(POST, html)  # sin cuenta tampoco el enlace
         self.assertNotIn("Invitar a ChambaTex", html)
@@ -105,7 +109,7 @@ class PedidosVistosTests(TestCase):
         sexto = self._taller("955000189")
         self.client.cookies.clear()
         self.client.force_login(sexto)
-        html = self.client.get("/avisos/?tipo=taller").content.decode()
+        html = self.client.get(f"/avisos/pedido/{p.pk}/").content.decode()
         self.assertIn("Ya le escribieron 5 talleres", html)
         self.assertNotIn("Sin cupos", html)
         r = self.client.post(f"/contactar/pedido/{p.pk}/")
@@ -121,7 +125,7 @@ class PedidosVistosTests(TestCase):
         self.assertEqual(self.client.post(f"/contactar/pedido/{p.pk}/invitar/").status_code, 404)  # solo el equipo
         equipo = Usuario.objects.create_user("955000199", "Equipo", rol="cliente", celular_verificado=True, is_staff=True)
         self.client.force_login(equipo)
-        self.assertIn("Invitar a ChambaTex", self.client.get("/avisos/?tipo=taller").content.decode())
+        self.assertIn("Invitar a ChambaTex", self.client.get(f"/avisos/pedido/{p.pk}/").content.decode())
         r = self.client.post(f"/contactar/pedido/{p.pk}/invitar/")
         self.assertIn("publicar%20tu%20pedido", r["Location"])
         self.assertIsNotNone(PedidoVisto.objects.get(pk=p.pk).invitado)
@@ -149,3 +153,49 @@ class PedidosVistosTests(TestCase):
         nuevo = PedidoVisto.objects.get(prendas="shorts")
         self.assertTrue(nuevo.oculto)
         self.assertEqual(nuevo.whatsapp, "")
+
+
+class PedidoDetalleTests(PedidosVistosTests):
+    """Percy 06-12-2026: portada con la foto del lead en la lista; dentro, el detalle y la respuesta automática."""
+
+    def test_detalle_con_foto_respuesta_y_sin_numero(self):
+        p = self._pedido(cantidad=500, foto="anuncios/abc.webp", facebook="https://www.facebook.com/profile.php?id=1000123456789")
+        self.client.force_login(self._taller())
+        lista = self.client.get("/avisos/?tipo=taller").content.decode()
+        self.assertIn(f'href="/avisos/pedido/{p.pk}/"', lista)
+        self.assertIn("anuncios/abc.webp", lista)  # portada con la foto
+        r = self.client.get(f"/avisos/pedido/{p.pk}/")
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn("anuncios/abc.webp", html)
+        self.assertIn("Respuesta automática", html)
+        self.assertIn(p.texto_contacto()[:30], html)
+        for dato in ("987654321", "1000123456789"):  # Ley 29733: ni celular ni perfil en el HTML
+            self.assertNotIn(dato, html)
+            self.assertNotIn(dato, lista)
+
+    def test_sin_foto_sale_el_icono(self):
+        self._pedido()
+        html = self.client.get("/avisos/?tipo=taller").content.decode()
+        self.assertIn("sin-foto", html)
+
+    def test_oculto_viejo_o_inexistente_da_404(self):
+        oculto = self._pedido(oculto=True)
+        viejo = self._pedido(publicado=timezone.now() - timedelta(days=9))
+        for pk in (oculto.pk, viejo.pk, 99999):
+            self.assertEqual(self.client.get(f"/avisos/pedido/{pk}/").status_code, 404)
+
+    def test_importa_la_foto_solo_limpia(self):
+        from unittest import mock
+        ahora = timezone.localtime()
+        mod = "avisos.management.commands.importar_pedidos_clientes"
+        with mock.patch(f"{mod}.Command._ocr", return_value={"f1.jpg": [(0, 0, 9, 9)]}) as ocr, \
+                mock.patch(f"{mod}.subir_foto", side_effect=lambda n, c, cajas: f"anuncios/{n[:-4]}.webp" if cajas else "") as subir:
+            self._importar([
+                {"clave": "a", "prendas": ["polos"], "fecha": (ahora - timedelta(hours=1)).isoformat(), "imagen": "f1.jpg"},
+                {"clave": "b", "prendas": ["jeans"], "fecha": (ahora - timedelta(hours=1)).isoformat(), "imagen": "f2.jpg"},
+            ])
+        ocr.assert_called_once()
+        self.assertEqual(subir.call_count, 2)
+        self.assertEqual(PedidoVisto.objects.get(prendas="polos").foto, "anuncios/f1.webp")
+        self.assertEqual(PedidoVisto.objects.get(prendas="jeans").foto, "")  # sin OCR no se publica

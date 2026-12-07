@@ -221,7 +221,9 @@ PEDIDOS = SALIDA.parent / "pedidos_clientes.json"
 
 def _pedidos_clientes() -> list[dict]:
     """Percy 25-11-2026: «serían todos los leads de clientes». Prendas, cantidad, distrito, fecha, enlace al post
-    (si es de un grupo público) y WhatsApp. Nunca el texto, el nombre ni la foto. El archivo se queda en la PC
+    (si es de un grupo público) y WhatsApp. Nunca el texto ni el nombre. Percy 06-12-2026 («coloca la foto del
+    lead»): también el archivo de la foto de SU post (solo publicación o mensaje, no comentarios ajenos); ChambaTex
+    la publica solo tras OCR (celulares tapados) con subir_foto. El archivo se queda en la PC
     (datos/ está en .gitignore); `clave` solo sirve para no duplicar (ChambaTex guarda su huella HMAC)."""
     from datetime import datetime, timedelta, timezone as tz
     desde = (datetime.now(tz.utc) - timedelta(days=14)).isoformat()
@@ -275,11 +277,12 @@ def _pedidos_clientes() -> list[dict]:
                 "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,
                 # Percy 02-12-2026: escribirle por Messenger con el mensaje listo (como WhatsApp). Solo el autor del
                 # post (no comentarios ajenos); ChambaTex nunca lo pone en el HTML: pasa por /contactar/
-                "facebook": (_facebook_autor(a).get("perfil", "") if a.get("encontrado_en") == "publicacion" else "")}
+                "facebook": (_facebook_autor(a).get("perfil", "") if a.get("encontrado_en") == "publicacion" else ""),
+                "imagen": _img(a) if a.get("encontrado_en") in ("publicacion", "mensaje") else ""}
         previo = vistos.get(clave)
         if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
             if previo:
-                for k in ("cantidad", "distrito", "enlace", "tel", "facebook"):
+                for k in ("cantidad", "distrito", "enlace", "tel", "facebook", "imagen"):
                     fila[k] = fila[k] or previo[k]
             vistos[clave] = fila
     return list(vistos.values())

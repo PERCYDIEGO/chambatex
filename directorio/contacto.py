@@ -161,7 +161,7 @@ def _tomar_pedido(request, p):
     from django.contrib.auth import get_user_model
     from django.db import transaction
     from django.utils import formats, timezone
-    volver = f"/avisos/?tipo=taller#pedido-{p.pk}"
+    volver = f"/avisos/pedido/{p.pk}/"
     with transaction.atomic():
         # bloquea al usuario (dos pedidos a la vez no gastan dos veces el mismo cupo) y al pedido (máx. 5 talleres)
         get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
@@ -266,7 +266,7 @@ def pedido_invitar(request, pk):
         raise Http404
     if p.invitado:  # no invitar dos veces a la misma persona
         messages.info(request, f"A este cliente ya lo invitaron el {timezone.localtime(p.invitado):%d/%m a las %H:%M}.")
-        return redirect(f"/avisos/?tipo=taller#pedido-{p.pk}")
+        return redirect(f"/avisos/pedido/{p.pk}/")
     PedidoVisto.objects.filter(pk=p.pk).update(invitado=timezone.now())
     sitio = Configuracion.actual().nombre_sitio
     enlace = request.build_absolute_uri("/avisos/nuevo/?tipo=taller")

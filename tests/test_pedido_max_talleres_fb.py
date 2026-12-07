@@ -41,7 +41,7 @@ class MaxTalleresMessengerTests(TestCase):
         # el sexto ya no puede y la tarjeta se lo dice
         self.client.cookies.clear()
         self.client.force_login(self._taller("955100189"))
-        html = self.client.get("/avisos/?tipo=taller").content.decode()
+        html = self.client.get(f"/avisos/pedido/{self.p.pk}/").content.decode()
         self.assertIn("Ya le escribieron 5 talleres", html)
         self.assertNotIn("Escribirle por Messenger", html)
         for url in (f"/contactar/pedido-messenger/{self.p.pk}/", f"/contactar/pedido/{self.p.pk}/publicacion/"):

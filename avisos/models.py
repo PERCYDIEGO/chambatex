@@ -276,7 +276,8 @@ class PedidoVisto(models.Model):
     """Pedido de un cliente que busca taller, visto en un grupo de confección. Percy 25-11-2026: «serían todos los
     leads de clientes» y luego «los 3»: (1) enlace a su publicación, (2) su WhatsApp vía /contactar/ (exige cuenta,
     el número nunca va en el HTML, máx. MAX_TALLERES talleres por pedido para no llenarlo de mensajes) y (3) el
-    equipo lo invita a publicar en ChambaTex. No se guarda su texto, nombre ni foto. Se borra a los 7 días."""
+    equipo lo invita a publicar en ChambaTex. No se guarda su texto ni su nombre. Percy 06-12-2026: sí la foto de
+    su post, ya limpia (OCR tapa celulares; sin OCR no se sube). Se borra a los 7 días."""
     MAX_TALLERES = 5
 
     ref = models.CharField(max_length=64, unique=True, help_text="Huella del anuncio")
@@ -288,6 +289,8 @@ class PedidoVisto(models.Model):
     whatsapp = models.CharField(max_length=9, blank=True, default="", db_default="", help_text="Nunca se muestra")
     facebook = models.CharField("perfil de Facebook", max_length=120, blank=True, default="", db_default="",
                                 help_text="Nunca se muestra: se abre su Messenger vía /contactar/ (02-12-2026)")
+    foto = models.CharField(max_length=200, blank=True, default="", db_default="",
+                            help_text="Ruta en el Storage (anuncios/…webp), ya pasada por OCR; nunca la cruda")
     invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)
     oculto = models.BooleanField("quitado a pedido del cliente", default=False, db_default=False)
 

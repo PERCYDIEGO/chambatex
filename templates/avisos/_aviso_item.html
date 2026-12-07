@@ -24,8 +24,12 @@
       {% if request.GET.mios %}
         <form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if a.estado == "pausado" %}Volver a mostrar{% else %}Pausar{% endif %}</button></form>
         {% if a.tipo == "personal" %}<a class="btn" href="{% url 'avisos:postulantes' a.pk %}">Ver postulantes{% with n=a.num_postulantes %}{% if n %} ({{ n }}){% endif %}{% endwith %}</a>{% endif %}
-      {% elif not a.autor_id and not a.perfil.tiene_whatsapp %}
+      {% elif not a.autor_id %}
+        {% if a.perfil.tiene_whatsapp %}
+          <form method="post" action="{% url 'directorio:contactar_aviso' a.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn" type="submit">{% icono_whatsapp %}WhatsApp<span class="sr-only"> (se abre aparte)</span></button></form>
+        {% else %}
         <a class="btn" href="{{ a.perfil.get_absolute_url }}">Ver taller</a>
+        {% endif %}
       {% elif a.autor_id and a.autor_id == user.id %}
         <a class="small" href="?mios=1" style="min-height:44px;display:inline-flex;align-items:center">Es tu aviso · Mis avisos</a>
       {% elif a.autor_id %}{# aviso con cuenta: el chat va primero (cotizar y cerrar con propuesta); WhatsApp queda de respaldo #}

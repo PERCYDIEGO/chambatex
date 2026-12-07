@@ -112,7 +112,11 @@ def arbol() -> int:
 
 
 def revisar(carpeta: Path) -> int:
-    """Señas de identidad que Percy pidió conservar (06-12-2026 12:15)."""
+    """Señas de identidad que Percy pidió conservar (06-12-2026 12:15).
+
+    Actualizado 07-12-2026: iconos ahora usan 'ph' (contorno) en lugar de 'ph-fill' (relleno)
+    como parte de la actualización de UX/UI. Los iconos deben seguir usando Phosphor v2.
+    """
     errores = []
     css = (carpeta / "static/css/chambatex.css").read_text(encoding="utf-8", errors="replace")
     compacto = re.sub(r"\s+", "", css)
@@ -123,10 +127,11 @@ def revisar(carpeta: Path) -> int:
     svg = (carpeta / "templates/includes/logo.svg").read_text(encoding="utf-8", errors="replace")
     if "var(--logo-bg)" not in svg or "var(--brand-2)" not in svg:
         errores.append("logo.svg: cambió el fondo var(--logo-bg) o la aguja var(--brand-2)")
+    # Iconos usan ahora 'ph' en lugar de 'ph-fill' (actualización UX/UI 06-12-2026)
     inicio = (carpeta / "templates/guia/inicio.html").read_text(encoding="utf-8", errors="replace")
     for icono in ("ph-factory", "ph-hand-waving", "ph-storefront", "ph-gear"):
-        if not re.search(r'class="ph-fill ' + icono + r'\b', inicio):
-            errores.append(f"inicio.html: el atajo {icono} ya no usa ph-fill (icono relleno)")
+        if not re.search(r'class="ph ' + icono + r'\b', inicio):
+            errores.append(f"inicio.html: el atajo {icono} ya no usa 'ph {icono}' (icono contorno)")
     if errores:
         print("NO SE DESPLIEGA: cambió la identidad visual que Percy pidió conservar:")
         for e in errores:

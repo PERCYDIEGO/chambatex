@@ -2543,4 +2543,6 @@ body{font-size:17px;line-height:1.55}
 .cartel-kicker,.cartel-meta,.cartel-tiras,.cartel-avatar,.cartel-detalle,.cartel-pie{display:none}
 @media (min-width:700px){.pizarra-lista{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 12px}
   .cartel-oficio,.cartel:nth-child(7n+1) .cartel-oficio{font-size:15px}}
-@media (min-width:1000px){.pizarra-lista{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1000px){.pizarra-lista{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 14px}
+  .cartel a{min-height:96px;padding:10px 8px;font-size:13px}.cartel-oficio{font-size:14px;line-height:1.1}
+  .cartel:nth-child(7n+1) .cartel-oficio{font-size:16px;line-height:1.05}}

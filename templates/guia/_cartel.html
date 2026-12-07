@@ -5,16 +5,15 @@ Claude 07-12-2026 (Post-it con: distrito, fecha publicación, canales comunicaci
 - Fecha de publicación (día + hora)
 - Canal de comunicación (WhatsApp/Messenger/Enlace/Chat)
 El título, la zona y el «Se necesita» quedan para el lector de pantalla (aria-label / sr-only).
-{% endcomment %}{% with aviso=perfil.avisos_personal.0 o=perfil.busca_personal.all.0 %}
-<a href="{{ perfil.get_absolute_url }}{% if aviso %}#aviso-{{ aviso.pk }}{% else %}#t-busca{% endif %}"
+{% endcomment %}{% with aviso=perfil.avisos_personal.0 %}{% with o=perfil.busca_personal.all.0 %}{% if not aviso %}{% with aviso=o %}{% endwith %}{% endif %}<a href="{{ perfil.get_absolute_url }}{% if aviso %}#aviso-{{ aviso.pk }}{% else %}#t-busca{% endif %}"
    aria-label="Se necesita {% if o %}{{ o.nombre }}{% else %}personal de taller{% endif %} en {% if aviso.zona %}{{ aviso.zona.nombre }}{% elif perfil.zona %}{{ perfil.zona.nombre }}{% else %}Lima{% endif %}{% if aviso %} · {{ aviso.titulo|sin_gritos }}{% endif %}">
   <span class="sr-only">Se necesita</span>
   <div class="cartel-oficio">{% if o %}{{ o.nombre }}{% else %}Personal de taller{% endif %}</div>
-  {% with zona=aviso.zona or perfil.zona %}{% if zona %}<div class="cartel-zona">{{ zona.nombre }}</div>{% endif %}
+  {% if aviso.zona %}{% with zona=aviso.zona %}{% else %}{% with zona=perfil.zona %}{% endwith %}{% endif %}<div class="cartel-zona">{% if zona %}{{ zona.nombre }}{% endif %}</div>
   {% if aviso %}<time class="cartel-cuando" datetime="{{ aviso.creado|date:'c' }}"><span class="cartel-fecha">{{ aviso.creado|date:"d/m"|lower }}</span><span class="cartel-hora">{{ aviso.creado|date:"g:i a"|lower }}</span></time>
   {% else %}{% with m=perfil.ultimo_anuncio_momento %}{% if m %}<time class="cartel-cuando" datetime="{{ m.iso }}"><span class="cartel-fecha">{{ m.fecha }}</span>{% if m.hora %}<span class="cartel-hora">{{ m.hora }}</span>{% endif %}</time>{% endif %}{% endwith %}{% endwith %}
   {% if perfil.tiene_whatsapp %}<span class="cartel-canal cartel-wa">{% icono_whatsapp %}WhatsApp</span>
   {% elif perfil.tiene_facebook %}<span class="cartel-canal"><i class="ph ph-messenger-logo" aria-hidden="true"></i>Messenger</span>
   {% elif aviso.enlace %}<span class="cartel-canal"><i class="ph ph-link-simple" aria-hidden="true"></i>Enlace</span>
   {% else %}<span class="cartel-canal"><i class="ph ph-chat-circle" aria-hidden="true"></i>Chat</span>{% endif %}
-</a>{% endwith %}
+</a>{% endwith %}{% endwith %}

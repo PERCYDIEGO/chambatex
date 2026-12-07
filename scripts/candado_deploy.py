@@ -130,8 +130,12 @@ def revisar(carpeta: Path) -> int:
     # Iconos usan ahora 'ph' en lugar de 'ph-fill' (actualización UX/UI 06-12-2026)
     inicio = (carpeta / "templates/guia/inicio.html").read_text(encoding="utf-8", errors="replace")
     for icono in ("ph-factory", "ph-hand-waving", "ph-storefront", "ph-gear"):
-        if not re.search(r'class="ph ' + icono + r'\b', inicio):
-            errores.append(f"inicio.html: el atajo {icono} ya no usa 'ph {icono}' (icono contorno)")
+        # Busca el patrón correcto: <i class="ph ph-icono"> o class="ph ph-icono"
+        if not re.search(r'["\s]ph\s+ph-' + icono + r'\b', inicio):
+            errores.append(f"inicio.html: el atajo {icono} no usa 'class=\"ph {icono}\"'")
+        # Rechaza si usa ph-fill (debe ser ph contorno)
+        if re.search(r'ph-fill\s+ph-' + icono + r'\b|ph-\w*-fill\s*' + icono + r'\b', inicio):
+            errores.append(f"inicio.html: el atajo {icono} aún usa ph-fill (debe ser ph contorno)")
     if errores:
         print("NO SE DESPLIEGA: cambió la identidad visual que Percy pidió conservar:")
         for e in errores:

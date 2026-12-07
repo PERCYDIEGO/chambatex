@@ -57,7 +57,7 @@
       <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
         <h2 id="mt-t" class="mas-taller-t">También en ChambaTex</h2>
         <ul role="list">
-          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
+          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
         </ul>
       </nav>
       {% endif %}
@@ -84,7 +84,7 @@
 {% if pedidos_resumen.total %}
 <section class="hub-sect bloque-pedidos" aria-labelledby="t-pedidos" data-revelar>
   <div class="relieve-panel">
-    <h2 id="t-pedidos" class="hub-h2"><i class="ph-fill ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
+    <h2 id="t-pedidos" class="hub-h2"><i class="ph ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
     <p class="bloque-cifra"><b>{{ pedidos_resumen.total }}</b> cliente{{ pedidos_resumen.total|pluralize }} buscan taller esta semana</p>
     {% if pedidos_resumen.prendas %}<ul class="tags" role="list" aria-label="Lo que más piden">{% for prenda, n in pedidos_resumen.prendas|slice:":4" %}<li class="tag">{{ prenda|capfirst }} · {{ n }}</li>{% endfor %}</ul>{% endif %}
     <a class="btn btn-primary btn-block btn-grande btn-ancho-auto" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver pedidos de clientes</a>

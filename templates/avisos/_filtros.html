@@ -1,0 +1,17 @@
+{% load chambatex %}{% comment %} Claude 07-12-2026 (Percy: «en avisos coloca los filtros laterales para poder filtrar los avisos
+  dependiendo de cada uno»): grupos que cambian según el tipo (avisos/filtros.py). Un toque elige; tocar la opción
+  activa la quita. Las opciones en 0 no salen. {% endcomment %}
+{% for g in filtros_grupos %}
+<fieldset class="filtros-av-grupo">
+  <legend>{{ g.titulo }}</legend>
+  <ul class="filtros-av-lista" role="list">
+    {% for o in g.opciones %}
+    <li><a class="filtros-av-op" href="{% if o.activa %}{% url_con_nada g.clave %}{% else %}{% url_con_par g.clave o.valor %}{% endif %}"
+           {% if o.activa %}aria-current="true" aria-label="Quitar filtro {{ g.titulo }}: {{ o.etiqueta }}"{% endif %}>
+      <span class="filtros-av-txt">{{ o.etiqueta }}</span>
+      <span class="n">{{ o.n }}<span class="sr"> avisos</span>{% if o.activa %} <i class="ph ph-x" aria-hidden="true"></i>{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+</fieldset>
+{% endfor %}

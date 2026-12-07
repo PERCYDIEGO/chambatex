@@ -12,16 +12,16 @@
   }
   .prenda-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; }
   .prenda-checklist label { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 2px solid var(--borde); border-radius: 10px; background: var(--fondo-2); cursor: pointer; transition: border-color .15s, background .15s; min-height: 48px; }
-  .prenda-checklist label:hover { border-color: var(--rojo-marca); background: color-mix(in srgb, var(--rojo-marca) 8%, var(--fondo-2)); }
-  .prenda-checklist input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--rojo-marca); flex-shrink: 0; }
-  .prenda-checklist input[type="checkbox"]:checked + span { font-weight: 600; color: var(--rojo-marca); }
-  .prenda-checklist input[type="checkbox"]:focus-visible { outline: 2px solid var(--rojo-marca); outline-offset: 2px; border-radius: 3px; }
+  .prenda-checklist label:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .prenda-checklist input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; }
+  .prenda-checklist input[type="checkbox"]:checked + span { font-weight: 600; color: var(--accent); }
+  .prenda-checklist input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
   .cupo-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600; }
   .cupo-badge.gratis { background: color-mix(in srgb, var(--petroleo) 15%, var(--fondo-2)); color: var(--petroleo); }
   .cupo-badge.limite { background: color-mix(in srgb, #e07b2e 15%, var(--fondo-2)); color: #e07b2e; }
   .cupo-badge.ilimitado { background: color-mix(in srgb, var(--exito) 15%, var(--fondo-2)); color: var(--exito); }
   .lote-info { margin-top: 8px; padding: 10px 12px; background: var(--fondo-2); border-radius: 10px; font-size: .9rem; }
-  .lote-info strong { color: var(--rojo-marca); }
+  .lote-info strong { color: var(--accent); }
 </style>
 <div class="form-page">
   <div class="page-head" style="padding-top:12px">

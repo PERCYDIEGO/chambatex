@@ -38,7 +38,7 @@
   "temas": [
     {"id": "chamba", "boton": "Busco chamba", "claves": ["chamba", "trabajo", "empleo", "busco trabajo", "maquinista", "costurero", "costurera", "rectista", "remalladora", "personal"],
      "respuesta": "Hay talleres buscando personal todos los días. Mira los avisos, elige tu oficio y tu zona, y escríbeles por WhatsApp.",
-     "acciones": [["Ver avisos de chamba", "{% url 'avisos:lista' %}?tipo=personal"], ["Talleres que buscan personal", "{% url 'directorio:explorar' 'talleres' %}?personal=1"]]},
+     "acciones": [["Ver avisos de chamba", "{% url 'avisos:lista' %}?tipo=personal"]]},
     {"id": "taller", "boton": "Quiero que me hagan mi ropa", "claves": ["taller", "confeccion", "confección", "hacer ropa", "mi ropa", "polos", "marca", "fabricar", "maquila"],
      "respuesta": "Puedes buscar talleres por prenda y zona, o publicar tu pedido gratis para que los talleres te escriban.",
      "acciones": [["Buscar talleres", "{% url 'directorio:explorar' 'talleres' %}"], ["Publicar mi pedido gratis", "{% url 'avisos:nuevo' %}?tipo=taller"]]},

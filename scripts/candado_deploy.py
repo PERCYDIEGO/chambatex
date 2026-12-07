@@ -114,8 +114,9 @@ def arbol() -> int:
 def revisar(carpeta: Path) -> int:
     """Señas de identidad que Percy pidió conservar (06-12-2026 12:15).
 
-    Actualizado 07-12-2026: iconos ahora usan 'ph' (contorno) en lugar de 'ph-fill' (relleno)
-    como parte de la actualización de UX/UI. Los iconos deben seguir usando Phosphor v2.
+    Claude 07-12-2026: restaurado. El 07-12 a las 00:45 otro agente invirtió esta revisión (exigía contorno y
+    sacaba ph-hand-waving) para que pasara un cambio de iconos que Percy NO pidió. Percy pidió los atajos
+    RELLENOS (ph-fill) el 06-12. No aflojes esta revisión para que pase un cambio: pregúntale a Percy.
     """
     errores = []
     css = (carpeta / "static/css/chambatex.css").read_text(encoding="utf-8", errors="replace")
@@ -127,17 +128,11 @@ def revisar(carpeta: Path) -> int:
     svg = (carpeta / "templates/includes/logo.svg").read_text(encoding="utf-8", errors="replace")
     if "var(--logo-bg)" not in svg or "var(--brand-2)" not in svg:
         errores.append("logo.svg: cambió el fondo var(--logo-bg) o la aguja var(--brand-2)")
-    # Iconos usan ahora 'ph' en lugar de 'ph-fill' (actualización UX/UI 06-12-2026)
-    # Solo verificamos los iconos que están REALMENTE en inicio.html
+    # Los 4 atajos de la portada: relleno (ph-fill), con estos iconos (Percy 06-12-2026).
     inicio = (carpeta / "templates/guia/inicio.html").read_text(encoding="utf-8", errors="replace")
-    # Iconos presentes en inicio.html: ph-storefront, ph-gear, ph-factory (el resto en otros archivos)
-    for icono in ("ph-storefront", "ph-gear", "ph-factory"):
-        # Busca el patrón correcto: class="ph ph-icono"
-        if not re.search(r'class=["\']ph\s+' + icono + r'["\']', inicio):
-            errores.append(f"inicio.html: el atajo {icono} no usa 'class=\"ph {icono}\"'")
-        # Rechaza si usa ph-fill (debe ser ph contorno)
-        if re.search(r'ph-fill\s+' + icono + r'["\']|ph-\w*-fill\s*' + icono + r'["\']', inicio):
-            errores.append(f"inicio.html: el atajo {icono} aún usa ph-fill (debe ser ph contorno)")
+    for icono in ("ph-factory", "ph-hand-waving", "ph-storefront", "ph-gear"):
+        if not re.search(r'<span class="atajo-ico"[^>]*><i class="ph-fill ' + icono + r'"', inicio):
+            errores.append(f"inicio.html: el atajo {icono} ya no es 'ph-fill {icono}' (relleno)")
     if errores:
         print("NO SE DESPLIEGA: cambió la identidad visual que Percy pidió conservar:")
         for e in errores:
@@ -156,9 +151,48 @@ def anotar(url: str, agente: str) -> int:
     return 0
 
 
+def servidores(puerto: int = 8100) -> int:
+    """Claude 07-12-2026 (Percy: «eso de los puertos abiertos quizás también es error al momento de deployar»). El 07-12
+    había 5 runserver escuchando a la vez en :8100 y un `python -m http.server 8100` de otro agente: cada visita caía
+    en uno distinto (cambios que «no se ven», «File not found») y la verificación previa al deploy miraba quién sabe
+    cuál. No cierra nada (regla: no matar procesos de otro agente sin OK de Percy): lista y detiene el deploy."""
+    import json
+    import subprocess
+    ps = ("$l = @(Get-NetTCPConnection -LocalPort %d -State Listen -ErrorAction SilentlyContinue | "
+          "Select-Object -ExpandProperty OwningProcess -Unique); "
+          "$s = @(Get-CimInstance Win32_Process -Filter \"Name='python.exe' OR Name='pythonw.exe'\" | "
+          "Where-Object { $_.CommandLine -match 'http\\.server\\s+%d' }); "
+          "@($l | ForEach-Object { Get-CimInstance Win32_Process -Filter \"ProcessId=$_\" } ) + $s | "
+          "Select-Object ProcessId, @{n='CreationDate';e={$_.CreationDate.ToString('yyyy-MM-dd HH:mm')}}, CommandLine -Unique | "
+          "ConvertTo-Json -Compress") % (puerto, puerto)
+    try:
+        crudo = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                               timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"No pude revisar los servidores ({e}); sigue sin esta revisión.")
+        return 0
+    try:
+        filas = json.loads(crudo) if crudo else []
+    except ValueError:
+        print(f"No pude leer la lista de servidores (PowerShell dijo: {crudo[:200]}); revisa a mano el puerto {puerto}.")
+        return 1
+    filas = [filas] if isinstance(filas, dict) else filas
+    escuchan = [f for f in filas if "http.server" not in (f.get("CommandLine") or "")]
+    sueltos = [f for f in filas if "http.server" in (f.get("CommandLine") or "")]
+    if len(escuchan) <= 1 and not sueltos:
+        print(f"Servidores en :{puerto}: OK ({len(escuchan)}).")
+        return 0
+    print(f"NO SE DESPLIEGA: hay servidores duplicados o sueltos (:{puerto}). Cada visita cae en uno distinto y la")
+    print("verificación no sabe cuál prueba. Avisa a Percy con esta lista y que él decida cuáles cerrar:")
+    for f in filas:
+        print(f"   - PID {f.get('ProcessId')} | {str(f.get('CreationDate'))[:19]} | {(f.get('CommandLine') or '')[:110]}")
+    print("Luego deja uno solo con INICIAR_CHAMBATEX.bat (cierra el anterior antes de abrir).")
+    return 1
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("accion", choices=["tomar", "soltar", "arbol", "revisar", "anotar"])
+    p.add_argument("accion", choices=["tomar", "soltar", "arbol", "revisar", "anotar", "servidores"])
     p.add_argument("valor", nargs="?")
     p.add_argument("--agente", default=os.environ.get("AGENTE", "desconocido"))
     p.add_argument("--pid", type=int, default=os.getppid())
@@ -171,6 +205,8 @@ def main() -> int:
         return arbol()
     if a.accion == "revisar":
         return revisar(Path(a.valor or RAIZ))
+    if a.accion == "servidores":
+        return servidores(int(a.valor or 8100))
     return anotar(a.valor or "", a.agente)
 
 

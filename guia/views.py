@@ -10,7 +10,7 @@ from django.utils import timezone
 from avisos.models import Aviso
 from comunidad.models import Post, Respuesta, rango_precios
 from directorio.busqueda import Busqueda
-from directorio.models import RUTA_TIPO, Perfil, Rubro, Tipo, TipoMaquina, Zona, q_reciente
+from directorio.models import RUTA_TIPO, Perfil, Rubro, Tipo, TipoMaquina, Zona, q_reciente, q_registrado
 from directorio.views import TITULOS
 
 from .models import Articulo, PrecioReferencia
@@ -26,7 +26,7 @@ DESC_TIPO = {
 def _secciones():
     """Las 4 partes del directorio con cuántas fichas tiene cada una (5 min en caché)."""
     def calcular():
-        n = dict(Perfil.objects.recientes().values_list("tipo").annotate(n=Count("id")))
+        n = dict(Perfil.objects.registrados().values_list("tipo").annotate(n=Count("id")))
         cortos = {Tipo.TIENDA: "Tiendas"}
         return [{"ruta": RUTA_TIPO[t], "titulo": cortos.get(t, TITULOS[t]), "icono": ICONOS_TIPO[t],
                  "desc": DESC_TIPO[t], "n": n.get(t, 0)} for t in Tipo]
@@ -75,7 +75,7 @@ def _portada_real():
     """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
     prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
     from directorio.busqueda import buscan_personal
-    from directorio.maquinas import items_venta
+    from directorio.maquinas import items_talleres, items_venta
     from directorio.models import Prenda, Servicio
 
     def calcular():
@@ -117,7 +117,7 @@ def _portada_real():
             "chamba": sorted(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
                              .order_by("-ultimo_anuncio", "-id")[:24], key=lambda p: not p.busca_personal.all()),
             "prendas_top": list(Prenda.objects.filter(activo=True)
-                                .annotate(n=Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=Tipo.TALLER)))
+                                .annotate(n=Count("perfiles", filter=q_registrado("perfiles__") & Q(perfiles__tipo=Tipo.TALLER)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
             # 18-11-2026 (Percy: «no llama la atención, todo estático»): anuncios recientes con foto y un muro de avatares
             "recientes": _recientes(),
@@ -125,16 +125,16 @@ def _portada_real():
             "n_fotos": sum(1 for e in Perfil.objects.recientes().exclude(enlaces=[]).values_list("enlaces", flat=True)
                            for x in e if x.get("img")),
             "servicios_top": list(Servicio.objects.filter(activo=True)
-                                  .annotate(n=Count("proveedores", filter=q_reciente("proveedores__")))
+                                  .annotate(n=Count("proveedores", filter=q_registrado("proveedores__")))
                                   .filter(n__gt=0).order_by("-n")[:8]),
             "maquinas_top": maquinas_top(),  # Percy 27-11-2026: cuenta máquinas en venta (no tiendas), como /maquinas/
             "insumos_top": list(Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
-                                .annotate(n=Count("tiendas", filter=q_reciente("tiendas__")
+                                .annotate(n=Count("tiendas", filter=q_registrado("tiendas__")
                                                   & Q(tiendas__tipo=Tipo.TIENDA)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
             "mas_taller": _mas_para_tu_taller(),
-            "n_maquinas": len(items_venta("maquina")),
-            "n_personal": Perfil.objects.recientes().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
+            "n_maquinas": len(items_talleres()),  # Percy 07-12-2026: máquinas de talleres registrados, no ventas
+            "n_personal": Perfil.objects.registrados().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
             # Fotos para atajos (council 04-12-2026 BLOQUEANTE)
             "atajos": {
                 "taller": {"foto": taller_con_foto.fotos.first().imagen.url if taller_con_foto and taller_con_foto.fotos.exists() else None},
@@ -155,7 +155,7 @@ def _mas_para_tu_taller():
     costura y proveedores de hilos e insumos. Cada acceso dice cuántos hay; si aún no hay, invita a publicar."""
     from directorio.maquinas import items_venta
     from directorio.models import Servicio
-    recientes = Perfil.objects.recientes()
+    recientes = Perfil.objects.registrados()  # Percy 07-12-2026: el Directorio cuenta solo registrados
     n_servicio = lambda slug: recientes.filter(tipo=Tipo.PROVEEDOR, servicios__slug=slug).distinct().count()
     insumos = Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
     n_insumos = recientes.filter(tipo=Tipo.TIENDA, rubros__in=insumos).distinct().count()
@@ -223,7 +223,7 @@ def inicio(request):
     hoy = timezone.localdate()
     secciones = _secciones()
     zonas = cache.get_or_set("guia:zonas_top", lambda: list(
-        Zona.objects.filter(activo=True).annotate(n=Count("perfiles", filter=q_reciente("perfiles__")))
+        Zona.objects.filter(activo=True).annotate(n=Count("perfiles", filter=q_registrado("perfiles__")))
         .filter(n__gt=0).order_by("-n")[:10]), 300)
     q_home = (request.GET.get("q") or "").strip()[:80]
     autocomplete = None
@@ -253,7 +253,7 @@ def inicio(request):
         "zonas": zonas,
         "hay_demo": PrecioReferencia.objects.filter(origen="demo").exists() or Articulo.objects.filter(origen="demo").exists(),
         "pedidos_resumen": _pedidos_resumen(),  # Claude 30-11-2026: bloque «¿Tienes taller?» de la portada
-        "destacados": list(Perfil.objects.recientes().filter(destacado_hasta__gt=timezone.now())
+        "destacados": list(Perfil.objects.registrados().filter(destacado_hasta__gt=timezone.now())
                            .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
                            .order_by("?")[:3]),
     })
@@ -401,7 +401,7 @@ def zonas(request):
     def calcular():
         filas = []
         for z in (Zona.objects.filter(activo=True)
-                  .annotate(**{f"n_{t}": Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=t)) for t in Tipo.values})):
+                  .annotate(**{f"n_{t}": Count("perfiles", filter=q_registrado("perfiles__") & Q(perfiles__tipo=t)) for t in Tipo.values})):
             # Claude 01-12-2026 (auditoría): «Talleres 180» o «Telas e insumos 135» llevaban a 56 y a 0. Cada chip cuenta
             # igual que la sección a la que lleva (Talleres sin los que solo buscan personal, Telas sin máquinas)
             cuentas = [{"ruta": RUTA_TIPO[t], "titulo": TITULOS[t], "icono": ICONOS_TIPO[t],
@@ -414,13 +414,14 @@ def zonas(request):
     return render(request, "guia/zonas.html", {"filas": filas, "vacias": [f["zona"].nombre for f in filas if not f["total"]]})
 
 def maquinas_top():
-    """Tipos principales con más máquinas en venta ahora (un padre suma a sus hijos: «Recta» = todas las rectas)."""
-    from directorio.maquinas import items_venta
+    """Tipos principales con más máquinas en talleres registrados (un padre suma a sus hijos: «Recta» = todas las rectas).
+    Percy 07-12-2026: /maquinas/ ya no son ventas."""
+    from directorio.maquinas import items_talleres
     tipos = list(TipoMaquina.objects.filter(activo=True).select_related("padre"))
     raiz = {t.slug: (t.padre.slug if t.padre_id else t.slug) for t in tipos}
     nombres = {t.slug: t.nombre for t in tipos if not t.padre_id}
     cuentas = {}
-    for i in items_venta("maquina"):
+    for i in items_talleres():
         for slug in {raiz.get(s, s) for s in i.tipos}:
             cuentas[slug] = cuentas.get(slug, 0) + 1
     return [{"slug": s, "nombre": nombres.get(s, s), "n": n}

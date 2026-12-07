@@ -29,8 +29,8 @@ class FiltrosYOrdenDirectorioTests(TestCase):
 
         u = Usuario.objects.create_user("987654321", "Taller Sin Dueño")
         perfil = Perfil.objects.create(
-            tipo="taller", nombre="Taller Sin Dueño", zona=self.zona,
-            creado=timezone.now(), tiene_dueno=False,
+            tipo="taller", nombre="Taller Sin Dueño", zona=self.zona, dueno=u,  # 07-12-2026: solo registrados
+            creado=timezone.now(), tiene_dueno=True,
             ultimo_anuncio=timezone.now().date()
         )
         Aviso.objects.create(perfil=perfil, autor=u, tipo="personal", estado="activo",
@@ -57,9 +57,10 @@ class FiltrosYOrdenDirectorioTests(TestCase):
 
     def test_elegir_nuevos_cambia_el_orden(self):
         # Perfiles con tiene_dueno=True para que ordenen por puntaje_orden (el orden "mejor" usa -tiene_dueno, -puntaje_orden)
-        viejo = Perfil.objects.create(tipo="taller", nombre="Viejo", zona=self.zona,
+        # Percy 07-12-2026: el Directorio solo muestra fichas con dueño (registradas)
+        viejo = Perfil.objects.create(tipo="taller", nombre="Viejo", zona=self.zona, dueno=Usuario.objects.create_user("981110001", "Viejo"),
                                       creado=timezone.now() - timedelta(days=40), tiene_dueno=True, puntaje_orden=5)
-        nuevo = Perfil.objects.create(tipo="taller", nombre="Nuevo", zona=self.zona,
+        nuevo = Perfil.objects.create(tipo="taller", nombre="Nuevo", zona=self.zona, dueno=Usuario.objects.create_user("981110002", "Nuevo"),
                                       creado=timezone.now(), tiene_dueno=True, puntaje_orden=1)
         # Con orden "mejor" (default), viejo debe ir primero por mayor puntaje_orden
         self.assertEqual(self.client.get(self.url).context["pagina"].object_list[0].pk, viejo.pk)

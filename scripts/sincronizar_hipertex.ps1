@@ -67,6 +67,9 @@ try {
     # Percy 25-11-2026: pedidos de clientes = solo resumen anónimo (prenda, cantidad, zona, fecha), sin contacto
     $ped = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
     if ($LASTEXITCODE -ne 0) { Anotar "ERROR pedidos clientes | $($ped | Select-Object -Last 1)" }
+    # Percy 07-12-2026: las fichas importadas salen del Directorio; lo que publicaron (ventas, servicios, chamba) = aviso
+    $avl = & $pyChamba manage.py importar_avisos_leads --dias $DIAS 2>&1
+    if ($LASTEXITCODE -ne 0) { Anotar "ERROR avisos leads | $($avl | Select-Object -Last 1)" }
     Progreso 60 "Avisos en la PC al día" -siempre
     Anotar "OK | $($exp | Select-Object -Last 1) | $($lineasImp | Select-Object -Last 1)"
 
@@ -100,6 +103,8 @@ try {
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos personal | $($sub2 | Select-Object -Last 1)" }
             $sub3 = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube pedidos clientes | $($sub3 | Select-Object -Last 1)" }
+            $sub4 = & $pyChamba manage.py importar_avisos_leads --dias $DIAS 2>&1
+            if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos leads | $($sub4 | Select-Object -Last 1)" }
         }
         Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY
         if ($codigo -ne 0) { Anotar "ERROR nube | $($lineasSub | Select-Object -Last 1)" }

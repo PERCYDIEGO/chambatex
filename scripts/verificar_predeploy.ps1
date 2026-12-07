@@ -107,6 +107,8 @@ function DesplegarConCandado([string]$agente) {
     if (-not $IncluirSinCommit) {
         if ((Candado @("arbol")) -ne 0) { Fallar "Árbol con cambios sin commit (usa -IncluirSinCommit solo si Percy lo aprueba)." }
     }
+    # 07-12-2026 (Percy): servidores duplicados en :8100 (o un http.server suelto) confunden la verificación local
+    if ((Candado @("servidores", "8100")) -ne 0) { Fallar "Hay servidores duplicados en :8100. Avisa a Percy con la lista de arriba." }
     & git.exe -C $raiz fetch --quiet origin 2>&1 | Out-Null
     $sinSubir = @(& git.exe -C $raiz rev-list "origin/main..HEAD" 2>$null)
     if ($sinSubir.Count -gt 0) { Info "AVISO: HEAD tiene $($sinSubir.Count) commit(s) que no están en origin/main. Haz push después." }

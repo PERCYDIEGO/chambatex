@@ -4,8 +4,8 @@
   color-scheme: light;
   --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFECE4; --text:#1B1E29; --text-2:#4F5565; --text-3:#646979;
   --border:#E2DED3; --border-strong:#7D786B; --border-input:#8A8778;
-  /* Tokens de marca (GUIA_DISENO §9): rojo ≤10%, petróleo, ámbar, X mark */
-  --rojo-marca:#E30613; --rojo-marca-hover:#C02B2B; --rojo-marca-fg:#FFFFFF; --rojo-marca-soft:#FCECEC; --rojo-marca-soft-fg:#7A1A1A;
+  /* Tokens de marca ChambaTex: índigo (--accent) + ámbar de la aguja (--brand-2). Claude 07-12-2026: se quitaron los
+     --rojo-marca (#E30613 = rojo de HIPERTEX). ChambaTex no usa el rojo ni la X de Hipertex. */
   --petroleo:#1A3A4A; --petroleo-fg:#FFFFFF; --petroleo-soft:#E0EFF3; --petroleo-soft-fg:#0E2530;
   --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:30%; --tile-l:34%; --on-tile:#FFFFFF; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(20 20 30/.06);
   --accent:#2E3D8F; --accent-hover:#25327A; --accent-fg:#FFFFFF; --accent-soft:#E7EAF6; --accent-soft-fg:#26336F;
@@ -21,7 +21,6 @@
     --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
     --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
     /* Tokens de marca en oscuro (GUIA_DISENO §9) */
-    --rojo-marca:#FF4D4D; --rojo-marca-hover:#FF7070; --rojo-marca-fg:#111319; --rojo-marca-soft:#3A1A1A; --rojo-marca-soft-fg:#F5A0A0;
     --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
     --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
     --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
@@ -35,7 +34,6 @@
   --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
   --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
     /* Tokens de marca en oscuro (GUIA_DISENO §9) */
-    --rojo-marca:#FF4D4D; --rojo-marca-hover:#FF7070; --rojo-marca-fg:#111319; --rojo-marca-soft:#3A1A1A; --rojo-marca-soft-fg:#F5A0A0;
     --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
     --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
   --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
@@ -108,23 +106,9 @@ i.ph,i[class^="ph-"]{line-height:1}
   color:inherit;
 }
 
-/* Variables por variante — cada una define --tinte (fondo pastilla) y --tinte-fg (color texto) */
-.atajo-taller{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo)}
-.atajo-chamba{--tinte:color-mix(in srgb,var(--brand-2) 45%,#FFF);--tinte-fg:#B8860B}
-.atajo-clientes{--tinte:var(--warn-soft);--tinte-fg:var(--warn)}
+/* Variables por variante: --tinte (fondo del cuadrito) y --tinte-fg (ícono). Claude 07-12-2026: los colores de cada
+   atajo (claro y oscuro) están al final, en «Colorimetría de los atajos». */
 .atajo-servicio{--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
-.atajo-maquina{--tinte:#F5F0E1;--tinte-fg:var(--brand-2)}
-
-/* Dark mode: atajos diferenciados con contraste ≥4.5:1 (A11y 05-12-2026) */
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    .atajo-taller{--tinte:color-mix(in srgb,var(--petroleo) 22%,var(--surface));--tinte-fg:var(--petroleo)}
-    .atajo-chamba{--tinte:color-mix(in srgb,var(--brand-2) 22%,var(--surface));--tinte-fg:var(--brand-2)}
-    .atajo-clientes{--tinte:color-mix(in srgb,var(--warn) 22%,var(--surface));--tinte-fg:var(--warn)}
-    .atajo-servicio{--tinte:color-mix(in srgb,var(--accent) 22%,var(--surface));--tinte-fg:var(--accent)}
-    .atajo-maquina{--tinte:color-mix(in srgb,var(--brand-2) 22%,var(--surface));--tinte-fg:var(--brand-2)}
-  }
-}
 
 .atajo:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--tinte-fg);}
 .atajo:hover .atajo-ir{color:var(--tinte-fg)}
@@ -1182,12 +1166,12 @@ body.teclado .bottom{display:none}
 @media (prefers-reduced-motion: reduce){.card,.card .thumb img,.anuncio-foto img,.chip-grande{transition:none}}
 .carrusel,.anuncio-ref{position:relative}
 
-/* Dark mode para hero-body .atajos (Council 05-12-2026) */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero-body .atajo-chamba{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo-soft-fg)}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero-body .atajo-taller{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo-soft-fg)}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero-body .atajo-clientes{--tinte:var(--petroleo);--tinte-fg:var(--petroleo-fg)}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero-body .atajo-servicio{--tinte:var(--petroleo);--tinte-fg:var(--petroleo-fg)}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hero-body .atajo-maquina{--tinte:var(--petroleo-soft);--tinte-fg:var(--petroleo-soft-fg)}}
+/* (Claude 07-12-2026: aquí estaban los atajos en petróleo de Hipertex en oscuro; ver «Colorimetría atajos» al final) */
+
+
+
+
+
 
 /* Percy 19-11-2026: fecha/hora y descripción del anuncio; la red de origen solo la ve el admin (council aplicado) */
 .anuncio-fecha{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-weight:600}
@@ -2073,7 +2057,7 @@ body:has(.alta-paso3),body:has([data-bi-pasos][data-alta]){padding-bottom:0}
 .lista-tipos a[aria-current="true"] i,
 .lista-tipos a[aria-current="true"] .icono-marca,
 .lista-tipos a[aria-current="true"] .n{color:inherit}
-.lista-tipos a[aria-current="true"] .n{color:var(--rojo-marca);font-weight:800}
+.lista-tipos a[aria-current="true"] .n{color:var(--accent);font-weight:800}
 .lista-tipos a.cero{color:var(--text);opacity:.6}
 .lista-tipos a .origen-tooltip{display:inline-flex;align-items:center;gap:2px;margin-left:4px;font-size:11px;color:var(--text-2);opacity:.8;vertical-align:middle}
 .lista-tipos a .origen-tooltip i{font-size:12px}
@@ -2091,7 +2075,7 @@ body:has(.alta-paso3),body:has([data-bi-pasos][data-alta]){padding-bottom:0}
 .pills-tipos::-webkit-scrollbar{display:none}
 .pills-tipos .pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .pills-tipos .pill .n{font-size:.75rem;font-weight:700;color:var(--text-2);opacity:.8;font-variant-numeric:tabular-nums;background:var(--surface-2);padding:2px 6px;border-radius:999px;min-width:1.5em;text-align:center}
-.pills-tipos .pill[aria-current="page"] .n{color:var(--rojo-marca);background:var(--accent-soft)}
+.pills-tipos .pill[aria-current="page"] .n{color:var(--accent-soft-fg,var(--accent));background:var(--accent-soft)}
 @media(min-width:900px) and (max-width:1099px){.avisos-layout{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.avisos-derecha{position:sticky;top:84px}}
 @media(min-width:1100px){
   .avisos-layout{grid-template-columns:248px minmax(0,1fr) 300px;column-gap:28px;align-items:start}
@@ -2497,7 +2481,7 @@ body{font-size:17px;line-height:1.55}
 }
 
 /* Mejorar contraste iconos ámbar en modo claro (Council 06-12-2026) */
-.atajo-chamba .atajo-ico i,.atajo-maquina .atajo-ico i{color:#B8860B}
+
 
 /* ===== Claude 06-12-2026 · Post-its del mural: fecha/hora y cómo se comunica ===== */
 .cartel-detalle{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 10px;margin-top:6px;font-size:13px;line-height:1.35;color:var(--tinta-2)}
@@ -2541,8 +2525,122 @@ body{font-size:17px;line-height:1.55}
 .cartel-canal i{font-size:14px}
 .cartel-canal.cartel-wa svg{width:14px;height:14px}
 .cartel-kicker,.cartel-meta,.cartel-tiras,.cartel-avatar,.cartel-detalle,.cartel-pie{display:none}
-@media (min-width:700px){.pizarra-lista{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 12px}
-  .cartel-oficio,.cartel:nth-child(7n+1) .cartel-oficio{font-size:15px}}
-@media (min-width:1000px){.pizarra-lista{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 14px}
-  .cartel a{min-height:96px;padding:10px 8px;font-size:13px}.cartel-oficio{font-size:14px;line-height:1.1}
-  .cartel:nth-child(7n+1) .cartel-oficio{font-size:16px;line-height:1.05}}
+/* Claude 07-12-2026 · Percy: «el mural con 6 columnas no se ve bien». Las 6 columnas salían por el ancho de la
+   PANTALLA (>=1000px), pero en escritorio el mural ocupa media tarjeta (~520px): post-its de ~75px y «REMALLAD ORA».
+   Ahora las columnas salen del ancho real del mural (3 en celular, ~4 en escritorio, ~5 en tablet) y el oficio
+   ajusta su letra al ancho del post-it (cqi) sin partir la palabra. */
+.cartel{container-type:inline-size}
+.cartel-oficio,.cartel:nth-child(7n+1) .cartel-oficio{font-size:clamp(11px,11cqi,16px);line-height:1.1;
+  overflow-wrap:normal;word-break:keep-all;hyphens:manual}
+@media (min-width:700px){.pizarra-lista{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:18px 10px}
+  .cartel a{min-height:100px;padding:10px 8px}}
+
+/* Claude 07-12-2026 · Buscador de la portada (Percy: «no lo veo tan bonito»). Una sola fila: lupa + texto + botón,
+   48 px de alto, foco en todo el cuadro. Antes una regla vieja (.search-field flex-direction:column) ponía la lupa
+   ENCIMA del texto y el cuadro quedaba alto y vacío; en celular el botón caía abajo a todo el ancho. */
+.search:has(> .search-field){flex-wrap:nowrap;align-items:center;gap:8px;padding:6px 6px 6px 16px;border-radius:var(--r-lg)}
+.search > .search-field{flex-direction:row;align-items:center;gap:10px;flex:1 1 auto;min-width:0;padding:0}
+.search > .search-field .search-label{display:inline-flex;flex:0 0 auto;align-items:center;padding:0;font-size:22px;color:var(--text-2);cursor:text;background:none}
+.search > .search-field input{flex:1 1 auto;text-align:left}
+.search > .search-field input{min-height:48px;font-size:17px;padding:0;width:100%;min-width:0;text-overflow:ellipsis}
+.search > .search-field input::placeholder{color:var(--text-3);opacity:1}
+.search:has(> .search-field) > .btn{flex:0 0 auto;width:auto;min-height:48px;padding:0 22px;align-self:stretch;font-size:16px}
+@media (max-width:719px){
+  .search:has(> .search-field){padding:5px 5px 5px 12px}
+  .search > .search-field{width:auto}
+  .search > .search-field input{font-size:16px}
+  .search:has(> .search-field) > .btn{width:auto;padding:0 16px}
+}
+/* Claude 07-12-2026 · Colorimetría de los atajos (Percy: «pásale temas de colorimetría para que sea más estético»;
+   council UI + marca). Antes: 3 de 4 eran cremas-ámbar casi iguales, el ícono de Máquina daba 1.8:1 y en oscuro iban en
+   petróleo (color de HIPERTEX). Ahora un color por público, solo con tokens (el tono rosado los puede cambiar):
+   taller = índigo de marca · chamba = ámbar de la aguja · clientes = verde (pedido) · máquina = acero. */
+.atajo-taller{--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
+.atajo-chamba{--tinte:var(--brand-2-soft);--tinte-fg:var(--star)}
+.atajo-clientes{--tinte:var(--ok-soft);--tinte-fg:var(--ok)}
+.atajo-maquina{--tinte:color-mix(in srgb,var(--text-2) 13%,var(--surface));--tinte-fg:var(--text-2)}
+.atajo .atajo-ico{background:var(--tinte)}
+.atajo .atajo-ico i{color:var(--tinte-fg)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  .atajo-taller,.atajo-chamba,.atajo-clientes,.atajo-maquina{--tinte:color-mix(in srgb,var(--tinte-fg) 18%,var(--surface))}
+  .atajo-maquina{--tinte-fg:var(--text-2)}}}
+:root[data-theme="dark"] :is(.atajo-taller,.atajo-chamba,.atajo-clientes,.atajo-maquina){--tinte:color-mix(in srgb,var(--tinte-fg) 18%,var(--surface))}
+/* Claude 07-12-2026 · Colorimetría del mural (council UI + marca). Corcho sin petróleo (color de Hipertex) y un poco más
+   frío para que no le gane al índigo; 4 papeles de la misma luminosidad (amarillo post-it, blanco, índigo muy claro,
+   rosa) en vez de 6; se quitan el verde (competía con el glifo de WhatsApp) y el durazno (se perdía en el corcho);
+   chinches en índigo/ámbar de marca en vez de rojo (recordaba a Hipertex). La tinta sigue oscura (#1F1C17) en todos. */
+.pizarra{--corcho:color-mix(in srgb,#BE9A70 92%,var(--accent))}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--corcho:color-mix(in srgb,#6B4E33 92%,var(--accent))}}
+:root[data-theme="dark"] .pizarra{--corcho:color-mix(in srgb,#6B4E33 92%,var(--accent))}
+.cartel{--chinche:var(--accent)}
+.cartel:nth-child(4n+1){--papel:#FFF1B8;--chinche:var(--accent)}
+.cartel:nth-child(4n+2){--papel:#FFFFFF;--chinche:var(--brand-2)}
+.cartel:nth-child(4n+3){--papel:#E6E9FA;--chinche:var(--brand-2)}
+.cartel:nth-child(4n+4){--papel:#FCE3E8;--chinche:var(--accent)}
+.pizarra-titulo{background:#FFF1B8}
+/* Claude 07-12-2026 · Correcciones del council (accesibilidad + UI):
+   - Foco del buscador visible (antes el anillo daba 1.31:1; WCAG 2.4.7/2.4.13 pide >=3:1).
+   - Oficio del post-it como mínimo 12 px y fecha/hora 12 px (en celular salían a 11 px, más chicos que «WhatsApp»).
+   - En oscuro: el botón y los enlaces pasan de celeste (#86A8FF) a un índigo claro del tono del logo, y el fondo del
+     hero ya no termina en marrón-oliva. */
+.search:focus-within{border-color:var(--accent);box-shadow:var(--shadow-sm),0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
+.cartel a{padding-left:4px;padding-right:4px}
+.cartel-oficio,.cartel:nth-child(7n+1) .cartel-oficio{font-size:clamp(12px,12cqi,17px);letter-spacing:-.01em}
+.cartel-fecha,.cartel-hora{font-size:12px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:#8E9CF5;--accent-hover:#A9B4F8;--focus:#8E9CF5;
+  --hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}}
+:root[data-theme="dark"]{--accent:#8E9CF5;--accent-hover:#A9B4F8;--focus:#8E9CF5;--hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}
+/* Claude 07-12-2026 · Filtros de Avisos según el tipo (Percy: «como del directorio»). En escritorio (>=1100px) van en
+   el lateral bajo «Tipo de aviso»; en celular y tablet, en un panel plegable «Filtros» sobre la lista. */
+.filtros-av{display:grid;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.filtros-av-grupo{border:0;margin:0;padding:0;min-width:0}
+.filtros-av-grupo legend{padding:0 12px 4px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--text-2);text-transform:uppercase}
+.filtros-av-lista{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.filtros-av-op{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--r-sm);color:var(--text);text-decoration:none;font-size:15px}
+.filtros-av-op:hover{background:var(--surface-2)}
+.filtros-av-op .filtros-av-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filtros-av-op .n{color:var(--text-2);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.filtros-av-op[aria-current="true"]{background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:700}
+.filtros-av-op[aria-current="true"] .n{color:var(--accent-soft-fg)}
+.filtros-av-op:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.avisos-lateral{max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain}
+.filtros-av-movil{margin:0 0 12px;border:1px solid var(--border-input);border-radius:var(--r-md);background:var(--surface)}
+.filtros-av-movil summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;font-weight:700;cursor:pointer;list-style:none}
+.filtros-av-movil summary::-webkit-details-marker{display:none}
+.filtros-av-movil summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;rotate:45deg;translate:0 -2px;transition:rotate .15s}
+.filtros-av-movil[open] summary::after{rotate:225deg;translate:0 2px}
+.filtros-av-movil summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:var(--r-md)}
+.filtros-av-movil .filtros-av{margin:0;padding:4px 4px 12px;border-top:1px solid var(--border)}
+@media(min-width:1100px){.filtros-av-movil{display:none}}
+/* Claude 07-12-2026 · Percy: «cuando está logueado los íconos de arriba están bien, pero sin sesión el ícono de perfil
+   no está centrado, está al costado y no se aprecia». Sin sesión: escritorio igual de compacto que con sesión (Ayuda
+   solo ícono, «Publicar» corto; antes «Entrar» quedaba pegado al borde derecho); en celular «Entrar» va como «Ayuda»:
+   ícono arriba y palabra abajo, centrados (antes en <400 px se escondía el ícono). */
+.top-actions [data-tour="entrar"]{gap:6px;justify-content:center}
+@media (min-width:1280px){
+  .top:not(:has(details.menu)) .top-actions .btn-ayuda span,.top:not(:has(details.menu)) .pub-aviso{display:none}
+  .top:not(:has(details.menu)) .top-actions .btn-ayuda{width:44px;padding:0;justify-content:center}
+}
+@media (max-width:420px){
+  .top-actions [data-tour="entrar"]{flex-direction:column;gap:0;width:56px;min-width:56px;padding:2px 0 4px;font-size:12px;line-height:1.1;font-weight:700}
+  .top-actions [data-tour="entrar"] i{display:inline-block;font-size:19px}
+}
+@media (max-width:399px){.top-actions [data-tour="entrar"] i{display:inline-block}.top-actions [data-tour="entrar"]{padding:2px 0 4px}}
+/* Claude 07-12-2026: en el lateral de Avisos el número del filtro se salía con nombres largos («Recta electrónica
+   (ahorradora)»): el texto pasa a 2 líneas y el número queda fijo a la derecha */
+.filtros-av-op{padding:6px 10px}
+.filtros-av-op .filtros-av-txt{white-space:normal;overflow:visible;line-height:1.3}
+.filtros-av-op .n{flex:0 0 auto;margin-left:auto}
+.filtros-av{min-width:0}
+
+/* Council 07-12-2026: lateral de Avisos sin corte horizontal, sangría única (12px) y medidas 4/8 */
+.avisos-lateral{overflow-x:hidden;scrollbar-gutter:stable}
+.filtros-av{gap:16px;margin-top:16px;padding-top:16px}
+.filtros-av .filtros-av-lista{min-width:0}
+.filtros-av-op{padding:6px 12px}
+.filtros-av-op[aria-current="true"] .n{display:inline-flex;align-items:center;gap:4px}
+.filtros-av-movil > summary,.filtros-av-movil > .filtros-av{padding-left:16px;padding-right:16px}
+.pills-orden{align-items:center}
+/* /maquinas/ sin máquinas: sin caja de filtros vacía, el aviso usa todo el ancho */
+.lista-sin-lateral > .filtros-lateral{display:none}
+.lista-sin-lateral{grid-template-columns:1fr !important}

@@ -54,6 +54,18 @@ def url_con(context, **cambios):
 
 
 @register.simple_tag(takes_context=True)
+def url_con_par(context, clave, valor):
+    """Como url_con, con el nombre del parámetro variable (filtros de Avisos, 07-12-2026)."""
+    return url_con(context, **{clave: valor})
+
+
+@register.simple_tag(takes_context=True)
+def url_con_nada(context, clave):
+    """Quita un parámetro de nombre variable (quitar un filtro de Avisos)."""
+    return url_con(context, **{clave: None})
+
+
+@register.simple_tag(takes_context=True)
 def url_sin_valor(context, clave, valor):
     """Quita un valor de un filtro de varios valores (?zona=a&zona=b)."""
     q = context["request"].GET.copy()

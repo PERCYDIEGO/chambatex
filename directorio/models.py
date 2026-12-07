@@ -121,14 +121,25 @@ def q_reciente(prefijo=""):
                | models.Q(**{f"{prefijo}ultimo_anuncio__gte": corte})))
 
 
+def q_registrado(prefijo=""):
+    """Percy 07-12-2026: «en el directorio solo los que se han registrado en ChambaTex». Fichas activas CON dueño
+    (una cuenta real). Las importadas de leads no salen en el Directorio: lo que publicaron va a Avisos."""
+    return models.Q(**{f"{prefijo}activo": True}) & models.Q(**{f"{prefijo}dueno__isnull": False})
+
+
 class PerfilQuerySet(models.QuerySet):
     def publicos(self):
         """Fichas que se pueden abrir por su enlace (también las importadas viejas)."""
         return self.filter(activo=True)
 
     def recientes(self):
-        """Fichas que salen en listas, conteos, portada y sitemap (ver DIAS_RECIENTES)."""
+        """Fichas importadas recientes + registradas: SOLO para leads (mural, «talleres que buscan personal»).
+        Para listas, conteos y sitemap del Directorio usa registrados()."""
         return self.filter(q_reciente())
+
+    def registrados(self):
+        """Lo que sale en el Directorio: solo fichas de cuentas registradas en ChambaTex (ver q_registrado)."""
+        return self.filter(q_registrado())
 
 
 class Perfil(models.Model):

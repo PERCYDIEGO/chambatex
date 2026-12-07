@@ -384,6 +384,28 @@ def items_venta(categoria="maquina"):
 
 
 @_memo
+def items_talleres(categoria="maquina"):
+    """Percy 07-12-2026: «en máquinas que sea de los talleres, no de ventas; las ventas van en avisos». /maquinas/
+    muestra las máquinas que los TALLERES REGISTRADOS en ChambaTex dicen tener (Mi ficha → Máquinas). Sirve para
+    encontrar un taller que tenga la máquina que tu prenda necesita. Las ventas (importadas o propias) están en Avisos."""
+    from .models import MaquinaPerfil, Tipo, q_registrado
+    ahora = timezone.now()
+    salida = []
+    for m in (MaquinaPerfil.objects.filter(q_registrado("perfil__"), perfil__tipo=Tipo.TALLER)
+              .select_related("perfil__zona", "tipo").order_by("-perfil__actualizado", "pk")):
+        p = m.perfil
+        salida.append(Item(clave=f"m{m.pk}", titulo=" ".join(x for x in (m.tipo.nombre, m.marca) if x),
+                           url=p.get_absolute_url(), tipos=[m.tipo.slug], marca=m.marca, estado=m.estado,
+                           zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
+                           foto=_media(p.avatar.name) if p.avatar else "", fecha=p.actualizado,
+                           vendedor="taller", vendedor_nombre=p.nombre, perfil=p, tiene_whatsapp=p.tiene_whatsapp,
+                           texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
+                           detalle=f"{m.cantidad} en el taller" if m.cantidad > 1 else "",
+                           destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora)))
+    return salida
+
+
+@_memo
 def items_compra(categoria="maquina"):
     """Quienes buscan comprar: avisos «Busco comprar» (registrados o importados) y publicaciones de tiendas."""
     from avisos.models import Aviso

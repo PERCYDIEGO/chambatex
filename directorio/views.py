@@ -38,12 +38,13 @@ TITULOS = {
 def pestanas():
     """Pestañas de Buscar, con Máquinas antes de Telas e insumos (Percy 27-11-2026)."""
     def armar():
-        from .maquinas import items_venta
+        from .maquinas import items_talleres, items_venta
         filas = [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values]
-        filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_venta("maquina"))))
+        # Percy 07-12-2026: Máquinas = máquinas de talleres registrados (las ventas están en Avisos)
+        filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_talleres())))
         filas.insert(len(filas) - 1, ("insumos", "Insumos", len(items_venta("insumo"))))
         return filas
-    return cache.get_or_set("pestanas:v7", armar, 300)
+    return cache.get_or_set("pestanas:v8", armar, 300)
 
 
 def explorar(request, ruta="talleres"):
@@ -329,9 +330,12 @@ MAQ_POR_PAGINA = 24
 def maquinas(request):
     """Percy 27-11-2026: sección Máquinas aparte de Telas e insumos. Cada máquina es su tarjeta, con filtros por tipo
     (recta mecánica, electrónica, automática…), marca, estado, precio, zona y quién vende. «Buscan comprar» en otra vista."""
-    from .maquinas import ORDENES as ORDENES_MAQ, FiltroMaquinas, items_compra, items_venta
-    ver = "compra" if request.GET.get("ver") == "compra" else "venta"
-    items = items_compra("maquina") if ver == "compra" else items_venta("maquina")
+    from .maquinas import ORDENES as ORDENES_MAQ, FiltroMaquinas, items_talleres
+    # Percy 07-12-2026: aquí solo las máquinas de los talleres registrados; las ventas y «buscan comprar» van en Avisos
+    if request.GET.get("ver") in ("venta", "compra"):
+        return redirect(f"/avisos/?tipo={request.GET['ver']}&categoria=maquina")
+    ver = "talleres"
+    items = items_talleres()
     f = FiltroMaquinas(request.GET, items)
     if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo
         if excede(f"conteo:{ip(request)}", 120, 60):
@@ -347,8 +351,8 @@ def maquinas(request):
         "chips_visibles": [c for c in chips if c["clave"] != "tipo"],
         "mosaicos": f.tipos_mosaico(), "subtipos": f.subtipos(), "sugerencias": f.sugerencias(),
         "ordenes": ORDENES_MAQ, "pestanas": pestanas(), "ruta": "maquinas",
-        "n_venta": len(items) if ver == "venta" else len(items_venta("maquina")),
-        "n_compra": len(items) if ver == "compra" else len(items_compra("maquina")),
+        "n_venta": Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria="maquina").count(),
+        "n_compra": Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, categoria="maquina").count(),
         "actualizado": (act := ultima_actualizacion(items, solo_items=True)), "actualizado_txt": texto_cuando(act),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
     })

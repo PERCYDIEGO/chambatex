@@ -22,7 +22,7 @@ class PerfilSitemap(Sitemap):
     limit = 5000
 
     def items(self):
-        return (Perfil.objects.recientes().filter(Q(tiene_dueno=True) | Q(num_resenas__gt=0) | ~Q(descripcion=""))
+        return (Perfil.objects.registrados()  # Percy 07-12-2026: el Directorio es solo de registrados
                 .order_by("id"))
 
     def lastmod(self, obj):
@@ -34,7 +34,7 @@ class PaginasSitemap(Sitemap):
 
     def items(self):
         listados = [r for r, t in (("talleres", Tipo.TALLER), ("maquinistas", Tipo.MAQUINISTA), ("proveedores", Tipo.PROVEEDOR), ("tiendas", Tipo.TIENDA))
-                    if Perfil.objects.recientes().filter(tipo=t).exists()]
+                    if Perfil.objects.registrados().filter(tipo=t).exists()]
         return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes", "terminos"]
 
     def location(self, item):

@@ -136,7 +136,7 @@ class Busqueda:
                         for clave, _, multiple, _ in self.grupos_def}
 
     def base(self):
-        qs = Perfil.objects.recientes().filter(tipo=self.tipo)
+        qs = Perfil.objects.registrados().filter(tipo=self.tipo)  # Percy 07-12-2026: solo registrados en ChambaTex
         if self.tipo == Tipo.TIENDA:  # Percy 27-11-2026: aquí solo telas e insumos; las máquinas tienen su sección
             qs = qs.filter(rubros__in=Rubro.objects.exclude(RUBROS_MAQUINA)).distinct()
         return _texto(qs, self.q)

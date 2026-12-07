@@ -48,6 +48,7 @@ class OnboardingPortadaTests(TestCase):
         zona = Zona.objects.first() or Zona.objects.create(nombre="Zona Guía", slug="zona-guia")
         Perfil.objects.create(
             tipo="taller", nombre="Taller Guía", origen="importado", zona=zona,
+            dueno=__import__("cuentas.models", fromlist=["Usuario"]).Usuario.objects.create_user("981110003", "Taller Guía"),
             ultimo_anuncio=timezone.localdate(),
             enlaces=[{"url": "https://ejemplo.test/taller-guia", "img": "taller-guia.webp"}],
             da_servicio=True,

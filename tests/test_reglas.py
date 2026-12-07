@@ -431,7 +431,10 @@ class ChambaTexCouncilTests(TestCase):
         self.assertNotContains(self.client.get(con_texto.get_absolute_url()), "noindex")
         mapa = self.client.get("/sitemap.xml").content.decode()
         self.assertNotIn(vacia.get_absolute_url(), mapa)
-        self.assertIn(con_texto.get_absolute_url(), mapa)
+        # Percy 07-12-2026: el Directorio (y su sitemap) solo lleva fichas registradas
+        self.assertNotIn(con_texto.get_absolute_url(), mapa)
+        Perfil.objects.filter(pk=con_texto.pk).update(dueno=Usuario.objects.create_user("981110010", "Y"))
+        self.assertIn(con_texto.get_absolute_url(), self.client.get("/sitemap.xml").content.decode())
 
     def test_eslogan_y_vista_previa_para_whatsapp(self):
         r = self.client.get("/")
@@ -451,7 +454,7 @@ class PortadaEInformacionTest(TestCase):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
         # Percy 05-12-2026: la portada muestra 4 atajos principales + "También en ChambaTex"
-        for texto in ["Busco trabajo", "Busco taller", "Busco máquina", "/proveedores/", "Publicar aviso", "/talleres/?personal=1"]:
+        for texto in ["Busco trabajo", "Busco taller", "Busco máquina", "/proveedores/", "Publicar aviso", "/avisos/?tipo=personal"]:
             self.assertContains(r, texto)
         # "Busco chamba" ahora es el atajo "Clientes" que lleva a los pedidos
         self.assertContains(r, "Clientes")
@@ -473,7 +476,8 @@ class PortadaEInformacionTest(TestCase):
         r = self.client.get("/tiendas/")
         self.assertNotContains(r, "Máquinas Sur")
         self.assertNotContains(r, 'value="maquinas-de-coser"')
-        h = Perfil.objects.create(tipo="tienda", nombre="Hilos Norte", zona=Zona.objects.first())
+        h = Perfil.objects.create(tipo="tienda", nombre="Hilos Norte", zona=Zona.objects.first(),
+                                  dueno=Usuario.objects.create_user("981110011", "Hilos Norte"))
         h.rubros.set(Rubro.objects.filter(slug="hilos"))
         self.assertContains(self.client.get("/tiendas/", {"rubro": "hilos"}), "Hilos Norte")
 
@@ -499,7 +503,7 @@ class PortadaEInformacionTest(TestCase):
 
     def test_zonas_cuentan_fichas(self):
         z = Zona.objects.get(slug="gamarra")
-        Perfil.objects.create(tipo="taller", nombre="Taller Z", zona=z)
+        Perfil.objects.create(tipo="taller", nombre="Taller Z", zona=z, dueno=Usuario.objects.create_user("981110012", "Z"))
         r = self.client.get("/zonas/")
         self.assertContains(r, "/talleres/?zona=gamarra")
 
@@ -1111,7 +1115,7 @@ class MaquinistaFacebookTests(SegmentosImportadosTests):
     def test_listado_muestra_chip_sin_enlace(self):
         self.importar([self.fila("maquinista", "fb:100007641135575", maquinas=["remalladora"], zona="Ate", facebook=self.FB, ultimo=self.hoy())])
         html = self.client.get("/maquinistas/").content.decode()
-        self.assertIn("Tiene Facebook", html)
+        self.assertNotIn(Perfil.objects.get().get_absolute_url(), html)  # 07-12-2026: Directorio solo registrados
         self.assertNotIn("100007641135575", html)
         ficha = self.client.get(Perfil.objects.get().get_absolute_url()).content.decode()
         self.assertNotIn('target="_blank"', ficha.split("btn-fb")[1].split(">")[0])
@@ -1174,7 +1178,7 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         self.assertEqual((a.vence - a.creado).days, 14)
         self.assertEqual(Aviso.objects.filter(origen="importado").count(), 1)  # el de enero ya venció: no entra
         self.assertNotContains(self.client.get("/talleres/"), self.p.get_absolute_url())
-        self.assertContains(self.client.get("/talleres/?personal=1"), self.p.get_absolute_url())
+        self.assertContains(self.client.get("/avisos/", {"tipo": "personal"}), "Se necesita remallador para polos")
         html = self.client.get("/avisos/").content.decode()
         self.assertIn("Se necesita remallador para polos", html)
         self.assertNotIn("949282666", html)
@@ -1184,12 +1188,13 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         r = self.client.post(reverse("directorio:contactar_aviso", args=[a.pk]))
         self.assertTrue(r["Location"].startswith("https://wa.me/51949282666?text="))
 
-    def test_taller_que_da_servicio_sigue_en_talleres(self):
+    def test_taller_que_da_servicio_importado_no_va_al_directorio(self):
+        # Percy 07-12-2026: el Directorio solo lleva registrados; lo importado es lead (Avisos)
         from django.utils import timezone
         self._importar(True, timezone.localtime().strftime("%Y-%m-%d %H:%M"))
         self.p.refresh_from_db()
         self.assertTrue(self.p.da_servicio)
-        self.assertContains(self.client.get("/talleres/"), self.p.get_absolute_url())
+        self.assertNotContains(self.client.get("/talleres/"), self.p.get_absolute_url())
 
     def test_no_repite_aviso_igual_y_dice_cuando_no_hay_enlace(self):
         import io, json, tempfile
@@ -1251,7 +1256,8 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         call_command("importar_avisos_personal", archivo=f.name, stdout=io.StringIO())
         self.assertEqual(Aviso.objects.get(origen="importado").estado, "oculto")
         self.assertNotIn("chamorros", self.client.get("/avisos/").content.decode())
-        Perfil.objects.filter(pk=self.p.pk).update(tiene_dueno=True)
+        Perfil.objects.filter(pk=self.p.pk).update(tiene_dueno=True,
+                                                   dueno=Usuario.objects.create_user("981110013", "Reclamó"))
         self.assertContains(self.client.get("/talleres/"), self.p.get_absolute_url())
 
     def test_postulante_no_se_vuelve_aviso_de_personal(self):
@@ -1306,18 +1312,18 @@ class CatalogoTiendaTests(TestCase):
                   "Venta de cortadora esda precio 750 soles"]
         p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
                                   dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
-        # Percy 27-11-2026: las máquinas salen en /maquinas/ (ya no en /tiendas/, que es Telas e insumos)
-        html = self.client.get("/maquinas/").content.decode()
-        # Claude 28-11-2026: cada máquina abre su página /maquinas/ver/<ficha>-<huella>/
-        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 3)
-        for precio in ("S/ 950.00", "S/ 1,100.00", "S/ 750.00"):
-            self.assertIn(precio, html)
-        self.assertIn("3 máquinas en venta", html)
+        # Percy 07-12-2026: las ventas ya no salen en /maquinas/ (van a Avisos); cada publicación sigue siendo su item
+        from django.http import QueryDict
+        from directorio.maquinas import FiltroMaquinas, items_venta
+        mias = [x for x in items_venta("maquina") if x.url.startswith(f"/maquinas/ver/{p.pk}-")]
+        self.assertEqual(len(mias), 3)
+        self.assertEqual(sorted(int(x.precio) for x in mias), [750, 950, 1100])
+        self.assertNotIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
         self.assertNotIn(f'href="{p.get_absolute_url()}#producto-', self.client.get("/tiendas/").content.decode())
         # con búsqueda solo sale la máquina que la menciona
-        html = self.client.get("/maquinas/", {"q": "recubridora"}).content.decode()
-        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 1)
-        self.assertIn("Recubridora Zoje", html)
+        r = [x for x in FiltroMaquinas(QueryDict("q=recubridora"), items_venta("maquina")).resultados
+             if x.url.startswith(f"/maquinas/ver/{p.pk}-")]
+        self.assertEqual([x.titulo for x in r], ["Recubridora Zoje"])
         # Percy 27-11-2026: las fichas de perfiles reclamados no muestran tarjetas de productos
         # (las máquinas van a /maquinas/, no a la ficha del vendedor)
         self.assertNotIn("id=\"producto-1\"", self.client.get(p.get_absolute_url()).content.decode())
@@ -1327,8 +1333,8 @@ class CatalogoTiendaTests(TestCase):
         from directorio.maquinas import items_venta
         zona = Zona.objects.first() or Zona.objects.create(nombre="Gamarra", slug="gamarra")
         dueño = Usuario.objects.create_user("987100901", "Dueño Filtros")
-        a = Perfil.objects.create(tipo="tienda", nombre="Recta Juki usada", origen="registro", zona=zona, dueno=dueño)
-        b = Perfil.objects.create(tipo="tienda", nombre="Recubridora Siruba nueva", origen="registro", zona=zona, dueno=dueño)
+        a = Perfil.objects.create(tipo="taller", nombre="Recta Juki usada", origen="registro", zona=zona, dueno=dueño)
+        b = Perfil.objects.create(tipo="taller", nombre="Recubridora Siruba nueva", origen="registro", zona=zona, dueno=dueño)
         ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
         ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
 
@@ -1337,21 +1343,21 @@ class CatalogoTiendaTests(TestCase):
         def ver(**f):
             return self.client.get("/maquinas/", f).content.decode()
         # Verificar usando las URLs de las máquinas, no las URLs de los perfiles
-        self.assertIn(f"/maquinas/ver/m{ma_a.pk}-", ver(tipo="recta"))
-        self.assertNotIn(f"/maquinas/ver/m{ma_b.pk}-", ver(tipo="recta"))
-        self.assertIn(f"/maquinas/ver/m{ma_b.pk}-", ver(marca="siruba"))  # sin importar mayúsculas
-        self.assertNotIn(f"/maquinas/ver/m{ma_a.pk}-", ver(marca="siruba"))
-        self.assertIn(f"/maquinas/ver/m{ma_a.pk}-", ver(estado="usada"))
-        self.assertNotIn(f"/maquinas/ver/m{ma_b.pk}-", ver(estado="usada"))
+        self.assertIn(a.get_absolute_url(), ver(tipo="recta"))
+        self.assertNotIn(b.get_absolute_url(), ver(tipo="recta"))
+        self.assertIn(b.get_absolute_url(), ver(marca="siruba"))  # sin importar mayúsculas
+        self.assertNotIn(a.get_absolute_url(), ver(marca="siruba"))
+        self.assertIn(a.get_absolute_url(), ver(estado="usada"))
+        self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
-        c = Perfil.objects.create(tipo="tienda", nombre="Recta auto", origen="registro", zona=zona, dueno=dueño)
+        c = Perfil.objects.create(tipo="taller", nombre="Recta auto", origen="registro", zona=zona, dueno=dueño)
         ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
-        self.assertIn(f"/maquinas/ver/m{ma_c.pk}-", ver(tipo="recta"))
-        self.assertNotIn(f"/maquinas/ver/m{ma_a.pk}-", ver(tipo="recta-automatica"))
+        self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
+        self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
 
         panel = ver()
         # Claude 28-11-2026: el tipo se elige con mosaicos de un toque; «Quién vende» solo si hay de los dos
-        for nombre in ("Tipo de máquina", "Mostrar solo", "Marca", "Estado", "Precio"):
+        for nombre in ("Tipo de máquina", "Marca", "Estado"):  # 07-12: talleres, sin precio
             self.assertIn(nombre, panel)
         self.assertIn('href="?tipo=recta"', panel)
         self.assertIn('name="estado" value="usada"', panel)

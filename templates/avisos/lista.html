@@ -19,21 +19,17 @@
     <h2 id="t-tipos-aviso">Tipo de aviso</h2>
     <nav aria-label="Filtrar por tipo de aviso">
       <ul class="lista-tipos" role="list">
-        <li><a href="{% url_con tipo=None %}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos + leads FB</span></span></a></li>
+        <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos + leads FB</span></span></a></li>
         {% for t in tipos_lateral %}
         <li>
-          <a href="{% url_con tipo=t.valor %}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
-            {% if t.valor == "taller" %}
-              {% include "includes/icono-marca.html" %}
-            {% else %}
-              <i class="ph {{ t.icono }}" aria-hidden="true"></i>
-            {% endif %}
+          <a href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
+            <i class="ph {{ t.icono }}" aria-hidden="true"></i>
             <span>{{ t.etiqueta }}</span>
             <span class="n">
               {{ t.conteo }}
               {% if t.desglose %}
                 <span class="sr"> ({{ t.desglose.chambatex }} avisos ChambaTex + {{ t.desglose.fb }} pedidos de FB)</span>
-                <span class="origen-tooltip" title="{{ t.desglose.chambatex }} ChambaTex + {{ t.desglose.fb }} FB">{% include "includes/icono-marca.html" %}<i class="ph ph-facebook-logo" aria-hidden="true" style="font-size:12px;color:var(--accent);margin-left:2px;"></i></span>
+                
               {% else %}
                 <span class="sr"> avisos</span>
               {% endif %}
@@ -43,8 +39,11 @@
         {% endfor %}
       </ul>
     </nav>
+    {% if filtros_grupos %}<div class="filtros-av" role="group" aria-label="Filtrar avisos">{% include "avisos/_filtros.html" %}</div>{% endif %}
     <form class="ordenar ordenar-lateral" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos (lateral)">
       {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+      {% for c in filtros_chips %}<input type="hidden" name="{{ c.clave }}" value="{{ c.valor }}">{% endfor %}
       <label for="sel-orden-avisos">Ordenar</label>
       <select id="sel-orden-avisos" name="orden" data-autoenviar>{% for v, e in ordenes %}<option value="{{ v }}"{% if orden == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select>
       <noscript><button class="btn" type="submit">Ordenar</button></noscript>
@@ -54,13 +53,14 @@
   <div class="avisos-centro">
     {% if not request.GET.mios %}
     <nav class="pills pills-tipos" aria-label="Tipo de aviso (pestañas)">
-      <a class="pill" href="{% url_con tipo=None %}" {% if not tipo %}aria-current="page"{% endif %}>Todos<span class="n">{{ total_vigentes }}</span></a>
+      <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}>Todos<span class="n">{{ total_vigentes }}</span></a>
       {% for t in tipos_lateral %}
-        <a class="pill" href="{% url_con tipo=t.valor %}" {% if tipo == t.valor %}aria-current="page"{% endif %}>{{ t.etiqueta }}<span class="n">{{ t.conteo }}</span></a>
+        <a class="pill" href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}>{{ t.etiqueta }}<span class="n">{{ t.conteo }}</span></a>
       {% endfor %}
     </nav>
     {% endif %}
-    {% if tipo == "venta" or tipo == "compra" %}<p class="note info"><i class="ph ph-gear" aria-hidden="true"></i><span>¿Máquinas? En <a href="/maquinas/{% if tipo == 'compra' %}?ver=compra{% endif %}">Máquinas</a> las filtras por tipo, marca, estado y precio.</span></p>{% endif %}
+    {% if filtros_grupos %}<details class="filtros-av-movil"><summary><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</summary><div class="filtros-av">{% include "avisos/_filtros.html" %}</div></details>{% endif %}
+    {% if filtros_chips %}<div class="chips" role="group" aria-label="Filtros activos">{% for c in filtros_chips %}<a class="chip" href="{% url_con_nada c.clave %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}<a class="btn-link chips-limpiar" href="{{ url_limpiar }}">Limpiar filtros</a></div>{% endif %}
     {% if pagina.object_list or not resumen.total %}<nav class="pills pills-wrap pills-orden" aria-label="Ordenar avisos">
       <span class="small muted">Ordenar:</span>
       {% for v, e in ordenes %}<a class="pill" href="{% url_con orden=v %}" {% if orden == v %}aria-current="page" aria-label="Ordenar por {{ e }}, activo"{% endif %}>{{ e }}</a>{% endfor %}
@@ -68,7 +68,7 @@
     <div class="list">{% for a in pagina %}
       {% include "avisos/_aviso_item.html" with enlazar=True %}
     {% empty %}
-      {% if tipo == "taller" and not request.GET.mios %}{% if resumen.total %}{% else %}<div class="empty" role="status">{% include "includes/icono-marca.html" %}<p>Todavía ningún cliente publicó su pedido en ChambaTex esta semana.</p>{% if not es_taller %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>{% endif %}</div>{% endif %}
+      {% if tipo == "taller" and not request.GET.mios %}{% if resumen.total %}{% else %}<div class="empty" role="status"><i class="ph ph-storefront" aria-hidden="true"></i><p>Todavía ningún cliente publicó su pedido en ChambaTex esta semana.</p>{% if not es_taller %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>{% endif %}</div>{% endif %}
       {% else %}<div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if q %}No hay avisos que coincidan con «{{ q }}». Prueba otra palabra.{% elif request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>{% endif %}
     {% endfor %}</div>
     {% if tipo == "taller" and not request.GET.mios %}{% include "includes/pedidos_vistos.html" %}{% endif %}
@@ -89,7 +89,7 @@
       <h2>¿Qué buscas hoy?</h2>
       <ul class="lista-atajos" role="list">
         <li><a href="/avisos/?tipo=personal"><i class="ph ph-users-three" aria-hidden="true"></i><span><b>Chamba</b><span class="small">Talleres que buscan personal</span></span></a></li>
-        <li><a href="/avisos/?tipo=taller">{% include "includes/icono-marca.html" %}<span><b>Clientes</b><span class="small">Marcas que buscan taller</span></span></a></li>
+        <li><a href="/avisos/?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i><span><b>Clientes</b><span class="small">Marcas que buscan taller</span></span></a></li>
         <li><a href="/avisos/?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i><span><b>Máquinas e insumos</b><span class="small">En venta y quién busca comprar</span></span></a></li>
       </ul>
       <p class="small muted">No pongas tu celular en el texto: te escriben por Mensajes o con «Responder».</p>

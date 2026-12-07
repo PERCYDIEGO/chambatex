@@ -40,12 +40,17 @@ class SoloRecientesTests(TestCase):
                                       ultimo_anuncio=hoy - timedelta(days=8))
         con_dueno = Perfil.objects.create(tipo="taller", nombre="Taller con dueño", zona=zona,
                                           dueno=Usuario.objects.create_user("984444446", "Rosa"))
+        # Percy 07-12-2026: «en el directorio solo los que se han registrado en ChambaTex»: ni la importada nueva
+        # ni la vieja salen en la lista ni en el sitemap; su enlace sigue abriendo (reclamo y avisos lo usan)
         lista = self.client.get(reverse("directorio:explorar", args=["talleres"]))
-        self.assertContains(lista, nueva.get_absolute_url())
         self.assertContains(lista, con_dueno.get_absolute_url())
+        self.assertNotContains(lista, nueva.get_absolute_url())
         self.assertNotContains(lista, vieja.get_absolute_url())
-        self.assertEqual(self.client.get(vieja.get_absolute_url()).status_code, 200)  # no se borra
-        self.assertNotIn(vieja.get_absolute_url(), self.client.get("/sitemap.xml").content.decode())
+        for p in (nueva, vieja):
+            self.assertEqual(self.client.get(p.get_absolute_url()).status_code, 200)  # no se borra
+        sitemap = self.client.get("/sitemap.xml").content.decode()
+        self.assertNotIn(vieja.get_absolute_url(), sitemap)
+        self.assertNotIn(nueva.get_absolute_url(), sitemap)
 
 
 class QueHacesYAvatarTests(TestCase):

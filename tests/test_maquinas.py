@@ -27,6 +27,27 @@ def tienda(nombre, textos, imgs=None, zona=None, con_dueno=True):
                                           for t, im in zip(textos, imgs)])
 
 
+def ventas(**params):
+    """Percy 07-12-2026: las ventas ya no salen en /maquinas/ (van a Avisos). La lógica que las clasifica, junta los
+    repetidos y entiende sinónimos sigue igual (la usa importar_avisos_leads y /maquinas/ver/): se prueba directo."""
+    from django.http import QueryDict
+    from directorio.maquinas import FiltroMaquinas, items_venta
+    q = QueryDict(mutable=True)
+    for k, v in params.items():
+        q[k] = v
+    return FiltroMaquinas(q, items_venta("maquina"))
+
+
+def n_de(perfil, **params):
+    return sum(1 for i in ventas(**params).resultados if i.url.startswith(f"/maquinas/ver/{perfil.pk}-"))
+
+
+def taller_registrado(nombre, zona=None):
+    from directorio.models import Tipo
+    return Perfil.objects.create(tipo=Tipo.TALLER, nombre=nombre, zona=zona, activo=True, dueno=dueno(nombre),
+                                 ultimo_anuncio=date.today())
+
+
 class ClasificadorTests(TestCase):
     def test_tipo_marca_estado_y_compra(self):
         c = clasificar("Vendo recta Juki automática corta hilo, usada, 1500 soles")
@@ -48,14 +69,12 @@ class DuplicadosTests(TestCase):
         p = tienda("Venta remalla", ["Vendo máquina Remalladora mellicera PEGASUS en buen estado SjL",
                                      "Vendo Remalladora mellicera PEGASUS en buen estado SjL",
                                      "Vendo recta Juki 500 soles"], zona=self.zona)
-        html = self.client.get("/maquinas/").content.decode()
-        self.assertEqual(html.count(f'href="/maquinas/ver/{p.pk}-'), 2)
+        self.assertEqual(n_de(p), 2)
 
     def test_misma_foto_en_dos_fichas_es_un_solo_anuncio(self):
         a = tienda("Vendedor A", ["Recta Juki 900 soles"], imgs=["anuncios/igual.webp"], zona=self.zona)
         b = tienda("Vendedor B", ["Recta Juki 900 soles operativa"], imgs=["anuncios/igual.webp"], zona=self.zona)
-        html = self.client.get("/maquinas/").content.decode()
-        self.assertEqual(html.count('href="/maquinas/ver/'), 1)
+        self.assertEqual(len(ventas().resultados), 1)
 
     def test_marketplace_precios_con_punto_y_sin_precio_no_se_juntan(self):
         """Percy 29-11-2026 (Melania): tres rectas Juki de tres vendedores, «S/1.800», «S/2.200» y «S/0», salían
@@ -65,11 +84,11 @@ class DuplicadosTests(TestCase):
         for n, t in (("Chris", "Recta automática Juki S/1.800 La Victoria"), ("Camila", "RECTA AUTOMATICA JUKI S/2.200"),
                      ("Melania", "RECTA AUTOMATICA JUKI S/0 La Victoria Mellicera")):
             tienda(n, [t], zona=self.zona)
-        self.assertEqual(self.client.get("/maquinas/").content.decode().count('href="/maquinas/ver/'), 3)
+        self.assertEqual(len(ventas().resultados), 3)
 
     def test_dos_maquinas_distintas_del_mismo_vendedor_si_salen(self):
         p = tienda("Taller cierra", ["Remalladora Siruba 1200 soles", "Recta Juki 600 soles"], zona=self.zona)
-        self.assertEqual(self.client.get("/maquinas/").content.decode().count(f'href="/maquinas/ver/{p.pk}-'), 2)
+        self.assertEqual(n_de(p), 2)
 
 
 class VendoBuscoTests(TestCase):
@@ -78,7 +97,7 @@ class VendoBuscoTests(TestCase):
         self.u = Usuario.objects.create_user("955000777", "Luis Vende", rol="particular", celular_verificado=True)
         self.client.force_login(self.u)
 
-    def test_publica_su_maquina_y_sale_en_maquinas_con_filtros(self):
+    def test_publica_su_maquina_y_sale_en_avisos_con_filtros(self):
         from directorio.models import TipoMaquina
         tm = TipoMaquina.objects.get(slug="recta-automatica")
         r = self.client.post("/avisos/nuevo/", {"tipo": "venta", "categoria": "maquina", "tipo_maquina": tm.pk, "marca": "Juki",
@@ -87,9 +106,17 @@ class VendoBuscoTests(TestCase):
         self.assertEqual(r.status_code, 302, r.content.decode()[:500])
         a = Aviso.objects.get(autor=self.u)
         self.assertEqual((a.tipo, a.categoria, a.marca, a.estado_item, int(a.precio)), ("venta", "maquina", "Juki", "usada", 1800))
-        self.assertContains(self.client.get("/maquinas/", {"tipo": "recta"}), f"/avisos/{a.pk}/")
-        self.assertContains(self.client.get("/maquinas/", {"precio": "1500-3000"}), f"/avisos/{a.pk}/")
-        self.assertNotContains(self.client.get("/maquinas/", {"precio": "hasta-500"}), f"/avisos/{a.pk}/")
+        # Percy 07-12-2026: las ventas van en Avisos, con sus filtros (tipo de máquina, marca, estado)
+        self.assertContains(self.client.get("/avisos/", {"tipo": "venta", "tipo_maquina": "recta-automatica"}), f"/avisos/{a.pk}/")
+        self.assertContains(self.client.get("/avisos/", {"tipo": "venta", "marca": "Juki", "estado_item": "usada"}), f"/avisos/{a.pk}/")
+        otro = Aviso.objects.create(autor=self.u, tipo="venta", categoria="maquina", marca="Siruba", titulo="Remalladora Siruba",
+                                    zona=self.zona, detalle="x", vence=a.vence)
+        r = self.client.get("/avisos/", {"tipo": "venta", "marca": "Siruba"})
+        self.assertNotContains(r, f"/avisos/{a.pk}/")
+        self.assertContains(r, f"/avisos/{otro.pk}/")
+        # un valor que no existe no se pinta como filtro (council 07-12-2026)
+        self.assertNotContains(self.client.get("/avisos/", {"tipo": "venta", "zona": "Escribe al 999"}), "Escribe al 999")
+        self.assertNotContains(self.client.get("/maquinas/"), f"/avisos/{a.pk}/")
         d = self.client.get(f"/avisos/{a.pk}/")
         self.assertContains(d, "S/ 1,800.00")
         self.assertContains(d, "Recta automática (corta hilo) Juki · usada")
@@ -105,7 +132,9 @@ class VendoBuscoTests(TestCase):
         self.client.post("/avisos/nuevo/", {"tipo": "compra", "categoria": "maquina", "tipo_maquina": tm.pk,
                                             "titulo": "Busco remalladora usada", "zona": self.zona.pk, "detalle": "x", "precio": "900"})
         a = Aviso.objects.get(autor=self.u)
-        self.assertContains(self.client.get("/maquinas/", {"ver": "compra"}), f"/avisos/{a.pk}/")
+        self.assertContains(self.client.get("/avisos/", {"tipo": "compra"}), f"/avisos/{a.pk}/")
+        self.assertRedirects(self.client.get("/maquinas/", {"ver": "compra"}), "/avisos/?tipo=compra&categoria=maquina",
+                             fetch_redirect_response=False)
         self.assertNotContains(self.client.get("/maquinas/"), f"/avisos/{a.pk}/")
 
 
@@ -120,7 +149,7 @@ class BuscadorMaquinasTests(TestCase):
                         zona=self.zona)
 
     def n(self, **params):
-        return self.client.get("/maquinas/", params).content.decode().count(f'href="/maquinas/ver/{self.p.pk}-')
+        return n_de(self.p, **params)
 
     def test_entiende_sinonimos_plurales_y_errores(self):
         self.assertEqual(self.n(q="overlock"), 1)        # overlock = remalladora
@@ -132,23 +161,23 @@ class BuscadorMaquinasTests(TestCase):
         self.assertEqual(self.n(q="recta sjl"), 2)       # abreviatura de la zona
 
     def test_palabra_desconocida_no_deja_vacio_y_avisa(self):
-        html = self.client.get("/maquinas/", {"q": "recta brillosa"}).content.decode()
-        self.assertIn("No encontramos «brillosa»", html)
-        self.assertEqual(html.count(f'href="/maquinas/ver/{self.p.pk}-'), 2)
+        f = ventas(q="recta brillosa")
+        self.assertEqual(f.aviso_q, "brillosa")
+        self.assertEqual(self.n(q="recta brillosa"), 2)
 
     def test_titulo_dice_la_maquina_y_la_frase_va_debajo(self):
-        html = self.client.get("/maquinas/").content.decode()
-        self.assertIn("Recta Cobalt", html)
-        self.assertIn("Maquina plana cobalt pesada", html)
+        items = ventas().resultados
+        self.assertIn("Recta Cobalt", [i.titulo for i in items])
+        self.assertTrue(any("Maquina plana cobalt pesada" in i.detalle for i in items))
 
     def test_mosaicos_de_tipo_subtipos_y_mostrar_solo(self):
-        html = self.client.get("/maquinas/").content.decode()
-        self.assertIn("Tipo de máquina", html)
-        self.assertIn('href="?tipo=recta"', html)
-        self.assertIn("Con precio", html)
-        self.assertNotIn("Quién vende", html)  # todos son tiendas: el filtro no serviría
-        html = self.client.get("/maquinas/", {"tipo": "remalladora"}).content.decode()
-        self.assertIn("4 hilos", html)  # subtipo aparece después de elegir el tipo
+        f = ventas()
+        self.assertIn("?tipo=recta", [o["url"] for o in f.tipos_mosaico()])
+        grupos = {g["clave"]: g for g in f.grupos()}
+        self.assertIn("Con precio", [o["etiqueta"] for o in grupos["con"]["opciones"]])
+        self.assertNotIn("vendedor", grupos)  # todos son tiendas: el filtro no serviría
+        sub = ventas(tipo="remalladora").subtipos()
+        self.assertTrue(any("4 hilos" in o["etiqueta"] for o in sub["opciones"]))  # subtipo después de elegir el tipo
         self.assertEqual(self.n(con="precio"), 3)
 
     def test_zona_agrupada(self):
@@ -157,7 +186,7 @@ class BuscadorMaquinasTests(TestCase):
 
     def test_rifas_no_son_ventas(self):
         rifa = tienda("Rifa", ["Recta Singer se parte de este gran sorteo con solo 2 soles"], zona=self.zona)
-        self.assertNotIn(f'/maquinas/ver/{rifa.pk}-', self.client.get("/maquinas/").content.decode())
+        self.assertEqual(n_de(rifa), 0)
 
     def test_buscador_global_lleva_maquinas_a_maquinas_y_personas_a_personal(self):
         self.assertIn("/maquinas/", self.client.get("/buscar/", {"q": "remalladora"})["Location"])
@@ -270,18 +299,14 @@ class BuscadorMaquinasTests(TestCase):
                                 "tipo_slug": "recta", "user": None})
         self.assertIn("Ver publicación y escribirle", html)
 
-    def test_cabecera_dice_cuando_se_publico_la_maquina(self):
-        # Percy 06-12-2026: el aviso debe tener fecha de hoy para que texto_cuando() muestre "hoy"
-        from directorio.models import Tipo
-        hoy = datetime.now().replace(hour=9, minute=30)
-        Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Anuncios de hoy", origen="importado",
-                              dueno=dueno("Anuncios de hoy"), ultimo_anuncio=date.today(),
-                              enlaces=[{"url": "https://fb.com/xyz", "red": "facebook",
-                                        "fecha": hoy.strftime("%Y-%m-%d %H:%M"),
-                                        "img": "anuncios/ann.webp", "texto": "Vendo recta Juki S/900"}])
+    def test_cabecera_dice_cuando_se_actualizo(self):
+        # Percy 07-12-2026: /maquinas/ = máquinas de talleres registrados; la cabecera dice cuándo se actualizó
+        from directorio.models import TipoMaquina
+        p = taller_registrado("Taller de hoy")
+        MaquinaPerfil.objects.create(perfil=p, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Juki")
         html = self.client.get("/maquinas/").content.decode()
         self.assertIn("Publicado en ChambaTex", html)
-        self.assertIn("hoy a las", html)  # 9:30 usa "las" (no "la")
+        self.assertIn("hoy a la", html)
 
 
 class CouncilMaquinasTests(TestCase):
@@ -321,43 +346,34 @@ class CatalogoDelVendedorTests(TestCase):
 
 
 class MaquinaPerfilEnVentaTests(TestCase):
-    """Percy 05-12-2026: solo las máquinas con en_venta=True deben aparecer en /maquinas/."""
+    """Percy 07-12-2026: «en máquinas que sea de los talleres, no de ventas; las ventas van en avisos». /maquinas/
+    muestra las máquinas de los TALLERES REGISTRADOS (con su nombre y enlace a su ficha), estén o no en venta."""
 
     def setUp(self):
-        from datetime import date
+        from directorio.models import TipoMaquina
         self.zona = Zona.objects.filter(slug="san-juan-de-lurigancho").first() or Zona.objects.create(nombre="SJL", slug="sjl")
+        self.tm = TipoMaquina.objects.get(slug="recta-automatica")
 
-    def test_maquinaperfil_sin_en_venta_no_aparece_en_maquinas(self):
-        """Un taller que declara que 'poseo' una máquina (en_venta=False) no debe aparecer en /maquinas/."""
-        from directorio.models import TipoMaquina, Tipo
-        tm = TipoMaquina.objects.get(slug="recta-automatica")
-        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Posee", zona=self.zona, activo=True,
-                                  dueno=dueno("Taller Posee"), ultimo_anuncio=date.today())
-        # MaquinaPerfil con en_venta=False (por defecto)
-        MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=False)
-        # Percy 06-12-2026: son anuncios de venta; la tienda importada sí sale, sin su nombre.
-
-    def test_maquinaperfil_sin_dueno_aparece_sin_nombre(self):
-        """Percy 06-12-2026: las máquinas son anuncios de venta; el vendedor importado sale, pero sin su nombre."""
-        from directorio.models import TipoMaquina, Tipo
-        tm = TipoMaquina.objects.get(slug="recta-automatica")
-        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Importada Sin Cuenta", zona=self.zona, activo=True,
-                                  ultimo_anuncio=date.today())
-        mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
+    def test_maquina_de_taller_registrado_sale_con_su_nombre(self):
+        p = taller_registrado("Taller Posee", self.zona)
+        MaquinaPerfil.objects.create(perfil=p, tipo=self.tm, marca="Juki", estado="usada", en_venta=False)
         html = self.client.get("/maquinas/").content.decode()
-        self.assertIn(f'/maquinas/ver/m{mp.pk}-', html)
-        self.assertNotIn("Importada Sin Cuenta", html)
+        self.assertIn("Taller Posee", html)
+        self.assertIn(p.get_absolute_url(), html)
+        self.assertIn("Recta", html)
 
-    def test_maquinaperfil_con_en_venta_si_aparece_en_maquinas(self):
-        """Un taller que declara que 'vende' una máquina (en_venta=True) debe aparecer en /maquinas/."""
-        from directorio.models import TipoMaquina, Tipo
-        tm = TipoMaquina.objects.get(slug="recta-automatica")
-        p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Taller Vende", zona=self.zona, activo=True,
-                                  dueno=dueno("Taller Vende"), ultimo_anuncio=date.today())
-        # MaquinaPerfil con en_venta=True
-        mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
-        # Aparece en /maquinas/ (usando pk de MaquinaPerfil con prefijo m)
-        self.assertIn(f'/maquinas/ver/m{mp.pk}-', self.client.get("/maquinas/").content.decode())
+    def test_maquina_de_importado_o_de_tienda_no_sale(self):
+        from directorio.models import Tipo
+        imp = Perfil.objects.create(tipo=Tipo.TALLER, nombre="Importado Sin Cuenta", zona=self.zona, activo=True,
+                                    origen="importado", ultimo_anuncio=date.today())
+        MaquinaPerfil.objects.create(perfil=imp, tipo=self.tm, marca="Juki", en_venta=True)
+        t = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Tienda Vende", zona=self.zona, activo=True,
+                                  dueno=dueno("Tienda Vende"), ultimo_anuncio=date.today())
+        MaquinaPerfil.objects.create(perfil=t, tipo=self.tm, marca="Juki", en_venta=True)
+        html = self.client.get("/maquinas/").content.decode()
+        self.assertNotIn("Importado Sin Cuenta", html)
+        self.assertNotIn("Tienda Vende", html)
+        self.assertIn("0 máquinas en talleres", html)
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]

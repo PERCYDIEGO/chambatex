@@ -10,6 +10,7 @@ from django.core.paginator import Paginator
 from django.db.models import Case, F, IntegerField, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from directorio.models import Contacto, Zona, Prenda
@@ -184,6 +185,15 @@ def lista(request):
     q = (request.GET.get("q") or "").strip()[:80]
     if q:
         avisos = avisos.filter(Q(titulo__icontains=q) | Q(detalle__icontains=q))
+    # Percy 07-12-2026: filtros laterales que cambian según el tipo (máquinas, personal, servicios, clientes…)
+    from . import filtros as filtros_av
+    tipo_f = tipo if tipo in Aviso.Tipo.values else None
+    filtros_grupos, filtros_chips = [], []
+    if not request.GET.get("mios"):
+        base_f = avisos
+        avisos = filtros_av.aplicar(avisos, request.GET, tipo_f)
+        filtros_grupos = filtros_av.grupos(base_f, request.GET, tipo_f)
+        filtros_chips = filtros_av.chips(filtros_grupos)
     orden = request.GET.get("orden")
     if orden not in CRITERIOS_AVISOS:
         orden = "recientes"
@@ -217,10 +227,20 @@ def lista(request):
         if v == Aviso.Tipo.TALLER:
             avisos_chambatex = conteo_tipos.get(v, 0) - pedidos_contactables
             desglose = {"chambatex": avisos_chambatex, "fb": pedidos_contactables}
-        tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose})
+        # al cambiar de tipo se quitan los filtros del tipo anterior (marca, oficio…): solo se conserva la búsqueda
+        url_tipo = "?" + urlencode({k: val for k, val in (("tipo", v), ("q", q)) if val})
+        if v == Aviso.Tipo.TALLER:  # council 07-12-2026: en 1 línea, como «Vendo»
+            e = "Busco taller"
+        tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose, "url": url_tipo})
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,
+                                                  "filtros_grupos": filtros_grupos, "filtros_chips": filtros_chips,
+                                                  "url_todos": "?" + urlencode({"q": q}) if q else "?",
+                                                  # council 07-12-2026: limpiar filtros conserva tipo y búsqueda
+                                                  "url_limpiar": "?" + urlencode({k: val for k, val in (("tipo", tipo), ("q", q)) if val}),
+                                                  # URLs con filtros no se indexan (evita texto ajeno en Google)
+                                                  **({"indexable": False} if filtros_chips else {}),
                                                   "oferta": _oferta(request) if request.GET.get("mios") else None})
 
 

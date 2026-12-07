@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load chambatex %}
-{% block titulo %}{% if ver == "compra" %}Buscan comprar máquinas de coser{% else %}Máquinas de coser en venta en Gamarra y Lima{% endif %}{% endblock %}
-{% block descripcion %}Máquinas de coser industriales en venta en Gamarra y Lima: recta mecánica, electrónica y automática, remalladora, recubridora y más. Filtra por marca, estado, precio y zona.{% endblock %}
-{% block meta %}{% if f.hay_filtros or not pagina.paginator.count or ver == "compra" %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block titulo %}Talleres por máquina: rectas, remalladoras y más en Gamarra y Lima{% endblock %}
+{% block descripcion %}Encuentra el taller que tiene la máquina que tu prenda necesita: recta, remalladora, recubridora, collaretera y más. Talleres registrados en ChambaTex, por zona y marca.{% endblock %}
+{% block meta %}{% if f.hay_filtros or not pagina.paginator.count %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block contenido %}
 {% comment %} Percy 27-11-2026: Máquinas separada de Telas e insumos (directorio/maquinas.py).
    Claude 28-11-2026 (Percy: «que sea rápido, la selección de filtros intuitiva y amigable»): buscador que entiende
@@ -9,12 +9,12 @@
    de la última actualización en la cabecera. {% endcomment %}
 <section class="hero hero-lista hero-maq">
   <p class="kicker">Máquinas</p>
-  <h1>Máquinas de coser en venta</h1>
-  <p class="hero-bajada">Anuncios de venta de máquinas: rectas, remalladoras, recubridoras y más, nuevas y usadas, de vendedores, tiendas y talleres de Gamarra y Lima.</p>
+  <h1>Talleres por máquina</h1>
+  <p class="hero-bajada">Las máquinas que tienen los talleres registrados en ChambaTex. Busca la que tu prenda necesita y escríbele al taller. ¿Quieres comprar o vender una máquina? Eso está en <a href="/avisos/?tipo=venta&amp;categoria=maquina">Avisos</a>.</p>
   {% if actualizado_txt %}<p class="actualizado"><i class="ph ph-clock" aria-hidden="true"></i>Publicado en ChambaTex <time datetime="{{ actualizado|date:'c' }}">{{ actualizado_txt }}</time></p>{% endif %}
   <form class="search" role="search" action="{% url 'directorio:maquinas' %}" method="get">
-    <label><span>Qué máquina buscas</span><input type="search" enterkeyhint="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Recta Juki, remalladora 5 hilos, overlock…" autocomplete="off" list="dl-maquinas"></label>
-    <datalist id="dl-maquinas">{% for s, n in sugerencias %}<option value="{{ s }}" label="{{ n }} en venta"></option>{% endfor %}</datalist>
+    <label><span>Qué máquina necesitas</span><input type="search" enterkeyhint="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Recta Juki, remalladora 5 hilos, overlock…" autocomplete="off" list="dl-maquinas"></label>
+    <datalist id="dl-maquinas">{% for s, n in sugerencias %}<option value="{{ s }}" label="{{ n }} talleres"></option>{% endfor %}</datalist>
     {% if ver == "compra" %}<input type="hidden" name="ver" value="compra">{% endif %}
     <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
   </form>
@@ -29,17 +29,17 @@
 </nav>
 
 <div class="maq-cabecera">
-  <nav class="segmentado" aria-label="Vender o comprar">
-    <a href="{% url 'directorio:maquinas' %}" {% if ver == "venta" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>En venta <span class="count">{{ n_venta }}</span></a>
-    <a href="{% url 'directorio:maquinas' %}?ver=compra" {% if ver == "compra" %}aria-current="page"{% endif %}><i class="ph ph-shopping-bag" aria-hidden="true"></i>Buscan comprar <span class="count">{{ n_compra }}</span></a>
+  <nav class="segmentado" aria-label="Máquinas">
+    <a href="{% url 'directorio:maquinas' %}" aria-current="page"><i class="ph ph-factory" aria-hidden="true"></i>De talleres <span class="count">{{ pagina.paginator.count }}</span></a>
+    <a href="/avisos/?tipo=venta&amp;categoria=maquina"><i class="ph ph-tag" aria-hidden="true"></i>En venta (Avisos) <span class="count">{{ n_venta }}</span></a>
+    <a href="/avisos/?tipo=compra&amp;categoria=maquina"><i class="ph ph-shopping-bag" aria-hidden="true"></i>Buscan comprar (Avisos) <span class="count">{{ n_compra }}</span></a>
   </nav>
-  <div class="maq-acciones">
-    <a class="btn" href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina"><i class="ph ph-plus" aria-hidden="true"></i>Vender mi máquina</a>
-    <a class="btn" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina"><i class="ph ph-shopping-bag" aria-hidden="true"></i>Publicar que busco una</a>
-  </div>
+  {% if pagina.paginator.count or f.hay_filtros %}<div class="maq-acciones">
+    <a class="btn" href="{% url 'directorio:mi_ficha' %}#maquinas"><i class="ph ph-plus" aria-hidden="true"></i>Agregar las máquinas de mi taller</a>
+  </div>{% endif %}
 </div>
 
-<div class="lista-layout">
+<div class="lista-layout{% if not pagina.paginator.count and not f.hay_filtros %} lista-sin-lateral{% endif %}">
   <a class="saltar-resultados" href="#resultados">Saltar a los resultados</a>
   <aside class="filtros-lateral" id="filtros" aria-labelledby="t-filtros-lat" data-filtros-lateral>
     <div class="filtros-cab"><h2 id="t-filtros-lat">Filtros</h2>{% if chips or f.q %}<a class="btn-link" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Limpiar</a>{% endif %}</div>
@@ -87,7 +87,7 @@
     {% if subtipos.sin_detalle %}<p class="small muted maq-subtipos-nota">{{ subtipos.sin_detalle }} anuncio{{ subtipos.sin_detalle|pluralize }} no dice{{ subtipos.sin_detalle|pluralize:"n" }} {{ subtipos.falta }}: está{{ subtipos.sin_detalle|pluralize:"n" }} en «Todas».</p>{% endif %}
     {% endif %}
     <div class="bar maq-bar">
-      <h2 id="t-resultados" class="bar-titulo">{{ pagina.paginator.count }} {% if ver == "compra" %}persona{{ pagina.paginator.count|pluralize }} busca{{ pagina.paginator.count|pluralize:"n" }} comprar{% else %}máquina{{ pagina.paginator.count|pluralize }} en venta{% endif %}{% if f.q %} para «{{ request.GET.q }}»{% endif %}</h2>
+      <h2 id="t-resultados" class="bar-titulo">{{ pagina.paginator.count }} máquina{{ pagina.paginator.count|pluralize }} en talleres{% if f.q %} para «{{ request.GET.q }}»{% endif %}</h2>
       <div class="bar-right">
         <button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if chips %} ({{ chips|length }}){% endif %}</button>
         <form class="ordenar" method="get" action="{% url 'directorio:maquinas' %}" aria-label="Ordenar resultados">
@@ -113,13 +113,13 @@
     {% if pagina.object_list %}
     <ul class="grid grid-maq" role="list">{% for item in pagina %}<li>{% include "includes/tarjeta_maquina.html" %}</li>{% endfor %}</ul>
     {% include "includes/paginacion.html" with con_cuenta=True %}
-    <div class="maq-publicar-movil"><p class="small muted">¿No encuentras la que buscas o quieres vender la tuya? Es gratis.</p><a class="btn" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina"><i class="ph ph-shopping-bag" aria-hidden="true"></i>Publicar que busco una</a><a class="btn" href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina"><i class="ph ph-plus" aria-hidden="true"></i>Vender mi máquina</a></div>
+    <div class="maq-publicar-movil"><p class="small muted">¿Tienes taller? Agrega tus máquinas y los clientes te encuentran. ¿Compras o vendes una máquina? Eso va en Avisos.</p><a class="btn" href="{% url 'directorio:mi_ficha' %}#maquinas"><i class="ph ph-plus" aria-hidden="true"></i>Agregar mis máquinas</a><a class="btn" href="/avisos/?tipo=venta&amp;categoria=maquina"><i class="ph ph-tag" aria-hidden="true"></i>Máquinas en venta</a></div>
     {% elif f.hay_filtros %}
-    <div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>No hay máquinas con esos filtros. Quita alguno o publica que buscas una: los vendedores te escriben.</p><a class="btn" href="{% url 'directorio:maquinas' %}{% if ver == 'compra' %}?ver=compra{% endif %}">Quitar filtros</a><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina">Publicar que busco una</a></div>
+    <div class="empty"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>Ningún taller registrado tiene esa máquina con esos filtros. Quita alguno o busca talleres en el Directorio.</p><a class="btn" href="{% url 'directorio:maquinas' %}">Quitar filtros</a><a class="btn btn-primary" href="{% url 'directorio:explorar' 'talleres' %}">Ver talleres</a></div>
     {% elif ver == "compra" %}
     <div class="empty"><i class="ph ph-shopping-bag" aria-hidden="true"></i><p>Nadie publicó que busca comprar una máquina esta semana. ¿Buscas una? Publícalo gratis y los vendedores te escriben.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina">Busco una máquina</a></div>
     {% else %}
-    <div class="empty"><i class="ph ph-gear" aria-hidden="true"></i><p>Todavía no hay máquinas publicadas por talleres o tiendas con cuenta en ChambaTex. Si vendes la tuya, publícala gratis con foto y precio.</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=venta&amp;categoria=maquina">Vender mi máquina</a></div>
+    <div class="empty"><i class="ph ph-gear" aria-hidden="true"></i><p>Todavía ningún taller registrado agregó sus máquinas. ¿Buscas comprar una? Están en Avisos. ¿Tienes taller? Agrega tus máquinas gratis: los clientes buscan talleres por la máquina que su prenda necesita.</p><a class="btn btn-primary" href="/avisos/?tipo=venta&amp;categoria=maquina">Ver {{ n_venta }} máquinas en venta</a><a class="btn" href="{% url 'directorio:mi_ficha' %}#maquinas">Agregar las máquinas de mi taller</a></div>
     {% endif %}
   </section>
 </div>

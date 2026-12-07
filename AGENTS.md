@@ -16,3 +16,14 @@ Ningún cambio de la web se considera terminado hasta tener captura de pantalla 
 2. Guardarlas en `capturas/AAAAMMDD-descripcion-movil.png` y `capturas/AAAAMMDD-descripcion-desktop.png`.
 3. Entregar las capturas (o su ruta exacta) en la respuesta final, junto con una frase de qué se ve corregido.
 4. Si no hay captura, el cambio no está terminado y no se despliega.
+
+## Deploy a producción: push NO es deploy (OBLIGATORIO)
+- `git push` a main **no publica nada**: el proyecto Vercel no tiene Git conectado. La única vía es
+  `DEPLOY_PRODUCCION.bat` o `scripts\verificar_predeploy.ps1 -Desplegar`.
+- Antes de desplegar, commit de todo lo que va: el script sube exactamente HEAD (`git archive`) y el candado
+  rechaza el árbol sucio.
+- No está desplegado hasta verificarlo en la web real: `/` → 200 y el HTML/CSS de producción contiene el cambio,
+  y en `.agentes\deploys.log` hay una línea nueva con su `dpl_...`.
+- Nunca anotes "deploy" en la bitácora por un push; anota el ID/URL que imprime el script.
+- Si local no muestra un cambio no es "hash cacheado" ni el servidor: con `DEBUG=true` se recalcula por request.
+  Si falta en producción, simplemente no se desplegó.

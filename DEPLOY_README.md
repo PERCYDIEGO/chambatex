@@ -24,8 +24,8 @@ Qué hace, en orden (si un paso falla, **no se despliega**):
 **Prohibido**: `vercel --prod` suelto, `vercel deploy` desde la carpeta del proyecto, pasar `--env`/`--token` en
 la línea de comandos. Las variables de producción viven en el panel de Vercel.
 
-**Antes del deploy:** council (regla de Percy) y commit de lo que sí va. Si `push` a main ya no dispara deploy
-(la integración GitHub→Vercel parece desconectada desde 06-12), el deploy es este script.
+**Antes del deploy:** council (regla de Percy) y commit de lo que sí va. **`push` a main NO despliega**
+(verificado el 07-12-2026: GitHub no está conectado a Vercel); el deploy es solo este script.
 
 ---
 

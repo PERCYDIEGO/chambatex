@@ -1,17 +1,30 @@
-{% load chambatex %}{% comment %} Claude 07-12-2026 (Percy: «en avisos coloca los filtros laterales para poder filtrar los avisos
-  dependiendo de cada uno»): grupos que cambian según el tipo (avisos/filtros.py). Un toque elige; tocar la opción
-  activa la quita. Las opciones en 0 no salen. {% endcomment %}
-{% for g in filtros_grupos %}
-<fieldset class="filtros-av-grupo">
-  <legend>{{ g.titulo }}</legend>
-  <ul class="filtros-av-lista" role="list">
-    {% for o in g.opciones %}
-    <li><a class="filtros-av-op" href="{% if o.activa %}{% url_con_nada g.clave %}{% else %}{% url_con_par g.clave o.valor %}{% endif %}"
-           {% if o.activa %}aria-current="true" aria-label="Quitar filtro {{ g.titulo }}: {{ o.etiqueta }}"{% endif %}>
-      <span class="filtros-av-txt">{{ o.etiqueta }}</span>
-      <span class="n">{{ o.n }}<span class="sr"> avisos</span>{% if o.activa %} <i class="ph ph-x" aria-hidden="true"></i>{% endif %}</span>
-    </a></li>
-    {% endfor %}
-  </ul>
-</fieldset>
-{% endfor %}
+{% load chambatex %}{% comment %} Claude 07-12-2026 (Percy: «filtros más dinámicos, como teníamos antes en directorio, que pueda filtrar
+  marca y tipo de máquina»). Es el mismo panel del Directorio (#form-filtros + chambatex.js): en escritorio se aplica
+  al marcar, sin recargar, y el número de cada opción se actualiza; en el celular vive en la hoja «Filtros» y se aplica
+  con «Ver N avisos». En los grupos de casillas se puede marcar más de una. Los grupos cambian según el tipo de aviso
+  (avisos/filtros.py). Sin JS es un formulario GET normal. {% endcomment %}
+<form class="filtros-form filtros-avisos" id="form-filtros" action="{% url 'avisos:lista' %}" method="get" data-en-vivo>
+  <div class="filtros-cab"><h2 id="t-filtros-lat">Filtros</h2>{% if filtros_chips %}<a class="btn-link" href="{{ url_limpiar }}">Limpiar</a>{% endif %}</div>
+  {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+  {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+  <input type="hidden" name="orden" value="{{ orden }}">
+  {% for g in filtros_grupos %}
+  <fieldset class="filtros-grupo">
+    <legend>{{ g.titulo }}</legend>
+    <div class="lista-larga{% if g.extra %} plegada{% endif %}" id="op-{{ g.clave }}" data-plegado-propio>
+      {% if not g.varias %}<label class="opcion"><input type="radio" name="{{ g.clave }}" value="" {% if not g.hay_activa %}checked{% endif %}>{{ g.neutro }}</label>{% endif %}
+      {% for o in g.opciones %}
+      <label class="opcion{% if forloop.counter > 8 and not o.activa %} opcion-extra{% endif %}{% if not o.n and not o.activa %} cero{% endif %}">
+        <input type="{% if g.varias %}checkbox{% else %}radio{% endif %}" name="{{ g.clave }}" value="{{ o.valor }}" {% if o.activa %}checked{% endif %}>
+        <span class="opcion-txt">{{ o.etiqueta }}</span><span class="sr">,</span> <span class="n" data-n>{{ o.n }}<span class="sr"> avisos</span></span>
+      </label>
+      {% endfor %}
+    </div>
+    {% if g.extra %}<button class="btn-link opcion-mas" type="button" aria-expanded="false" aria-controls="op-{{ g.clave }}" data-mas-opciones data-texto="Ver {{ g.extra }} más"><i class="ph ph-caret-down" aria-hidden="true"></i><span>Ver {{ g.extra }} más</span></button>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <div class="filtros-pie">
+    <a class="btn btn-ghost" href="{{ url_limpiar }}">Limpiar</a>
+    <button class="btn btn-primary" type="submit" data-ver data-unidad="{% if tipo == 'taller' %}pedido,pedidos{% else %}aviso,avisos{% endif %}">Ver {{ n_resultados }} {% if tipo == "taller" %}pedido{% else %}aviso{% endif %}{{ n_resultados|pluralize }}</button>
+  </div>
+</form>

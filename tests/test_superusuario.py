@@ -48,8 +48,10 @@ class PestanaClientesTests(TestCase):
         r = self.client.get("/talleres/")
         self.assertEqual(r.context["clientes_n"], 1)
         html = r.content.decode()
+        # Percy 07-12-2026: Clientes ya no es pestaña del Directorio; queda un enlace claro a Avisos
         self.assertIn('href="/avisos/?tipo=taller"', html)
-        self.assertIn("Clientes", html)
+        self.assertIn("pedido de clientes en Avisos", html)
+        self.assertNotIn('<i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes', html)
         lista = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Clientes que buscan taller", lista)
         self.assertIn("Busco taller para 300 polos", lista)

@@ -2644,3 +2644,59 @@ body{font-size:17px;line-height:1.55}
 /* /maquinas/ sin máquinas: sin caja de filtros vacía, el aviso usa todo el ancho */
 .lista-sin-lateral > .filtros-lateral{display:none}
 .lista-sin-lateral{grid-template-columns:1fr !important}
+
+/* Claude 07-12-2026 (Percy: «filtros más dinámicos, como teníamos antes en directorio»): panel de Avisos = panel del
+   Directorio (casillas con número, se aplica al marcar; en el celular, hoja «Filtros» con «Ver N avisos») */
+.avisos-filtros{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.filtros-avisos .filtros-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.avisos-lateral .filtros-avisos .filtros-cab h2{font-size:16px;margin:0}
+.filtros-avisos .filtros-grupo{margin:0 0 16px}
+.filtros-avisos .filtros-grupo legend{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2);margin-bottom:4px}
+.filtros-avisos .opcion{min-height:44px;gap:10px;padding:0 8px;font-size:15px}
+.filtros-avisos .opcion input{width:20px;height:20px}
+.filtros-avisos .opcion-txt{flex:1;min-width:0;line-height:1.3;padding:6px 0;overflow-wrap:anywhere}
+.filtros-avisos .opcion .n{flex:0 0 auto;margin-left:0;font-weight:600;color:var(--text-2)}
+.filtros-avisos .opcion.cero .n{color:var(--text-3)}
+.lista-larga.plegada:not(.abierta) .opcion-extra{display:none}
+.opcion-mas{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;font-weight:600}
+.js-filtros .avisos-filtros .filtros-pie{display:none}
+.hoja .filtros-avisos .filtros-cab{display:none}
+.av-bar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:4px 0 12px}
+.av-bar .bar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.av-bar .ordenar{display:flex;align-items:center;gap:8px}
+.av-bar .ordenar label{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:14px;color:var(--text-2)}
+.av-bar .ordenar select{min-height:44px}
+@media(min-width:1100px){.av-bar .btn-filtros-movil{display:none}}
+.tabs-nota{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;font-size:14px;color:var(--text-2)}
+.tabs-nota a{font-weight:600}
+
+/* Claude 07-12-2026 (Percy: «la campanita de Para ti está muy chiquita y no tiene línea gruesa como los otros»):
+   mismo tamaño de ícono (20px) y mismo botón con borde que Ayuda/Publicar */
+.btn .ico-svg{width:20px;height:20px;flex:none}
+.top-actions .btn-novedades{min-width:44px}
+
+/* Claude 07-12-2026 (Percy: «las tarjetas del mural están bien pero ponle más diseño, sobre todo en qué se necesita
+   y la zona»): «Se necesita» como etiqueta, el oficio resaltado con marcador ámbar y la zona en pastilla con pin */
+.cartel-se{display:inline-block;margin:0 0 4px;padding:2px 7px;border-radius:999px;background:var(--tinta,#1F1C17);color:#FFFDF5;
+  font:800 9.5px/1.3 var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+.cartel-oficio span{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--brand-2) 55%,transparent) 58%,color-mix(in srgb,var(--brand-2) 55%,transparent) 92%,transparent 92%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px}
+.cartel-oficio{color:var(--tinta,#1F1C17);margin:0 0 6px}
+.cartel-zona{display:inline-flex;align-items:center;gap:3px;max-width:100%;margin:0 0 6px;padding:2px 8px 2px 6px;border-radius:999px;
+  background:rgb(31 28 23/.08);color:var(--tinta,#1F1C17);font-size:12px;font-weight:700;line-height:1.3}
+.cartel-zona i{font-size:12px;color:var(--accent);flex:none}
+.cartel-cuando{padding-top:6px;border-top:1.5px dashed rgb(31 28 23/.25);align-self:stretch}
+
+/* Council 07-12-2026 (UX + UI/a11y) sobre filtros, mural y cabecera */
+.cartel-se{font-size:11px;letter-spacing:.05em;padding:2px 8px}
+.cartel-oficio span{background:linear-gradient(transparent 58%,rgb(240 179 74/.7) 58%,rgb(240 179 74/.7) 92%,transparent 92%)}
+.cartel-zona{border-radius:8px;text-align:left;max-width:100%}
+.cartel-zona i{color:#2E3D8F}                 /* el post-it es papel claro también en oscuro: color fijo de tinta */
+.top-actions .btn-contador .contador{top:-6px;right:-6px;box-shadow:0 0 0 2px var(--surface)}
+.tipos-plegable > summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.tipos-plegable > summary::-webkit-details-marker{display:none}
+.tipos-plegable > summary h2{display:flex;align-items:center;gap:8px;margin:0}
+.tipos-cambiar{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--accent)}
+.tipos-plegable[open] .tipos-cambiar i{rotate:180deg}
+.tipos-plegable > summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
+.aviso-muestra img,.aviso-muestra video{max-height:220px;width:auto;max-width:100%;object-fit:contain}

@@ -16,11 +16,12 @@
 <div class="avisos-layout{% if request.GET.mios %} sin-lateral{% endif %}">
   {% if not request.GET.mios %}
   <aside class="avisos-lateral side-card" role="complementary" aria-labelledby="t-tipos-aviso">
-    <h2 id="t-tipos-aviso">Tipo de aviso</h2>
+    {# council 07-12-2026: con un tipo elegido, la lista de tipos se pliega para que Tipo de máquina y Marca se vean sin bajar #}
+    {% if tipo %}<details class="tipos-plegable"><summary><h2 id="t-tipos-aviso">{% for t in tipos_lateral %}{% if t.valor == tipo %}<i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}{% endif %}{% endfor %}</h2><span class="tipos-cambiar">Cambiar <i class="ph ph-caret-down" aria-hidden="true"></i></span></summary>{% else %}<h2 id="t-tipos-aviso">Tipo de aviso</h2>{% endif %}
     <nav aria-label="Filtrar por tipo de aviso">
       <ul class="lista-tipos" role="list">
         <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos + leads FB</span></span></a></li>
-        {% for t in tipos_lateral %}
+        {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor %}
         <li>
           <a href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
             <i class="ph {{ t.icono }}" aria-hidden="true"></i>
@@ -36,21 +37,14 @@
             </span>
           </a>
         </li>
-        {% endfor %}
+        {% endif %}{% endfor %}
       </ul>
     </nav>
-    {% if filtros_grupos %}<div class="filtros-av" role="group" aria-label="Filtrar avisos">{% include "avisos/_filtros.html" %}</div>{% endif %}
-    <form class="ordenar ordenar-lateral" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos (lateral)">
-      {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
-      {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
-      {% for c in filtros_chips %}<input type="hidden" name="{{ c.clave }}" value="{{ c.valor }}">{% endfor %}
-      <label for="sel-orden-avisos">Ordenar</label>
-      <select id="sel-orden-avisos" name="orden" data-autoenviar>{% for v, e in ordenes %}<option value="{{ v }}"{% if orden == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select>
-      <noscript><button class="btn" type="submit">Ordenar</button></noscript>
-    </form>
+    {% if tipo %}</details>{% endif %}
+    {% if filtros_grupos %}<div class="avisos-filtros" data-filtros-lateral>{% include "avisos/_filtros.html" %}</div>{% endif %}
   </aside>
   {% endif %}
-  <div class="avisos-centro">
+  <div class="avisos-centro" id="resultados" tabindex="-1" aria-labelledby="t-resultados" data-resultados>
     {% if not request.GET.mios %}
     <nav class="pills pills-tipos" aria-label="Tipo de aviso (pestañas)">
       <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}>Todos<span class="n">{{ total_vigentes }}</span></a>
@@ -59,12 +53,23 @@
       {% endfor %}
     </nav>
     {% endif %}
-    {% if filtros_grupos %}<details class="filtros-av-movil"><summary><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</summary><div class="filtros-av">{% include "avisos/_filtros.html" %}</div></details>{% endif %}
-    {% if filtros_chips %}<div class="chips" role="group" aria-label="Filtros activos">{% for c in filtros_chips %}<a class="chip" href="{% url_con_nada c.clave %}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}<a class="btn-link chips-limpiar" href="{{ url_limpiar }}">Limpiar filtros</a></div>{% endif %}
-    {% if pagina.object_list or not resumen.total %}<nav class="pills pills-wrap pills-orden" aria-label="Ordenar avisos">
-      <span class="small muted">Ordenar:</span>
-      {% for v, e in ordenes %}<a class="pill" href="{% url_con orden=v %}" {% if orden == v %}aria-current="page" aria-label="Ordenar por {{ e }}, activo"{% endif %}>{{ e }}</a>{% endfor %}
-    </nav>{% endif %}
+    {% if not request.GET.mios %}
+    <div class="bar av-bar">
+      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %} para «{{ q }}»{% endif %}</h2>
+      <div class="bar-right">
+        {% if filtros_grupos %}<button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</button>{% endif %}
+        <form class="ordenar" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos">
+          {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+          {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+          {% for c in filtros_chips %}<input type="hidden" name="{{ c.clave }}" value="{{ c.valor }}">{% endfor %}
+          <label for="sel-orden-avisos">Ordenar</label>
+          <select id="sel-orden-avisos" name="orden" data-autoenviar>{% for v, e in ordenes %}<option value="{{ v }}"{% if orden == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+          <noscript><button class="btn" type="submit">Ordenar</button></noscript>
+        </form>
+      </div>
+    </div>
+    {% if filtros_chips %}<div class="chips" role="group" aria-label="Filtros activos">{% for c in filtros_chips %}<a class="chip" href="{{ c.quitar }}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}<a class="btn-link chips-limpiar" href="{{ url_limpiar }}">Limpiar filtros</a></div>{% endif %}
+    {% endif %}
     <div class="list">{% for a in pagina %}
       {% include "avisos/_aviso_item.html" with enlazar=True %}
     {% empty %}
@@ -97,4 +102,11 @@
     {% endif %}
   </aside>
 </div>
+{% if filtros_grupos %}
+<p class="sr" id="conteo-vivo" role="status" aria-live="polite"></p>
+<dialog id="dlg-filtros" class="hoja" aria-labelledby="t-filtros">
+  <div class="dlg-head"><h2 id="t-filtros" tabindex="-1">Filtros</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <div class="dlg-body" data-filtros-movil></div>
+</dialog>
+{% endif %}
 {% endblock %}

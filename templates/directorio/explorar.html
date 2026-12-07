@@ -23,8 +23,9 @@
   <a class="tab{% if not n %} tab-vacia{% endif %}" href="/{{ r }}/{% if busqueda.q %}?q={{ busqueda.q|urlencode }}{% endif %}" {% if r == ruta %}aria-current="page"{% endif %}>
     <i class="ph {% if r == 'maquinas' %}ph-gear{% else %}{{ r|icono_tipo }}{% endif %}" aria-hidden="true"></i>{{ t }} {% if n %}<span class="count">{{ n }}</span>{% endif %}</a>
   {% endfor %}
-  <a class="tab{% if not clientes_n and not pedidos_n %} tab-vacia{% endif %}" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes {% if clientes_n or pedidos_n %}<span class="count">{{ clientes_n|add:pedidos_n }}</span>{% endif %}</a>
 </nav>
+{# Percy 07-12-2026: Clientes NO va en el Directorio (no tienen ficha y casi todos son pedidos vistos en grupos): van en Avisos #}
+{% if not resumen.total %}{% if clientes_n or pedidos_n %}<p class="tabs-nota"><i class="ph ph-storefront" aria-hidden="true"></i>¿Buscas clientes? <a href="/avisos/?tipo=taller">Ver {{ clientes_n|add:pedidos_n }} pedido{{ clientes_n|add:pedidos_n|pluralize }} de clientes en Avisos</a></p>{% endif %}{% endif %}
 
 <div class="lista-layout">
   <a class="saltar-resultados" href="#resultados">Saltar a los resultados</a>

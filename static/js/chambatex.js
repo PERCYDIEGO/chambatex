@@ -57,12 +57,24 @@
   /* panel de filtros: número de resultados en vivo */
   var panel = document.getElementById("form-filtros");
   if (panel) {
-    var boton = panel.querySelector("[data-ver]");
-    if (!boton) return; // guard: no botón de ver → no hay conteo en vivo
+    if (!panel.querySelector("[data-ver]")) return; // guard: no botón de ver → no hay conteo en vivo
     var temporizador;
-    panel.addEventListener("change", function () {
+    panel.addEventListener("change", function (ev) {
       clearTimeout(temporizador);
+      // Claude 07-12-2026 (council): en el celular, al elegir «Insumos»/«Máquinas» cambian los grupos: se rearma la hoja
+      if (ev.target && ev.target.name === "categoria" && !matchMedia("(min-width:1100px)").matches) {
+        var d2 = new URLSearchParams(new FormData(panel));
+        fetch(panel.action + "?" + d2.toString(), { headers: { "X-Requested-With": "fetch" }, credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (html) {
+            if (!html) return;
+            var f = new DOMParser().parseFromString(html, "text/html").querySelector("#form-filtros");
+            if (f) { panel.innerHTML = f.innerHTML; var v = panel.querySelector('input[name="categoria"]:checked'); if (v) v.focus(); }
+          }).catch(function () {});
+      }
       temporizador = setTimeout(function () {
+        var boton = panel.querySelector("[data-ver]");
+        if (!boton) return;
         var datos = new URLSearchParams(new FormData(panel));
         datos.set("conteo", "1");
         fetch(panel.action + "?" + datos.toString(), { headers: { "Accept": "application/json" } })
@@ -1076,7 +1088,7 @@
 (function () {
   "use strict";
   var VISIBLES = 6;
-  document.querySelectorAll("div.checks.tags-prenda:not(.oficios-extra), .lista-larga").forEach(function (grupo) {
+  document.querySelectorAll("div.checks.tags-prenda:not(.oficios-extra), .lista-larga:not([data-plegado-propio])").forEach(function (grupo) {
     var etiquetas = Array.prototype.slice.call(grupo.querySelectorAll(":scope > label"));
     if (etiquetas.length <= VISIBLES + 2) return;
     var plegables = etiquetas.filter(function (et, i) {
@@ -1157,7 +1169,7 @@
 /* Claude 27-11-2026: en el celular la fila de pestañas (Talleres, Personal, Servicios, Máquinas…) se desliza; la pestaña
    activa quedaba fuera de la vista. Se centra sola al cargar, sin mover la página. */
 (function () {
-  var activa = document.querySelector(".tabs [aria-current='page']");
+  var activa = document.querySelector(".tabs [aria-current='page'], .pills-tipos [aria-current='page']");
   if (!activa) return;
   var fila = activa.parentElement;
   if (fila.scrollWidth <= fila.clientWidth) return;
@@ -1205,6 +1217,30 @@
         var nuevo = doc.querySelector("[data-resultados]");
         if (!nuevo) { location.href = url; return; }
         resultados.innerHTML = nuevo.innerHTML;
+        // Claude 07-12-2026: si cambiaron las opciones (p. ej. Avisos: al elegir «Insumos» se van Marca y Tipo de máquina),
+        // se rearma el panel y el foco vuelve a la misma casilla; si no, solo se cambian los números (el foco no se mueve)
+        // (la firma compara el CONJUNTO de opciones, no su orden: los números cambian el orden)
+        var firma = function (f) { return Array.prototype.map.call(f.querySelectorAll("input[type=checkbox],input[type=radio]"), function (i) { return i.name + "=" + i.value; }).sort().join("&"); };
+        var formNuevo = doc.querySelector("#form-filtros");
+        if (formNuevo && firma(formNuevo) !== firma(form)) {
+          var act = document.activeElement, clave = act && form.contains(act) && act.name ? [act.name, act.value] : null;
+          var abiertas = Array.prototype.map.call(form.querySelectorAll(".lista-larga.abierta"), function (l) { return l.id; });
+          form.innerHTML = formNuevo.innerHTML;
+          abiertas.forEach(function (id) {
+            var l = document.getElementById(id); if (!l) return;
+            l.classList.add("abierta");
+            var b = form.querySelector('[data-mas-opciones][aria-controls="' + id + '"]');
+            if (b) { b.setAttribute("aria-expanded", "true"); b.querySelector("span").textContent = "Ver menos"; }
+          });
+          if (clave) {
+            var vuelve = form.querySelector('input[name="' + clave[0] + '"][value="' + CSS.escape(clave[1]) + '"]');
+            if (vuelve && !vuelve.offsetParent) {  // quedó dentro de «Ver más» cerrado: se abre su lista
+              var lista = vuelve.closest(".lista-larga"), bm = lista && form.querySelector('[data-mas-opciones][aria-controls="' + lista.id + '"]');
+              if (bm) bm.click();
+            }
+            if (vuelve && vuelve.offsetParent) vuelve.focus(); else { var leg = form.querySelector("legend"); if (leg) { leg.tabIndex = -1; leg.focus(); } }
+          }
+        }
         // conteos de cada opción, sin reemplazar el formulario (el foco sigue en la casilla)
         doc.querySelectorAll("#form-filtros input").forEach(function (inp) {
           var mio = form.querySelector('input[name="' + inp.name + '"][value="' + CSS.escape(inp.value) + '"]');
@@ -1241,6 +1277,18 @@
     if (d && d.open) d.close();  // en el celular se navega normal; se cierra antes para no dejar la hoja abierta al volver
   });
 })();
+
+/* Claude 07-12-2026: filtros de Avisos, «Ver N más» en grupos largos (delegado: el panel se puede rearmar). */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-mas-opciones]");
+  if (!b) return;
+  var lista = document.getElementById(b.getAttribute("aria-controls"));
+  if (!lista) return;
+  var abierto = lista.classList.toggle("abierta");
+  b.setAttribute("aria-expanded", abierto ? "true" : "false");
+  b.querySelector("span").textContent = abierto ? "Ver menos" : b.dataset.texto;
+  if (abierto) { var primero = lista.querySelector(".opcion-extra input"); if (primero) primero.focus(); }
+});
 
 /* Claude 28-11-2026: Máquinas, «Ver los N tipos» (los mosaicos de tipo se pliegan en escritorio). Delegado: los resultados
    se reemplazan sin recargar al marcar un filtro y el botón nuevo debe seguir funcionando. */

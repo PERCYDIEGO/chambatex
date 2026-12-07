@@ -193,7 +193,15 @@ def lista(request):
         base_f = avisos
         avisos = filtros_av.aplicar(avisos, request.GET, tipo_f)
         filtros_grupos = filtros_av.grupos(base_f, request.GET, tipo_f)
-        filtros_chips = filtros_av.chips(filtros_grupos)
+        filtros_chips = filtros_av.chips(filtros_grupos, request.GET)
+    ids_pedidos = filtros_av.ids_pedidos(request.GET) if tipo_f == Aviso.Tipo.TALLER and not request.GET.get("mios") else None
+    if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo (celular: «Ver N avisos»)
+        from django.http import JsonResponse
+
+        from sitio.limites import excede, ip
+        if excede(f"conteo:{ip(request)}", 120, 60):
+            return JsonResponse({"n": None}, status=429)
+        return JsonResponse({"n": avisos.count() + len(ids_pedidos or [])})
     orden = request.GET.get("orden")
     if orden not in CRITERIOS_AVISOS:
         orden = "recientes"
@@ -207,7 +215,7 @@ def lista(request):
         return corte(request, titulo="Avisos", total=avisos.count(), por_pagina=20, que="avisos")
     pagina = Paginator(avisos, 20).get_page(request.GET.get("pagina"))
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
-    pedidos = contexto_pedidos(request, "lista") if tipo == Aviso.Tipo.TALLER and not request.GET.get("mios") else {}
+    pedidos = contexto_pedidos(request, "lista", ids=ids_pedidos) if ids_pedidos is not None else {}
     # Claude 27-11-2026 (laterales): cuántos avisos vigentes hay de cada tipo, para la barra lateral de Avisos
     from django.db.models import Count
     conteo_tipos = dict(Aviso.vigentes().values_list("tipo").annotate(n=Count("id")))
@@ -229,13 +237,15 @@ def lista(request):
             desglose = {"chambatex": avisos_chambatex, "fb": pedidos_contactables}
         # al cambiar de tipo se quitan los filtros del tipo anterior (marca, oficio…): solo se conserva la búsqueda
         url_tipo = "?" + urlencode({k: val for k, val in (("tipo", v), ("q", q)) if val})
-        if v == Aviso.Tipo.TALLER:  # council 07-12-2026: en 1 línea, como «Vendo»
-            e = "Busco taller"
+        if v == Aviso.Tipo.TALLER:  # Percy 07-12-2026: «Busco taller» son los CLIENTES (marcas que buscan taller)
+            e = "Clientes"
         tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose, "url": url_tipo})
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,
                                                   "filtros_grupos": filtros_grupos, "filtros_chips": filtros_chips,
+                                                  "n_resultados": pagina.paginator.count + len(ids_pedidos or []),
+                                                  "filtros_titulo": " · ".join(c["texto"].split(": ", 1)[1] for c in filtros_chips),
                                                   "url_todos": "?" + urlencode({"q": q}) if q else "?",
                                                   # council 07-12-2026: limpiar filtros conserva tipo y búsqueda
                                                   "url_limpiar": "?" + urlencode({k: val for k, val in (("tipo", tipo), ("q", q)) if val}),
@@ -244,7 +254,7 @@ def lista(request):
                                                   "oferta": _oferta(request) if request.GET.get("mios") else None})
 
 
-def pedidos_anotados(u, pk=None):
+def pedidos_anotados(u, pk=None, ids=None):
     """Pedidos contactables (con WhatsApp, enlace o Messenger) con n_contactos, ya_escribi, libres y sin_respuesta.
     Lo comparten la lista (portadas) y la página de cada pedido (Percy 06-12-2026)."""
     from django.db.models import Count, Exists, OuterRef
@@ -255,6 +265,8 @@ def pedidos_anotados(u, pk=None):
           .order_by("-publicado", "-pk"))
     if pk is not None:
         qs = qs.filter(pk=pk)
+    if ids is not None:  # filtros de Clientes (prenda, zona, fecha): avisos/filtros.py
+        qs = qs.filter(pk__in=ids)
     if u.is_authenticated:
         qs = qs.annotate(ya_escribi=Exists(PedidoContacto.objects.filter(pedido=OuterRef("pk"), usuario=u)))
     pedidos = list(qs[:40])
@@ -277,14 +289,14 @@ def pedido_detalle(request, pk):
     return render(request, "avisos/pedido.html", ctx)
 
 
-def contexto_pedidos(request, modo):
+def contexto_pedidos(request, modo, ids=None):
     """Pedidos de clientes vistos en grupos (Percy 25-11-2026, «los 3») para includes/pedidos_vistos.html.
     Con cuenta: ver su publicación y escribirle por WhatsApp (máx. PedidoVisto.MAX_TALLERES talleres)."""
     from .models import PedidoVisto
     u = request.user
     pedidos = []
     if modo == "lista":
-        pedidos = pedidos_anotados(u)[:40]
+        pedidos = pedidos_anotados(u, ids=ids)[:40]
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
     acceso = servicios.acceso_pedidos(u, request)  # Ilimitado: todos; paquete/prueba: 3 por semana; sin plan: 1
     return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,

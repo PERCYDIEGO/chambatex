@@ -1,0 +1,197 @@
+# Deploy automático a Vercel tras tests exitosos
+# Solo deploya desarrollo en push a main; producción requiere etiqueta (tag) o approval
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'Ambiente a deployar'
+        required: true
+        default: 'desarrollo'
+        type: choice
+        options:
+          - desarrollo
+          - produccion
+
+permissions:
+  contents: read
+  id-token: write  # Para OIDC con Vercel
+
+jobs:
+  deploy-desarrollo:
+    name: Deploy Desarrollo
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.ambiente == 'desarrollo')
+    runs-on: ubuntu-latest
+    environment: desarrollo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Tests (re-validación rápida)
+        run: python manage.py test tests --verbosity=1
+
+      - name: Check deploy config
+        run: python manage.py check --deploy --fail-level ERROR
+
+      - name: No missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy a Vercel Preview (desarrollo)
+        id: deploy-dev
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          # Cargar secretos de desarrollo
+          DATABASE_URL="postgresql://postgres:${{ secrets.DEV_DB_PASSWORD }}@${{ secrets.PROD_POOLER }}:5432/postgres?pgbouncer=true&options=-c%20search_path%3Ddev"
+
+          vercel deploy \
+            --token=${VERCEL_TOKEN} \
+            --scope=${VERCEL_ORG_ID} \
+            --env=DATABASE_URL="${DATABASE_URL}" \
+            --env=SECRET_KEY="clave-desarrollo-temporal-cambiar-en-produccion" \
+            --env=DEBUG=false \
+            --env=ALLOWED_HOSTS="chambatex-dev.vercel.app,localhost,127.0.0.1" \
+            --env=CSRF_TRUSTED_ORIGINS="https://chambatex-dev.vercel.app" \
+            --env=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --env=SUPABASE_SERVICE_KEY="${{ secrets.SUPABASE_SERVICE_KEY }}" \
+            --env=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
+            --env=SUPABASE_BUCKET_PREFIJO="dev-" \
+            --env=DB_SCHEMA="dev" \
+            --env=ADMIN_RUTA="${{ secrets.DEV_ADMIN_RUTA }}" \
+            --env=VAPID_PUBLICO="${{ secrets.VAPID_PUBLICO }}" \
+            --env=VAPID_PRIVADO="${{ secrets.VAPID_PRIVADO }}" \
+            --env=VAPID_CONTACTO="mailto:soporte@chambatex.pe" \
+            --env=MODO_PRUEBA=true \
+            --env=OTP_MOSTRAR_EN_PANTALLA=true \
+            --env=DOMINIOS_INDEXABLES="" \
+            --env=DOMINIO_CANONICO="" \
+            --env=TURNSTILE_HOSTS="chambatex-dev.vercel.app" \
+            --env=PROXY_CONFIABLE=true \
+            --env=SECURE_SSL_REDIRECT=true \
+            --env=SESSION_COOKIE_SECURE=true \
+            --env=CSRF_COOKIE_SECURE=true
+
+      - name: Set alias desarrollo
+        if: success()
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          vercel alias set chambatex-dev.vercel.app --token=${VERCEL_TOKEN} --scope=${VERCEL_ORG_ID}
+
+      - name: Verificar desarrollo
+        if: success()
+        run: |
+          sleep 15
+          for endpoint in "/salud/" "/" "/avisos/" "/cuenta/entrar/" "/avisos/planes/"; do
+            url="https://chambatex-dev.vercel.app$endpoint"
+            echo "Verificando $url..."
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$url")
+            if [[ $code =~ ^2[0-9][0-9]$ ]]; then
+              echo "✅ $url -> $code"
+            else
+              echo "❌ $url -> $code"
+              exit 1
+            fi
+          done
+
+  deploy-produccion:
+    name: Deploy Producción
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.ambiente == 'produccion'
+    runs-on: ubuntu-latest
+    environment: produccion
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Tests (re-validación rápida)
+        run: python manage.py test tests --verbosity=1
+
+      - name: Check deploy config
+        run: python manage.py check --deploy --fail-level ERROR
+
+      - name: No missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: Deploy a Vercel Producción
+        id: deploy-prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          DATABASE_URL="postgresql://postgres:${{ secrets.PROD_DB_PASSWORD }}@${{ secrets.PROD_POOLER }}:6543/postgres?pgbouncer=true"
+
+          vercel deploy --prod \
+            --token=${VERCEL_TOKEN} \
+            --scope=${VERCEL_ORG_ID} \
+            --env=DATABASE_URL="${DATABASE_URL}" \
+            --env=SECRET_KEY="${{ secrets.PROD_SECRET_KEY }}" \
+            --env=DEBUG=false \
+            --env=ALLOWED_HOSTS="chambatex.pe,www.chambatex.pe,chambatex.vercel.app" \
+            --env=CSRF_TRUSTED_ORIGINS="https://chambatex.pe,https://www.chambatex.pe,https://chambatex.vercel.app" \
+            --env=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --env=SUPABASE_SERVICE_KEY="${{ secrets.SUPABASE_SERVICE_KEY }}" \
+            --env=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
+            --env=SUPABASE_BUCKET_PREFIJO="" \
+            --env=DB_SCHEMA="" \
+            --env=ADMIN_RUTA="${{ secrets.PROD_ADMIN_RUTA }}" \
+            --env=VAPID_PUBLICO="${{ secrets.VAPID_PUBLICO }}" \
+            --env=VAPID_PRIVADO="${{ secrets.VAPID_PRIVADO }}" \
+            --env=VAPID_CONTACTO="mailto:soporte@chambatex.pe" \
+            --env=MODO_PRUEBA=true \
+            --env=OTP_MOSTRAR_EN_PANTALLA=true \
+            --env=DOMINIOS_INDEXABLES="chambatex.pe,www.chambatex.pe" \
+            --env=DOMINIO_CANONICO="chambatex.pe" \
+            --env=TURNSTILE_HOSTS="chambatex.pe,www.chambatex.pe,chambatex.vercel.app" \
+            --env=PROXY_CONFIABLE=true \
+            --env=SECURE_SSL_REDIRECT=true \
+            --env=SESSION_COOKIE_SECURE=true \
+            --env=CSRF_COOKIE_SECURE=true \
+            --env=HUELLA_KEY="${{ secrets.HUELLA_KEY }}"
+
+      - name: Verificar producción
+        if: success()
+        run: |
+          sleep 20
+          for endpoint in "/salud/" "/" "/avisos/" "/cuenta/entrar/" "/avisos/planes/" "/${{ secrets.PROD_ADMIN_RUTA }}/"; do
+            url="https://www.chambatex.pe$endpoint"
+            echo "Verificando $url..."
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 "$url")
+            if [[ $code =~ ^2[0-9][0-9]$ ]]; then
+              echo "✅ $url -> $code"
+            else
+              echo "❌ $url -> $code"
+              exit 1
+            fi
+          done

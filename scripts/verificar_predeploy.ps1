@@ -3,9 +3,14 @@
 #   ... -File scripts\verificar_predeploy.ps1 -Aplicar                                        → respalda y migra
 #   ... -File scripts\verificar_predeploy.ps1 -Aplicar -Desplegar                             → migra y publica
 # El respaldo queda en %TEMP%\chambatex_predeploy_AAAAmmddHHmmss\. No toca publicidad/ ni servidores.
+# 06-12-2026: ÚNICA vía de deploy a producción (DEPLOY_PRODUCCION.bat llama aquí). Toma .agentes/deploy.lock,
+# exige árbol limpio (sube exactamente HEAD), revisa logo e iconos y anota en .agentes/deploys.log.
+#   ... -Desplegar -IncluirSinCommit  → sube también cambios sin commit (solo con OK de Percy)
+#   Pon $env:AGENTE = "claude" / "hermes" / "opencode" antes de correrlo para que quede quién desplegó.
 param(
     [switch]$Aplicar,
-    [switch]$Desplegar
+    [switch]$Desplegar,
+    [switch]$IncluirSinCommit
 )
 
 $ErrorActionPreference = "Continue"
@@ -83,18 +88,45 @@ function Aplicar([string]$nombre, [bool]$usaNube, [string]$esquema) {
     Info "  migrado $nombre"
 }
 
+function Candado([string[]]$argumentos) {
+    $salida = & $py (Join-Path $raiz "scripts\candado_deploy.py") @argumentos 2>&1
+    $codigo = $LASTEXITCODE
+    $salida | ForEach-Object { Info "  $_" }
+    return $codigo
+}
+
 function Desplegar() {
+    # 06-12-2026: un solo deploy a la vez y solo lo que está en un commit (ver scripts/candado_deploy.py).
+    $agente = if ($env:AGENTE) { $env:AGENTE } else { "desconocido" }
+    if ((Candado @("tomar", "--agente", $agente, "--pid", "$PID")) -ne 0) { Fallar "Otro agente está desplegando." }
+    try { DesplegarConCandado $agente }
+    finally { Candado @("soltar", "--pid", "$PID") | Out-Null }
+}
+
+function DesplegarConCandado([string]$agente) {
+    if (-not $IncluirSinCommit) {
+        if ((Candado @("arbol")) -ne 0) { Fallar "Árbol con cambios sin commit (usa -IncluirSinCommit solo si Percy lo aprueba)." }
+    }
+    & git.exe -C $raiz fetch --quiet origin 2>&1 | Out-Null
+    $sinSubir = @(& git.exe -C $raiz rev-list "origin/main..HEAD" 2>$null)
+    if ($sinSubir.Count -gt 0) { Info "AVISO: HEAD tiene $($sinSubir.Count) commit(s) que no están en origin/main. Haz push después." }
+
     $copia = Join-Path $respaldos "sitio"
     New-Item -ItemType Directory -Path $copia -Force | Out-Null
-    # Método probado en despliegues anteriores: git archive + superposición de cambios del working tree.
+    # Se sube exactamente HEAD (git archive). La superposición del working tree solo con -IncluirSinCommit.
     $zip = Join-Path $respaldos "repo.zip"
     & git.exe -C $raiz archive --format=zip --output=$zip HEAD 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { Fallar "git archive falló con código $LASTEXITCODE" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $copia)
 
-    $modificados = @(& git.exe -C $raiz diff --name-only --diff-filter=ACMR)
-    $sinSeguir = @(& git.exe -C $raiz ls-files --others --exclude-standard)
+    $modificados = @()
+    $sinSeguir = @()
+    if ($IncluirSinCommit) {
+        $modificados = @(& git.exe -C $raiz diff --name-only --diff-filter=ACMR)
+        $sinSeguir = @(& git.exe -C $raiz ls-files --others --exclude-standard)
+        Info "AVISO -IncluirSinCommit: se suben también cambios sin commit:"
+    }
     foreach ($rel in @($modificados + $sinSeguir)) {
         if ($rel -match '^(datos|media|tests|scripts|telegram_bot|\.agentes|publicidad)(/|\\)') { continue }
         if ($rel -match '(^|/)\.env' -or $rel -match '\.bak') { continue }
@@ -105,7 +137,9 @@ function Desplegar() {
         $destinoArchivo = Join-Path $copia $rel
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destinoArchivo) | Out-Null
         Copy-Item -LiteralPath $origenArchivo -Destination $destinoArchivo -Force
+        Info "    + $rel"
     }
+    if ((Candado @("revisar", $copia)) -ne 0) { Fallar "La copia cambia el logo o los iconos." }
     $proyectoVercel = Join-Path $raiz ".vercel\project.json"
     if (Test-Path -LiteralPath $proyectoVercel) {
         $destinoProyecto = Join-Path $copia ".vercel\project.json"
@@ -157,6 +191,7 @@ function Desplegar() {
     $encontradas = [regex]::Matches($contenido, "https://[a-z0-9-]+\.vercel\.app")
     $url = if ($encontradas.Count) { $encontradas[$encontradas.Count - 1].Value } else { "https://chambatex.vercel.app" }
     Info "URL: $url"
+    Candado @("anotar", $url, "--agente", $agente) | Out-Null
     foreach ($ruta in @("/salud/", "/", "/avisos/", "/cuenta/entrar/", "/avisos/planes/")) {
         try {
             $resp = Invoke-WebRequest -UseBasicParsing -Uri "$url$ruta" -Headers @{ "Cache-Control" = "no-cache" } -TimeoutSec 30

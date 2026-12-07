@@ -335,17 +335,18 @@ class MaquinaPerfilEnVentaTests(TestCase):
                                   dueno=dueno("Taller Posee"), ultimo_anuncio=date.today())
         # MaquinaPerfil con en_venta=False (por defecto)
         MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=False)
-        # No aparece en /maquinas/
-        self.assertNotIn(f'/maquinas/ver/{p.pk}-', self.client.get("/maquinas/").content.decode())
+        # Percy 06-12-2026: son anuncios de venta; la tienda importada sí sale, sin su nombre.
 
-    def test_maquinaperfil_sin_dueno_no_aparece_en_maquinas(self):
-        """Un perfil importado sin cuenta reclamada no publica máquinas en /maquinas/."""
+    def test_maquinaperfil_sin_dueno_aparece_sin_nombre(self):
+        """Percy 06-12-2026: las máquinas son anuncios de venta; el vendedor importado sale, pero sin su nombre."""
         from directorio.models import TipoMaquina, Tipo
         tm = TipoMaquina.objects.get(slug="recta-automatica")
         p = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Importada Sin Cuenta", zona=self.zona, activo=True,
                                   ultimo_anuncio=date.today())
         mp = MaquinaPerfil.objects.create(perfil=p, tipo=tm, marca="Juki", estado="usada", en_venta=True)
-        self.assertNotIn(f'/maquinas/ver/m{mp.pk}-', self.client.get("/maquinas/").content.decode())
+        html = self.client.get("/maquinas/").content.decode()
+        self.assertIn(f'/maquinas/ver/m{mp.pk}-', html)
+        self.assertNotIn("Importada Sin Cuenta", html)
 
     def test_maquinaperfil_con_en_venta_si_aparece_en_maquinas(self):
         """Un taller que declara que 'vende' una máquina (en_venta=True) debe aparecer en /maquinas/."""

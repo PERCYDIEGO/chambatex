@@ -1,0 +1,5 @@
+# Solo en la PC (no en Vercel). Instalar con: pip install -r requirements-dev.txt
+-r requirements.txt
+ruff==0.9.1
+# pywebpush: lo usa `manage.py novedades` (avisos al celular; la llave VAPID privada solo está en la PC)
+pywebpush==2.5.0

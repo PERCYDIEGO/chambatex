@@ -50,3 +50,11 @@
 .pedido-respuesta-texto{margin:0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:var(--r-sm);white-space:pre-line}
 .pedido-detalle-pie{margin:0;color:var(--text-2)}
 @media (max-width:599px){.pedido-foto{width:72px;height:72px}.pedido-detalle-datos{grid-template-columns:1fr;gap:2px}.pedido-detalle-datos dd{margin-bottom:8px}}
+
+/* Percy 07-12-2026 («como estaban antes: la foto del lead al inicio y al hacer clic el detalle»): el detalle usa .card,
+   que en el celular es la tarjeta del Directorio (foto chica al costado, sin relleno). Aquí: foto arriba a todo lo ancho */
+.card.pedido-detalle{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:20px;align-items:start}
+.card.pedido-detalle:hover{transform:none}
+.pedido-detalle .pedido-detalle-foto{margin:-20px -20px 0;width:calc(100% + 40px);max-width:none;border:0;border-bottom:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:480px}
+.pedido-detalle-datos dt{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:599px){.card.pedido-detalle{padding:16px;gap:12px}.pedido-detalle .pedido-detalle-foto{margin:-16px -16px 0;width:calc(100% + 32px);max-height:360px}.pedido-detalle-titulo{font-size:22px}}

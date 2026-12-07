@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static pedidos chambatex %}
 {% block titulo %}Cliente busca taller: {{ p.lista_prendas|join:", "|capfirst }}{% endblock %}
 {% block descripcion %}Pedido de {{ p.lista_prendas|join:", " }}{% if p.zona %} en {{ p.zona.nombre }}{% endif %}, visto en grupos de confección.{% endblock %}
-{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=2">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endblock %}
 {% block contenido %}
 {# Percy 06-12-2026: la lista muestra la portada (foto del lead); aquí el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733) #}
 <p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>

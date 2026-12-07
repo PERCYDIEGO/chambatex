@@ -7,6 +7,7 @@ Se corre con el Python de Hipertex (tiene sus dependencias):
 El archivo de salida (datos/hipertex.json) tiene celulares: se queda en la PC
 (datos/ está en .gitignore). ChambaTex solo guarda una huella del celular.
 """
+import hashlib
 import json
 import re
 import sys
@@ -79,12 +80,23 @@ def _actividad(c):
 
 
 def _img(a):
-    """Archivo de la foto del anuncio que guardó el buscador (datos/miniaturas), o ''."""
+    """Archivo de la foto del anuncio que guardó el buscador (datos/miniaturas), o ''.
+    Claude 07-12-2026 (Percy: «deberían estar como antes, la foto del lead al inicio»): en avisos.jsonl `imagen` es el
+    enlace de Facebook/TikTok, no la ruta local; el buscador nombra la miniatura con sha1(enlace del post)[:16]
+    (o «whatsapp:<id>»), igual que hipertex-central/directorio.py::_foto. Antes solo se aceptaba /avisos/miniaturas/…
+    y ningún pedido traía foto."""
     im = (a.get("imagen") or "").split("?")[0]
-    if not im.startswith("/avisos/miniaturas/"):
+    if im.startswith("/avisos/miniaturas/"):
+        nombre = im.rsplit("/", 1)[-1]
+        return nombre if (MINIATURAS / nombre).is_file() else ""
+    base = f"whatsapp:{a.get('id', '')}" if a.get("red") == "whatsapp" else (a.get("url") or "")
+    if not base:
         return ""
-    nombre = im.rsplit("/", 1)[-1]
-    return nombre if (MINIATURAS / nombre).is_file() else ""
+    clave = hashlib.sha1(base.split("?")[0].rstrip("/").encode("utf-8")).hexdigest()[:16]
+    for ext in (".jpg", ".jpeg", ".png", ".webp"):
+        if (MINIATURAS / (clave + ext)).is_file():
+            return clave + ext
+    return ""
 
 
 # Percy 25-11-2026 («esa ficha tiene 2 publicaciones y son distintas»): cuando un taller COMENTA en el post de un

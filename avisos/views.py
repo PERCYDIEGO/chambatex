@@ -221,10 +221,10 @@ def lista(request):
     conteo_tipos = dict(Aviso.vigentes().values_list("tipo").annotate(n=Count("id")))
     # Percy 04-12-2026: "Busco taller" suma avisos de ChambaTex + pedidos de clientes importados de FB (contactables)
     pedidos_contactables = 0
-    if Aviso.Tipo.TALLER in conteo_tipos:
-        from .models import PedidoVisto
-        pedidos_contactables = PedidoVisto.contactables().count()
-        conteo_tipos[Aviso.Tipo.TALLER] += pedidos_contactables
+    # Percy 07-12-2026 («sale 0 pero sí existen»): antes solo se sumaban si había algún aviso propio de «Busco taller»
+    from .models import PedidoVisto
+    pedidos_contactables = PedidoVisto.contactables().count()
+    conteo_tipos[Aviso.Tipo.TALLER] = conteo_tipos.get(Aviso.Tipo.TALLER, 0) + pedidos_contactables
     # Pasar desglose para el template (icono y origen)
     tipos_lateral = []
     for v, e in Aviso.Tipo.choices:

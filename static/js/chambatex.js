@@ -581,8 +581,8 @@
       { para: "Buscar información", titulo: "O entra por un atajo", texto: "Toca «Busco trabajo», «Busco taller», «Busco personal» o «Publicar aviso». Cada ficha dice qué hace, dónde está y cómo contactar.", sel: ".atajos", alt: '[data-tour="taller"]', cta: "Entendido" }
     ],
     chamba: [
-      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada aviso del mural dice el oficio, la zona y cuándo lo publicó. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
-      { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si el aviso dice «Tiene WhatsApp», le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: ".pizarra-lista .cartel-wa", alt: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
+      { para: "Busco trabajo", titulo: "Estos talleres buscan personal", texto: "Cada post-it dice el oficio, cuándo lo publicó y cómo comunicarte. Tócalo para ver el anuncio completo.", sel: ".pizarra-lista .cartel", alt: '[data-tour="chamba"]' },
+      { para: "Busco trabajo", titulo: "Escríbeles o deja que te encuentren", texto: "Si el post-it dice «WhatsApp», le hablas al toque. Si no, crea tu perfil gratis con tu oficio y los talleres te escriben.", sel: ".pizarra-lista .cartel-wa", alt: '[data-tour="chamba"]', cta: "Ver quién contrata", ir: "/talleres/?personal=1" }
     ],
     taller: [
       { para: "Busco taller", titulo: "Entra por «Busco taller»", texto: "Verás talleres reales: qué hacen, en qué zona están y cuándo anunciaron. Toca uno para ver sus fotos, reseñas y escribirle.", sel: '[data-tour="taller"]' },
@@ -948,6 +948,12 @@
   var lista = pz.querySelector(".pizarra-lista"), reserva = pz.querySelector("[data-pizarra-reserva]");
   var boton = pz.querySelector("[data-pizarra-pausa]");
   if (!lista || !boton) return;
+  // Claude 06-12-2026 (Percy: «post-its con esos datos nada más para que existan más post-its»): el servidor manda 7
+  // visibles; con post-its chicos caben más: hasta 12 en escritorio y 9 en celular, sacados de la reserva.
+  var meta = window.matchMedia && matchMedia("(min-width: 700px)").matches ? 12 : 9;
+  while (reserva && lista.children.length < meta && reserva.content.firstElementChild) {
+    lista.appendChild(reserva.content.firstElementChild);
+  }
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var pausado = false, raton = false, foco = false, dedoHasta = 0, scrollHasta = 0, aLaVista = true, turno = 0, vueltas = 0;
   boton.hidden = false;

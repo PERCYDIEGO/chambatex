@@ -115,7 +115,7 @@ def _portada_real():
                            + PedidoVisto.resumen()["total"]),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
             "chamba": sorted(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
-                             .order_by("-ultimo_anuncio", "-id")[:14], key=lambda p: not p.busca_personal.all()),
+                             .order_by("-ultimo_anuncio", "-id")[:24], key=lambda p: not p.busca_personal.all()),
             "prendas_top": list(Prenda.objects.filter(activo=True)
                                 .annotate(n=Count("perfiles", filter=q_reciente("perfiles__") & Q(perfiles__tipo=Tipo.TALLER)))
                                 .filter(n__gt=0).order_by("-n")[:8]),

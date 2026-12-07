@@ -10,7 +10,7 @@
 <section class="hero hero-lista hero-maq">
   <p class="kicker">Máquinas</p>
   <h1>Máquinas de coser en venta</h1>
-  <p class="hero-bajada">Rectas, remalladoras, recubridoras y más, nuevas y usadas, publicadas por talleres y tiendas con cuenta en ChambaTex. No mostramos anuncios de personas que no están registradas.</p>
+  <p class="hero-bajada">Anuncios de venta de máquinas: rectas, remalladoras, recubridoras y más, nuevas y usadas, de vendedores, tiendas y talleres de Gamarra y Lima.</p>
   {% if actualizado_txt %}<p class="actualizado"><i class="ph ph-clock" aria-hidden="true"></i>Publicado en ChambaTex <time datetime="{{ actualizado|date:'c' }}">{{ actualizado_txt }}</time></p>{% endif %}
   <form class="search" role="search" action="{% url 'directorio:maquinas' %}" method="get">
     <label><span>Qué máquina buscas</span><input type="search" enterkeyhint="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Recta Juki, remalladora 5 hilos, overlock…" autocomplete="off" list="dl-maquinas"></label>

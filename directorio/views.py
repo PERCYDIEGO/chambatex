@@ -41,8 +41,9 @@ def pestanas():
         from .maquinas import items_venta
         filas = [(RUTA_TIPO[t], TITULOS[t], contar_pestana(t)) for t in Tipo.values]
         filas.insert(len(filas) - 1, ("maquinas", "Máquinas", len(items_venta("maquina"))))
+        filas.insert(len(filas) - 1, ("insumos", "Insumos", len(items_venta("insumo"))))
         return filas
-    return cache.get_or_set("pestanas:v6", armar, 300)
+    return cache.get_or_set("pestanas:v7", armar, 300)
 
 
 def explorar(request, ruta="talleres"):
@@ -348,6 +349,36 @@ def maquinas(request):
         "ordenes": ORDENES_MAQ, "pestanas": pestanas(), "ruta": "maquinas",
         "n_venta": len(items) if ver == "venta" else len(items_venta("maquina")),
         "n_compra": len(items) if ver == "compra" else len(items_compra("maquina")),
+        "actualizado": (act := ultima_actualizacion(items, solo_items=True)), "actualizado_txt": texto_cuando(act),
+        "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
+    })
+
+
+INS_POR_PAGINA = 24
+
+
+def insumos(request):
+    """Percy 27-11-2026: sección Telas e insumos (telas, hilos, avíos, cierres, botones, etiquetas). Cada insumo
+    es su propia tarjeta, con filtros por rubro, estado, zona y precio. «Buscan comprar» en otra vista."""
+    from .maquinas import ORDENES, FiltroInsumos, items_compra, items_venta
+    ver = "compra" if request.GET.get("ver") == "compra" else "venta"
+    items = items_compra("insumo") if ver == "compra" else items_venta("insumo")
+    f = FiltroInsumos(request.GET, items)
+    if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo
+        if excede(f"conteo:{ip(request)}", 120, 60):
+            return JsonResponse({"n": None}, status=429)
+        return JsonResponse({"n": len(f.resultados)})
+    if pide_cuenta(request):  # embudo: «ver más» pide cuenta gratis, como en Talleres
+        return corte(request, titulo="Telas e insumos", total=len(f.resultados), por_pagina=INS_POR_PAGINA, que="insumos")
+    pagina = Paginator(f.resultados, INS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    grupos = f.grupos()
+    return render(request, "directorio/insumos.html", {
+        "ver": ver, "pagina": pagina, "f": f, "grupos": grupos, "chips": (chips := f.chips(grupos)),
+        "chips_visibles": [c for c in chips if c["clave"] != "rubro"],
+        "mosaicos": f.rubros_mosaico(), "sugerencias": f.sugerencias(),
+        "ordenes": ORDENES, "pestanas": pestanas(), "ruta": "insumos",
+        "n_venta": len(items) if ver == "venta" else len(items_venta("insumo")),
+        "n_compra": len(items) if ver == "compra" else len(items_compra("insumo")),
         "actualizado": (act := ultima_actualizacion(items, solo_items=True)), "actualizado_txt": texto_cuando(act),
         "clientes_n": cache.get_or_set("pestana:clientes", contar_clientes, 300), "pedidos_n": PedidoVisto.resumen()["total"],
     })

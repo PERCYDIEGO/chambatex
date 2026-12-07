@@ -72,7 +72,7 @@ class TipoMaquina(Catalogo):
 
 class Rubro(Catalogo):
     """Qué vende una tienda: máquinas, telas, hilos, avíos…"""
-    icono = models.CharField(max_length=40, default="ph-package", help_text="Nombre de ícono Phosphor")
+    icono = models.CharField(max_length=40, default="ph-user", help_text="Nombre de ícono Phosphor")
 
     class Meta(Catalogo.Meta):
         verbose_name = "rubro de tienda"

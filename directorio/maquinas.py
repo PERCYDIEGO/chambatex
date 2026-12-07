@@ -1,9 +1,10 @@
 """Sección Máquinas (Percy 27-11-2026): cada máquina en venta es su propia tarjeta, con filtros por tipo, marca,
-estado, zona y precio. Desde el 06-12-2026 solo muestra máquinas de personas con cuenta en ChambaTex:
-  1. publicaciones de fichas reclamadas (Perfil con dueño, campo `enlaces`), clasificadas por texto;
+estado, zona y precio. Son ANUNCIOS DE VENTA de vendedores (Percy 06-12-2026: «las máquinas en directorio son de venta,
+no son de talleres registrados»), registrados o no:
+  1. publicaciones de vendedores importados (tiendas sin reclamar, sin nombre visible) y de fichas con dueño;
   2. máquinas que el taller o tienda marcó como «en venta» en Mi ficha (MaquinaPerfil);
-  3. avisos «Vendo» publicados en ChambaTex (Aviso tipo venta, con autor).
-Los que BUSCAN comprar salen aparte (avisos «Busco comprar» y publicaciones de fichas reclamadas que piden una máquina).
+  3. avisos «Vendo» (Aviso tipo venta: publicados en ChambaTex o importados).
+Los que BUSCAN comprar salen aparte (avisos «Busco comprar» y publicaciones que piden una máquina).
 Se filtra en Python, sin consultas por tarjeta."""
 import difflib
 import hashlib
@@ -178,6 +179,7 @@ class Item:
     tipos: list = field(default_factory=list)
     marca: str = ""
     estado: str = ""
+    rubro: object = None           # Rubro para filtros (telas, hilos, avíos...)
     precio: Decimal | None = None
     zona: str = ""
     zona_slug: str = ""
@@ -292,16 +294,19 @@ def buscar_item(slug):
 
 @_memo
 def items_venta(categoria="maquina"):
-    """Todo lo que está en venta en esa categoría (maquina | insumo), solo de cuentas registradas."""
+    """Todo lo que está en venta en esa categoría (maquina | insumo): vendedores importados y con cuenta."""
     from avisos.models import Aviso
     from sitio.templatetags.chambatex import precio_venta, producto_venta
 
-    from .models import MaquinaPerfil, Perfil, q_reciente
+    from django.db.models import Q
+
+    from .models import MaquinaPerfil, Perfil, Tipo, q_reciente
 
     from .models import TipoMaquina
     nombres = dict(TipoMaquina.objects.values_list("slug", "nombre"))
     salida = []
-    perfiles = (Perfil.objects.filter(activo=True, dueno__isnull=False).filter(q_reciente())
+    perfiles = (Perfil.objects.filter(activo=True).filter(Q(dueno__isnull=False) | Q(tipo=Tipo.TIENDA))
+                .filter(q_reciente())
                 .select_related("zona").prefetch_related("rubros"))
     ahora = timezone.now()
     con_publicaciones = set()
@@ -338,12 +343,16 @@ def items_venta(categoria="maquina"):
             # Claude 28-11-2026: las máquinas tienen su página (/maquinas/ver/…); los insumos siguen en la ficha
             url = (f"/maquinas/ver/{slug_publicacion(p.pk, e)}/" if categoria == "maquina"
                    else f"{p.get_absolute_url()}#producto-{i + 1}")
+            # Percy 06-12-2026: para insumos, inferir rubro del texto (para que los mosaicos de filtros funcionen)
+            rubro_insumo = rubro_del_texto(texto, categoria) if categoria == "insumo" else None
             filas.append(Item(clave=f"p{p.pk}-{i}", titulo=titulo, url=url, tipos=tipos_principales(c["tipos"]), marca=c["marca"],
                               estado=c["estado"], precio=precio, zona=zona, zona_slug=zslug, foto=_media(e.get("img")),
-                              fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
+                              fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "",
+                              perfil=p,
                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona} {' '.join(c['tipos'])}"),
                               destacado=destacado, detalle=frase if plano(frase) != plano(titulo) else "",
-                              texto_completo=texto, url_publicacion=e.get("url") or "", sobre=producto_venta(texto)))
+                              texto_completo=texto, url_publicacion=e.get("url") or "", sobre=producto_venta(texto),
+                              rubro=rubro_insumo))
         for f in filas:
             f.total_vendedor = len(filas)
         if filas:
@@ -352,7 +361,7 @@ def items_venta(categoria="maquina"):
 
     if categoria == "maquina":
         # talleres y tiendas con cuenta: entran por las máquinas que marcaron EN VENTA en Mi ficha
-        for m in (MaquinaPerfil.objects.filter(en_venta=True, perfil__activo=True, perfil__dueno__isnull=False)
+        for m in (MaquinaPerfil.objects.filter(en_venta=True, perfil__activo=True)
                   .exclude(perfil_id__in=con_publicaciones)
                   .select_related("perfil__zona", "tipo")):
             p = m.perfil
@@ -363,11 +372,12 @@ def items_venta(categoria="maquina"):
                                tipos=[m.tipo.slug], marca=m.marca, estado=m.estado, precio=None,
                                zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
                                foto=_media(p.avatar.name) if p.avatar else "",
-                               fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre, perfil=p,
-                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
+                               fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "", perfil=p,
+                               tiene_whatsapp=p.tiene_whatsapp,
+                               texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre if p.dueno_id else ''}"),
                                destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
 
-    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria, autor__isnull=False)
+    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria)
               .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil")):
         salida.append(_item_aviso(a))
     return salida
@@ -375,16 +385,16 @@ def items_venta(categoria="maquina"):
 
 @_memo
 def items_compra(categoria="maquina"):
-    """Quienes buscan comprar: avisos «Busco comprar» de cuentas registradas y publicaciones de fichas reclamadas."""
+    """Quienes buscan comprar: avisos «Busco comprar» (registrados o importados) y publicaciones de tiendas."""
     from avisos.models import Aviso
 
     from .models import Perfil, Tipo, q_reciente
 
-    salida = [_item_aviso(a) for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, categoria=categoria, autor__isnull=False)
+    salida = [_item_aviso(a) for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.COMPRA, categoria=categoria)
                                        .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil"))]
     if categoria != "maquina":
         return salida
-    for p in (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True, dueno__isnull=False).filter(q_reciente()).select_related("zona")):
+    for p in (Perfil.objects.filter(tipo=Tipo.TIENDA, activo=True).filter(q_reciente()).select_related("zona")):
         for i, e in enumerate(p.enlaces_vista):
             texto = e.get("texto") or ""
             c = clasificar(texto)
@@ -397,6 +407,194 @@ def items_compra(categoria="maquina"):
                                tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {' '.join(c['tipos'])}"),
                                texto_completo=texto, url_publicacion=e.get("url") or ""))
     return salida
+
+
+# --- FiltroInsumos (telas, hilos, avíos) ------------------------------------------------------------------------------
+
+class FiltroInsumos:
+    """Filtros de /insumos/ con conteos que respetan los demás filtros elegidos.
+    Percy 27-11-2026: insumos se filtran por rubro, estado y zona (sin marca ni subtipos)."""
+    CLAVES = ("rubro", "estado", "zona", "precio", "vendedor", "con")
+
+    def __init__(self, get, items):
+        from .models import Rubro
+        self.get = get
+        self.consulta = Consulta(get.get("q", ""))
+        self.q = self.consulta.q
+        self.orden = get.get("orden") if get.get("orden") in dict(ORDENES) else "recientes"
+        self.orden_por_barata = self.consulta.barata and not get.get("orden")
+        if self.orden_por_barata:
+            self.orden = "precio-asc"
+        self.valores = {c: [v for v in get.getlist(c) if v] for c in self.CLAVES}
+        self.rubros = {r.slug: r for r in Rubro.objects.filter(nombre__in=["Telas", "Hilos", "Avíos", "Cierres", "Botones", "Etiquetas"])
+                       if r.activo}
+        self.zonas = dict(Zona.objects.filter(activo=True).values_list("slug", "nombre"))
+        self.todos = items
+        self.con_resto = True
+        self.aviso_q = ""
+        resultados = [i for i in items if self._pasa(i)]
+        if not resultados and self.consulta.resto and not self.consulta.vacia:
+            self.con_resto = False
+            resultados = [i for i in items if self._pasa(i)]
+            if resultados:
+                self.aviso_q = " ".join(self.consulta.resto)
+        self.resultados = self._ordenar(resultados)
+
+    def _zonas_de(self, valores):
+        salida = set()
+        for v in valores:
+            area = next((zs for a, _, zs in AREAS if a == v), None)
+            salida |= area if area is not None else {v}
+        return salida
+
+    def _pasa(self, i, sin=None):
+        v = self.valores
+        if sin != "rubro" and v["rubro"]:
+            if i.rubro and i.rubro.slug not in v["rubro"]:
+                return False
+            elif not i.rubro and "insumo" not in i.texto.lower():
+                return False
+        if sin != "estado" and v["estado"] and i.estado not in v["estado"]:
+            return False
+        if sin != "zona" and v["zona"] and i.zona_slug not in self._zonas_de(v["zona"]):
+            return False
+        if sin != "vendedor" and v["vendedor"] and i.vendedor not in v["vendedor"]:
+            return False
+        if sin != "con" and v["con"]:
+            if "precio" in v["con"] and not i.precio:
+                return False
+            if "foto" in v["con"] and not i.foto:
+                return False
+            if "contacto" in v["con"] and i.contacto not in ("aviso", "whatsapp"):
+                return False
+        if sin != "precio" and v["precio"]:
+            rango = next((r for r in PRECIOS if r[0] == v["precio"][0]), None)
+            if rango and (i.precio is None or i.precio < rango[2] or (rango[3] is not None and i.precio > rango[3])):
+                return False
+        return True
+
+    def _ordenar(self, lista):
+        if self.orden == "precio-asc":
+            return sorted(lista, key=lambda i: (i.precio is None, i.precio or 0))
+        if self.orden == "precio-desc":
+            return sorted(lista, key=lambda i: (i.precio is None, -(i.precio or 0)))
+        lejos = timezone.make_aware(datetime(2000, 1, 1))
+
+        def clave(i):
+            f = i.fecha or lejos
+            dia = timezone.localtime(f).date().toordinal() if timezone.is_aware(f) else f.date().toordinal()
+            return (not i.destacado, i.fecha is None, -dia, -i.completo, -f.timestamp())
+        return sorted(lista, key=clave)
+
+    def _contar(self, clave, valor_de):
+        base = [i for i in self.todos if self._pasa(i, sin=clave)]
+        cuentas = {}
+        for i in base:
+            for v in valor_de(i):
+                if v:
+                    cuentas[v] = cuentas.get(v, 0) + 1
+        return cuentas
+
+    def url_con(self, **cambios):
+        from django.http import QueryDict
+        q = QueryDict(mutable=True)
+        for k in list(self.get.keys()):
+            if k in ("pagina", "conteo"):
+                continue
+            q.setlist(k, [x for x in self.get.getlist(k) if x])
+        for k, v in cambios.items():
+            if v:
+                q.setlist(k, v if isinstance(v, list) else [v])
+            elif k in q:
+                del q[k]
+        texto = q.urlencode()
+        return f"?{texto}" if texto else "?"
+
+    def rubros_mosaico(self):
+        """Mosaicos del rubro (Telas, Hilos, Avíos, etc.)."""
+        elegidos = set(self.valores["rubro"])
+        base = [i for i in self.todos if self._pasa(i, sin="rubro")]
+        salida = []
+        for slug, r in self.rubros.items():
+            n = sum(1 for i in base if i.rubro and i.rubro.slug == slug)
+            activa = slug in elegidos
+            if n or activa:
+                salida.append({"valor": slug, "etiqueta": r.nombre, "n": n, "activa": activa,
+                               "icono": r.icono if r.icono else "ph-package",
+                               "url": self.url_con(rubro=None) if activa else self.url_con(rubro=slug)})
+        total = {s: sum(1 for i in self.todos if i.rubro and i.rubro.slug == s) for s in (o["valor"] for o in salida)}
+        return sorted(salida, key=lambda o: (-total[o["valor"]], o["etiqueta"]))
+
+    def grupos(self):
+        """Panel lateral: [{clave, titulo, multiple, opciones:[{valor, etiqueta, n, activa, nivel}]}]."""
+        v = self.valores
+        g = []
+
+        def visibles(opciones):
+            return [o for o in opciones if o["n"] or o["activa"]]
+
+        con = self._contar("con", lambda i: [k for k, ok in (("precio", i.precio), ("foto", i.foto),
+                                                    ("contacto", i.contacto in ("aviso", "whatsapp"))) if ok])
+        g.append({"clave": "con", "titulo": "Mostrar solo", "multiple": True, "opciones": visibles([
+            {"valor": s, "etiqueta": e, "n": con.get(s, 0), "activa": s in v["con"], "nivel": 0} for s, e in CON])})
+        estados = self._contar("estado", lambda i: [i.estado])
+        g.append({"clave": "estado", "titulo": "Estado", "multiple": True, "opciones": visibles([
+            {"valor": s, "etiqueta": e, "n": estados.get(s, 0), "activa": s in v["estado"], "nivel": 0} for s, e in ESTADOS])})
+        precios = self._contar("precio", lambda i: [r[0] for r in PRECIOS if i.precio is not None and i.precio >= r[2]
+                                                    and (r[3] is None or i.precio <= r[3])])
+        base_precio = [i for i in self.todos if self._pasa(i, sin="precio")]
+        g.append({"clave": "precio", "titulo": "Precio", "multiple": False, "neutro": "Cualquier precio",
+                  "nota": f"Solo {sum(1 for i in base_precio if i.precio)} de {len(base_precio)} dicen su precio; "
+                          "elegir un rango esconde las demás.",
+                  "opciones": visibles([{"valor": s, "etiqueta": e, "n": precios.get(s, 0), "activa": s in v["precio"],
+                                         "nivel": 0} for s, e, _, _ in PRECIOS])})
+        zonas = self._contar("zona", lambda i: [i.zona_slug])
+        opciones = []
+        elegidas = set(v["zona"])
+        for a, nombre, distritos in AREAS:
+            hijos = sorted(((z, n) for z, n in zonas.items() if z in distritos), key=lambda x: (-x[1], self.zonas.get(x[0], x[0])))
+            n_area = sum(n for _, n in hijos)
+            if not (n_area or a in elegidas):
+                continue
+            opciones.append({"valor": a, "etiqueta": nombre, "n": n_area, "activa": a in elegidas, "nivel": 0})
+            if len(hijos) > 1 or (hijos and self.zonas.get(hijos[0][0], "") != nombre):
+                opciones += [{"valor": z, "etiqueta": self.zonas.get(z, z), "n": n, "activa": z in elegidas, "nivel": 1}
+                             for z, n in hijos]
+        otras = sorted(((z, n) for z, n in zonas.items() if z not in _AREA_DE), key=lambda x: -x[1])
+        opciones += [{"valor": z, "etiqueta": self.zonas.get(z, z), "n": n, "activa": z in elegidas, "nivel": 0} for z, n in otras]
+        g.append({"clave": "zona", "titulo": "Zona", "multiple": True, "opciones": opciones})
+        vend = self._contar("vendedor", lambda i: [i.vendedor])
+        if sum(1 for s, _ in VENDEDORES if vend.get(s)) > 1 or v["vendedor"]:
+            g.append({"clave": "vendedor", "titulo": "Quién vende", "multiple": True, "opciones": visibles([
+                {"valor": s, "etiqueta": e, "n": vend.get(s, 0), "activa": s in v["vendedor"], "nivel": 0} for s, e in VENDEDORES])})
+        return g
+
+    def chips(self, grupos):
+        """Filtros elegidos (para quitarlos uno por uno)."""
+        salida = []
+        elegidos = self.valores["rubro"]
+        if elegidos:
+            for slug in elegidos:
+                if slug in self.rubros:
+                    salida.append({"clave": "rubro", "valor": slug, "texto": self.rubros[slug].nombre})
+        return salida + [{"clave": g["clave"], "valor": o["valor"], "texto": o["etiqueta"]}
+                         for g in grupos for o in g["opciones"] if o["activa"]]
+
+    def sugerencias(self):
+        """Para el buscador (datalist): rubros que hay ahora, con cuántas publicaciones."""
+        salida = []
+        rubros_cuenta = {}
+        base = [i for i in self.todos if self._pasa(i, sin="rubro")]
+        for slug, r in self.rubros.items():
+            n = sum(1 for i in base if i.rubro and i.rubro.slug == slug)
+            if n:
+                salida.append((r.nombre, n))
+                rubros_cuenta[slug] = n
+        return [(s, n) for s, n in salida]
+
+    @property
+    def hay_filtros(self):
+        return bool(self.q or any(self.valores.values()))
 
 
 def es_repetido(e, vistos):
@@ -450,6 +648,26 @@ def _resumen_compra(texto):
     return (t[:80].rsplit(" ", 1)[0] + "…") if len(t) > 80 else t
 
 
+def rubro_del_texto(texto, categoria="insumo"):
+    """Deduce el rubro de un texto de publicación de tienda según los sinonimos del Rubro.
+    Solo para insumos: busca palabras del texto en los sinonimos de rubros (telas, hilos, avíos, etc.).
+    Percy 06-12-2026: las publicaciones de tiendas para insumos no tienen rubro asignado;
+    hay que inferirlo del texto para que los mosaicos de filtros funcionen correctamente."""
+    if categoria != "insumo":
+        return None
+    from .models import Rubro
+    t = plano(str(texto or ""))
+    # Los rubros de insumos tienen sus sinonimos separados por coma en la base de datos
+    for r in Rubro.objects.filter(nombre__in=["Telas", "Hilos", "Avíos", "Cierres", "Botones", "Etiquetas"]):
+        if r.activo and r.sinonimos:
+            # Buscar cada sinonimo como palabra completa (separado por coma o espacio)
+            for sinonimo in r.sinonimos.split(","):
+                sinonimo = sinonimo.strip().lower()
+                if sinonimo and re.search(rf"\b{sinonimo}\b", t):
+                    return r
+    return None
+
+
 def _item_aviso(a):
     from django.urls import reverse
     es_maquina = a.categoria == a.Categoria.MAQUINA
@@ -458,8 +676,9 @@ def _item_aviso(a):
     return Item(clave=f"a{a.pk}", titulo=a.titulo, url=reverse("avisos:detalle", args=[a.pk]), tipos=tipos, marca=a.marca,
                 estado=a.estado_item, precio=a.precio, zona=a.zona.nombre if a.zona_id else "",
                 zona_slug=a.zona.slug if a.zona_id else "", foto=a.imagen.url if a.imagen else _media(a.foto),
-                fecha=a.creado, vendedor=vendedor, vendedor_nombre=(a.perfil.nombre if a.perfil_id else a.autor.primer_nombre if a.autor_id else ""),
-                aviso=a, perfil=a.perfil, tiene_whatsapp=True,
+                fecha=a.creado, vendedor=vendedor, vendedor_nombre=(a.perfil.nombre if a.perfil_id and a.perfil.dueno_id
+                                                 else a.autor.primer_nombre if a.autor_id else ""),
+                aviso=a, perfil=a.perfil, tiene_whatsapp=True, rubro=a.rubro,
                 texto=plano(f"{a.titulo} {a.detalle} {a.marca} {a.que_es} {' '.join(tipos)} {a.zona.nombre if a.zona_id else ''}"),
                 destacado=a.destacado, texto_completo=a.detalle)
 

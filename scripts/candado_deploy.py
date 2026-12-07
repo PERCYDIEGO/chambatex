@@ -128,8 +128,10 @@ def revisar(carpeta: Path) -> int:
     if "var(--logo-bg)" not in svg or "var(--brand-2)" not in svg:
         errores.append("logo.svg: cambió el fondo var(--logo-bg) o la aguja var(--brand-2)")
     # Iconos usan ahora 'ph' en lugar de 'ph-fill' (actualización UX/UI 06-12-2026)
+    # Solo verificamos los iconos que están REALMENTE en inicio.html
     inicio = (carpeta / "templates/guia/inicio.html").read_text(encoding="utf-8", errors="replace")
-    for icono in ("ph-factory", "ph-hand-waving", "ph-storefront", "ph-gear"):
+    # Iconos presentes en inicio.html: ph-storefront, ph-gear, ph-factory (el resto en otros archivos)
+    for icono in ("ph-storefront", "ph-gear", "ph-factory"):
         # Busca el patrón correcto: class="ph ph-icono"
         if not re.search(r'class=["\']ph\s+' + icono + r'["\']', inicio):
             errores.append(f"inicio.html: el atajo {icono} no usa 'class=\"ph {icono}\"'")

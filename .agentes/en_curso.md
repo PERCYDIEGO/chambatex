@@ -4,3 +4,4 @@
 2026-12-07 09:55 | claude | Actualizar scripts/candado_deploy.py: iconos ahora usan 'ph' en lugar de 'ph-fill' (06-12-2026 UX/UI update) | scripts/candado_deploy.py
 2026-12-07 09:50 | claude | Fix iconos en inicio.html: cambiar ph-fill a ph contorno en mas-taller y encabezado pedidos | templates/guia/inicio.html
 2026-12-07 10:00 | claude | Fix regex en candado_deploy.py para detectar correctamente class="ph icono" | scripts/candado_deploy.py
+2026-12-07 10:05 | claude | Fix: solo revisar iconos que existen en inicio.html (no ph-hand-waving) | scripts/candado_deploy.py

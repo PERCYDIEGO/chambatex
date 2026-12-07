@@ -1,25 +1,26 @@
 {% extends "base.html" %}
-{% block titulo %}Verificar {{ perfil.nombre }}{% endblock %}
+{% block titulo %}Verificar {% if perfil %}{{ perfil.nombre }}{% else %}mi cuenta{% endif %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page vf">
-  <a class="back" href="{{ volver|default:'/mi-ficha/' }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if volver %}Volver al chat{% else %}Volver a Mi ficha{% endif %}</a>
+  <a class="back" href="{% if volver %}{{ volver }}{% elif perfil %}/mi-ficha/{% else %}/avisos/?mios=1{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if volver %}Volver al chat{% elif perfil %}Volver a Mi ficha{% else %}Volver a Mis avisos{% endif %}</a>
   <div class="page-head" style="padding-top:0">
-    <h1><i class="ph ph-shield-check" aria-hidden="true"></i> Verifica {% if perfil.tipo == "maquinista" %}tu perfil{% elif perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}</h1>
-    <p>Es el paso previo para <strong>cerrar un trato</strong> en ChambaTex. Se hace una sola vez, la revisamos en unas horas y dura 1 año. Tu ficha gana el sello <span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Verificado</span>.</p>
+    <h1><i class="ph ph-shield-check" aria-hidden="true"></i> Verifica {% if not perfil %}{% if tipo_v == "marca" %}tu marca{% else %}tu cuenta{% endif %}{% elif perfil.tipo == "maquinista" %}tu perfil{% elif perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}</h1>
+    {% if not perfil %}<p>Los talleres responden primero a {% if tipo_v == "marca" %}marcas verificadas{% else %}clientes verificados{% endif %}. Se hace una vez y dura 1 año: tus avisos y mensajes llevan el sello <span class="badge badge-ok"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>{% if tipo_v == "marca" %}Marca verificada{% else %}Cliente verificado{% endif %}</span>.</p>
+    {% else %}<p>Es el paso previo para <strong>cerrar un trato</strong> en ChambaTex. Se hace una sola vez, la revisamos en unas horas y dura 1 año. Tu ficha gana el sello <span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Verificado</span>.</p>{% endif %}
   </div>
 
   {% if v.estado == "revision" %}
   <div class="vf-estado vf-revision" role="status"><i class="ph ph-hourglass-medium" aria-hidden="true"></i><div><strong>En revisión</strong><br>La enviaste el {{ v.enviada|date:"j \d\e F, H:i" }}. Te avisamos en el chat apenas la aprobemos ({{ sitio.horario_activacion }}).</div></div>
   {% elif v.vigente %}
-  <div class="vf-estado vf-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i><div><strong>¡Estás verificado!</strong><br>Vale hasta el {{ v.vence|date:"j \d\e F \d\e Y" }}. Ya puedes cerrar tratos.</div></div>
+  <div class="vf-estado vf-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i><div><strong>¡Estás verificado!</strong><br>Vale hasta el {{ v.vence|date:"j \d\e F \d\e Y" }}.{% if perfil %} Ya puedes cerrar tratos.{% endif %}</div></div>
   {% elif v.estado == "aprobada" %}
   <div class="vf-estado vf-alerta" role="status"><i class="ph ph-warning" aria-hidden="true"></i><div><strong>Tu verificación venció</strong><br>Escríbenos para renovarla.</div></div>
   {% elif v.estado == "rechazada" %}
   <div class="vf-estado vf-alerta" role="alert"><i class="ph ph-warning" aria-hidden="true"></i><div><strong>Falta corregir</strong><br>{{ v.nota }}</div></div>
   {% endif %}
 
-  <p class="vf-privado small"><i class="ph ph-lock-simple" aria-hidden="true"></i><span>Solo el equipo de ChambaTex ve estos documentos. <strong>Nunca salen en tu ficha</strong> y los borramos 30 días después de revisarlos. En tu ficha solo quedan los sellos{% if tiene_numeros %} y cuántas máquinas tienes{% endif %}.</span></p>
+  <p class="vf-privado small"><i class="ph ph-lock-simple" aria-hidden="true"></i><span>Solo el equipo de ChambaTex ve estos documentos. <strong>Nunca salen en {% if perfil %}tu ficha{% else %}la web{% endif %}</strong> y los borramos 30 días después de revisarlos. {% if perfil %}En tu ficha solo quedan los sellos{% if tiene_numeros %} y cuántas máquinas tienes{% endif %}.{% else %}Solo queda el sello.{% endif %}</span></p>
 
   {% if v.vigente %}<p class="vf-sellos small">{% for s in v.sellos %}<span class="badge {% if s.logrado %}badge-ok{% else %}badge-warn{% endif %}"><i class="ph {% if s.logrado %}ph-seal-check{% else %}ph-circle{% endif %}" aria-hidden="true"></i>{{ s.titulo }}{% if s.detalle %} · {{ s.detalle }}{% endif %}</span> {% endfor %}</p>{% endif %}
 

@@ -316,6 +316,8 @@ class Novedad(models.Model):
     # council 03-12-2026: WhatsApp es el canal que llega sin ajustes del celular. Permiso aparte y libre (Ley 29733, Meta).
     whatsapp_si = models.DateTimeField("aceptó avisos por WhatsApp", null=True, blank=True)
     whatsapp_avisado = models.DateTimeField("último aviso por WhatsApp", null=True, blank=True)
+    # Percy 07-12-2026: recordatorio semanal (campanita + celular) a quien tiene la ficha incompleta
+    ficha_recordada = models.DateTimeField("último recordatorio de completar la ficha", null=True, blank=True)
 
     class Meta:
         verbose_name = "novedades de la cuenta"

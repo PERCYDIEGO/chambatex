@@ -28,6 +28,8 @@ class NovedadesTests(TestCase):
         self.u.save(update_fields=["creado"])
         self.perfil = Perfil.objects.create(tipo="taller", nombre="Taller Uno", dueno=self.u)
         self.perfil.prendas.add(self.polo)
+        # el recordatorio semanal de completar la ficha (07-12-2026) tiene su propia prueba en test_confianza
+        Novedad.objects.create(usuario=self.u, ficha_recordada=timezone.now())
 
     def test_taller_ve_pedidos_de_sus_prendas_y_no_de_otras(self):
         _pedido("polos, shorts")
@@ -110,7 +112,7 @@ class NovedadesTests(TestCase):
         out = StringIO()
         call_command("novedades", "enviar", "--simular", "--forzar-hora", stdout=out)
         self.assertEqual(json.loads(out.getvalue())["con_novedades"], 1)
-        Novedad.objects.create(usuario=self.u, avisado_en=timezone.now() - timedelta(hours=1))
+        Novedad.objects.filter(usuario=self.u).update(avisado_en=timezone.now() - timedelta(hours=1))
         out = StringIO()
         call_command("novedades", "enviar", "--simular", "--forzar-hora", stdout=out)
         self.assertEqual(json.loads(out.getvalue())["con_novedades"], 0)

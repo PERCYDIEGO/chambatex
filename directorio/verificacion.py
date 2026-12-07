@@ -45,6 +45,12 @@ OPCIONALES = {
     Tipo.PROVEEDOR: [(D.RUC, "Ficha RUC"), (D.LICENCIA, "Licencia municipal o de Defensa Civil")],
     Tipo.MAQUINISTA: [(D.CERTIFICADO, "Certificados de cursos")],
 }
+# Percy 07-12-2026 («que todos puedan verificarse… cliente etc.»): DNI, y la ficha RUC si es marca. Van a la cuenta.
+_DNI_CUENTA = ("dni", "Tu DNI", (D.DNI,), 1, "Foto del DNI por delante. Solo lo ve el equipo de ChambaTex; no sale en la web.")
+REQUISITOS["cliente"] = [_DNI_CUENTA]
+REQUISITOS["marca"] = [_DNI_CUENTA, ("ruc", "Ficha RUC de tu marca", (D.RUC,), 1,
+                                     "La ficha RUC de SUNAT (foto o PDF). Que se vea la razón social y que esté activa.")]
+ROLES_CUENTA = ("cliente", "marca")
 NOMBRE_TIPO = {Tipo.TALLER: "su taller", Tipo.MAQUINISTA: "su perfil de maquinista", Tipo.PROVEEDOR: "su negocio"}
 
 
@@ -58,6 +64,27 @@ def de(perfil) -> Verificacion:
     return v
 
 
+def de_cuenta(usuario) -> Verificacion:
+    """Verificación de un cliente o una marca (no tienen ficha): va a la cuenta."""
+    v, _ = Verificacion.objects.get_or_create(usuario=usuario, perfil=None)
+    return v
+
+
+def de_usuario(usuario):
+    """La verificación de cualquier cuenta: la de su ficha verificable o la de su cuenta (o None)."""
+    if not getattr(usuario, "is_authenticated", False):
+        return None
+    perfil = ficha_verificable(usuario)
+    if perfil is not None:
+        return perfil.verificacion_o_none
+    return Verificacion.objects.filter(usuario=usuario).first()
+
+
+def usuario_verificado(usuario) -> bool:
+    v = de_usuario(usuario)
+    return bool(v and v.vigente)
+
+
 def vigente(perfil) -> bool:
     v = getattr(perfil, "verificacion", None) if perfil else None
     try:
@@ -67,19 +94,19 @@ def vigente(perfil) -> bool:
 
 
 def tiene_numeros(perfil) -> bool:
-    return perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR)
+    return bool(perfil) and perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR)
 
 
 def tiene_video(perfil) -> bool:
     """El video del taller es parte del sello «Capacidad comprobada» (no se pide a maquinistas)."""
-    return perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR)
+    return bool(perfil) and perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR)
 
 
 def checklist(v: Verificacion) -> list[dict]:
     """[{clave, titulo, ayuda, tipos, minimo, docs, listo}] para la página y para saber si está completa."""
     docs = list(v.documentos.all())
     salida = []
-    for clave, titulo, tipos, minimo, ayuda in REQUISITOS.get(v.perfil.tipo, []):
+    for clave, titulo, tipos, minimo, ayuda in REQUISITOS.get(v.tipo, []):
         suyos = [d for d in docs if d.tipo in tipos]
         salida.append({"clave": clave, "titulo": titulo, "ayuda": ayuda, "tipos": tipos, "minimo": minimo,
                        "docs": suyos, "listo": len(suyos) >= minimo, "acepta_pdf": any(t in TIPOS_DOCUMENTO for t in tipos)})
@@ -165,12 +192,23 @@ def enviar(v: Verificacion, request=None) -> list[str]:
 def _avisar_equipo(v: Verificacion):
     from sitio.notificaciones import avisar_telegram, enlace_admin
     texto = ("🛡️ Verificación por revisar en ChambaTex\n"
-             f"{v.perfil.get_tipo_display()}: {v.perfil.nombre} · {v.documentos.count()} archivo(s)\n"
+             f"{v.tipo_display}: {v.nombre} · {v.documentos.count()} archivo(s)\n"
              + (f"{v.num_maquinas} máquinas · {v.num_personas} personas\n" if v.num_maquinas else "")
              + (f"Video: {v.video_url}\n" if v.video_url else "")
-             + "Hay un trato esperando: revísala pronto.\n"
-             f"Revisar y aprobar: {enlace_admin('directorio', 'verificacion', v.pk)}")
+             + ("Hay un trato esperando: revísala pronto.\n" if v.perfil_id else "")
+             + _aviso_series(v)
+             + f"Revisar y aprobar: {enlace_admin('directorio', 'verificacion', v.pk)}")
     transaction.on_commit(lambda: avisar_telegram(texto))
+
+
+def _aviso_series(v: Verificacion) -> str:
+    """Para el equipo: series de máquinas que ya figuran en otra ficha (Percy 07-12-2026: la serie la hace única)."""
+    if not v.perfil_id:
+        return ""
+    repetidas = list(v.perfil.maquinas.filter(serie_repetida=True).select_related("tipo"))
+    if not repetidas:
+        return ""
+    return "⚠️ Serie repetida en otra ficha: " + ", ".join(f"{m.tipo.nombre} ({m.serie})" for m in repetidas[:4]) + "\n"
 
 
 def _capacidad_de(perfil, v: Verificacion):
@@ -184,6 +222,10 @@ def _capacidad_de(perfil, v: Verificacion):
 def _marcar_sellos(v: Verificacion):
     """Graba los sellos según lo que subió el taller; luego los documentos se borran y el sello queda."""
     cuenta = {t: v.documentos.filter(tipo=t).count() for t in DocumentoVerificacion.Tipo.values}
+    if not v.perfil_id:  # cliente o marca
+        v.tiene_identidad = cuenta[D.DNI] >= 1
+        v.tiene_ruc = v.tipo == "marca" and cuenta[D.RUC] >= 1
+        return
     v.tiene_direccion = cuenta[D.RECIBO] >= 1 and (cuenta[D.PROPIEDAD] + cuenta[D.ALQUILER]) >= 1
     if v.perfil.tipo == Tipo.MAQUINISTA:
         v.tiene_identidad = cuenta[D.DNI] >= 1 and cuenta[D.RECIBO] >= 1
@@ -201,7 +243,7 @@ def aprobar(v: Verificacion, revisor=None):
     _marcar_sellos(v)
     v.save(update_fields=["estado", "revisada", "revisada_por", "vence", "nota",
                           "tiene_direccion", "tiene_capacidad", "tiene_personal", "tiene_identidad",
-                          "tiene_trabajo", "capacidad_total", "capacidad_detalle"])
+                          "tiene_trabajo", "tiene_ruc", "capacidad_total", "capacidad_detalle"])
     _avisar_en_chats(v, "✔ {n} ya está verificado. Ya pueden cerrar el trato.")
 
 
@@ -214,14 +256,15 @@ def rechazar(v: Verificacion, nota: str, revisor=None):
 
 def _avisar_en_chats(v: Verificacion, plantilla: str):
     """Avisa en las conversaciones con una propuesta pendiente que esperaban esta verificación."""
-    if not v.perfil.dueno_id:
+    dueno = v.dueno
+    if not dueno:
         return
     from chat import realtime, servicios as chat_srv
     from chat.models import Conversacion, Propuesta
-    convs = Conversacion.objects.filter(participantes__usuario_id=v.perfil.dueno_id,
+    convs = Conversacion.objects.filter(participantes__usuario_id=dueno.pk,
                                         propuestas__estado=Propuesta.Estado.PENDIENTE).distinct()
     for conv in convs:
-        chat_srv._sistema(conv, plantilla.format(n=chat_srv.nombre_de(v.perfil.dueno)))
+        chat_srv._sistema(conv, plantilla.format(n=chat_srv.nombre_de(dueno)))
         realtime.avisar(conv.pk)
 
 

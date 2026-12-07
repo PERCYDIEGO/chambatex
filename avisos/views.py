@@ -175,7 +175,7 @@ class PagoForm(forms.ModelForm):
 def lista(request):
     if request.GET.get("mios") and not request.user.is_authenticated:
         return redirect(f"/cuenta/entrar/?next={request.get_full_path()}")
-    avisos = Aviso.vigentes().select_related("perfil", "zona", "autor").prefetch_related("adjuntos")
+    avisos = Aviso.vigentes().select_related("perfil", "zona", "autor", "autor__verificacion_cuenta").prefetch_related("adjuntos")
     tipo = request.GET.get("tipo")
     if tipo in Aviso.Tipo.values:
         avisos = avisos.filter(tipo=tipo)

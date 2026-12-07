@@ -179,6 +179,49 @@ def mi_ficha_semana(perfil):
     return {"vistas": vistas, "contactos": contactos, "url": perfil.get_absolute_url()}
 
 
+DIAS_RECORDATORIO = 7  # Percy 07-12-2026: «recordatorio a dueños… una vez por semana»
+
+
+def toca_recordar(usuario):
+    """¿Ya pasó una semana desde el último recordatorio de completar la ficha / verificarse?"""
+    from .models import Novedad
+    fila = Novedad.objects.filter(usuario=usuario).only("ficha_recordada").first()
+    marca = fila.ficha_recordada if fila else None
+    return marca is None or timezone.now() - marca >= timedelta(days=DIAS_RECORDATORIO)
+
+
+def pendientes_confianza(usuario, perfil=None):
+    """Lo que le falta para dar confianza: datos de su ficha o, si es cliente o marca, verificar su cuenta."""
+    if perfil is None:
+        perfil = perfil_de(usuario)
+    if perfil is not None:
+        if not perfil.activo:
+            return []
+        return [{"titulo": d["titulo"], "sub": d.get("para", ""), "cuando": timezone.now(), "url": d["url"]}
+                for d in perfil.avance_ficha()["faltan"]]
+    from directorio import verificacion as verif
+    if usuario.rol in verif.ROLES_CUENTA and not verif.usuario_verificado(usuario):
+        v = verif.de_usuario(usuario)
+        if v and v.estado == "revision":
+            return []
+        return [{"titulo": "Verifica tu cuenta con tu DNI" + (" y tu RUC" if usuario.rol == "marca" else ""),
+                 "sub": "Los talleres responden primero a quien está verificado", "cuando": timezone.now(),
+                 "url": "/mi-ficha/verificar/"}]
+    return []
+
+
+def _confianza(usuario, perfil):
+    items = pendientes_confianza(usuario, perfil)
+    if not items:
+        return None
+    sec = _seccion("confianza", "Completa tu ficha" if perfil else "Verifica tu cuenta", "ph-shield-check", items,
+                   "/mi-ficha/" if perfil else "/mi-ficha/verificar/",
+                   "Ir a mi ficha" if perfil else "Verificar ahora", "", con_filtro=True)
+    if not toca_recordar(usuario):
+        sec["n"] = 0  # se ve en «Para ti», pero la campanita solo lo cuenta una vez por semana
+    return sec
+
+
 def secciones(usuario, desde=None):
     if not usuario.is_authenticated:
         return []
@@ -186,12 +229,18 @@ def secciones(usuario, desde=None):
     perfil = perfil_de(usuario)
     rol = usuario.rol
     if rol in ("taller", "proveedor"):
-        return [_pedidos_clientes(desde, perfil, usuario)]
-    if rol == "maquinista":
-        return [_chambas(desde, perfil, usuario)]
-    if rol in ("tienda", "particular"):
-        return [_compradores(desde)]
-    return [_ofertas_taller(desde)]
+        salida = [_pedidos_clientes(desde, perfil, usuario)]
+    elif rol == "maquinista":
+        salida = [_chambas(desde, perfil, usuario)]
+    elif rol in ("tienda", "particular"):
+        salida = [_compradores(desde)]
+    else:
+        salida = [_ofertas_taller(desde)]
+    try:
+        conf = _confianza(usuario, perfil)
+    except Exception:  # noqa: BLE001 - el recordatorio nunca rompe «Para ti»
+        conf = None
+    return salida + ([conf] if conf else [])
 
 
 def contar(usuario, desde=None):
@@ -219,7 +268,10 @@ def marcar_vistas(usuario, momento=None):
     from django.core.cache import cache
 
     from .models import Novedad
-    Novedad.objects.update_or_create(usuario=usuario, defaults={"vistas_en": momento or timezone.now()})
+    defaults = {"vistas_en": momento or timezone.now()}
+    if toca_recordar(usuario) and pendientes_confianza(usuario):
+        defaults["ficha_recordada"] = timezone.now()  # ya vio el recordatorio: vuelve a contar en una semana
+    Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
     cache.delete(f"novedades:n:{usuario.pk}")
 
 

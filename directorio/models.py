@@ -552,6 +552,82 @@ class Perfil(models.Model):
     def destacado(self):
         return bool(self.destacado_hasta and self.destacado_hasta > timezone.now())
 
+    def datos_ficha(self):
+        """Percy 07-12-2026 («no veo las fotos de sus máquinas ni su serie, cantidad de personal, descripción,
+        dirección, recibo…»): lo que hace confiable una ficha, según su tipo. [{clave, titulo, listo, url, icono}].
+        Lo usan la lista «Tu ficha: X de N» del dueño, el bloque «Confianza» y el recordatorio semanal."""
+        from django.urls import reverse
+        editar = reverse("directorio:mi_ficha")
+        maquinas = list(self.maquinas.all())
+        fotos_tipo = {f.tipo for f in self.fotos.all()}
+        v = self.verificacion_o_none
+        items = [("avatar", "Foto o logo", bool(self.avatar), editar + "#id_avatar", "ph-image"),
+                 ("descripcion", "Descripción breve", bool((self.descripcion or "").strip()), editar + "#id_descripcion", "ph-article")]
+        if self.tipo == Tipo.MAQUINISTA:
+            items += [
+                ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
+                ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
+                ("tarifa", "Tarifa o modalidad", bool(self.tarifa or self.modalidad), editar + "#id_tarifa", "ph-money"),
+                ("trabajos", "Fotos de trabajos hechos", "trabajos" in fotos_tipo, editar + "#fotos", "ph-t-shirt"),
+            ]
+        else:
+            if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
+                items.append(("personal", "Cuántas personas trabajan", bool(self.trabajadores), editar + "#id_trabajadores", "ph-users-three"))
+            items.append(("direccion", "Dirección del local", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"))
+            if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
+                items.append(("maquinas", "Tus máquinas", bool(maquinas), editar + "#maquinas", "ph-gear"))
+                if maquinas:  # council 07-12: sin máquinas, foto y serie no cuentan como 3 pendientes por una sola acción
+                    items += [
+                        ("fotos_maquinas", "Foto de cada máquina", all(m.foto for m in maquinas), editar + "#maquinas", "ph-camera"),
+                        ("serie", "Serie de cada máquina",
+                         all(len(m.series) >= (m.cantidad or 1) and not m.serie_repetida for m in maquinas),
+                         editar + "#maquinas", "ph-tag"),
+                    ]
+            items.append(("local", "Fotos del local", "local" in fotos_tipo, editar + "#fotos", "ph-storefront"))
+        if self.tipo in (Tipo.TALLER, Tipo.MAQUINISTA, Tipo.PROVEEDOR):
+            items.append(("verificado", "Verificar con recibo" if self.tipo != Tipo.MAQUINISTA else "Verificar con DNI",
+                          bool(v and v.vigente),
+                          reverse("directorio:verificar"), "ph-shield-check"))
+        return [{"clave": c, "titulo": t, "listo": ok, "url": u, "icono": i, "para": PARA_QUE.get(c, "")}
+                for c, t, ok, u, i in items]
+
+    def avance_ficha(self):
+        # council 07-12: se usa varias veces por página (lista del dueño, «Confianza»): se calcula una vez
+        if getattr(self, "_avance", None) is not None:
+            return self._avance
+        datos = self.datos_ficha()
+        listos = sum(1 for d in datos if d["listo"])
+        faltan = [d for d in datos if not d["listo"]]
+        # al visitante: solo fotos y máquinas (la descripción ya la dice «Acerca de»; el recibo, el bloque)
+        publico = [PUBLICO[d["clave"]] for d in faltan if d["clave"] in PUBLICO]
+        self._avance = {"datos": datos, "listos": listos, "total": len(datos), "faltan": faltan,
+                        "faltan_texto": (", ".join(publico[:-1]) + " ni " + publico[-1]) if len(publico) > 1 else "".join(publico),
+                        "pct": round(100 * listos / len(datos)) if datos else 100}
+        return self._avance
+
+    @property
+    def total_maquinas(self):
+        return sum(m.cantidad or 1 for m in self.maquinas.all())
+
+    @property
+    def maquinas_con_foto(self):
+        return sum(1 for m in self.maquinas.all() if m.foto)
+
+    @property
+    def maquinas_con_serie(self):
+        return sum(len(m.series) for m in self.maquinas.all() if not m.serie_repetida)
+
+
+# Para qué sirve cada dato (recordatorio en «Para ti») y cómo se le dice al visitante lo que falta (council UX 07-12-2026)
+PARA_QUE = {"avatar": "Los clientes lo ven primero", "descripcion": "Cuenta qué haces en dos líneas",
+            "personal": "Muestra tu capacidad", "direccion": "Sirve para verificar tu local",
+            "maquinas": "Te buscan por la máquina que su prenda necesita", "fotos_maquinas": "Prueba que las tienes",
+            "serie": "Hace única a cada máquina", "local": "Da confianza antes del primer pedido",
+            "verificado": "Te da el sello «Verificado»", "oficio": "Los talleres te buscan por tu oficio",
+            "tarifa": "Evita preguntas de más", "trabajos": "Muestra la calidad de tu trabajo"}
+PUBLICO = {"maquinas": "sus máquinas", "fotos_maquinas": "fotos de sus máquinas", "local": "fotos de su local",
+           "trabajos": "fotos de sus trabajos", "personal": "cuántas personas trabajan"}
+
 
 class MaquinaPerfil(models.Model):
     class Estado(models.TextChoices):
@@ -568,8 +644,73 @@ class MaquinaPerfil(models.Model):
     en_venta = models.BooleanField("en venta", default=False, db_index=True,
                                     help_text="Solo las máquinas marcadas como 'en venta' aparecen en /maquinas/")
     foto = models.ImageField("foto de la máquina", upload_to="fichas/maquinas/", blank=True, db_default="")  # Percy 07-12-2026
+    # Percy 07-12-2026: «su serie, el cual lo hace único». Completa solo la ve el equipo; en la ficha, los últimos 4.
+    serie = models.CharField("número de serie", max_length=200, blank=True, db_default="",
+                             help_text="Uno por máquina, separados por coma. En tu ficha solo se ven los últimos 4 dígitos.")
+    serie_repetida = models.BooleanField("serie ya registrada en otra ficha", default=False, db_default=False,
+                                         editable=False, db_index=True)
+
+    @staticmethod
+    def normalizar_series(texto):
+        """«jk-8821 4a, JK88214A» → ['JK88214A']: sin espacios ni guiones, en mayúsculas y sin repetir."""
+        import re
+        salida = []
+        if not isinstance(texto, str):  # recién creada: db_default aún no es texto
+            return salida
+        for parte in re.split(r"[,;/\n]+", texto):
+            s = re.sub(r"[^A-Z0-9]", "", parte.upper())
+            if len(s) >= 4 and s not in salida:
+                salida.append(s)
+        return salida
+
+    @property
+    def series(self):
+        return self.normalizar_series(self.serie)
+
+    @property
+    def series_publicas(self):
+        """Solo los últimos 4 (Percy 07-12-2026); si otra ficha registró la misma serie, no se muestra hasta revisarla."""
+        if self.serie_repetida:
+            return []
+        return [f"…{s[-4:]}" for s in self.series]
+
+    def otras_con_misma_serie(self):
+        """Máquinas de OTRAS fichas con alguna de estas series."""
+        return self.con_series(self.series, excluir_perfil=self.perfil_id)
+
+    @classmethod
+    def con_series(cls, series, excluir_perfil=None):
+        """Máquinas con alguna de esas series (se filtra en la base y se confirma en Python)."""
+        series = set(series)
+        if not series:
+            return cls.objects.none()
+        q = models.Q()
+        for s in series:
+            q |= models.Q(serie__contains=s)
+        candidatas = cls.objects.filter(q)
+        if excluir_perfil:
+            candidatas = candidatas.exclude(perfil_id=excluir_perfil)
+        ids = [m.pk for m in candidatas.only("pk", "serie") if series & set(m.series)]
+        return cls.objects.filter(pk__in=ids)
+
+    @classmethod
+    def recalcular_repetidas(cls, series):
+        """Vuelve a marcar las máquinas que comparten alguna de esas series (al guardar o borrar otra)."""
+        for m in cls.con_series(series).only("pk", "perfil_id", "serie", "serie_repetida"):
+            repetida = bool(m.series) and m.otras_con_misma_serie().exists()
+            if repetida != m.serie_repetida:
+                cls.objects.filter(pk=m.pk).update(serie_repetida=repetida)
 
     def save(self, *args, **kwargs):
+        antes_series = []
+        if self.pk:
+            antes_series = self.normalizar_series(type(self).objects.filter(pk=self.pk).values_list("serie", flat=True).first())
+        if isinstance(self.serie, str):
+            self.serie = ", ".join(self.series)
+        cambio_serie = set(antes_series) != set(self.series) or not self.pk
+        if cambio_serie:  # council 07-12: solo se busca en la base si la serie cambió
+            self.serie_repetida = bool(self.series) and self.otras_con_misma_serie().exists()
+        self._recalcular = (set(antes_series) | set(self.series)) if cambio_serie else set()
         if self.foto and getattr(self.foto, "_committed", True) is False and not self.foto.name.endswith(".webp"):
             try:  # recién subida: se le quitan la ubicación y los datos ocultos, como a las fotos de la ficha
                 self.foto = limpiar(self.foto)
@@ -580,6 +721,8 @@ class MaquinaPerfil(models.Model):
             if antes and antes != (self.foto.name if self.foto else ""):
                 self.foto.storage.delete(antes)
         super().save(*args, **kwargs)
+        if getattr(self, "_recalcular", None):
+            type(self).recalcular_repetidas(self._recalcular)
 
     class Meta:
         verbose_name = "máquina"
@@ -692,7 +835,9 @@ DIAS_SELLO = 365
 def ruta_doc_verificacion(instancia, nombre):
     import uuid
     ext = nombre.rsplit(".", 1)[-1].lower() if "." in nombre else "bin"
-    return f"verificacion/{instancia.verificacion.perfil_id}/{uuid.uuid4().hex}.{ext}"
+    v = instancia.verificacion
+    carpeta = v.perfil_id if v.perfil_id else f"cuenta-{v.usuario_id}"
+    return f"verificacion/{carpeta}/{uuid.uuid4().hex}.{ext}"
 
 
 class Verificacion(models.Model):
@@ -702,7 +847,11 @@ class Verificacion(models.Model):
         APROBADA = "aprobada", "Verificado"
         RECHAZADA = "rechazada", "Falta corregir"
 
-    perfil = models.OneToOneField(Perfil, on_delete=models.CASCADE, related_name="verificacion")
+    perfil = models.OneToOneField(Perfil, on_delete=models.CASCADE, related_name="verificacion", null=True, blank=True)
+    # Percy 07-12-2026: «que todos puedan verificarse… taller, maquinista, cliente». Cliente y marca no tienen ficha:
+    # su verificación va a la cuenta (cliente: DNI; marca: DNI y ficha RUC).
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="verificacion_cuenta",
+                                   null=True, blank=True)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR, db_index=True)
     num_maquinas = models.PositiveSmallIntegerField("máquinas en el local", null=True, blank=True)
     num_personas = models.PositiveSmallIntegerField("personas que trabajan", null=True, blank=True)
@@ -715,6 +864,7 @@ class Verificacion(models.Model):
     tiene_personal = models.BooleanField(default=False, editable=False)
     tiene_identidad = models.BooleanField(default=False, editable=False)
     tiene_trabajo = models.BooleanField(default=False, editable=False)
+    tiene_ruc = models.BooleanField(default=False, editable=False, db_default=False)
     capacidad_total = models.PositiveSmallIntegerField("máquinas comprobadas", null=True, blank=True, editable=False)
     capacidad_detalle = models.CharField("detalle de máquinas", max_length=200, blank=True, editable=False)
     nota = models.CharField("qué falta corregir", max_length=300, blank=True,
@@ -729,9 +879,36 @@ class Verificacion(models.Model):
     class Meta:
         verbose_name = "verificación"
         verbose_name_plural = "verificaciones"
+        constraints = [models.CheckConstraint(
+            condition=models.Q(perfil__isnull=False) | models.Q(usuario__isnull=False), name="verificacion_de_ficha_o_cuenta")]
 
     def __str__(self):
-        return f"{self.perfil} ({self.get_estado_display()})"
+        return f"{self.nombre} ({self.get_estado_display()})"  # sin el celular (council 07-12)
+
+    @property
+    def tipo(self):
+        """Tipo de ficha, o el rol de la cuenta (cliente / marca) si no tiene ficha."""
+        if self.perfil_id:
+            return self.perfil.tipo
+        return getattr(self.usuario, "rol", "") or "cliente"
+
+    @property
+    def tipo_display(self):
+        if self.perfil_id:
+            return self.perfil.get_tipo_display()
+        return "Marca" if self.tipo == "marca" else "Cliente"
+
+    @property
+    def nombre(self):
+        return self.perfil.nombre if self.perfil_id else getattr(self.usuario, "nombre", "")
+
+    @property
+    def dueno(self):
+        return self.perfil.dueno if self.perfil_id else self.usuario
+
+    @property
+    def sello_ruc(self):
+        return self.vigente and self.tiene_ruc
 
     @property
     def vigente(self):
@@ -761,6 +938,11 @@ class Verificacion(models.Model):
     @property
     def sellos(self):
         """Los niveles que se muestran en la ficha, con su estado."""
+        if not self.perfil_id:  # cliente o marca (Percy 07-12-2026)
+            salida = [{"clave": "identidad", "titulo": "DNI revisado", "logrado": self.sello_identidad, "detalle": ""}]
+            if self.tipo == "marca":
+                salida.append({"clave": "ruc", "titulo": "RUC revisado", "logrado": self.sello_ruc, "detalle": ""})
+            return salida
         if self.perfil.tipo == Tipo.MAQUINISTA:
             return [
                 {"clave": "identidad", "titulo": "DNI y domicilio revisados", "logrado": self.sello_identidad,
@@ -818,3 +1000,10 @@ from django.dispatch import receiver  # noqa: E402
 def _borrar_archivo_verificacion(sender, instance, **kwargs):
     if instance.archivo:
         instance.archivo.delete(save=False)
+
+
+@receiver(post_delete, sender=MaquinaPerfil)
+def _serie_libre_al_borrar(sender, instance, **kwargs):
+    """Si se borra una máquina, la otra ficha que compartía su serie deja de estar marcada como repetida."""
+    if instance.series:
+        MaquinaPerfil.recalcular_repetidas(instance.series)

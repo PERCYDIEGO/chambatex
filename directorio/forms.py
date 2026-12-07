@@ -215,10 +215,12 @@ class MaquinaPerfilForm(forms.ModelForm):
     class Meta:
         model = MaquinaPerfil
         # Percy 07-12-2026: las máquinas de la ficha son las que TIENE (con su foto); venderlas va en Avisos
-        fields = ["tipo", "marca", "estado", "cantidad", "foto"]
+        fields = ["tipo", "marca", "estado", "cantidad", "serie", "foto"]
         labels = {"tipo": "Tipo de máquina", "marca": "Marca", "estado": "Estado", "cantidad": "Cantidad",
-                  "foto": "Foto de la máquina"}
+                  "foto": "Foto de la máquina", "serie": "N.º de serie (opcional)"}
         widgets = {"cantidad": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
+                   "serie": forms.TextInput(attrs={"placeholder": "Ej.: 8L7K2051, 8L7K2068", "autocapitalize": "characters",
+                                                   "autocomplete": "off", "spellcheck": "false"}),
                    "foto": forms.ClearableFileInput(attrs={"accept": "image/*", "data-comprimir": "1280", "data-max-fotos": "1"})}
 
     def __init__(self, *args, **kwargs):
@@ -227,6 +229,17 @@ class MaquinaPerfilForm(forms.ModelForm):
 
     def clean_cantidad(self):
         return self.cleaned_data["cantidad"] or 1
+
+    def clean(self):
+        datos = super().clean()
+        # Percy 07-12-2026: la serie hace única a cada máquina → una por máquina, nunca más series que máquinas
+        series = MaquinaPerfil.normalizar_series(datos.get("serie"))
+        if datos.get("serie") and not series:
+            self.add_error("serie", "Escribe la serie como está en la placa de la máquina (letras y números).")
+        elif len(series) > (datos.get("cantidad") or 1):
+            self.add_error("serie", f"Escribiste {len(series)} series pero pusiste {datos.get('cantidad') or 1} "
+                                    "máquina(s). Sube la cantidad o quita una serie.")
+        return datos
 
 
 MaquinaFormSet = forms.inlineformset_factory(

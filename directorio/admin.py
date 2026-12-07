@@ -19,7 +19,8 @@ class ServicioAdmin(CatalogoAdmin):
 
 class MaquinaInline(admin.TabularInline):
     model = MaquinaPerfil
-    fields = ["tipo", "marca", "estado", "cantidad"]
+    fields = ["tipo", "marca", "estado", "cantidad", "serie", "serie_repetida"]
+    readonly_fields = ["serie_repetida"]  # Percy 07-12-2026: la serie completa solo la ve el equipo
     extra = 0
 
 
@@ -98,22 +99,37 @@ class DocumentoInline(admin.TabularInline):
 @admin.register(Verificacion)
 class VerificacionAdmin(admin.ModelAdmin):
     """Revisa los documentos: el recibo y el local deben coincidir con la zona de la ficha; las fotos, ser del local."""
-    list_display = ["perfil", "tipo_ficha", "estado", "num_maquinas", "num_personas", "sellos", "enviada", "vence"]
-    list_filter = ["estado", "perfil__tipo"]
-    search_fields = ["perfil__nombre"]
+    list_display = ["quien", "tipo_ficha", "estado", "num_maquinas", "num_personas", "sellos", "enviada", "vence"]
+    list_filter = ["estado", "perfil__tipo", "usuario__rol"]
+    list_select_related = ["perfil", "usuario"]
+    search_fields = ["perfil__nombre", "usuario__nombre"]
     raw_id_fields = ["perfil"]
-    readonly_fields = ["perfil", "enviada", "revisada", "revisada_por", "vence", "creado", "falta",
+    readonly_fields = ["perfil", "usuario", "series_repetidas", "enviada", "revisada", "revisada_por", "vence", "creado", "falta",
                        "capacidad_total", "capacidad_detalle", "sellos"]
-    fields = ["perfil", "estado", "nota", "num_maquinas", "num_personas", "permiso_fotos", "video_url",
+    fields = ["perfil", "usuario", "estado", "nota", "series_repetidas", "num_maquinas", "num_personas", "permiso_fotos", "video_url",
               "capacidad_total", "capacidad_detalle", "sellos", "falta",
               "enviada", "revisada", "revisada_por", "vence", "creado"]
     inlines = [DocumentoInline]
     actions = ["aprobar", "rechazar"]
     ordering = ["-enviada"]
 
+    @admin.display(description="ficha o cuenta")
+    def quien(self, obj):
+        return obj.nombre  # sin el celular (Ley 29733)
+
     @admin.display(description="tipo")
     def tipo_ficha(self, obj):
-        return obj.perfil.get_tipo_display()
+        return obj.tipo_display
+
+    @admin.display(description="series repetidas en otra ficha")
+    def series_repetidas(self, obj):
+        if not obj.perfil_id:
+            return "—"
+        filas = []
+        for m in obj.perfil.maquinas.filter(serie_repetida=True).select_related("tipo"):
+            otras = ", ".join(str(o.perfil) for o in m.otras_con_misma_serie().select_related("perfil")[:3])
+            filas.append(f"{m.tipo.nombre} ({m.serie}) también en: {otras}")
+        return "; ".join(filas) or "Ninguna"
 
     @admin.display(description="lo que falta")
     def falta(self, obj):

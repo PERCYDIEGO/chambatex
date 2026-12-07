@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.core.cache import cache
 from django.http import Http404, JsonResponse, QueryDict
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -486,10 +487,12 @@ def verificar(request):
     from . import verificacion as verif
     from .models import Verificacion
     perfil = verif.ficha_verificable(request.user)
-    if perfil is None:
+    if perfil is None and request.user.rol not in verif.ROLES_CUENTA:
         messages.info(request, "Primero crea tu ficha de taller, maquinista o proveedor. Después la verificas aquí.")
         return redirect("directorio:mi_ficha")
-    v = verif.de(perfil)
+    # Percy 07-12-2026: clientes y marcas también se verifican (DNI; la marca además su ficha RUC)
+    v = verif.de(perfil) if perfil is not None else verif.de_cuenta(request.user)
+    tipo_v = v.tipo
     volver = _volver_seguro(request)
     editable = v.estado in (Verificacion.Estado.BORRADOR, Verificacion.Estado.RECHAZADA)
     if request.method == "POST" and editable:
@@ -537,11 +540,11 @@ def verificar(request):
     lista = verif.checklist(v)
     return render(request, "directorio/verificar.html", {
         "perfil": perfil, "v": v, "lista": lista, "editable": editable, "volver": volver,
-        "listos": sum(1 for c in lista if c["listo"]), "opcionales": verif.OPCIONALES.get(perfil.tipo, []),
-        "docs_opcionales": [d for d in v.documentos.all() if d.tipo in {t for t, _ in verif.OPCIONALES.get(perfil.tipo, [])}],
-        "pide_permiso": perfil.tipo in (Tipo.TALLER, Tipo.PROVEEDOR, Tipo.MAQUINISTA),
-        "tiene_numeros": verif.tiene_numeros(perfil), "tiene_video": verif.tiene_video(perfil),
-        "maquinas": list(perfil.maquinas.filter(cantidad__gt=0).select_related("tipo").order_by("-cantidad", "tipo__nombre")),
+        "listos": sum(1 for c in lista if c["listo"]), "opcionales": verif.OPCIONALES.get(tipo_v, []),
+        "docs_opcionales": [d for d in v.documentos.all() if d.tipo in {t for t, _ in verif.OPCIONALES.get(tipo_v, [])}],
+        "pide_permiso": tipo_v in (Tipo.TALLER, Tipo.PROVEEDOR, Tipo.MAQUINISTA),
+        "tiene_numeros": verif.tiene_numeros(perfil), "tiene_video": verif.tiene_video(perfil), "tipo_v": tipo_v,
+        "maquinas": list(perfil.maquinas.filter(cantidad__gt=0).select_related("tipo").order_by("-cantidad", "tipo__nombre")) if perfil else [],
         "max_pdf": verif.MAX_PDF_MB, "max_por_tipo": verif.MAX_POR_TIPO,
     })
 
@@ -550,7 +553,7 @@ def verificar(request):
 @require_POST
 def verificar_quitar(request, pk):
     from .models import DocumentoVerificacion, Verificacion
-    doc = get_object_or_404(DocumentoVerificacion, pk=pk, verificacion__perfil__dueno=request.user)
+    doc = get_object_or_404(DocumentoVerificacion, Q(verificacion__perfil__dueno=request.user) | Q(verificacion__usuario=request.user), pk=pk)
     if doc.verificacion.estado not in (Verificacion.Estado.BORRADOR, Verificacion.Estado.RECHAZADA):
         messages.error(request, "Tu verificación ya está enviada: no se puede cambiar mientras la revisamos.")
     else:

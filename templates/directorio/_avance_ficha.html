@@ -1,0 +1,19 @@
+{# Percy 07-12-2026 («Lista para el dueño»): lo que le falta a su ficha para dar confianza, cada dato con su botón #}
+{% with av=perfil.avance_ficha %}{% if av.total %}
+<section class="avance-ficha{% if not av.faltan %} completa{% endif %}" aria-labelledby="avance-titulo">
+  <div class="avance-head">
+    <h2 id="avance-titulo"><i class="ph {% if av.faltan %}ph-clipboard-text{% else %}ph-seal-check{% endif %}" aria-hidden="true"></i>{% if av.faltan %}Tu ficha: {{ av.listos }} de {{ av.total }} datos{% else %}Tu ficha está completa{% endif %}</h2>
+    <progress max="{{ av.total }}" value="{{ av.listos }}" aria-labelledby="avance-titulo">{{ av.listos }} de {{ av.total }}</progress>
+  </div>
+  {% if av.faltan %}
+  <p class="small muted">Los clientes eligen al taller que muestra más. Completa lo que falta: te toma unos minutos{% if perfil.tipo != "tienda" %} y la verificación es opcional, pero te da el sello «Verificado»{% endif %}.</p>
+  <ul class="avance-lista" role="list">{% for d in av.faltan %}
+    <li><a class="avance-item" href="{{ d.url }}"><i class="ph {{ d.icono }}" aria-hidden="true"></i><span>{{ d.titulo }}{% if d.para %}<span class="small muted avance-para">{{ d.para }}</span>{% endif %}</span><i class="ph ph-caret-right avance-ir" aria-hidden="true"></i></a></li>
+  {% endfor %}</ul>
+  {% if av.listos %}<details class="avance-listos"><summary class="small"><i class="ph ph-caret-down" aria-hidden="true"></i>Ya tienes {{ av.listos }}</summary>
+    <ul class="avance-ok small" role="list">{% for d in av.datos %}{% if d.listo %}<li><i class="ph-fill ph-check-circle" aria-hidden="true"></i>{{ d.titulo }}</li>{% endif %}{% endfor %}</ul></details>{% endif %}
+  {% else %}
+  <p class="small muted">Tienes todos los datos que miran los clientes. Mantén tus fotos y máquinas al día.</p>
+  {% endif %}
+</section>
+{% endif %}{% endwith %}

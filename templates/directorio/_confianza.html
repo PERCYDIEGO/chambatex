@@ -1,0 +1,30 @@
+{# Percy 07-12-2026 («la idea es que todos puedan verificarse para que den confianza»): qué comprobó ChambaTex, qué declaró #}
+{# el dueño y qué falta. Nunca el recibo ni la serie completa: solo el sello y los últimos 4 dígitos (Ley 29733). #}
+{# Council 07-12: primero lo comprobado, luego lo que dice el dueño y al final, neutro, lo que falta. Escudo = revisado por #}
+{# ChambaTex; check = celular. #}
+{% with vv=perfil.verificacion_o_none av=perfil.avance_ficha maqs=perfil.maquinas.all %}
+<section class="sect confianza" aria-labelledby="t-confianza">
+  <h2 id="t-confianza"><i class="ph ph-shield-check" aria-hidden="true"></i> Confianza</h2>
+  <ul class="confianza-lista" role="list">
+    {% if vv.vigente %}{% for s in vv.sellos %}{% if s.logrado %}
+    <li class="ok"><i class="ph-fill ph-shield-check" aria-hidden="true"></i><span><b>{{ s.titulo }}</b><span class="small muted">Revisado por {{ sitio.nombre_sitio }}{% if s.detalle %} · {{ s.detalle }}{% endif %}</span></span></li>
+    {% endif %}{% endfor %}{% endif %}
+    {% if perfil.verificado %}<li class="ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i><span><b>Celular verificado</b><span class="small muted">Entró con un código por SMS</span></span></li>{% endif %}
+    {% if perfil.tipo != "maquinista" %}
+    {% if perfil.trabajadores %}<li class="dice"><i class="ph ph-users-three" aria-hidden="true"></i><span><b>{{ perfil.trabajadores }} persona{{ perfil.trabajadores|pluralize }} trabajando</b><span class="small muted">{% if vv.sello_personal %}Comprobado con fotos{% else %}Lo dice el dueño{% endif %}</span></span></li>{% endif %}
+    {% if perfil.direccion %}<li class="dice"><i class="ph ph-map-pin" aria-hidden="true"></i><span><b>{% if perfil.mostrar_direccion %}{{ perfil.direccion }}{% else %}Local en {{ perfil.zona.nombre|default:"Lima" }}{% endif %}</b><span class="small muted">{% if vv.sello_direccion %}Dirección comprobada con recibo{% else %}Registró su dirección{% if not perfil.mostrar_direccion %} (la muestra al cerrar trato){% endif %}{% endif %}</span></span></li>{% endif %}
+    {% if maqs %}{% with total=perfil.total_maquinas con_foto=perfil.maquinas_con_foto con_serie=perfil.maquinas_con_serie %}<li class="dice"><i class="ph ph-gear" aria-hidden="true"></i><span><b>{{ total }} máquina{{ total|pluralize }} registrada{{ total|pluralize }}</b><span class="small muted">{% if con_foto %}{{ con_foto }} con foto{% else %}Sin fotos todavía{% endif %}{% if con_serie %} · {{ con_serie }} con n.º de serie{% endif %}</span></span></li>{% endwith %}{% endif %}
+    {% endif %}
+    {% if vv.vigente %}{% for s in vv.sellos %}{% if not s.logrado %}
+    <li class="falta"><i class="ph ph-shield-warning" aria-hidden="true"></i><span><b>{{ s.titulo }}</b><span class="small muted">Todavía no lo comprobamos</span></span></li>
+    {% endif %}{% endfor %}{% elif perfil.tipo != "tienda" %}
+    <li class="falta"><i class="ph ph-shield-warning" aria-hidden="true"></i><span><b>{% if vv.estado == "revision" %}Verificación en revisión{% elif perfil.tipo == "maquinista" %}Aún no verificó su DNI{% else %}Aún no verificó su local{% endif %}</b><span class="small muted">{% if vv.estado == "revision" %}Envió sus documentos y los estamos revisando.{% elif es_dueno %}<a href="{% url 'directorio:verificar' %}">Verifícalo gratis</a>: te da el sello «Verificado».{% elif perfil.tipo == "maquinista" %}No nos mostró su DNI ni su recibo de luz o agua.{% else %}No nos mostró el recibo de luz o agua de su local.{% endif %}</span></span></li>
+    {% endif %}
+  </ul>
+  {% if av.faltan_texto and not es_dueno %}
+  <p class="small muted confianza-falta"><i class="ph ph-info" aria-hidden="true"></i><span>Todavía no muestra {{ av.faltan_texto }}. Antes de un pedido grande, <a href="#contactar">pregúntale por mensaje</a>.</span></p>
+  {% elif es_dueno and av.faltan %}
+  <p class="small confianza-falta"><i class="ph ph-info" aria-hidden="true"></i><span>Así ven los clientes tu ficha. <a href="#avance-titulo">Completa lo que falta</a> para que confíen más.</span></p>
+  {% endif %}
+</section>
+{% endwith %}

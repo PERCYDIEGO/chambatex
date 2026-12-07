@@ -277,8 +277,15 @@ class VerificacionTests(TestCase):
         self.assertIn("Tu DNI", html)
         self.assertNotIn("Personas que trabajan", html)
 
-    def test_cliente_sin_ficha_va_a_mi_ficha(self):
+    def test_cliente_sin_ficha_se_verifica_con_su_cuenta(self):
+        # Percy 07-12-2026: «que todos puedan verificarse… cliente etc.» (antes se lo mandaba a Mi ficha)
         self.client.force_login(self.cliente)
+        r = self.client.get(reverse("directorio:verificar"))
+        self.assertContains(r, "Verifica tu cuenta")
+
+    def test_tienda_sin_ficha_verificable_va_a_mi_ficha(self):
+        tienda = Usuario.objects.create_user("955000279", "Tienda Sol", rol="tienda")
+        self.client.force_login(tienda)
         r = self.client.get(reverse("directorio:verificar"))
         self.assertRedirects(r, reverse("directorio:mi_ficha"), fetch_redirect_response=False)
 

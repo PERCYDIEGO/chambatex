@@ -24,6 +24,17 @@ from cuentas.verificacion import celular_verificado, pedir_verificacion
 from .servicios import conversaciones_de, hay_bloqueo, marcar_leido, obtener_o_crear_directa
 
 
+def _verif_de(usuario):
+    """Percy 07-12-2026: el sello de quien te escribe (taller, maquinista, cliente o marca)."""
+    if not usuario:
+        return None
+    from directorio import verificacion as verif
+    try:
+        return verif.de_usuario(usuario)
+    except Exception:  # noqa: BLE001 - el sello nunca rompe el chat
+        return None
+
+
 @login_required
 def bandeja(request):
     convs = list(conversaciones_de(request.user))
@@ -110,7 +121,7 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
             "propuesta_form": propuesta_form or PropuestaForm(initial=_inicial_propuesta(conv)),
             "abrir_propuesta": propuesta_form is not None or request.GET.get("proponer") == "1",
             "yo_comparto": bool(yo and yo.comparte_whatsapp), "otro_comparte": bool(otro and otro.comparte_whatsapp),
-            "ficha_otro": ficha_otro, "verif_pend": verif_pend, "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
+            "ficha_otro": ficha_otro, "verif_pend": verif_pend, "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
             # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
             "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
                                 .order_by("-creado", "-id").first() if otro_u else None)}

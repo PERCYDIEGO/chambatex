@@ -13,7 +13,8 @@
       {% if s.nota %}<p class="small nov-nota"><i class="ph ph-info" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
       {% if s.items %}
       <ul class="nov-lista">
-        {% for i in s.items %}<li><a href="{{ i.url }}"><span class="nov-tit">{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }} · <time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time></span></a></li>{% endfor %}
+        {% for i in s.items %}{% if s.clave != "confianza" or forloop.counter <= 3 %}<li><a href="{{ i.url }}"><span class="nov-tit">{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }}{% if s.clave != "confianza" %}{% if i.sub %} · {% endif %}<time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time>{% endif %}</span></a></li>{% endif %}{% endfor %}
+        {% if s.clave == "confianza" and s.items|length > 3 %}<li class="nov-mas small muted">y {{ s.items|length|add:"-3" }} dato{{ s.items|length|add:"-3"|pluralize }} más</li>{% endif %}
       </ul>
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
       <a class="btn-link nov-todos" href="{{ s.url_todos }}">{% if s.n > s.items|length %}Ver los {{ s.n }} nuevos y el resto{% else %}{{ s.texto_todos }}{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>

@@ -33,7 +33,7 @@ class FichaCompletaTests(TestCase):
 
     def test_ficha_muestra_trabajadores_y_oculta_direccion(self):
         r = self.client.get(self.p.get_absolute_url())
-        self.assertContains(r, "trabajan aquí")
+        self.assertContains(r, "8 personas trabajando")  # va en «Confianza» desde el 07-12-2026
         self.assertNotContains(r, "Jr. Prueba 123")
         Perfil.objects.filter(pk=self.p.pk).update(mostrar_direccion=True)
         self.assertContains(self.client.get(self.p.get_absolute_url()), "Jr. Prueba 123")

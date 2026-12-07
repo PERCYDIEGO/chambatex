@@ -141,7 +141,7 @@ dialog.hoja-chat:not([open]){display:none}
     <a class="chat-atras" href="{% url 'chat:bandeja' %}" aria-label="Volver" data-volver><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
     <span class="chat-av" aria-hidden="true">{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
     <div class="chat-quien">
-      <h1>{{ nombre_ui }}</h1>
+      <h1>{{ nombre_ui }}{% if verif_otro.vigente %} <span class="badge badge-ok sello-verif"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>{% if not verif_otro.perfil_id %}{% if verif_otro.sello_ruc %}Marca verificada{% else %}Cliente verificado{% endif %}{% else %}Verificado{% endif %}</span>{% endif %}</h1>
       {% if conv.aviso %}<a href="{% url 'avisos:detalle' conv.aviso.pk %}">Sobre: {{ conv.aviso.titulo }}</a>
       {% elif conv.perfil %}<a href="{{ conv.perfil.get_absolute_url }}">{{ conv.perfil|nombre_tipo }} · {{ conv.perfil.zona.nombre|default:"Lima" }}{% if conv.perfil.num_resenas %} · {{ conv.perfil.promedio|puntaje }} ★{% endif %}</a>
       {% elif ficha_otro %}<a href="{{ ficha_otro.get_absolute_url }}">Ver su ficha</a>{% endif %}

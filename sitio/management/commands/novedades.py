@@ -114,7 +114,7 @@ class Command(BaseCommand):
                 marca_wa = max([m for m in (fila.vistas_en, fila.whatsapp_avisado) if m], default=None)
                 momento_wa = timezone.now()
                 secs_wa = novedades.secciones(u, novedades.desde_para(u, marca_wa))
-                n_wa = sum(x["n"] for x in secs_wa)
+                n_wa = sum(x["n"] for x in secs_wa if x.get("clave") != "confianza")  # el recordatorio va solo por la campanita y el push
                 if n_wa and not simular:
                     texto = novedades.texto_aviso(u, n_wa, secs_wa)["body"]
                     if whatsapp.enviar_plantilla(u.celular, [(u.nombre or "").split(" ")[0] or "hola", texto,
@@ -139,11 +139,20 @@ class Command(BaseCommand):
             n = sum(x["n"] for x in secs)
             if not n:
                 continue
+            solo_confianza = all(x.get("clave") == "confianza" for x in secs if x["n"])
             avisados.append({"usuario": u.pk, "n": n})
             if simular:
                 continue
             datos = novedades.texto_aviso(u, n, secs)
+            if solo_confianza:  # Percy 07-12-2026: recordatorio semanal de completar la ficha o verificarse
+                conf = next(x for x in secs if x.get("clave") == "confianza")
+                datos = {"title": datos["title"], "url": conf["url_todos"],
+                         "body": (f"A tu ficha le faltan {conf['n']} dato{'s' if conf['n'] != 1 else ''}: "
+                                  f"{conf['items'][0]['titulo'].lower()}{' y más' if conf['n'] > 1 else ''}. "
+                                  "Los clientes eligen al que muestra más.") if conf["titulo"] == "Completa tu ficha"
+                                 else conf["items"][0]["titulo"] + ": los talleres responden primero a quien está verificado."}
             if sum(mandar(s, datos) for s in SuscripcionPush.objects.filter(usuario=u)):
                 enviados += 1
-                Novedad.objects.update_or_create(usuario=u, defaults={"avisado_en": momento})
+                extra = {"ficha_recordada": momento} if any(x.get("clave") == "confianza" and x["n"] for x in secs) else {}
+                Novedad.objects.update_or_create(usuario=u, defaults={"avisado_en": momento, **extra})
         self.stdout.write(json.dumps({"enviados": enviados, "whatsapp": por_whatsapp, "con_novedades": len(avisados), "simulado": simular}))

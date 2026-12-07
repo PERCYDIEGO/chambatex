@@ -53,5 +53,5 @@ class PestanaClientesTests(TestCase):
         self.assertIn("pedido de clientes en Avisos", html)
         self.assertNotIn('<i class="ph ph-t-shirt" aria-hidden="true"></i>Clientes', html)
         lista = self.client.get("/avisos/?tipo=taller").content.decode()
-        self.assertIn("Clientes que buscan taller", lista)
+        self.assertIn("Busco taller: clientes que buscan", lista)
         self.assertIn("Busco taller para 300 polos", lista)

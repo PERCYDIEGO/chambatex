@@ -397,8 +397,8 @@ def items_talleres(categoria="maquina"):
         salida.append(Item(clave=f"m{m.pk}", titulo=" ".join(x for x in (m.tipo.nombre, m.marca) if x),
                            url=p.get_absolute_url(), tipos=[m.tipo.slug], marca=m.marca, estado=m.estado,
                            zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
-                           foto=_media(p.avatar.name) if p.avatar else "", fecha=p.actualizado,
-                           vendedor="taller", vendedor_nombre=p.nombre, perfil=p, tiene_whatsapp=p.tiene_whatsapp,
+                           foto=_media(m.foto.name) if m.foto else (_media(p.avatar.name) if p.avatar else ""),
+                           fecha=p.actualizado, vendedor="taller", vendedor_nombre=p.nombre, perfil=p, tiene_whatsapp=p.tiene_whatsapp,
                            texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
                            detalle=f"{m.cantidad} en el taller" if m.cantidad > 1 else "",
                            destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora)))

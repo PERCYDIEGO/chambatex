@@ -88,7 +88,7 @@ class FiltrosYOrdenAvisosTests(TestCase):
         self.assertContains(r, 'aria-label="Ordenar avisos"')
         self.assertContains(r, "Mejor calificados")
         self.assertContains(r, "Publicado el")
-        self.assertContains(r, "Datos de la ficha actualizados")
+        self.assertContains(r, "ficha actualizada")  # council UI 07-12-2026: texto más corto y en gris
         self.assertContains(r, '<time datetime="')
         self.assertEqual(r.context["pagina"].object_list[0].pk, mejor.pk)
 

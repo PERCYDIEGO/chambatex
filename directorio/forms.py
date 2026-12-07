@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.utils.safestring import mark_safe
 
@@ -20,11 +22,29 @@ AVATAR_GRUPOS = (
 )
 
 CAMPOS_POR_TIPO = {
-    Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "prendas", "capacidad_semana", "pedido_minimo", "anios_experiencia", "busca_personal", *AVATAR_FIELDS],
+    Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "trabajadores", "prendas", "capacidad_semana", "pedido_minimo",
+                  "anios_experiencia", "direccion", "mostrar_direccion", "busca_personal", *AVATAR_FIELDS],
     Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
-    Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "prendas", "pedido_minimo", "entrega", "anios_experiencia", *AVATAR_FIELDS],
-    Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "entrega", "anios_experiencia", *AVATAR_FIELDS],
+    Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "trabajadores", "prendas", "pedido_minimo", "entrega",
+                     "anios_experiencia", "direccion", "mostrar_direccion", *AVATAR_FIELDS],
+    Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "trabajadores", "entrega", "anios_experiencia",
+                  "direccion", "mostrar_direccion", *AVATAR_FIELDS],
 }
+
+# Percy 07-12-2026: «indícale un ejemplo de cómo debe ir para que no lo coloque como aviso»
+EJEMPLOS_DESCRIPCION = {
+    Tipo.TALLER: "Ej.: Somos un taller de 8 personas en Gamarra. Confeccionamos polos, poleras y buzos en algodón y franela. "
+                 "Tenemos 6 rectas, 4 remalladoras y 2 recubridoras. Trabajamos desde 300 prendas y entregamos en 10 días.",
+    Tipo.MAQUINISTA: "Ej.: Soy remalladorista con 6 años de experiencia en polos y poleras. Manejo remalladora de 4 y 5 hilos "
+                     "y recubridora. Trabajo a destajo o por jornal en SJL o Gamarra.",
+    Tipo.PROVEEDOR: "Ej.: Hacemos estampado en serigrafía y DTF para polos y poleras, desde 50 prendas. Entregamos en 3 días "
+                    "en La Victoria.",
+    Tipo.TIENDA: "Ej.: Vendemos máquinas rectas y remalladoras nuevas y usadas, con garantía y repuestos. Atendemos en Gamarra "
+                 "de lunes a sábado.",
+}
+# frases de aviso, no de descripción: «se necesita costurera», «busco remallador», «necesito personal», «urgente»
+RE_AVISO = re.compile(r"\b(se\s+necesita|se\s+busca|se\s+requiere|se\s+solicita|requiero|busco\s+(trabajo|chamba|empleo)|busco\s+(personal|costurer|remallador|recubridor|operari|ayudante|taller|cliente)"
+                      r"|necesito\s+(personal|costurer|remallador|operari|ayudante)|urgente\s*:?\s*(se\s+)?(necesita|busca|requiere))", re.I)
 
 TIPO_FICHA_OPCIONES = (  # mismos tipos e íconos que «¿Qué haces en el rubro?» de la bienvenida
     ("maquinista", "Maquinista, muestrista u otro oficio", "ph-needle", "Recta, remalle, corte, muestras…"),
@@ -67,7 +87,7 @@ class PerfilForm(forms.ModelForm):
                   "busca_personal": "¿Buscas personal ahora?"}
 
     # Council móvil 18-11-2026: lo mínimo arriba; el resto se abre en «Completa tu ficha».
-    BASICOS = ("avatar", "nombre", "zona", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
+    BASICOS = ("avatar", "nombre", "zona", "descripcion", "trabajadores", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
 
     def __init__(self, *args, tipo, **kwargs):
         super().__init__(*args, **kwargs)
@@ -83,7 +103,9 @@ class PerfilForm(forms.ModelForm):
             self.fields["especialidad"].empty_label = "Elige tu oficio principal"
         if "disponibilidad" in self.fields:  # council 27-11-2026: sin el «---------» de Django
             self.fields["disponibilidad"].choices = [("", "Sin indicar")] + [c for c in self.fields["disponibilidad"].choices if c[0]]
-        textos = {"descripcion": ("¿Qué haces mejor?", "Ej.: polos en algodón, remalle fino, entregas a tiempo."),
+        textos = {"descripcion": ({Tipo.MAQUINISTA: "Descripción de tu trabajo", Tipo.TIENDA: "Qué vendes y cómo atiendes"}.get(tipo, "Descripción de tu negocio"), ""),
+                  "trabajadores": ("¿Cuántas personas trabajan contigo?", "Ej.: 8"),
+                  "direccion": ("Dirección del local", "Ej.: Jr. Gamarra 1050, galería El Rey, stand 214"),
                   "capacidad_semana": ("¿Cuántas prendas sacas a la semana?", ""),
                   "pedido_minimo": ("¿Desde cuántas prendas aceptas un pedido?", ""),
                   "anios_experiencia": ("¿Cuántos años tienes en el rubro?", "")}
@@ -92,7 +114,17 @@ class PerfilForm(forms.ModelForm):
                 self.fields[campo].label = etiqueta
                 if ayuda:
                     self.fields[campo].widget.attrs.setdefault("placeholder", ayuda)
-        for campo in ("capacidad_semana", "pedido_minimo", "anios_experiencia"):
+        if "descripcion" in self.fields:
+            self.fields["descripcion"].help_text = ("Cuenta quién eres y qué haces, para que te elijan. Así se ve una buena descripción: "
+                                                    + EJEMPLOS_DESCRIPCION[tipo].removeprefix("Ej.: ") + " — No es un aviso: si ahora buscas "
+                                                    "personal o clientes, publícalo en Avisos y saldrá en tu ficha como «Lo que busca ahora».")
+            self.fields["descripcion"].widget.attrs["placeholder"] = "Quién eres, qué haces y con qué máquinas" if tipo != Tipo.MAQUINISTA else "Tu oficio, experiencia y dónde trabajas"
+            self.fields["descripcion"].widget.attrs["rows"] = 5
+        if "direccion" in self.fields:
+            self.fields["direccion"].help_text = "Sirve para verificar tu local. Solo se muestra si marcas la casilla de abajo."
+        if "mostrar_direccion" in self.fields:
+            self.fields["mostrar_direccion"].label = "Mostrar mi dirección exacta en la ficha (si no, solo se ve el distrito)"
+        for campo in ("capacidad_semana", "pedido_minimo", "anios_experiencia", "trabajadores"):
             if campo in self.fields:  # teclado de solo números en el celular
                 self.fields[campo].widget.attrs.update({"inputmode": "numeric", "pattern": "[0-9]*"})
         for campo in ("zona", "especialidad"):
@@ -115,6 +147,16 @@ class PerfilForm(forms.ModelForm):
             self.fields["otros_oficios"].label = "¿Haces otros oficios?"
             self.fields["otros_oficios"].help_text = "Toca todos los que también sabes hacer. Tu oficio principal ya cuenta y no sale aquí."
             self.fields["otros_oficios"].widget.attrs.update({"class": "tags-prenda oficios-extra"})
+
+    def clean_descripcion(self):
+        texto = self.cleaned_data.get("descripcion", "")
+        if RE_AVISO.search(texto):
+            raise forms.ValidationError("Eso parece un aviso («se necesita…», «busco…»). Aquí cuenta quién eres y qué haces; "
+                                        "lo que buscas ahora publícalo en Avisos y saldrá en tu ficha.", code="aviso")
+        from avisos.views import RE_CELULAR
+        if RE_CELULAR.search(texto):
+            raise forms.ValidationError("Quita el celular del texto: te escriben por Mensajes o WhatsApp desde tu ficha.", code="celular")
+        return texto
 
     def basicos(self):
         return [self[c] for c in self.fields if c in self.BASICOS and c != "avatar"]
@@ -172,11 +214,12 @@ class PerfilForm(forms.ModelForm):
 class MaquinaPerfilForm(forms.ModelForm):
     class Meta:
         model = MaquinaPerfil
-        fields = ["tipo", "marca", "estado", "cantidad", "en_venta"]
+        # Percy 07-12-2026: las máquinas de la ficha son las que TIENE (con su foto); venderlas va en Avisos
+        fields = ["tipo", "marca", "estado", "cantidad", "foto"]
         labels = {"tipo": "Tipo de máquina", "marca": "Marca", "estado": "Estado", "cantidad": "Cantidad",
-                  "en_venta": "¿Esta máquina está en venta?"}
+                  "foto": "Foto de la máquina"}
         widgets = {"cantidad": forms.NumberInput(attrs={"min": 1, "inputmode": "numeric"}),
-                   "en_venta": forms.CheckboxInput(attrs={"class": "form-checkbox"})}
+                   "foto": forms.ClearableFileInput(attrs={"accept": "image/*", "data-comprimir": "1280", "data-max-fotos": "1"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

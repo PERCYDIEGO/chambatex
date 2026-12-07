@@ -1822,3 +1822,16 @@ document.addEventListener("click", function (e) {
       .finally(function () { quitar.disabled = false; quitar.removeAttribute("aria-busy"); });
   });
 })();
+
+/* Claude 07-12-2026: Mi ficha, cuántas fotos eligió en cada botón (local, máquinas, trabajos) */
+document.addEventListener("change", function (e) {
+  var i = e.target;
+  if (!i.matches || !i.matches('input[type=file][name^="fotos_"]')) return;
+  var estado = document.getElementById("fotos-estado");
+  if (!estado) return;
+  var partes = [];
+  document.querySelectorAll('input[type=file][name^="fotos_"]').forEach(function (x) {
+    if (x.files && x.files.length) partes.push(x.files.length + " de " + (document.querySelector('label[for="' + x.id + '"]').textContent.trim().replace(/^Fotos (de |del )?/, "").toLowerCase()));
+  });
+  estado.textContent = partes.length ? "Elegiste " + partes.join(", ") + ". Se suben al guardar." : "";
+});

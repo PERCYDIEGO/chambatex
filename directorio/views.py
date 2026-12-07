@@ -65,6 +65,9 @@ def explorar(request, ruta="talleres"):
     pagina = Paginator(lista if productos else b.resultados(), POR_PAGINA).get_page(request.GET.get("pagina"))
     if productos:
         pagina.object_list = armar_productos(pagina.object_list)
+    else:
+        pagina.object_list = list(pagina.object_list)
+        _poner_aviso_ahora(pagina.object_list)
     grupos = b.grupos()
     chips, frecuentes = b.chips(grupos), b.frecuentes(grupos, request.GET)
     # Claude 29-11-2026 (council UI): un filtro activo que ya sale como pastilla rápida con su × no se repite en «Filtros activos»
@@ -129,6 +132,22 @@ def productos_tienda(b):
             return sorted(lista, key=lambda r: r[1] is not None and not datos.get((r[0], r[1])))
         lista.extend(fila)
         vuelta += 1
+
+
+def _poner_aviso_ahora(perfiles):
+    """Percy 07-12-2026: en la tarjeta del Directorio, lo que la ficha busca ahora (su aviso vigente más nuevo,
+    que no sea «busca personal»: ese ya sale como «Busca: …»). Una sola consulta para toda la página."""
+    from django.db.models import Q
+    from avisos.models import Aviso
+    duenos = {p.dueno_id: p for p in perfiles if p.dueno_id}
+    por_pk = {p.pk: p for p in perfiles if p.dueno_id}
+    if not duenos:
+        return
+    for a in (Aviso.vigentes().filter(Q(autor_id__in=duenos) | Q(perfil__in=list(duenos.values())))
+              .exclude(tipo=Aviso.Tipo.PERSONAL).order_by("-creado").only("pk", "titulo", "tipo", "autor_id", "perfil_id")):
+        p = por_pk.get(a.perfil_id) if a.perfil_id else duenos.get(a.autor_id)  # QA: con 2 fichas, cada aviso a la suya
+        if p is not None and not hasattr(p, "aviso_ahora"):
+            p.aviso_ahora = a
 
 
 def _es_maquina(c):
@@ -256,7 +275,8 @@ def mi_ficha(request):
         archivos = None if cambio_tipo else (request.FILES or None)
         form = PerfilForm(datos, archivos, instance=perfil, tipo=tipo,
                           initial=None if perfil else {"nombre": usuario.nombre})
-        maquinas = MaquinaFormSet(datos, instance=perfil, prefix="maquinas") if tipo in (Tipo.TALLER, Tipo.TIENDA) else None
+        maquinas = (MaquinaFormSet(datos, archivos, instance=perfil, prefix="maquinas")
+                    if tipo in (Tipo.TALLER, Tipo.TIENDA, Tipo.PROVEEDOR) else None)
     avatar_viejo = perfil.avatar.name if perfil and perfil.avatar else ""
     if form and not cambio_tipo and request.method == "POST" and form.is_valid() and (maquinas is None or maquinas.is_valid()):
         nombre_antes = perfil.nombre if perfil else None
@@ -271,11 +291,18 @@ def mi_ficha(request):
             messages.info(request, "Como cambiaste el nombre, tu ficha tiene una dirección nueva. Los enlaces antiguos siguen funcionando.")
         if avatar_viejo and avatar_viejo != (nuevo.avatar.name or ""):
             nuevo.avatar.storage.delete(avatar_viejo)  # «Quitar foto» o foto nueva: la anterior deja de estar en línea
-        fotos = request.FILES.getlist("fotos")[: max(0, 6 - nuevo.fotos.count())]
-        errores = 0
-        for i, f in enumerate(fotos):
+        # Percy 07-12-2026: fotos del local, de las máquinas y de trabajos hechos (hasta 12 en total)
+        base = nuevo.fotos.count()
+        errores, libres = 0, max(0, 12 - base)
+        subidas = [(FotoPerfil.Tipo.TRABAJOS, f) for f in request.FILES.getlist("fotos")]
+        claves = [FotoPerfil.Tipo.TRABAJOS] if tipo == Tipo.MAQUINISTA else FotoPerfil.Tipo.values  # el maquinista no tiene local
+        for clave in claves:
+            subidas += [(clave, f) for f in request.FILES.getlist(f"fotos_{clave}")]
+        if len(subidas) > libres:
+            messages.warning(request, f"Solo entran 12 fotos: {len(subidas) - libres} no se subieron. Quita alguna para poner otras.")
+        for i, (clave, f) in enumerate(subidas[:libres]):
             try:
-                FotoPerfil.objects.create(perfil=nuevo, imagen=f, orden=nuevo.fotos.count() + i)
+                FotoPerfil.objects.create(perfil=nuevo, imagen=f, tipo=clave, orden=base + i)
             except Exception:
                 errores += 1
         if errores:

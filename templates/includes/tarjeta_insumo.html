@@ -2,11 +2,11 @@
    El título es el insumo (rubro + detalle, igual en todas para comparar), debajo la frase del vendedor,
    y el contacto en la misma tarjeta (WhatsApp, Mensajes o su publicación). Toda la tarjeta abre el detalle; el botón de
    contacto queda encima (no va un botón dentro de un enlace). El celular nunca va en el HTML: pasa por /contactar/. {% endcomment %}
-<article class="card card-producto card-insumo{% if not item.foto %} card-sin-foto{% endif %}" aria-labelledby="ins-{{ item.clave }}">
+<article class="card card-producto card-insumo{% if item.destacado %} card-destacada{% endif %}{% if not item.foto %} card-sin-foto{% endif %}" aria-labelledby="ins-{{ item.clave }}">
     <div class="thumb{% if item.foto %} thumb-anuncio{% else %} sin-foto{% endif %}" {% if item.foto %}style="--img:url('{{ item.foto }}')"{% else %}style="--h:220"{% endif %}>
       {% if item.foto %}<img src="{{ item.foto }}" alt="" loading="lazy" decoding="async">{% if not item.aviso %}<span class="thumb-fuente" aria-hidden="true">Foto de su anuncio</span>{% endif %}
       {% else %}<span class="sin-foto-txt" aria-hidden="true"><i class="ph ph-package icono"></i><span class="rotulo">Sin foto</span></span>{% endif %}
-      {% if item.destacado %}<span class="badge badge-brand thumb-badge"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>{% endif %}
+      {% if item.destacado %}<span class="badge badge-brand badge-destacado-oro thumb-badge"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>{% endif %}
     </div>
     <div class="card-body">
       <h3 class="card-title" id="ins-{{ item.clave }}"><a class="card-enlace" href="{{ item.url }}">{{ item.titulo|sin_gritos|default:"Insumo en venta" }}</a></h3>

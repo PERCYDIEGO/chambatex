@@ -238,8 +238,10 @@ def lista(request):
         # al cambiar de tipo se quitan los filtros del tipo anterior (marca, oficio…): solo se conserva la búsqueda
         url_tipo = "?" + urlencode({k: val for k, val in (("tipo", v), ("q", q)) if val})
         if v == Aviso.Tipo.TALLER:  # Percy 07-12-2026: «Busco taller» son los CLIENTES (marcas que buscan taller)
-            e = "Clientes"
+            e = "Busco taller (clientes)"  # Percy: «en avisos no veo busco taller»
         tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose, "url": url_tipo})
+    # council UX 07-12-2026: en el celular «Busco taller (clientes)» va justo después de «Todos», no fuera de la pantalla
+    tipos_lateral.sort(key=lambda t: t["valor"] != Aviso.Tipo.TALLER)
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,

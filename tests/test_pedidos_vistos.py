@@ -80,7 +80,7 @@ class PedidosVistosTests(TestCase):
         self.assertIn(">1</span> cliente buscando taller", html)
         self.assertIn("1,200 prendas", html)
         self.assertIn("Gamarra", html)
-        self.assertIn("Hace 3 h", html)
+        self.assertIn("hace 3 h", html)  # 07-12-2026: fecha y hora, luego «· hace 3 h»
         self.assertIn(f"/avisos/pedido/{p.pk}/", html)  # portada → detalle
         self.assertNotIn("987654321", html)
         html = self.client.get(f"/avisos/pedido/{p.pk}/").content.decode()  # dentro: detalle y acciones

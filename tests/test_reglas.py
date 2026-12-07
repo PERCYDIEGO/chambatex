@@ -571,7 +571,7 @@ class TipoFichaMiFichaTests(TestCase):
                          (tipo.pk, "Juki", "usada", 2))
 
         html = self.client.get(self.url).content.decode()
-        self.assertIn("Más máquinas", html)
+        self.assertIn("Las máquinas que tienes", html)  # Percy 07-12-2026
         self.assertIn('value="Juki"', html)
         self.assertIn("data-maquina-anadir", html)
 
@@ -1014,7 +1014,8 @@ class FormularioFichaMovilTest(TestCase):
         f = PerfilForm(tipo="taller")
         self.assertEqual(list(f.fields)[:4], ["avatar", "nombre", "zona", "descripcion"])
         self.assertTrue(f.fields["zona"].required)
-        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "prendas"])
+        # Percy/council 07-12-2026: descripción y trabajadores arriba, antes de prendas y máquinas
+        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "descripcion", "trabajadores", "prendas"])
         self.assertIn("anios_experiencia", [c.name for c in f.extras()])
         self.assertEqual(f.fields["pedido_minimo"].widget.attrs.get("inputmode"), "numeric")
         self.assertTrue(PerfilForm(tipo="tienda").fields["rubros"].required)
@@ -1372,7 +1373,8 @@ class CatalogoTiendaTests(TestCase):
 
         html = self.client.get("/").content.decode()
         # 30-11-2026: portada en 5 bloques; máquinas e insumos siguen separados en «También en ChambaTex»
-        self.assertIn('href="/maquinas/', html)
+        # Percy 07-12-2026: el atajo «Busco máquina» lleva a los avisos de máquinas en venta
+        self.assertIn('href="/avisos/?tipo=venta&amp;categoria=maquina"', html)
         self.assertIn('/tiendas/', html)
         self.assertIn('?rubro=telas', html)
 

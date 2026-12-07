@@ -133,7 +133,8 @@ def _portada_real():
                                                   & Q(tiendas__tipo=Tipo.TIENDA)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
             "mas_taller": _mas_para_tu_taller(),
-            "n_maquinas": len(items_talleres()),  # Percy 07-12-2026: máquinas de talleres registrados, no ventas
+            # Percy 07-12-2026: el atajo «Busco máquina» lleva a los avisos de máquinas en venta (council UX: el número dice lo mismo)
+        "n_maquinas": Aviso.vigentes().filter(tipo="venta", categoria="maquina").count(),
             "n_personal": Perfil.objects.registrados().filter(tipo=Tipo.MAQUINISTA).count(),  # atajo «Busco personal»
             # Fotos para atajos (council 04-12-2026 BLOQUEANTE)
             "atajos": {

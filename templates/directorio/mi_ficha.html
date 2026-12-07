@@ -63,15 +63,15 @@
     {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
     {% if maquinas %}
     <fieldset class="maquinas-editor" data-tour="ficha-maquinas">
-      <legend class="field-label">Más máquinas <span class="muted small">(opcional)</span></legend>
-      <p class="hint">Si tienes varias, agrégalas: tipo, marca y estado ayudan a que te encuentren.</p>
+      <legend class="field-label">Las máquinas que tienes <span class="muted small">(opcional)</span></legend>
+      <p class="hint">Agrega cada tipo con su marca, cuántas tienes y una foto: los clientes buscan talleres por la máquina que su prenda necesita. ¿Quieres vender una? Eso va en Avisos.</p>
       {{ maquinas.management_form }}
       {% for e in maquinas.non_form_errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
       <div class="maquinas-list" data-maquinas>
         {% for maq in maquinas %}
         <div class="maquina-fila">
           {% for e in maq.non_field_errors %}<span class="error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</span>{% endfor %}
-          <div class="maquina-campos">{% for campo in maq %}{% if campo.name != "DELETE" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
+          <div class="maquina-campos">{% for campo in maq %}{% if campo.is_hidden %}{{ campo }}{% elif campo.name != "DELETE" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
           {% if maq.instance.pk %}<label class="check-line small maquina-borrar">{{ maq.DELETE }} Quitar</label>{% endif %}
         </div>
         {% endfor %}
@@ -83,20 +83,30 @@
       <summary class="btn btn-block"><i class="ph ph-plus-circle" aria-hidden="true"></i>Completa tu ficha (opcional)</summary>
       <p class="hint" style="margin:8px 0 4px">Mientras más datos, más te escriben. Puedes llenarlo después.</p>
       {% for campo in form.extras %}{% include "includes/campo.html" %}{% endfor %}
-      <div class="field">
-        <span class="field-label">Fotos del taller o de tu trabajo <span class="muted small">(hasta 6)</span></span>
-        <input class="sr-only" type="file" id="fotos" name="fotos" accept="image/*" multiple aria-describedby="fotos-hint">
-        <label class="btn" for="fotos"><i class="ph ph-images" aria-hidden="true"></i>Subir fotos</label>
-        <span class="hint" id="fotos-hint">Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</span>
+      {# Percy 07-12-2026: foto del local, de las máquinas y de trabajos hechos, cada una en su lugar de la ficha #}
+      <fieldset class="field fotos-tipos">
+        <legend class="field-label">Fotos <span class="muted small">(hasta 4 por botón y 12 en total)</span></legend>
+        <p class="hint" id="fotos-hint">Las fichas con fotos reciben más mensajes. Les quitamos la ubicación y otros datos ocultos antes de publicarlas.</p>
+        <div class="fotos-botones">
+          {% if tipo != "maquinista" %}<input class="sr-only" type="file" id="fotos_local" name="fotos_local" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          <label class="btn" for="fotos_local"><i class="ph ph-storefront" aria-hidden="true"></i>Fotos del local</label>
+          <input class="sr-only" type="file" id="fotos_maquinas" name="fotos_maquinas" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          <label class="btn" for="fotos_maquinas"><i class="ph ph-gear" aria-hidden="true"></i>Fotos de las máquinas</label>{% endif %}
+          <input class="sr-only" type="file" id="fotos_trabajos" name="fotos_trabajos" accept="image/*" multiple data-comprimir="1280" data-max-fotos="4" aria-describedby="fotos-hint">
+          <label class="btn" for="fotos_trabajos"><i class="ph ph-t-shirt" aria-hidden="true"></i>Fotos de trabajos hechos</label>
+        </div>
         <span class="small" aria-live="polite" id="fotos-estado"></span>
-      </div>
+      </fieldset>
+      {% if perfil and tipo != "tienda" %}{% with vv=perfil.verificacion_o_none %}
+      <a class="vf-tarjeta" href="{% url 'directorio:verificar' %}"><i class="ph {% if vv.vigente %}ph-seal-check{% else %}ph-shield-check{% endif %}" aria-hidden="true"></i><span><b>{% if vv.vigente %}Tu ficha está verificada{% else %}Recibo de luz o agua <span class="muted small">(opcional)</span>{% endif %}</b><span class="small muted">{% if vv.vigente %}Tienes el sello «Verificado» en tu ficha.{% else %}Súbelo en «Verificar» y gana el sello «Verificado». Es privado: solo lo ve el equipo de ChambaTex y se borra a los 30 días.{% endif %}</span></span><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+      {% endwith %}{% endif %}
     </details>
     <button class="btn btn-primary btn-block" type="submit" data-tour="ficha-guardar"><i class="ph ph-check" aria-hidden="true"></i>{% if perfil %}Guardar cambios{% else %}Guardar y publicar mi ficha{% endif %}</button>
   </form>
   {% if perfil and perfil.fotos.all %}
   <h2 style="font-size:20px;margin:28px 0 12px">Tus fotos</h2>
   <div class="grid" style="padding:0">{% for f in perfil.fotos.all %}
-    <div class="stack"><div class="thumb"><img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }}"></div>
+    <div class="stack"><div class="thumb"><img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }}: {{ f.get_tipo_display|lower }}"></div><span class="small muted">{{ f.get_tipo_display }}</span>
       <form method="post" action="{% url 'directorio:borrar_foto' f.pk %}">{% csrf_token %}<button class="btn btn-block" type="submit"><i class="ph ph-trash" aria-hidden="true"></i>Quitar foto</button></form></div>{% endfor %}
   </div>{% endif %}
   <script>

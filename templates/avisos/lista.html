@@ -2,7 +2,7 @@
 {% block titulo %}Avisos: trabajo textil, personal y servicios{% endblock %}
 {% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=2">{% endif %}{% endblock %}
 {% block contenido %}
-<div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Clientes que buscan taller{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% elif tipo == "venta" %}Máquinas, telas e insumos que venden talleres y proveedores. {% elif tipo == "compra" %}Quién busca comprar máquinas, telas o insumos.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Los avisos con ficha muestran su calificación; los de clientes y marcas no.{% endif %}</p></div>
+<div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Busco taller: clientes que buscan quién les confeccione{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% elif tipo == "venta" %}Máquinas, telas e insumos que venden talleres y proveedores. {% elif tipo == "compra" %}Quién busca comprar máquinas, telas o insumos.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas. Los avisos con ficha muestran su calificación; los de clientes y marcas no.{% endif %}</p></div>
 {% if not request.GET.mios %}<form class="search search-avisos" role="search" method="get" action="{% url 'avisos:lista' %}">
   {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
   <input type="hidden" name="orden" value="{{ orden }}">
@@ -21,7 +21,7 @@
     <nav aria-label="Filtrar por tipo de aviso">
       <ul class="lista-tipos" role="list">
         <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos + leads FB</span></span></a></li>
-        {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor %}
+        {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor or t.valor == "taller" %}
         <li>
           <a href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
             <i class="ph {{ t.icono }}" aria-hidden="true"></i>
@@ -94,7 +94,7 @@
       <h2>¿Qué buscas hoy?</h2>
       <ul class="lista-atajos" role="list">
         <li><a href="/avisos/?tipo=personal"><i class="ph ph-users-three" aria-hidden="true"></i><span><b>Chamba</b><span class="small">Talleres que buscan personal</span></span></a></li>
-        <li><a href="/avisos/?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i><span><b>Clientes</b><span class="small">Marcas que buscan taller</span></span></a></li>
+        <li><a href="/avisos/?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i><span><b>Busco taller (clientes)</b><span class="small">Marcas que buscan quién les confeccione</span></span></a></li>
         <li><a href="/avisos/?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i><span><b>Máquinas e insumos</b><span class="small">En venta y quién busca comprar</span></span></a></li>
       </ul>
       <p class="small muted">No pongas tu celular en el texto: te escriben por Mensajes o con «Responder».</p>

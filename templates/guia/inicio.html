@@ -45,11 +45,11 @@
             <span>{% if n_clientes >= 3 %}{{ n_clientes|intcomma }} clientes buscan taller{% else %}Clientes que buscan taller{% endif %}</span>
             {% if atajos.clientes.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.clientes.foto }}')"></span>{% endif %}
           </a></li>
-          <li><a class="atajo atajo-maquina" href="{% url 'directorio:maquinas' %}" data-tour="maquina"
+          <li><a class="atajo atajo-maquina" href="{% url 'avisos:lista' %}?tipo=venta&amp;categoria=maquina" data-tour="maquina"
                  aria-label="Busco máquina: Rectas, remalladoras y más">
             <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i><span class="sr-only">Busco máquina</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
             <b>Busco máquina</b>
-            <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} máquinas en talleres{% else %}Talleres por máquina que tienen{% endif %}</span>
+            <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} máquinas en venta{% else %}Rectas, remalladoras y más en venta{% endif %}</span>
             {% if atajos.maquina.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.maquina.foto }}')"></span>{% endif %}
           </a></li>
         </ul>

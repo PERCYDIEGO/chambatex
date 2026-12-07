@@ -113,6 +113,15 @@
   {% endfor %}</ul>
 </section>
 {% endif %}{% endwith %}
+{% with ahora=perfil.avisos_ahora %}{% if ahora %}
+{# Percy 07-12-2026: su aviso vigente aparece en su ficha como «lo que está buscando ahora mismo» #}
+<section class="ahora-busca" aria-labelledby="t-ahora">
+  <div class="hub-head"><h2 id="t-ahora"><i class="ph ph-lightning" aria-hidden="true"></i> Lo que busca ahora</h2></div>
+  <ul class="ahora-lista" role="list">{% for a in ahora %}
+    <li><a class="ahora-item" href="{% url 'avisos:detalle' a.pk %}"><span class="chip-tipo"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_tipo_display }}</span><b>{{ a.titulo|sin_gritos }}</b><span class="small muted">{% if a.zona %}{{ a.zona.nombre }} · {% endif %}vence el {{ a.vence|date:"j M"|lower }}</span></a></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}{% endwith %}
 <div class="ficha-cols">
   <div>
     <section class="sect" id="acerca"><h2>Acerca de</h2>
@@ -121,7 +130,7 @@
       <p class="small muted">Su dueño aún no escribió una descripción; esto sale de su anuncio público. Los números de contacto se ocultan{% if perfil.tiene_whatsapp %}: escríbele con el botón de WhatsApp{% elif perfil.tiene_facebook %}: escríbele con el botón de Messenger{% endif %}.</p>
       {% else %}<p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no escribió una descripción{% if perfil.prendas.all or perfil.servicios.all or perfil.maquinas.all or perfil.rubros.all %}; lo de abajo sale de sus anuncios públicos{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>{% endif %}{% endwith %}
     </section>
-    {% if perfil.oficios or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia %}
+    {% if perfil.oficios or perfil.rubros.all or perfil.servicios.all or perfil.prendas.all or perfil.capacidad_semana or perfil.pedido_minimo or perfil.modalidad or perfil.tarifa or perfil.disponibilidad or perfil.entrega or perfil.anios_experiencia or perfil.trabajadores or perfil.dueno_id %}
     <section class="sect"><h2>Lo que ofrece</h2>
       <div class="facts">
         {% if perfil.oficios %}<div class="fact"><i class="ph ph-needle" aria-hidden="true"></i><div><b>Oficio: {{ perfil.oficios|first }}</b>{% if perfil.oficios|length > 1 %}<span class="muted small">También hace: {{ perfil.oficios|slice:"1:"|join:", " }}</span>{% endif %}</div></div>{% endif %}
@@ -134,11 +143,20 @@
         {% if perfil.disponibilidad %}<div class="fact"><i class="ph ph-clock" aria-hidden="true"></i><div><b>Disponibilidad</b><span class="muted small">{{ perfil.get_disponibilidad_display }}</span></div></div>{% endif %}
         {% if perfil.entrega %}<div class="fact"><i class="ph ph-truck" aria-hidden="true"></i><div><b>Entrega</b><span class="muted small">{{ perfil.entrega }}</span></div></div>{% endif %}
         {% if perfil.anios_experiencia %}<div class="fact"><i class="ph ph-calendar" aria-hidden="true"></i><div><b>Experiencia</b><span class="muted small">{{ perfil.anios_experiencia }} años</span></div></div>{% endif %}
+        {% if perfil.trabajadores %}<div class="fact fact-num"><i class="ph ph-users-three" aria-hidden="true"></i><div><b class="num">{{ perfil.trabajadores }}</b><span class="muted small">persona{{ perfil.trabajadores|pluralize }} trabaja{{ perfil.trabajadores|pluralize:"n" }} aquí</span></div></div>{% endif %}
+        {% if perfil.dueno_id and perfil.zona %}<div class="fact"><i class="ph ph-map-pin" aria-hidden="true"></i><div><b>Dónde está</b><span class="muted small">{% if perfil.mostrar_direccion and perfil.direccion %}{{ perfil.direccion }}, {% endif %}{{ perfil.zona.nombre }}</span></div></div>{% endif %}
       </div>
     </section>
     {% endif %}
-    {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "taller" %}Máquinas del taller{% else %}Máquinas que maneja{% endif %}</h2>
-      <div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}{% if perfil.tipo == "taller" and perfil.reclamado %} × {{ m.cantidad }}{% endif %}</span>{% endfor %}</div></section>{% endif %}
+    {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "maquinista" %}Máquinas que maneja{% elif perfil.tipo == "tienda" %}Máquinas{% else %}Máquinas del {% if perfil.tipo == "taller" %}taller{% else %}local{% endif %}{% endif %}</h2>
+      {% if perfil.dueno_id %}<ul class="maq-ficha" role="list">{% for m in perfil.maquinas.all %}
+        <li class="maq-ficha-item">{% if m.foto %}<img src="{{ m.foto.url }}" alt="{{ m.tipo }}{% if m.marca %} {{ m.marca }}{% endif %}" loading="lazy" decoding="async">{% else %}<span class="maq-ficha-ico" aria-hidden="true"><i class="ph ph-gear"></i></span>{% endif %}
+          <span><b>{{ m.tipo }}</b><span class="small muted">{% if m.marca %}{{ m.marca }}{% endif %}{% if m.marca and m.estado %} · {% endif %}{% if m.estado %}{{ m.get_estado_display|lower }}{% endif %}</span></span>
+          <span class="maq-ficha-n">× {{ m.cantidad }}</span></li>
+      {% endfor %}</ul>
+      {% else %}<div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}</span>{% endfor %}</div>{% endif %}</section>{% endif %}
+    {% if perfil.dueno_id %}{% for clave, titulo, lista in perfil.grupos_fotos %}{% if lista %}<section class="sect fotos-grupo"><h2>{{ titulo }}</h2>
+      <div class="fotos-grid">{% for f in lista %}<a href="{{ f.imagen.url }}" target="_blank" rel="noopener"><img src="{{ f.imagen.url }}" alt="{{ titulo }}: foto {{ forloop.counter }} de {{ perfil.titulo_publico }}" loading="lazy" decoding="async"><span class="sr-only"> (se abre aparte)</span></a>{% endfor %}</div></section>{% endif %}{% endfor %}{% endif %}
     {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente and not perfil.avisos_personal %}<section class="sect" id="t-busca"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}
 

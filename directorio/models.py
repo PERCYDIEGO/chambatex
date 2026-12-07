@@ -2,6 +2,7 @@ import re
 
 from django.conf import settings
 from django.db import models
+from django.utils.functional import cached_property
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -190,6 +191,12 @@ class Perfil(models.Model):
     rubros = models.ManyToManyField(Rubro, blank=True, related_name="tiendas")
     # comunes
     anios_experiencia = models.PositiveSmallIntegerField("años de experiencia", null=True, blank=True)
+    # Percy 07-12-2026: «el directorio como taller debería tener la información que registró en ChambaTex»
+    trabajadores = models.PositiveSmallIntegerField("personas que trabajan", null=True, blank=True)
+    direccion = models.CharField("dirección del local", max_length=160, blank=True, db_default="",
+                                 help_text="Calle, número, galería o referencia. Solo se muestra si el dueño lo elige.")
+    mostrar_direccion = models.BooleanField("mostrar la dirección exacta", default=False, db_default=False,
+                                            help_text="Si no, en la ficha solo se ve el distrito.")
     verificado = models.BooleanField("celular verificado", default=False)
     destacado_hasta = models.DateTimeField(null=True, blank=True)
     activo = models.BooleanField(default=True)
@@ -325,6 +332,39 @@ class Perfil(models.Model):
     def fotos_anuncio(self):
         """Fotos de sus anuncios (referencia), de la más nueva a la más vieja."""
         return [e for e in self.enlaces_vista if e["img"]]
+
+    @cached_property
+    def avisos_ahora(self):
+        """Percy 07-12-2026: «en directorio también podría aparecer su aviso, como lo que está buscando ahora mismo».
+        Sus avisos vigentes que NO son «busca personal» (esos tienen su propia sección): servicio, trabajo, venta,
+        compra o «busco taller». Solo de fichas registradas, propios (autor = dueño)."""
+        from avisos.models import Aviso
+        if not self.dueno_id:
+            return []
+        return list(Aviso.vigentes().filter(models.Q(perfil=self) | models.Q(perfil__isnull=True, autor_id=self.dueno_id))
+                    .exclude(tipo=Aviso.Tipo.PERSONAL).select_related("zona").order_by("-creado")[:3])
+
+    def fotos_de(self, tipo):
+        return [f for f in self.fotos.all() if f.tipo == tipo]
+
+    @property
+    def grupos_fotos(self):
+        es_negocio = self.tipo != Tipo.MAQUINISTA
+        return [("local", "Fotos del local", self.fotos_de("local") if es_negocio else []),
+                ("maquinas", "Fotos de las máquinas", self.fotos_de("maquinas") if es_negocio else []),
+                ("trabajos", "Trabajos hechos", self.fotos_de("trabajos"))]
+
+    @property
+    def fotos_local(self):
+        return self.fotos_de("local")
+
+    @property
+    def fotos_maquinas(self):
+        return self.fotos_de("maquinas")
+
+    @property
+    def fotos_trabajos(self):
+        return self.fotos_de("trabajos")
 
     @property
     def avisos_personal(self):
@@ -527,6 +567,19 @@ class MaquinaPerfil(models.Model):
     # Percy 05-12-2026: diferencia entre "poseo" (máquinas que el taller tiene) y "vendo" (máquinas que el taller ofrece)
     en_venta = models.BooleanField("en venta", default=False, db_index=True,
                                     help_text="Solo las máquinas marcadas como 'en venta' aparecen en /maquinas/")
+    foto = models.ImageField("foto de la máquina", upload_to="fichas/maquinas/", blank=True, db_default="")  # Percy 07-12-2026
+
+    def save(self, *args, **kwargs):
+        if self.foto and getattr(self.foto, "_committed", True) is False and not self.foto.name.endswith(".webp"):
+            try:  # recién subida: se le quitan la ubicación y los datos ocultos, como a las fotos de la ficha
+                self.foto = limpiar(self.foto)
+            except Exception:
+                self.foto = None  # QA: nunca se publica una foto que no se pudo limpiar (podría traer GPS)
+        if self.pk:  # foto cambiada o quitada: la anterior deja de estar en línea
+            antes = type(self).objects.filter(pk=self.pk).values_list("foto", flat=True).first()
+            if antes and antes != (self.foto.name if self.foto else ""):
+                self.foto.storage.delete(antes)
+        super().save(*args, **kwargs)
 
     class Meta:
         verbose_name = "máquina"
@@ -538,8 +591,15 @@ def ruta_foto(instancia, nombre):
 
 
 class FotoPerfil(models.Model):
+    class Tipo(models.TextChoices):  # Percy 07-12-2026: foto del local, de las máquinas o de trabajos hechos
+        LOCAL = "local", "El local"
+        MAQUINAS = "maquinas", "Las máquinas"
+        TRABAJOS = "trabajos", "Trabajos hechos"
+
     perfil = models.ForeignKey(Perfil, on_delete=models.CASCADE, related_name="fotos")
     imagen = models.ImageField(upload_to=ruta_foto)
+    tipo = models.CharField("qué muestra", max_length=10, choices=Tipo.choices, default=Tipo.TRABAJOS,
+                            db_default=Tipo.TRABAJOS)
     orden = models.PositiveSmallIntegerField(default=0)
     creado = models.DateTimeField(default=timezone.now)
 

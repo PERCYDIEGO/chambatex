@@ -3,3 +3,4 @@
 2026-12-07 09:45 | claude | fix error 500 en / por template syntax error en _cartel.html (endwith/endif mal estructurados) | templates/guia/_cartel.html
 2026-12-07 09:55 | claude | Actualizar scripts/candado_deploy.py: iconos ahora usan 'ph' en lugar de 'ph-fill' (06-12-2026 UX/UI update) | scripts/candado_deploy.py
 2026-12-07 09:50 | claude | Fix iconos en inicio.html: cambiar ph-fill a ph contorno en mas-taller y encabezado pedidos | templates/guia/inicio.html
+2026-12-07 10:00 | claude | Fix regex en candado_deploy.py para detectar correctamente class="ph icono" | scripts/candado_deploy.py

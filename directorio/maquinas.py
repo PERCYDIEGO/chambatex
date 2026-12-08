@@ -439,7 +439,7 @@ class FiltroInsumos:
     CLAVES = ("rubro", "estado", "zona", "precio", "vendedor", "con")
 
     def __init__(self, get, items):
-        from .models import Rubro
+        from .models import Rubro, Zona
         self.get = get
         self.consulta = Consulta(get.get("q", ""))
         self.q = self.consulta.q

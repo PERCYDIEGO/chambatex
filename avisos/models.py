@@ -144,7 +144,7 @@ class Aviso(models.Model):
     }
     TIPOS_POR_FICHA = TIPOS_POR_ROL
     TIPOS_COMERCIO = (Tipo.VENTA, Tipo.COMPRA)
-    ICONOS = {Tipo.PERSONAL: "ph-users-three", Tipo.TRABAJO: "ph-hand-waving", Tipo.SERVICIO: "ph-wrench", Tipo.TALLER: "ph-storefront",
+    ICONOS = {Tipo.PERSONAL: "ph-user-plus", Tipo.TRABAJO: "ph-hand-waving", Tipo.SERVICIO: "ph-scissors", Tipo.TALLER: "ph-storefront",
               Tipo.VENTA: "ph-tag", Tipo.COMPRA: "ph-shopping-bag"}
 
     class Origen(models.TextChoices):

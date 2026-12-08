@@ -55,4 +55,4 @@ class FichaCompletaTests(TestCase):
                              vence=timezone.now() + timedelta(days=5), destacado_hasta=timezone.now() + timedelta(days=3))
         r = self.client.get("/avisos/").content.decode()
         self.assertIn("card-destacada", r)
-        self.assertRegex(r, r"Publicado el <time[^>]*>[^<]*, \d{1,2}:\d{2} [ap]")
+        self.assertRegex(r, r"Publicado el (</span>)?<time[^>]*>[^<]*, \d{1,2}:\d{2} [ap]")

@@ -75,7 +75,7 @@ class ContadorTalleresTests(TestCase):
 
         # Verificar que el contador muestra el número de pedidos
         import re
-        match = re.search(r'Busco taller.*?<span class="n">(\d+)</span>', r.content.decode(), re.DOTALL)
+        match = re.search(r'pill-tipo-taller.*?<span class="n">(\d+)</span>', r.content.decode(), re.DOTALL)  # council 07-12: «Todos» ya no suma pedidos
         if match:
             self.assertEqual(int(match.group(1)), 3, "El contador de Busco taller debe ser 3 (pedidos contactables)")
 

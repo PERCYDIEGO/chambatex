@@ -629,3 +629,34 @@ def fotos_tipo(perfil, clave):
         return perfil.fotos_de(clave)
     except Exception:  # noqa: BLE001 - un filtro nunca rompe la ficha
         return []
+
+
+# council 07-12-2026 (avisos en celular): fecha corta y relativa («hace 2 h», «ayer», «3 dic»); la exacta va en title
+@register.filter
+def hace(fecha):
+    from django.utils import timezone
+    if not fecha:
+        return ""
+    ahora = timezone.now()
+    s = (ahora - fecha).total_seconds()
+    if s < 60:
+        return "recién"
+    if s < 3600:
+        return f"hace {int(s // 60)} min"
+    if s < 86400:
+        return f"hace {int(s // 3600)} h"
+    if s < 172800:
+        return "ayer"
+    if s < 7 * 86400:
+        return f"hace {int(s // 86400)} días"
+    meses = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+    local = timezone.localtime(fecha)
+    txt = f"{local.day} {meses[local.month - 1]}"
+    return txt if local.year == timezone.localtime(ahora).year else f"{txt} {local.year}"
+
+
+# texto de relleno de los importados: no se muestra en la lista (la foto ya lo dice)
+@register.filter
+def es_relleno(texto):
+    t = str(texto or "").strip().rstrip(".").lower()
+    return not t or t == "mira la foto del anuncio"

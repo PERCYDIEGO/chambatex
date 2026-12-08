@@ -243,7 +243,7 @@ def lista(request):
     # council UX 07-12-2026: en el celular «Busco taller (clientes)» va justo después de «Todos», no fuera de la pantalla
     tipos_lateral.sort(key=lambda t: t["valor"] != Aviso.Tipo.TALLER)
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
-                                                 "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()),
+                                                 "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()) - pedidos_contactables,  # council 07-12-2026: «Todos» = lo que lista
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,
                                                   "filtros_grupos": filtros_grupos, "filtros_chips": filtros_chips,
                                                   "n_resultados": pagina.paginator.count + len(ids_pedidos or []),

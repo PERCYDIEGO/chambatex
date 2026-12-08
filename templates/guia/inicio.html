@@ -75,7 +75,7 @@
         {% for perfil in chamba %}{% if forloop.counter <= 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}
       </ol>
       <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}</template>
-      <a class="pizarra-mas" href="{% url 'avisos:lista' %}?tipo=personal">Ver los {{ n_chamba|intcomma }} talleres que buscan personal <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      <a class="pizarra-mas" href="{% url 'avisos:lista' %}?tipo=personal">Ver los avisos de talleres que buscan personal <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </aside>
     {% endif %}
   </div>
@@ -86,7 +86,7 @@
 <section class="hub-sect bloque-pedidos" aria-labelledby="t-pedidos" data-revelar>
   <div class="relieve-panel">
     <h2 id="t-pedidos" class="hub-h2"><i class="ph-fill ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
-    <p class="bloque-cifra"><b>{{ pedidos_resumen.total }}</b> cliente{{ pedidos_resumen.total|pluralize }} buscan taller esta semana</p>
+    <p class="bloque-cifra"><b>{{ n_clientes|default:pedidos_resumen.total }}</b> cliente{{ n_clientes|default:pedidos_resumen.total|pluralize }} buscan taller esta semana</p>
     {% if pedidos_resumen.prendas %}<ul class="tags" role="list" aria-label="Lo que más piden">{% for prenda, n in pedidos_resumen.prendas|slice:":4" %}<li class="tag">{{ prenda|capfirst }} · {{ n }}</li>{% endfor %}</ul>{% endif %}
     <a class="btn btn-primary btn-block btn-grande btn-ancho-auto" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver pedidos de clientes</a>
   </div>

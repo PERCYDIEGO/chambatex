@@ -153,6 +153,14 @@
         "se vende maquina",
         "vendo por viaje"
       ]
+    },
+    {
+      "id": "presentacion",
+      "por_defecto": true,
+      "_nota": "Percy 08-12-2026: video general de presentación de la web. Va por defecto cuando el grupo no habla de un tema de los otros 5 videos. Sin temas a propósito: los anuncios propios que el bot lee en el grupo dicen «ChambaTex» y lo elegirían siempre.",
+      "ruta": "datos/videos/chambatex_onb_presentacion.mp4",
+      "mensaje": "🧵 ¿Trabajas en confección? Conoce *ChambaTex*, la chamba textil del Perú: talleres, maquinistas, pedidos de clientes y máquinas en un solo lugar. Escribes directo por WhatsApp, gratis y sin comisión. Mira el video 👆 y entra a www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "temas": []
     }
   ],
   "frecuencia": {
@@ -160,28 +168,31 @@
     "whatsapp": 9,
     "tiktok": 6
   },
-  "_pesos_nota": "Pesos relativos (Percy 01-12-2026): más peso a clientes (buscan taller), personal (taller busca personal) y maquinista (buscan chamba); menos a las máquinas. Se normalizan a 1.0 por red.",
+  "_pesos_nota": "Pesos relativos (Percy 01-12-2026): más peso a clientes (buscan taller), personal (taller busca personal) y maquinista (buscan chamba); menos a las máquinas. Se normalizan a 1.0 por red. Presentación (08-12-2026): video general, va por defecto en grupos sin tema; en Facebook entra en la rotación con peso 15 (para no bajar a clientes, personal y maquinista de 0.2).",
   "pesos": {
     "facebook": {
       "clientes": 30,
       "maquinista": 24,
       "personal": 28,
       "maquinas_compra": 9,
-      "maquinas_venta": 9
+      "maquinas_venta": 9,
+      "presentacion": 15
     },
     "whatsapp": {
       "clientes": 30,
       "maquinista": 24,
       "personal": 28,
       "maquinas_compra": 9,
-      "maquinas_venta": 9
+      "maquinas_venta": 9,
+      "presentacion": 15
     },
     "tiktok": {
       "clientes": 30,
       "maquinista": 24,
       "personal": 28,
       "maquinas_compra": 9,
-      "maquinas_venta": 9
+      "maquinas_venta": 9,
+      "presentacion": 15
     }
   },
   "segmentos": {
@@ -205,6 +216,10 @@
       {
         "video": "maquinas_venta",
         "peso": 1
+      },
+      {
+        "video": "presentacion",
+        "peso": 2
       }
     ],
     "personal": [
@@ -227,6 +242,10 @@
       {
         "video": "maquinas_venta",
         "peso": 1
+      },
+      {
+        "video": "presentacion",
+        "peso": 2
       }
     ],
     "general": [
@@ -249,6 +268,10 @@
       {
         "video": "maquinas_venta",
         "peso": 1
+      },
+      {
+        "video": "presentacion",
+        "peso": 2
       }
     ]
   }

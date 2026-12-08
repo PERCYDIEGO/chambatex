@@ -11,7 +11,7 @@ sys.path.insert(0, str(BASE))
 
 import pesos  # noqa: E402
 
-IDS = ["clientes", "maquinista", "personal", "maquinas_compra", "maquinas_venta"]
+IDS = ["clientes", "maquinista", "personal", "maquinas_compra", "maquinas_venta", "presentacion"]
 
 
 class PesosTests(SimpleTestCase):
@@ -20,9 +20,9 @@ class PesosTests(SimpleTestCase):
         assert set(cargados) == {"facebook", "whatsapp", "tiktok"}
         for red, vector in cargados.items():
             assert abs(sum(vector.values()) - 1.0) < 1e-9, red
-            assert len(vector) == 5
+            assert len(vector) == 6
 
-    def test_cargar_videos_son_los_cinco_por_publico(self):
+    def test_cargar_videos_son_los_cinco_por_publico_y_la_presentacion(self):
         assert [v["id"] for v in pesos.cargar_videos()] == IDS
 
     def test_video_por_tema_reconoce_a_quien_busca_taller(self):
@@ -89,6 +89,19 @@ class PesosTests(SimpleTestCase):
         vector = {"clientes": 0.9, "maquinas_venta": 0.1}
         assert pesos.elegir_video_para_textos(
             "Vendo remalladora en buen estado", vector, {}, "whatsapp") == "maquinas_venta"
+
+    def test_sin_tema_va_la_presentacion_por_defecto(self):
+        # Percy 08-12-2026: grupo que no habla de un tema de los otros 5 videos → presentación general
+        assert pesos.video_por_defecto() == "presentacion"
+        vector = {"clientes": 0.9, "presentacion": 0.1}
+        estado = {"whatsapp": {"presentacion": {"conteo": 99}}}  # el video por defecto no tiene tope
+        for _ in range(10):
+            assert pesos.elegir_video_para_textos(
+                "buenos dias a todos", vector, estado, "whatsapp") == "presentacion"
+
+    def test_con_tema_no_va_la_presentacion(self):
+        vector = {"clientes": 0.1, "presentacion": 0.9}
+        assert pesos.elegir_video_para_textos("busco taller para 300 polos", vector, {}, "whatsapp") == "clientes"
 
     def test_elegir_video_para_textos_sin_tema_usa_el_peso(self):
         vector = {"clientes": 1.0, "maquinas_venta": 0.0}

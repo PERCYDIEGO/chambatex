@@ -42,6 +42,7 @@ from pesos import (  # noqa: E402
     elegir_video,
     elegir_video_para_textos,
     explicar_tema,
+    video_por_defecto,
     mensaje_de_video,
     registrar_publicacion,
     video_por_tema,
@@ -315,6 +316,7 @@ PUBLICO_DE_VIDEO = {
     "personal": "talleres que buscan personal",
     "maquinas_compra": "quienes buscan máquina",
     "maquinas_venta": "quienes venden máquina",
+    "presentacion": "todos (presentación general de ChambaTex)",
 }
 
 
@@ -324,11 +326,17 @@ def motivo_eleccion(video_id: str, textos: list[str], videos: list[dict], forzad
     if forzado:
         return f"📌 Motivo: video de {publico} elegido a mano al lanzar."
     leidos = sum(1 for t in textos if str(t).strip())
+    general = video_id == video_por_defecto(videos)  # Percy 08-12-2026: sin tema va la presentación general
     if not leidos:
+        if general:
+            return "🎬 Motivo: no pude leer los mensajes del grupo; va la presentación general (por defecto)."
         return (f"🎲 Motivo: no pude leer los mensajes del grupo; va el video de {publico} "
                 "por peso (más peso a clientes, personal y maquinistas).")
     tema = explicar_tema(textos, videos)
     if not tema:
+        if general:
+            return (f"🎬 Motivo: en los últimos {leidos} mensajes no hablan de un tema de los otros videos; "
+                    "va la presentación general (por defecto).")
         return (f"🎲 Motivo: en los últimos {leidos} mensajes no hay un tema claro; va el video de "
                 f"{publico} por peso (más peso a clientes, personal y maquinistas).")
     frases = ", ".join(f"«{f}»" for f in tema["frases"])
@@ -448,7 +456,7 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
                 texto = plantillas.texto_para_grupo(camp, item["grupo"])
                 imagenes = carteles_azar.vigentes(whatsapp_publicar.adjuntos_whatsapp(camp), camp)
 
-                motivo = f"tema del grupo: {tema}" if tema else "sin tema: pesos"
+                motivo = f"tema del grupo: {tema}" if tema else "sin tema: presentación general"
                 print(f"      video: {video_id} ({motivo})")
                 por_que = motivo_eleccion(video_id, textos, videos, forzado)
                 print(f"      {por_que.splitlines()[0]}")
@@ -496,7 +504,7 @@ def main() -> int:
     parser.add_argument("--redes", nargs="*", default=["facebook", "whatsapp"], help="facebook whatsapp")
     parser.add_argument("--simular", action="store_true", help="Muestra el plan y no publica.")
     parser.add_argument("--tope", type=int, default=3, help="Máximo de veces por video y red.")
-    parser.add_argument("--video", default=None, help="Forzar un video (clientes, maquinista, personal, maquinas_compra, maquinas_venta).")
+    parser.add_argument("--video", default=None, help="Forzar un video (clientes, maquinista, personal, maquinas_compra, maquinas_venta, presentacion).")
     parser.add_argument("--mensajes", default="", help="Últimos mensajes de un grupo para elegir por tema.")
     parser.add_argument("--grupos", nargs="*", default=None, help="Solo estos grupos de WhatsApp (nombre exacto o clave).")
     args = parser.parse_args()

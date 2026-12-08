@@ -156,7 +156,8 @@ def musica(dur):
             mus[bs:be] += .32 * np.sin(2 * np.pi * nota(bajos[c % 4]) * tb) * np.exp(-tb * 3)
         c += 1
     out += mus * side
-    en = np.ones(n); fo = int(2.5 * SR); en[-fo:] = np.linspace(1, 0, fo); en[:2205] = np.linspace(0, 1, 2205)
+    en = np.ones(n); fo = int(2.5 * SR); en[-fo:] = np.linspace(1, 0, fo) ** 2  # bajada curva (council 08-12)
+    en[:2205] = np.linspace(0, 1, 2205)
     out = np.tanh(out * en * 1.1)
     return out / (np.max(np.abs(out)) * 1.12)
 
@@ -192,6 +193,8 @@ def mezclar(video, salida, voces, efectos, dur, tmp):
         if nombre not in _HECHOS or nombre in ("whoosh", "tecla"):  # whoosh y tecla con ruido distinto cada vez
             _HECHOS[nombre] = fn()
         _pon(sfx, t - (0.225 if nombre == "whoosh" else 0), _HECHOS[nombre], g)
+    if voces:  # council 08-12-2026: tras la voz del cierre la música no vuelve a subir; solo baja hasta el final
+        mascara[int(max(t for t, _ in voces) * SR):] = 1
     k = int(0.12 * SR); suave = np.convolve(mascara, np.ones(k) / k, mode="same")
     mezcla = (musica(dur) * (1 - 0.72 * suave) * 0.55 + sfx * (1 - 0.4 * suave) + pista_voz) * 0.5
     wav = Path(tmp) / (Path(salida).stem + "_mezcla.wav")

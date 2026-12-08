@@ -294,7 +294,7 @@ def ff(*args):
         raise SystemExit(r.stderr[-2000:])
 
 
-AZUL, AMBAR = "0x2E3A8C", "0xF2A93B"
+AZUL, AMBAR = "0x27357F", "0xF0B34A"  # council 08-12-2026: colores del diseño Denim de la web
 
 
 def tarjeta(nombre, linea1, linea2, segundos, final=False, lema=""):
@@ -307,14 +307,17 @@ def tarjeta(nombre, linea1, linea2, segundos, final=False, lema=""):
                        f"fontcolor={color}:x=(w-text_w)/2:y={y0 + k * paso},"
                        for k, linea in enumerate(texto.split(chr(10))))
     n1 = linea1.count(chr(10)) + 1
-    t3 = txt(nombre + "_3", URL_PUBLICA if final else "Mira cómo, en menos de 1 minuto")
+    t3 = txt(nombre + "_3", URL_PUBLICA if final else "Mira cómo, paso a paso")
     filtro = (lineas("1_", linea1, 92, "white", 560, 112)
               + lineas("2_", linea2, 72, AMBAR, 560 + 112 * n1 + 70, 90)
-              + f"drawtext=fontfile='{FUENTE if final else FUENTE_N}':textfile='{t3}':fontsize={70 if final else 46}:"
-              f"fontcolor=white:box=1:boxcolor=white@0.14:boxborderw=28:x=(w-text_w)/2:y=1330,"
-              f"drawtext=fontfile='{FUENTE}':text='ChambaTex':fontsize=58:fontcolor=white@0.85:x=(w-text_w)/2:y=200,"
+              # council 08-12-2026: la URL en píldora ámbar (como los botones de la web); el «paso a paso» sin caja
+              + (f"drawtext=fontfile='{FUENTE}':textfile='{t3}':fontsize=76:fontcolor=0x1B1E29:box=1:boxcolor={AMBAR}:"
+                 f"boxborderw=30:x=(w-text_w)/2:y=1320," if final else
+                 f"drawtext=fontfile='{FUENTE_N}':textfile='{t3}':fontsize=50:fontcolor=white@0.8:x=(w-text_w)/2:y=1330,")
+              + f"drawtext=fontfile='{FUENTE}':text='ChambaTex':fontsize=58:fontcolor=white@0.85:x=(w-text_w)/2:y=200,"
               + (lineas("lema", lema, 66, "white", 1530, 84) if lema else "")
-              + f"fade=t=in:st=0:d=0.4,fade=t=out:st={segundos - 0.4}:d=0.4")
+              # la portada entra sin fundido (el primer cuadro ya engancha); el cierre sí entra suave
+              + (f"fade=t=in:st=0:d=0.4," if final else "") + f"fade=t=out:st={segundos - 0.4}:d=0.4")
     ff("-f", "lavfi", "-i", f"color=c={AZUL}:s=1080x1920:d={segundos}:r=30", "-vf", filtro,
        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30", str(salida))
     return salida

@@ -42,12 +42,16 @@ TRABAJO = Path(os.environ.get("VIDEO_TRABAJO") or (R / "datos" / "videos" / "_tr
 BD = TRABAJO / "bd" / "chambatex.sqlite3"
 PERFIL_WA = TRABAJO / "wa_perfil"
 PUERTO = 8101
+# Council 08-12-2026: celular de 390x540 escalado a 960 px de ancho (antes 390x844 a 720): el texto de la web se
+# ve ~1,35 veces más grande en el video
+VIEW_ALTO = 540
 CLAVE = "Gamarra2026x"
 CEL_PRUEBA = {"taller_clientes": "955000191", "maquinista": "955000193",
               # Claude 01-12-2026: videos de máquinas. Cuentas que se crean en el video y los 2 anuncios de ejemplo
               # (vende / busca comprar) con números de prueba: WhatsApp solo se abre hacia esos o hacia --numero
-              "maq_compra": "955000186", "maq_venta": "955000187", "demo_vende": "955000188", "demo_compra": "955000189"}
-DEMO_WA = {"51" + CEL_PRUEBA["demo_vende"], "51" + CEL_PRUEBA["demo_compra"]}  # el taller_personal usa el número de Percy
+              "maq_compra": "955000186", "maq_venta": "955000187", "demo_vende": "955000188", "demo_compra": "955000189",
+              "demo_luz": "955000185"}  # 08-12-2026: el Directorio solo muestra cuentas registradas: Luz tiene cuenta
+DEMO_WA = {"51" + CEL_PRUEBA["demo_vende"], "51" + CEL_PRUEBA["demo_compra"], "51" + CEL_PRUEBA["demo_luz"]}  # el taller_personal usa el número de Percy
 UA_PC = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
          "Chrome/131.0.0.0 Safari/537.36")
 NUMERO = ""
@@ -166,7 +170,10 @@ if pk < 1:
 PedidoVisto.objects.create(pk=pk, ref='video-cliente', prendas='polos piqué', cantidad=300, zona=lv,
                            publicado=timezone.now(), whatsapp=N)
 # 2) la maquinista que el taller encuentra en Personal (video 2): ficha sin dueño con el WhatsApp de su anuncio
-m = Perfil.objects.create(tipo='maquinista', nombre='Luz Mamani', whatsapp_anuncio=N, zona=gam, verificado=True,
+ul = Usuario.objects.create_user('955000185', 'Luz Mamani', password='Demo-2026x')
+ul.rol, ul.celular_verificado = 'maquinista', True
+ul.save()
+m = Perfil.objects.create(tipo='maquinista', nombre='Luz Mamani', dueno=ul, zona=gam, verificado=True,
                           especialidad=Especialidad.objects.get(slug='remalladora'),
                           descripcion='Remalladora con 6 años en polos y buzos. Disponible de lunes a sábado.')
 m.prendas.set(Prenda.objects.filter(slug__in=['polos', 'buzos']))
@@ -190,11 +197,11 @@ def demo(cel, nombre):
     u.save()
     return u
 vence = timezone.now() + timedelta(days=15)
-Aviso.objects.create(autor=demo(L[-3], 'Julio Ramos'), tipo='venta', categoria='maquina', tipo_maquina=rem, marca='Siruba',
+Aviso.objects.create(autor=demo('955000188', 'Julio Ramos'), tipo='venta', categoria='maquina', tipo_maquina=rem, marca='Siruba',
                      estado_item='usada', titulo='Remalladora Siruba 4 hilos, operativa', zona=lv, precio=1300, foto=foto,
                      detalle='Motor ahorrador y mesa incluida. 2 años de uso, se puede probar en La Victoria.',
                      estado='activo', vence=vence)
-Aviso.objects.create(autor=demo(L[-2], 'Rosa Huamán'), tipo='compra', categoria='maquina', tipo_maquina=rem,
+Aviso.objects.create(autor=demo('955000189', 'Rosa Huamán'), tipo='compra', categoria='maquina', tipo_maquina=rem,
                      titulo='Busco remalladora 4 o 5 hilos usada', zona=gam,
                      detalle='Para mi taller de polos. Pago hasta S/ 1,500 si está operativa.', estado='activo', vence=vence)
 print('DEMO', m.slug, c.nombre_sitio, 'foto' if foto else 'sin foto')
@@ -252,7 +259,7 @@ class Grabacion(vo.Guion):
         self.wa = None
         self.voces, self.efectos, self.fin_voz = [], [], 0.0  # voz en off y efectos, con el mismo reloj que los cuadros
         cdp.on("Page.screencastFrame", lambda p: self._cuadro(cdp, p))
-        cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 780, "maxHeight": 1688})
+        cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 780, "maxHeight": 1080})
         pg.on("framenavigated", lambda f: f == pg.main_frame and self.ev("whoosh"))
 
     def ahora(self):
@@ -393,7 +400,7 @@ class Grabacion(vo.Guion):
             pass
         self.cdp_wa = self.wa_ctx.new_cdp_session(wa)
         self.cdp_wa.on("Page.screencastFrame", lambda p: self._cuadro(self.cdp_wa, p))
-        self.cdp_wa.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 780, "maxHeight": 1688})
+        self.cdp_wa.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 780, "maxHeight": 1080})
         self.ev("whoosh")
         self.ev("ding", self.ahora() + 0.3)
         self.sub("WhatsApp se abre con el mensaje\nlisto, sin buscar el número",
@@ -447,10 +454,13 @@ def grabar(nombre, p, wa_ctx, sin_wa):
     shutil.rmtree(carpeta, ignore_errors=True)
     carpeta.mkdir(parents=True)
     b = p.chromium.launch(args=["--lang=es-PE"])
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
+    ctx = b.new_context(viewport={"width": 390, "height": VIEW_ALTO}, device_scale_factor=2, is_mobile=True,
                         has_touch=False, locale="es-PE", color_scheme="light")
     ctx.add_init_script(vo.TOQUE)
     ctx.add_init_script(TAPAR)
+    # Percy 08-12-2026 + council: el aviso flotante tapaba la lista y decía otra cosa que el subtítulo: no se graba
+    ctx.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');"
+                        "s.textContent='.toasts{display:none!important}';document.head.appendChild(s)})")
     ctx.route("https://*.facebook.com/**", lambda r: r.abort())
     pg = ctx.new_page()
     g = Grabacion(pg, ctx.new_cdp_session(pg), wa_ctx, sin_wa)
@@ -472,8 +482,8 @@ def grabar(nombre, p, wa_ctx, sin_wa):
         f = carpeta / f"c{i:05d}.jpg"
         crudo = base64.b64decode(data)
         img = Image.open(io.BytesIO(crudo))
-        if img.size != (780, 1688):  # WhatsApp Web llega a 600 px: mismo tamaño que el celular o ffmpeg lo descarta
-            img.convert("RGB").resize((780, 1688), Image.LANCZOS).save(f, quality=92)
+        if img.size != (780, VIEW_ALTO * 2):  # WhatsApp Web llega a 600 px: mismo tamaño que el celular o ffmpeg lo descarta
+            img.convert("RGB").resize((780, VIEW_ALTO * 2), Image.LANCZOS).save(f, quality=92)
         else:
             f.write_bytes(crudo)
         # el último cuadro dura hasta que termina la grabación (la pantalla quieta no manda cuadros nuevos: antes
@@ -533,7 +543,7 @@ def marca(g, nombre_campo, texto):
 def video_taller_clientes(g):
     pg = g.pg
     crear_cuenta(g, CEL_PRUEBA["taller_clientes"], "Elige «Tengo un taller»\ny escribe su nombre",
-                 "taller", "Confecciones Rosa")
+                 "taller", "Confecciones Rosita")
     g.sub("Paso 3: tu distrito y qué haces.\nCon eso ya sales en las búsquedas")
     g.espera(1.4)
     elige(g, "select[name=zona]", "La Victoria")
@@ -548,10 +558,17 @@ def video_taller_clientes(g):
     pg.mouse.wheel(0, 140)
     g.sub("Este cliente busca taller para\n300 polos piqué en La Victoria")
     g.espera(3.0)
-    boton = pedido.locator("form[action$='/contactar/pedido/'] button, "
-                           "form:not([action*='publicacion']):not([action*='invitar'])[action*='/contactar/pedido/'] button").first
+    # Claude 08-12-2026: desde el 06-12 la lista solo muestra la portada; el botón está en la página del pedido
+    enlace = pedido.locator("a").first
+    enlace.evaluate("e => e.scrollIntoView({block: 'center'})")
+    g.toca(enlace, despues=0.4)
+    pg.wait_for_load_state("networkidle")
+    g.sub("Ves el pedido completo")
+    g.espera(1.6)
+    boton = pg.locator("form[action*='/contactar/pedido/']:not([action*='publicacion']):not([action*='invitar']) button:visible").first
+    boton.evaluate("e => e.scrollIntoView({block: \'center\'})")
     g.sub("Toca «Escribirle»:\nse abre su WhatsApp")
-    g.espera(0.7)
+    g.espera(1.5)
     texto = g.destino_wa(boton)
     g.abrir_whatsapp(texto, "Podemos entregarlos en 2 semanas. ¿Le paso precio y muestras?", "María · cliente",
                      "¡Hola! Sí, todavía lo necesito. Pásame precio y muestras 🙌")
@@ -560,12 +577,12 @@ def video_taller_clientes(g):
 def video_taller_personal(g):
     pg = g.pg
     crear_cuenta(g, NUMERO, "Elige «Tengo un taller y necesito\npersonal ya» y escribe su nombre",
-                 "taller_personal", "Textil Gamarra Rosa")
+                 "taller_personal", "Textil Rosa")
     g.sub("Escribe a quién buscas,\nel distrito y algo más")
     g.espera(1.4)
     g.escribe("input[name=titulo]", "Busco remalladora para polos")
-    elige(g, "select[name=zona]", "Gamarra")
-    g.escribe("textarea[name=detalle]", "Pago por destajo, de lunes a sábado. Entrada inmediata.")
+    elige(g, "select[name=zona]", "San Juan de Lurigancho")
+    g.escribe("textarea[name=detalle]", "Destajo, de lunes a sábado.")
     g.toca("main form button[type=submit]", despues=0.3)
     pg.wait_for_load_state("networkidle")
     g.sub("Confirmas tu celular una sola vez\npor WhatsApp y tu aviso se publica solo")
@@ -578,7 +595,7 @@ def video_taller_personal(g):
     g.sub("Y tú también los buscas: en «Personal»\nfiltra por oficio y zona")
     g.espera(2.4)
     # la tarjeta (su enlace dice «Luz Mamani»), no otro enlace a la misma ficha que el buscador de arriba tapa
-    ficha = pg.locator("main a[href*='/maquinistas/luz-mamani']").filter(has_text="Luz Mamani").first
+    ficha = pg.locator("main a.card-denim[href*='luz-mamani'], main a[href*='/maquinistas/luz-mamani']:has-text('Luz Mamani')").first
     ficha.scroll_into_view_if_needed()
     pg.mouse.wheel(0, 120)
     g.espera(1.6)
@@ -589,8 +606,9 @@ def video_taller_personal(g):
     g.sub("Mira su oficio, zona y experiencia")
     g.espera(2.4)
     boton = pg.locator("form[action*='/contactar/ficha/'] button:visible").first
-    g.sub("Toca «WhatsApp» para escribirle")
-    g.espera(0.7)
+    boton.evaluate("e => e.scrollIntoView({block: \'center\'})")
+    g.sub("Toca «Ofrecerle trabajo»:\nse abre su WhatsApp")
+    g.espera(1.5)
     texto = g.destino_wa(boton)
     g.abrir_whatsapp(texto, "¿Puede venir a hacer una prueba el lunes a las 9?", "Luz Mamani · remalladora",
                      "Buenas, sí puedo. El lunes a las 9 estoy ahí 👍")
@@ -600,19 +618,19 @@ def video_maquinista(g):
     pg = g.pg
     crear_cuenta(g, CEL_PRUEBA["maquinista"], "Elige «Soy maquinista, muestrista\nu otro oficio» y pon tu nombre",
                  "personal", "Carmen Quispe")
-    g.sub("Paso 3: tu oficio, en qué prendas\neres experta y tu distrito")
+    g.sub("Paso 3: tu oficio, qué prendas\nsabes hacer y tu distrito")
     g.espera(1.4)
     elige(g, "select[name=especialidad]", "Remalladora")
     marca(g, "otros_oficios", "Rectista")
     marca(g, "prendas", "Polos")
-    elige(g, "select[name=zona]", "Gamarra")
+    elige(g, "select[name=zona]", "Ate")
     g.toca("main form button[type=submit]", despues=0.3)
     pg.wait_for_load_state("networkidle")
-    g.sub("¡Listo! Ya te encuentran los talleres.\nEstos buscan personal ahora")
+    g.sub("¡Listo! Ya te encuentran\nlos talleres")
     g.espera(2.6)
     cierra_aviso(g)
     pg.goto(vo.B + "/avisos/?tipo=personal", wait_until="networkidle")
-    g.sub("Busca el aviso que te sirve:\noficio, zona y pago a la vista")
+    g.sub("Estos talleres buscan personal:\noficio, zona y pago a la vista")
     g.espera(2.0)
     aviso = pg.locator("main a[href^='/avisos/']").filter(has_text="Busco remalladora para polos").first
     aviso.scroll_into_view_if_needed()
@@ -623,10 +641,11 @@ def video_maquinista(g):
     g.sub("Lee qué buscan y cómo pagan")
     g.espera(2.4)
     boton = pg.locator("form[action*='/contactar/aviso/'] button:visible").first
+    boton.evaluate("e => e.scrollIntoView({block: \'center\'})")
     g.sub("Toca «WhatsApp» para postular")
-    g.espera(0.7)
+    g.espera(1.5)
     texto = g.destino_wa(boton)
-    g.abrir_whatsapp(texto, "Tengo 5 años en remalle de polos y vivo cerca. ¿Cuándo puedo ir?", "Textil Gamarra Rosa",
+    g.abrir_whatsapp(texto, "Tengo 5 años en remalle de polos y vivo cerca. ¿Cuándo puedo ir?", "Textil Rosa",
                      "¡Hola Carmen! Ven mañana a las 8 para una prueba 👍")
 
 
@@ -641,7 +660,7 @@ def video_maquinas_compra(g):
     saltar = pg.locator("#tour-chambatex[open] [data-tour-saltar]:visible")  # la guía de bienvenida de la portada
     if saltar.count():
         g.toca(saltar.first, antes=0.6, despues=0.5)
-    atajo = pg.locator("main a.atajo-maquina")
+    atajo = pg.locator("main a.p-maquina, main a.atajo-maquina")
     g.sub("En la portada toca «Busco máquina»")
     g.espera(0.9)
     if atajo.count():
@@ -649,7 +668,7 @@ def video_maquinas_compra(g):
     else:
         pg.goto(vo.B + "/maquinas/")
     pg.wait_for_load_state("networkidle")
-    g.sub("Máquinas en venta en Gamarra y Lima,\ncon foto, precio y zona")
+    g.sub("Máquinas en venta en todo el Perú,\ncon foto, precio y zona")
     g.espera(2.0)
     g.sub("Escribe la que buscas")
     g.escribe("main input[name=q]", "remalladora siruba")
@@ -658,15 +677,16 @@ def video_maquinas_compra(g):
     pg.wait_for_load_state("networkidle")
     tarjeta = pg.locator("main a[href^='/avisos/']").filter(has_text="Remalladora Siruba 4 hilos").first
     tarjeta.evaluate("e => e.scrollIntoView({block: 'center'})")
-    g.sub("Esta está a S/ 1,300 en La Victoria:\ntócala para ver el detalle")
+    g.sub("Esta está a S/ 1,300.00 en La Victoria:\ntócala para ver el detalle")
     g.espera(2.0)
     g.toca(tarjeta, despues=0.4)
     pg.wait_for_load_state("networkidle")
     g.sub("Usada, operativa, con mesa\ny se puede probar")
     g.espera(2.0)
     boton = pg.locator("form[action*='/contactar/aviso/'] button:visible").first
+    boton.evaluate("e => e.scrollIntoView({block: \'center\'})")
     g.sub("Toca «WhatsApp» para escribirle\nal vendedor")
-    g.espera(0.7)
+    g.espera(1.5)
     texto = g.destino_wa(boton)
     g.abrir_whatsapp(texto, "¿Mañana a las 10 puedo ir a probarla?", "Julio · vende remalladora",
                      "Sí, sigue disponible. Mañana a las 10 te espero 👍")
@@ -683,7 +703,7 @@ def video_maquinas_venta(g):
     marca(g, "estado_item", "Usada")
     g.escribe("input[name=titulo]", "Remalladora Juki 5 hilos, operativa")
     g.sub("Distrito, precio y un detalle.\nTu número no se publica")
-    elige(g, "select[name=zona]", "Gamarra")
+    elige(g, "select[name=zona]", "Comas")
     g.escribe("input[name=precio]", "1500")
     g.escribe("textarea[name=detalle]", "Con mesa y motor ahorrador. 3 años de uso.")
     g.toca("main form button[type=submit]", despues=0.3)
@@ -695,18 +715,19 @@ def video_maquinas_venta(g):
     g.sub("¡Publicado! Ya sale en «Máquinas»\ny te escriben los que buscan")
     g.espera(2.4)
     pg.goto(vo.B + "/maquinas/?ver=compra", wait_until="networkidle")
-    g.sub("Y tú también los buscas: en «Buscan\ncomprar» están los que quieren una")
+    g.sub("Y en «Buscan comprar» ves\nquién quiere una máquina")
     g.espera(2.2)
     tarjeta = pg.locator("main a[href^='/avisos/']").filter(has_text="Busco remalladora 4 o 5 hilos").first
     tarjeta.evaluate("e => e.scrollIntoView({block: 'center'})")
     g.espera(0.8)
     g.toca(tarjeta, despues=0.4)
     pg.wait_for_load_state("networkidle")
-    g.sub("Busca una remalladora para su taller,\nhasta S/ 1,500")
+    g.sub("Busca una remalladora para su taller.\nPaga hasta S/ 1,500.00")
     g.espera(2.0)
     boton = pg.locator("form[action*='/contactar/aviso/'] button:visible").first
+    boton.evaluate("e => e.scrollIntoView({block: \'center\'})")
     g.sub("Toca «WhatsApp» y ofrécele la tuya")
-    g.espera(0.7)
+    g.espera(1.5)
     texto = g.destino_wa(boton)
     g.abrir_whatsapp(texto, "Tengo una Juki 5 hilos a S/ 1,500, operativa. ¿Te paso fotos?", "Rosa · busca remalladora",
                      "¡Hola! Sí, pásame fotos por favor 🙌")
@@ -714,7 +735,7 @@ def video_maquinas_venta(g):
 
 VIDEOS = {
     "taller_clientes": ("¿Tienes un taller?", "Así consigues clientes\ny les escribes", video_taller_clientes,
-                        "Pedidos de clientes\ncada día. Gratis."),
+                        "Nuevos pedidos de clientes\ncada día."),
     "taller_personal": ("¿Tu taller necesita\npersonal?", "Así lo publicas\ny lo encuentras", video_taller_personal,
                         "Publica tu aviso gratis\ny busca maquinistas."),
     "maquinista": ("¿Eres maquinista\no muestrista?", "Así consigues chamba\nen ChambaTex", video_maquinista,
@@ -731,11 +752,11 @@ LEMA = "ChambaTex te conecta.\nTú cierras el trato."
 LEMA_VOZ = "Chamba Tex te conecta. ¡Tú cierras el trato!"
 
 # voz de la portada (gancho) y del cierre (llamado a la acción)
-GANCHO = {"taller_clientes": "¿Tienes un taller y te faltan pedidos? ¡Mira cómo consigues clientes en un minuto!",
-          "taller_personal": "¿Tu taller necesita personal ya? ¡Mira cómo lo encuentras en un minuto!",
-          "maquinista": "¿Eres maquinista y buscas chamba? ¡Mira cómo la consigues en un minuto!",
-          "maquinas_compra": "¿Buscas una máquina de coser? ¡Mira cómo la encuentras en un minuto!",
-          "maquinas_venta": "¿Quieres vender tu máquina? ¡Mira cómo la publicas gratis en un minuto!"}
+GANCHO = {"taller_clientes": "¿Tienes un taller y te faltan pedidos? ¡Mira cómo consigues clientes, paso a paso!",
+          "taller_personal": "¿Tu taller necesita personal ya? ¡Mira cómo lo encuentras, paso a paso!",
+          "maquinista": "¿Eres maquinista y buscas chamba? ¡Mira cómo la consigues, paso a paso!",
+          "maquinas_compra": "¿Buscas una máquina de coser? ¡Mira cómo la encuentras, paso a paso!",
+          "maquinas_venta": "¿Quieres vender tu máquina? ¡Mira cómo la publicas gratis, paso a paso!"}
 CIERRE = {"taller_clientes": "Crea tu cuenta gratis en Chamba Tex, y consigue clientes hoy.",
           "taller_personal": "Publica tu aviso gratis en Chamba Tex, y encuentra personal hoy.",
           "maquinista": "Crea tu cuenta gratis en Chamba Tex, y consigue chamba hoy.",
@@ -751,17 +772,21 @@ def armar(nombre, crudo, g, t_primero):
     subs = [[a - t_primero, b_ - t_primero, x] for a, b_, x in g.subs]
     inicio = max(0.0, subs[0][0] - 0.3)
     fin = subs[-1][1] + 0.3
-    alto = 1560
-    ancho = round(alto * 390 / 844 / 2) * 2
+    ancho = 960
+    alto = round(ancho * VIEW_ALTO / 390 / 2) * 2
+    y_cel = 430
     partes = []
     for i, (a, b_, texto) in enumerate(subs):
-        f = vo.txt(f"{clave}_s{i}", texto)
-        partes.append(f"drawtext=fontfile='{vo.FUENTE}':textfile='{f}':fontsize=54:fontcolor=white:line_spacing=4:"
-                      f"x=(w-text_w)/2:y=110:enable='between(t,{a - inicio:.2f},{b_ - inicio:.2f})'")
+        largo = max(len(x) for x in texto.split("\n"))  # mismo tamaño en las 2 líneas; baja solo si no entra
+        tam = 58 if largo <= 34 else max(44, int(58 * 34 / largo))
+        for k, linea in enumerate(texto.split("\n")):  # una línea por drawtext: cada una centrada (regla de Percy)
+            f = vo.txt(f"{clave}_s{i}_{k}", linea)
+            partes.append(f"drawtext=fontfile='{vo.FUENTE}':textfile='{f}':fontsize={tam}:fontcolor=white:"
+                          f"x=(w-text_w)/2:y={250 + k * 74}:enable='between(t,{a - inicio:.2f},{b_ - inicio:.2f})'")
     filtro = (f"[0:v]trim=start={inicio:.2f}:end={fin:.2f},setpts=PTS-STARTPTS,fps=30,scale={ancho}:{alto}:flags=lanczos[cel];"
               f"color=c={vo.AZUL}:s=1080x1920:r=30[fondo];"
-              f"[fondo][cel]overlay=x=(W-w)/2:y=330:shortest=1,"
-              f"drawbox=x=(iw-{ancho})/2-6:y=324:w={ancho + 12}:h={alto + 12}:color=white@0.25:t=6,"
+              f"[fondo][cel]overlay=x=(W-w)/2:y={y_cel}:shortest=1,"
+              f"drawbox=x=(iw-{ancho})/2-6:y={y_cel - 6}:w={ancho + 12}:h={alto + 12}:color=white@0.25:t=6,"
               + ",".join(partes) + "[v]")
     cuerpo = vo.TMP / f"{clave}_cuerpo.mp4"
     vo.ff("-f", "concat", "-safe", "0", "-i", str(crudo), "-filter_complex", filtro, "-map", "[v]", "-c:v", "libx264",

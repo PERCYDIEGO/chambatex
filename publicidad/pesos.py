@@ -112,6 +112,14 @@ def elegir_video(
     rng = rng or random
     if tema_video in pesos and puedo_publicar(estado, video_id=tema_video, red=red, tope=tope):
         return tema_video
+    # Percy 08-12-2026: si el grupo NO habla de un tema de los otros videos, va la presentación general
+    # (el video «por_defecto» de pesos.json), sin tope: es el video de siempre para grupos sin tema.
+    defecto = video_por_defecto()
+    if tema_video is None and defecto in pesos:
+        return defecto
+    # el grupo SÍ tiene tema pero su video llegó al tope: al azar entre los videos de tema (no la presentación,
+    # que con conteo 0 se llevaría todos los grupos con tema)
+    pesos = {v: p for v, p in pesos.items() if v != defecto or tema_video is None} or pesos
     candidatos = [v for v in pesos if puedo_publicar(estado, video_id=v, red=red, tope=tope)]
     if not candidatos:
         candidatos = list(pesos)
@@ -119,6 +127,15 @@ def elegir_video(
     if sum(valores) <= 0:
         return rng.choice(candidatos)
     return rng.choices(candidatos, weights=valores, k=1)[0]
+
+
+def video_por_defecto(videos: list[dict] | None = None) -> str | None:
+    """Id del video general (el que tiene "por_defecto": true en pesos.json), o None."""
+    try:
+        videos = videos if videos is not None else cargar_videos()
+    except (OSError, ValueError):
+        return None
+    return next((v.get("id") for v in videos if v.get("por_defecto")), None)
 
 
 def _sin_acentos(texto: str) -> str:

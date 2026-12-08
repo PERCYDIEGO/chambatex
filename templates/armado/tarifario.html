@@ -20,12 +20,12 @@
 
 <figure class="tf-map" aria-labelledby="tf-map-cap">
   <div id="tf-dibujo"></div>
-  <figcaption id="tf-map-cap" class="small muted">Plano de {{ prenda.nombre_mostrar|lower }}: cada número es una operación en el orden en que se cose, con su zona, su máquina y el precio del taller. Abajo, el total por prenda.</figcaption>
+  <figcaption id="tf-map-cap" class="sr-only">Plano de {{ prenda.nombre_mostrar|lower }}: cada número es una operación en el orden en que se cose, con su zona, su máquina y el precio del taller. Abajo, el total por prenda.</figcaption>
 </figure>
 
 <figure class="tf-fig">
   <div id="tf-dibujo-mini"></div>
-  <figcaption class="small muted">Cada número es una operación, en el orden en que se cose; su precio está en la lista.</figcaption>
+  <figcaption class="sr-only">Cada número es una operación, en el orden en que se cose; su precio está en la lista.</figcaption>
 </figure>
 
 <section class="tf-ops" aria-labelledby="tf-ops-t">
@@ -129,7 +129,10 @@
 .tf-eyebrow{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2);margin-bottom:4px}
 .tf-map{display:none;margin:16px 0 0;padding:10px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
 .tf-fig{margin:16px 0 0;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
-@media(min-width:820px){.tf-map{display:block}.tf-fig{display:none}}
+@media(min-width:820px){.tf-map{display:block}.tf-fig{display:none}
+  /* Percy 08-12-2026: en escritorio las tarjetas del plano ya muestran cada operación; la lista repetida debajo sobraba */
+  .tf-ops>.tf-h2,.tf-ops>.tf-seq,.tf-ops>.tf-total{display:none}}
+#tf-dibujo-mini .tf-rail{display:none} /* celular: «En toda la prenda» ya está en la lista de abajo */
 #tf-dibujo svg{display:block;width:100%;height:auto}
 .tf-fig #tf-dibujo-mini svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 8px}
 .tf-fig figcaption{text-align:center}
@@ -221,6 +224,18 @@
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
   /* ---------- geometría de la prenda (espacio 300x330) ---------- */
+  /* Claude 08-12-2026 (Percy: «las imágenes están estiradas, el polo muy largo pierde forma»): las prendas de arriba
+     se dibujaban con el cuerpo 2,3 veces más alto que ancho; un polo real es ~1,4. Se acorta todo en vertical desde
+     el cuello (KY) sin tocar el ancho. */
+  var KY = 0.66;
+  var fy = function (y) { return Math.round((28 + (y - 28) * KY) * 10) / 10; };
+  var acortar = function (svg) {
+    return svg.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, function (_, x, y) { return x + "," + fy(+y); })
+              .replace(/ v(-?\d+(?:\.\d+)?)/g, function (_, v) { return " v" + Math.round(v * KY * 10) / 10; })
+              .replace(/cy="(-?\d+(?:\.\d+)?)"/g, function (_, y) { return 'cy="' + fy(+y) + '"'; });
+  };
+  var esArriba = function (t) { return t !== "pantalon" && t !== "short"; };
+  var altoPrenda = function (t) { return t === "short" ? 182 : t === "pantalon" ? 330 : Math.ceil(fy(330)); };
   function zonas() {
     var ids = {}; ops.forEach(function (o) { if (o.zona) ids[o.zona] = 1; });
     var tiene = function (l) { return l.some(function (x) { return ids[x]; }); };
@@ -242,6 +257,7 @@
       "bolsillo-canguro": [150, 240], "cerrado-cuerpo": [212, 215], basta: [150, 304], elastico: [118, 304] } };
     if (manga === "larga") { z.puntos["manga-larga"] = [214, 80]; z.puntos["cerrado-manga"] = [238, 168]; z.puntos["tapeta-manga"] = [250, 206]; z.puntos.puno = [270, 236]; }
     else if (manga === "corta") { z.puntos["manga-corta"] = [214, 76]; z.puntos["basta-manga"] = [252, 110]; }
+    Object.keys(z.puntos).forEach(function (k) { z.puntos[k] = [z.puntos[k][0], fy(z.puntos[k][1])]; });
     return z;
   }
 
@@ -274,7 +290,7 @@
     }
     if (ids.bolsillo) s += S("M172,128 h26 v32 h-26 Z");
     if (ids["bolsillo-canguro"]) s += S("M112,222 L188,222 L198,272 L102,272 Z");
-    return s;
+    return acortar(s);
   }
 
   /* ---------- reparto de globos para que no se encimen ---------- */
@@ -293,7 +309,7 @@
       var x = null, y = null;
       for (var i = 0; i < PASOS.length; i++) {
         var nx = Math.min(288 - r, Math.max(12 + r, p[0] + PASOS[i][0]));
-        var ny = Math.min(318 - r, Math.max(12 + r, p[1] + PASOS[i][1]));
+        var ny = Math.min(altoPrenda(Z.tipo) - 12 - r, Math.max(12 + r, p[1] + PASOS[i][1]));
         if (marcas.every(function (m) { return Math.hypot(m.x - nx, m.y - ny) >= min; })) { x = nx; y = ny; break; }
       }
       if (x === null) { fuera.push(o); return; }
@@ -308,7 +324,7 @@
     var guias = R.marcas.filter(function (m) { return m.x !== m.px || m.y !== m.py; }).map(function (m) {
       return '<line class="g-lead" x1="' + m.px + '" y1="' + m.py + '" x2="' + m.x + '" y2="' + m.y + '"/><circle class="g-dot" cx="' + m.px + '" cy="' + m.py + '" r="2.5"/>';
     }).join("");
-    var svg = '<svg viewBox="0 0 300 330" role="img" aria-label="Dibujo de ' + esc(D.prenda) + ' con ' + ops.length + ' operaciones numeradas; el detalle está en la lista">' +
+    var svg = '<svg viewBox="0 0 300 ' + altoPrenda(Z.tipo) + '" role="img" aria-label="Dibujo de ' + esc(D.prenda) + ' con ' + ops.length + ' operaciones numeradas; el detalle está en la lista">' +
       prendaSVG(Z) + guias + R.marcas.map(function (m) {
         return '<g class="mk" data-k="' + m.o.n + '" aria-hidden="true"><title>' + m.o.n + ". " + esc(m.o.nombre) + '</title><circle class="hit" cx="' + m.x + '" cy="' + m.y + '" r="22"/><circle class="c" cx="' + m.x + '" cy="' + m.y + '" r="12"/><text x="' + m.x + '" y="' + m.y + '">' + m.o.n + "</text></g>";
       }).join("") + "</svg>";
@@ -343,7 +359,7 @@
     var b;
     if (Z.tipo === "short") b = [82, 25, 218, 170];
     else if (Z.tipo === "pantalon") b = [78, 25, 222, 320];
-    else b = { larga: [15, 28, 285, 315], corta: [35, 28, 265, 315], sin: [88, 28, 212, 315] }[Z.manga];
+    else b = { larga: [15, 28, 285, fy(315)], corta: [35, 28, 265, fy(315)], sin: [88, 28, 212, fy(315)] }[Z.manga];
     return b.slice();                             // solo la prenda: un globo en la orilla no la achica (council UI)
   }
   function dibujoPlano() {
@@ -356,18 +372,25 @@
 
     /* escala y posición de la prenda: llena el hueco entre las dos columnas de tarjetas */
     var caja = cajaPrenda(Z, R.marcas), bw = caja[2] - caja[0], bh = caja[3] - caja[1];
-    var hueco = (xDer - (xIzq + ancho)) - 56;
+    var hueco = (xDer - (xIzq + ancho)) - 100;     // council: ningún número debe tocar una tarjeta
 
     var izq = [], der = [], centroG = (caja[0] + caja[2]) / 2;
     conGlobo.forEach(function (o) { (porN[o.n].x < centroG ? izq : der).push(o); });
-    // council UI 08-12-2026: cada número se queda en su lado; pasarlo al otro obligaba a cruzar la prenda con la línea
+    // Ya no hay líneas tarjeta→número, así que se puede equilibrar sin cruces: si un lado tiene mucho más,
+    // pasan al otro los números más cercanos al centro de la prenda (council 08-12-2026).
+    var dist = function (o) { return Math.abs(porN[o.n].x - centroG); };
+    while (Math.max(izq.length, der.length) > 1.5 * Math.min(izq.length, der.length) + 1) {
+      var largo = izq.length > der.length ? izq : der, corto = largo === izq ? der : izq;
+      largo.sort(function (a, b) { return dist(a) - dist(b); });
+      corto.push(largo.shift());
+    }
     var porLado = Math.max(izq.length, der.length, 1);
     var pie = 150 + Math.max(0, R.fuera.length - 2) * 20;   // espacio de abajo: «en toda la prenda» + total
     var H = Math.max(640, 40 + porLado * 92 + pie);
     var E = Math.min(hueco / bw, (H - pie - 40) / bh, 2.4);
     var gh = bh * E;
     var GX = W / 2 - (caja[0] + bw / 2) * E;
-    var GY = 18 + ((H - pie + 10 - 18) - gh) / 2 - caja[1] * E;
+    var GY = 34 - caja[1] * E;                     // Percy 08-12-2026: sin aire vacío arriba; la prenda arranca arriba
     var X = function (x) { return GX + x * E; }, Y = function (y) { return GY + y * E; };
     var areaTop = 18, areaBottom = H - pie + 10;
     var centroX = W / 2;
@@ -388,6 +411,9 @@
       return puestas;
     }
     var tarjetas = acomodar(izq, xIzq).concat(acomodar(der, xDer));
+    // el alto del plano se ajusta a lo que de verdad ocupa (tarjetas o prenda) + el pie con el total
+    var finContenido = Math.max(GY + caja[3] * E + 24, Math.max.apply(null, tarjetas.map(function (c) { return c.bottom; }).concat([0])) + 10);
+    H = Math.max(finContenido + pie - 10, 420);
 
     var s = [];
     s.push('<svg viewBox="0 0 ' + W + ' ' + Math.round(H) + '" role="img" aria-label="Plano de ' + esc(D.prenda) + ' con ' + ops.length + ' operaciones: cada una con su número, zona, máquina y precio de taller; y el total por prenda.">');
@@ -411,7 +437,7 @@
         s.push('<text class="card-name" x="' + (c.x + 42) + '" y="' + (bcy + i * 16) + '">' + esc(ln) + "</text>");
       });
       var yb = c.y + c.h - 13;
-      s.push('<text class="card-meta" x="' + (c.x + 42) + '" y="' + yb + '">' + esc(recortar(c.o.maquina || "—", 26)) + "</text>");
+      s.push('<text class="card-meta" x="' + (c.x + 42) + '" y="' + yb + '">' + esc(recortar(c.o.maquina || "—", 31)) + "</text>");
       s.push('<text class="card-price" x="' + (c.x + c.w - 12) + '" y="' + yb + '" text-anchor="end">' + money(c.o.precio) + (c.o.veces > 1 ? " ×" + c.o.veces : "") + "</text>");
       s.push("</g>");
     });
@@ -421,10 +447,10 @@
     });
     /* operaciones sin zona (suministros, etc.) */
     if (R.fuera.length) {
-      var fy = H - pie + 32;
-      s.push('<text class="fuera-t" x="14" y="' + fy + '">En toda la prenda (no va en una zona)</text>');
+      var yF = H - pie + 32;
+      s.push('<text class="fuera-t" x="14" y="' + yF + '">En toda la prenda (no va en una zona)</text>');
       R.fuera.forEach(function (o, i) {
-        s.push('<text class="fuera-p" x="14" y="' + (fy + 20 + i * 20) + '">' + o.n + " · " + esc(recortar(o.nombre, 34)) + " · " + money(o.precio) + (o.veces > 1 ? " ×" + o.veces : "") + "</text>");
+        s.push('<text class="fuera-p" x="14" y="' + (yF + 20 + i * 20) + '">' + o.n + " · " + esc(recortar(o.nombre, 34)) + " · " + money(o.precio) + (o.veces > 1 ? " ×" + o.veces : "") + "</text>");
       });
     }
     /* total */

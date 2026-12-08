@@ -18,45 +18,48 @@
   </p>
 </header>
 
-<div class="tf-layout">
-  <figure class="tf-fig" aria-labelledby="tf-cap">
-    <div id="tf-dibujo" class="tf-dibujo"></div>
-    <figcaption id="tf-cap" class="small muted">Cada número es una operación, en el orden en que se cose.</figcaption>
-  </figure>
+<figure class="tf-map" aria-labelledby="tf-map-cap">
+  <div id="tf-dibujo"></div>
+  <figcaption id="tf-map-cap" class="small muted">Plano de {{ prenda.nombre_mostrar|lower }}: cada número es una operación en el orden en que se cose, con su zona, su máquina y el precio del taller. Abajo, el total por prenda.</figcaption>
+</figure>
 
-  <section aria-labelledby="tf-ops-t">
-    <h2 id="tf-ops-t" class="tf-h2">Operaciones en orden</h2>
-    <ol class="tf-seq">
-      {% for o in operaciones %}
-      <li data-k="{{ o.n }}">
-        <span class="tf-num" aria-hidden="true">{{ o.n }}</span>
-        <div><b>{{ o.nombre }}</b>{% if o.maquina %}<span class="tf-maq">{{ o.maquina }}</span>{% endif %}</div>
-        <span class="tf-precio">{{ o.precio|soles }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-    <dl class="tf-total">
-      <div><dt>Precio de taller por prenda</dt><dd>{{ total|soles }}</dd></div>
-      <div class="tf-mil"><dt>Por 1,000 prendas</dt><dd>{{ total_mil|soles }}</dd></div>
-    </dl>
-    <ul class="tf-cond" aria-label="Condiciones de este precio">
-      <li><i class="ph ph-package" aria-hidden="true"></i>Pedido de 1,000 a más</li>
-      <li><i class="ph ph-scissors" aria-hidden="true"></i>Solo costura: sin tela ni avíos</li>
-      <li><i class="ph ph-map-pin" aria-hidden="true"></i>Lima, diciembre 2026</li>
-    </ul>
-    <p class="small muted">Con menos prendas el precio sube: cada taller cotiza según volumen, tela y máquinas.</p>
-    <div class="tf-ctas">
-      <a class="btn btn-primary" href="{{ url_talleres }}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Busca talleres que lo confeccionen</a>
-      <a class="btn btn-wa" href="{{ compartir_wa }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Compartir por WhatsApp</a>
-    </div>
-    <p class="tf-fuente small muted">
-      <i class="ph ph-info" aria-hidden="true"></i>
-      <span>{% if es_real %}<b>De dónde sale:</b> {{ receta.fuente }}.{% else %}<b>Cómo se calcula:</b> tiempo de costura de cada operación{% if tarifa_min %} × {{ tarifa_min|soles }} el minuto{% endif %}, lo mismo que paga el tarifario real del polo.
-      {% if receta.tipo_fuente|slice:":9" == "publicado" %}Los tiempos de cada operación son de estudios de confección publicados{% else %}El tiempo total de la prenda es publicado; el reparto por operación es estimado{% endif %}{% if receta.fuente_url %} (<a href="{{ receta.fuente_url }}" target="_blank" rel="noopener nofollow">ver estudio, en inglés</a>){% endif %}.{% endif %}
-      ¿Cobras distinto? Cuéntalo abajo.</span>
-    </p>
-  </section>
-</div>
+<figure class="tf-fig">
+  <div id="tf-dibujo-mini"></div>
+  <figcaption class="small muted">Cada número es una operación, en el orden en que se cose; su precio está en la lista.</figcaption>
+</figure>
+
+<section class="tf-ops" aria-labelledby="tf-ops-t">
+  <h2 id="tf-ops-t" class="tf-h2">Operaciones en orden</h2>
+  <ol class="tf-seq">
+    {% for o in operaciones %}
+    <li data-k="{{ o.n }}">
+      <span class="tf-num" aria-hidden="true">{{ o.n }}</span>
+      <div><b>{{ o.nombre }}</b>{% if o.maquina %}<span class="tf-maq">{{ o.maquina }}</span>{% endif %}</div>
+      <span class="tf-precio">{{ o.precio|soles }}{% if o.veces > 1 %}<span class="tf-veces"> ×{{ o.veces }}</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <dl class="tf-total">
+    <div><dt>Precio de taller por prenda</dt><dd>{{ total|soles }}</dd></div>
+    <div class="tf-mil"><dt>Por 1,000 prendas</dt><dd>{{ total_mil|soles }}</dd></div>
+  </dl>
+  <ul class="tf-cond" aria-label="Condiciones de este precio">
+    <li><i class="ph ph-package" aria-hidden="true"></i>Pedido de 1,000 a más</li>
+    <li><i class="ph ph-scissors" aria-hidden="true"></i>Solo costura: sin tela ni avíos</li>
+    <li><i class="ph ph-map-pin" aria-hidden="true"></i>Lima, diciembre 2026</li>
+  </ul>
+  <p class="small muted">Con menos prendas el precio sube: cada taller cotiza según volumen, tela y máquinas.</p>
+  <div class="tf-ctas">
+    <a class="btn btn-primary" href="{{ url_talleres }}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Busca talleres que lo confeccionen</a>
+    <a class="btn btn-wa" href="{{ compartir_wa }}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>Compartir por WhatsApp</a>
+  </div>
+  <p class="tf-fuente small muted">
+    <i class="ph ph-info" aria-hidden="true"></i>
+    <span>{% if es_real %}<b>De dónde sale:</b> {{ receta.fuente }}.{% else %}<b>Cómo se calcula:</b> tiempo de costura de cada operación{% if tarifa_min %} × {{ tarifa_min|soles }} el minuto{% endif %}, lo mismo que paga el tarifario real del polo.
+    {% if receta.tipo_fuente|slice:":9" == "publicado" %}Los tiempos de cada operación son de estudios de confección publicados{% else %}El tiempo total de la prenda es publicado; el reparto por operación es estimado{% endif %}{% if receta.fuente_url %} (<a href="{{ receta.fuente_url }}" target="_blank" rel="noopener nofollow">ver estudio, en inglés</a>){% endif %}.{% endif %}
+    ¿Cobras distinto? Cuéntalo abajo.</span>
+  </p>
+</section>
 
 <section class="sect tf-opina" id="reacciones" aria-labelledby="tf-reac-t">
   <h2 id="tf-reac-t">¿Este precio es justo?</h2>
@@ -124,40 +127,60 @@
 .tf-head{display:grid;gap:4px}
 .tf-head h1{font-size:clamp(26px,4vw,36px)}
 .tf-eyebrow{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-2);margin-bottom:4px}
-.tf-layout{display:grid;gap:24px;margin-top:16px}
-@media(min-width:900px){.tf-layout{grid-template-columns:minmax(260px,340px) 1fr;align-items:start}.tf-fig{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}}
-.tf-layout>*{min-width:0}
-.tf-fig{margin:0;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
-.tf-dibujo svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 8px}
+.tf-map{display:none;margin:16px 0 0;padding:10px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
+.tf-fig{margin:16px 0 0;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface-2)}
+@media(min-width:820px){.tf-map{display:block}.tf-fig{display:none}}
+#tf-dibujo svg{display:block;width:100%;height:auto}
+.tf-fig #tf-dibujo-mini svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 8px}
 .tf-fig figcaption{text-align:center}
-.tf-dibujo .body{fill:var(--surface);stroke:var(--text-2);stroke-width:1.6;stroke-linejoin:round}
-.tf-dibujo .seam{fill:none;stroke:var(--text-3);stroke-width:1;stroke-dasharray:3 3}
-.tf-dibujo .lead{stroke:var(--accent);stroke-width:1.2}
-.tf-dibujo .pin{fill:var(--accent)}
-.tf-dibujo .mk{cursor:pointer}
-.tf-dibujo .mk .hit{fill:transparent}
-.tf-dibujo .mk .c{fill:var(--accent);stroke:var(--surface);stroke-width:2}
-.tf-dibujo .mk text{fill:var(--accent-fg);font-weight:700;font-size:11px;font-family:inherit;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.tf-dibujo .mk.hot .c{r:15;fill:var(--text)}
-.tf-dibujo .mk.hot text{fill:var(--bg)}
+#tf-dibujo .g-body,#tf-dibujo-mini .g-body{fill:var(--surface);stroke:var(--text-2);stroke-width:1.6;stroke-linejoin:round}
+#tf-dibujo .g-seam,#tf-dibujo-mini .g-seam{fill:none;stroke:var(--text-3);stroke-width:1;stroke-dasharray:3 3}
+#tf-dibujo .g-lead,#tf-dibujo-mini .g-lead{stroke:var(--accent);stroke-width:1.2}
+#tf-dibujo .g-dot,#tf-dibujo-mini .g-pin{fill:var(--accent)}
+#tf-dibujo-mini .mk{cursor:pointer}
+#tf-dibujo-mini .mk .hit{fill:transparent}
+#tf-dibujo-mini .mk .c{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#tf-dibujo-mini .mk text{fill:var(--accent-fg);font-weight:700;font-size:11px;font-family:inherit;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#tf-dibujo-mini .mk.hot .c{r:15;fill:var(--text)}
+#tf-dibujo-mini .mk.hot text{fill:var(--bg)}
+#tf-dibujo .card{fill:var(--surface);stroke:var(--border);stroke-width:1}
+#tf-dibujo .card.hot,#tf-dibujo .tf-card.hot .card{stroke:var(--accent);stroke-width:2.5}
+#tf-dibujo .g-pin.hot .pc{fill:var(--text);r:15}#tf-dibujo .g-pin.hot text{fill:var(--bg)}
+#tf-dibujo .tf-card,#tf-dibujo .g-pin{cursor:default}
+#tf-dibujo .badge-n{fill:var(--accent)}
+#tf-dibujo .badge-n-t{fill:var(--accent-fg);font-weight:700;font-size:12px;text-anchor:middle;dominant-baseline:central}
+#tf-dibujo .g-pin .pc{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#tf-dibujo .g-pin text{fill:var(--accent-fg);font-weight:700;font-size:12px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#tf-dibujo .card-name{fill:var(--text);font-size:14px;font-weight:600;dominant-baseline:central}
+#tf-dibujo .g-escala .g-body,#tf-dibujo .g-escala .g-seam{vector-effect:non-scaling-stroke}
+#tf-dibujo .g-escala .g-body{stroke-width:2}
+#tf-dibujo .card-meta{fill:var(--text-2);font-size:10.5px}
+#tf-dibujo .card-price{fill:var(--text);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+#tf-dibujo .tot-bg{fill:var(--surface);stroke:var(--border-strong)}
+#tf-dibujo .tot-t{fill:var(--text-2);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+#tf-dibujo .tot-big{fill:var(--text);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+#tf-dibujo .tot-mil{fill:var(--text-2);font-size:12px}
+#tf-dibujo .fuera-t{fill:var(--text-2);font-size:12px;font-weight:700}
+#tf-dibujo .fuera-p{fill:var(--text);font-size:12.5px;font-weight:600}
 .tf-rail{display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
 .tf-rail-t{width:100%;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)}
 .tf-rail .it{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
 .tf-rail .it.hot,.tf-seq li.hot{background:var(--accent-soft)}
+.tf-ops{margin-top:20px}
 .tf-h2{font-size:22px;margin-bottom:12px}
 .tf-num{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
 .tf-rail .tf-num{width:24px;height:24px;font-size:12px}
-.tf-seq{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;overflow:hidden}
+.tf-seq{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;overflow:hidden;max-width:760px}
 .tf-seq li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-top:1px solid var(--border);background:var(--surface);scroll-margin-top:96px}
 .tf-seq li:first-child{border-top:0}
 .tf-maq{display:block;font-size:13px;color:var(--text-2)}
 .tf-precio{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tf-total{display:grid;gap:4px;margin:0;padding:12px 16px;border:1px solid var(--border);border-top:2px dashed var(--border-strong);border-radius:0 0 var(--r-lg) var(--r-lg);background:var(--surface-2)}
+.tf-veces{font-weight:600;color:var(--text-2);font-size:12px}
+.tf-total{display:grid;gap:4px;margin:0;padding:12px 16px;border:1px solid var(--border);border-top:2px dashed var(--border-strong);border-radius:0 0 var(--r-lg) var(--r-lg);background:var(--surface-2);max-width:760px}
 .tf-total div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .tf-total dt{font-weight:700}
 .tf-total dd{white-space:nowrap}
 .tf-total div:first-child dd{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
-
 .tf-fuente{display:flex;gap:6px;margin-top:12px}
 .tf-fuente i{flex:none;font-size:18px;margin-top:1px}
 .tf-reac{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -193,88 +216,242 @@
 <script>
 (function () {
   var D = JSON.parse(document.getElementById("tf-datos").textContent);
-  var cont = document.getElementById("tf-dibujo");
-  var ids = {}; D.ops.forEach(function (o) { if (o.zona) ids[o.zona] = 1; });
-  var tiene = function (l) { return l.some(function (x) { return ids[x]; }); };
-  var manga = tiene(["manga-larga", "puno", "tapeta-manga"]) ? "larga" : tiene(["manga-corta", "basta-manga"]) ? "corta" : "sin";
-  var tipo = D.silueta;
+  var ops = D.ops || [];
+  var money = function (v) { return "S/ " + (Math.round(Number(v) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
+  /* ---------- geometría de la prenda (espacio 300x330) ---------- */
   function zonas() {
+    var ids = {}; ops.forEach(function (o) { if (o.zona) ids[o.zona] = 1; });
+    var tiene = function (l) { return l.some(function (x) { return ids[x]; }); };
+    var manga = tiene(["manga-larga", "puno", "tapeta-manga"]) ? "larga" : tiene(["manga-corta", "basta-manga"]) ? "corta" : "sin";
+    var tipo = D.silueta;
     if (tipo === "pantalon" || tipo === "short") {
       var c = tipo === "short";
-      return { pretina: [150, 35], presillas: [100, 35], elastico: [125, 35], jareta: [176, 35], ojales: [200, 35],
-        etiquetado: [150, 56], bragueta: [150, 80], bolsillo: [196, 70], "bolsillo-welt": [104, 70], "bolsillo-monedero": [184, 58],
-        "bolsillo-parche": [200, c ? 112 : 125], canesu: [120, 56], pinzas: [122, 98],
-        "cerrado-cuerpo": [c ? 214 : 216, c ? 125 : 210], entrepierna: [150, c ? 132 : 150], "union-piernas": [150, c ? 112 : 125],
-        basta: [190, c ? 158 : 306], puno: [110, c ? 158 : 306] };
+      return { tipo: tipo, manga: manga,
+        puntos: { pretina: [150, 35], presillas: [100, 35], elastico: [125, 35], jareta: [176, 35], ojales: [200, 35],
+          etiquetado: [150, 56], bragueta: [150, 80], bolsillo: [196, 70], "bolsillo-welt": [104, 70], "bolsillo-monedero": [184, 58],
+          "bolsillo-parche": [200, c ? 112 : 125], canesu: [120, 56], pinzas: [122, 98],
+          "cerrado-cuerpo": [c ? 214 : 216, c ? 125 : 210], entrepierna: [150, c ? 132 : 150], "union-piernas": [150, c ? 112 : 125],
+          basta: [190, c ? 158 : 306], puno: [110, c ? 158 : 306] } };
     }
-    var z = { "rib-cuello": [150, 42], "cuello-redondo": [150, 42], "cuello-camisero": [150, 42], "cuello-pie": [150, 42],
+    var z = { tipo: tipo, manga: manga, puntos: {
+      "rib-cuello": [150, 42], "cuello-redondo": [150, 42], "cuello-camisero": [150, 42], "cuello-pie": [150, 42],
       tapeta: [170, 54], "media-luna": [130, 54], etiquetado: [150, 64], capucha: [150, 12], ojetes: [166, 26],
       hombreado: [196, 40], canesu: [150, 78], "tapeta-pecho": [150, 104], ojales: [150, 134], bolsillo: [185, 145],
-      "bolsillo-canguro": [150, 240], "cerrado-cuerpo": [212, 215], basta: [150, 304], elastico: [118, 304] };
-    if (manga === "larga") { z["manga-larga"] = [214, 80]; z["cerrado-manga"] = [238, 168]; z["tapeta-manga"] = [250, 206]; z.puno = [270, 236]; }
-    else if (manga === "corta") { z["manga-corta"] = [214, 76]; z["basta-manga"] = [252, 110]; }
+      "bolsillo-canguro": [150, 240], "cerrado-cuerpo": [212, 215], basta: [150, 304], elastico: [118, 304] } };
+    if (manga === "larga") { z.puntos["manga-larga"] = [214, 80]; z.puntos["cerrado-manga"] = [238, 168]; z.puntos["tapeta-manga"] = [250, 206]; z.puntos.puno = [270, 236]; }
+    else if (manga === "corta") { z.puntos["manga-corta"] = [214, 76]; z.puntos["basta-manga"] = [252, 110]; }
     return z;
   }
-  function dibujo() {
-    var S = function (d) { return '<path class="seam" d="' + d + '"/>'; };
-    if (tipo === "pantalon" || tipo === "short") {
-      var c = tipo === "short";
-      return '<path class="body" d="' + (c ? "M90,25 L210,25 L218,170 L160,170 L150,120 L140,170 L82,170 Z" : "M90,25 L210,25 L222,320 L162,320 L150,130 L138,320 L78,320 Z") + '"/>' +
+
+  function prendaSVG(Z) {
+    var S = function (d) { return '<path class="g-seam" d="' + d + '"/>'; };
+    var ids = {}; ops.forEach(function (o) { if (o.zona) ids[o.zona] = 1; });
+    if (Z.tipo === "pantalon" || Z.tipo === "short") {
+      var c = Z.tipo === "short";
+      var base = c ? "M90,25 L210,25 L218,170 L160,170 L150,120 L140,170 L82,170 Z" : "M90,25 L210,25 L222,320 L162,320 L150,130 L138,320 L78,320 Z";
+      return '<path class="g-body" d="' + base + '"/>' +
         S("M89,45 L211,45") + S("M150,45 Q160,85 150,108") + S("M118,46 Q113,70 92,76") + S("M182,46 Q187,70 208,76") +
         S(c ? "M83,157 L141,157 M159,157 L217,157" : "M79,305 L137,305 M163,305 L221,305");
     }
     var L = { larga: [" L215,42 L250,70 L285,235 L255,245 L214,118", " L86,118 L45,245 L15,235 L50,70 L85,42 Z"],
               corta: [" L215,42 L265,95 L235,125 L212,108", " L88,108 L65,125 L35,95 L85,42 Z"],
-              sin: [" L200,34 L212,108", " L88,108 L100,34 Z"] }[manga];
-    var s = ids.capucha ? '<path class="body" d="M108,40 Q102,-6 150,4 Q198,-6 192,40 Q150,22 108,40 Z"/>' : "";
-    s += '<path class="body" d="M125,28 Q150,52 175,28' + L[0] + " L212,315 L88,315" + L[1] + '"/>';
-    s += S({ larga: "M215,42 L214,118 M85,42 L86,118", corta: "M215,42 L212,108 M85,42 L88,108", sin: "M0,0" }[manga]);
+              sin: [" L200,34 L212,108", " L88,108 L100,34 Z"] }[Z.manga];
+    var s = "";
+    if (ids.capucha) s += '<path class="g-body" d="M108,40 Q102,-6 150,4 Q198,-6 192,40 Q150,22 108,40 Z"/>';
+    s += '<path class="g-body" d="M125,28 Q150,52 175,28' + L[0] + " L212,315 L88,315" + L[1] + '"/>';
+    s += S({ larga: "M215,42 L214,118 M85,42 L86,118", corta: "M215,42 L212,108 M85,42 L88,108", sin: "M0,0" }[Z.manga]);
     s += S("M89,303 L211,303");
-    if (manga === "larga" && ids.puno) s += S("M281,222 L251,232 M19,222 L49,232");
-    if (ids["cuello-camisero"]) s += '<path class="body" d="M125,28 L136,50 L150,40 L164,50 L175,28 Q150,42 125,28 Z"/>';
-    if (ids["tapeta-pecho"]) s += S("M150,44 L150,128");
+    if (Z.manga === "larga" && ids.puno) s += S("M281,222 L251,232 M19,222 L49,232");
+    if (ids["rib-cuello"] || ids["cuello-redondo"]) {
+      s += S("M128,30 Q150,48 172,30");           // banda de cuello tejido (polo)
+    }
+    if (ids["cuello-camisero"]) s += '<path class="g-body" d="M125,28 L136,50 L150,40 L164,50 L175,28 Q150,42 125,28 Z"/>';
+    if (ids["tapeta-pecho"]) {
+      s += S("M150,52 L150,132");
+      if (ids.ojales) s += '<circle class="g-seam" cx="150" cy="66" r="1.8"/><circle class="g-seam" cx="150" cy="96" r="1.8"/>';
+    }
     if (ids.bolsillo) s += S("M172,128 h26 v32 h-26 Z");
     if (ids["bolsillo-canguro"]) s += S("M112,222 L188,222 L198,272 L102,272 Z");
     return s;
   }
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  var Z = zonas(), marcas = [], fuera = [];
-  var PASOS = [[0,0]];
-  [34, 68, 100].forEach(function (d) { [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function (v) { PASOS.push([v[0] * d, v[1] * d]); }); });
-  D.ops.forEach(function (o) {
-    var p = o.zona && Z[o.zona];
-    if (!p) { fuera.push(o); return; }
-    var x = null, y = null;
-    for (var i = 0; i < PASOS.length; i++) {
-      var nx = Math.min(286, Math.max(14, p[0] + PASOS[i][0])), ny = Math.min(316, Math.max(14, p[1] + PASOS[i][1]));
-      if (marcas.every(function (m) { return Math.hypot(m.x - nx, m.y - ny) >= 34; })) { x = nx; y = ny; break; }
-    }
-    if (x === null) { fuera.push(o); return; }   // sin hueco: va al carril, nunca encima de otra
-    marcas.push({ n: o.n, nombre: o.nombre, x: x, y: y, px: p[0], py: p[1] });
-  });
-  var guias = marcas.filter(function (m) { return m.x !== m.px || m.y !== m.py; }).map(function (m) {
-    return '<line class="lead" x1="' + m.px + '" y1="' + m.py + '" x2="' + m.x + '" y2="' + m.y + '"/><circle class="pin" cx="' + m.px + '" cy="' + m.py + '" r="2.5"/>';
-  }).join("");
-  var svg = '<svg viewBox="0 0 300 330" role="img" aria-label="Dibujo de ' + esc(D.prenda) + ' con ' + D.ops.length + ' operaciones numeradas; el detalle está en la lista">' +
-    dibujo() + guias + marcas.map(function (m) {
-      return '<g class="mk" data-k="' + m.n + '" aria-hidden="true"><title>' + m.n + ". " + esc(m.nombre) + '</title><circle class="hit" cx="' + m.x + '" cy="' + m.y + '" r="18"/><circle class="c" cx="' + m.x + '" cy="' + m.y + '" r="12"/><text x="' + m.x + '" y="' + m.y + '">' + m.n + "</text></g>";
-    }).join("") + "</svg>";
-  var rail = fuera.length ? '<div class="tf-rail"><span class="tf-rail-t">En toda la prenda</span>' + fuera.map(function (o) {
-    return '<span class="it" data-k="' + o.n + '"><span class="tf-num" aria-hidden="true">' + o.n + "</span>" + esc(o.nombre) + "</span>";
-  }).join("") + "</div>" : "";
-  cont.innerHTML = svg + rail;
-
-  function marcar(k) {
-    document.querySelectorAll(".tf-dibujo .hot, .tf-seq .hot").forEach(function (e) { e.classList.remove("hot"); });
-    if (k) document.querySelectorAll('.tf-dibujo [data-k="' + k + '"], .tf-seq [data-k="' + k + '"]').forEach(function (e) { e.classList.add("hot"); });
+  /* ---------- reparto de globos para que no se encimen ---------- */
+  function repartir(r) {
+    var Z = zonas(), marcas = [], fuera = [];
+    var PASOS = [[0, 0]];
+    [30, 60, 90].forEach(function (d) {
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1], [2, -1], [-2, -1]].forEach(function (v) {
+        PASOS.push([v[0] * d, v[1] * d]);
+      });
+    });
+    var min = 2 * r + 6;
+    ops.forEach(function (o) {
+      var p = o.zona && Z.puntos[o.zona];
+      if (!p) { fuera.push(o); return; }
+      var x = null, y = null;
+      for (var i = 0; i < PASOS.length; i++) {
+        var nx = Math.min(288 - r, Math.max(12 + r, p[0] + PASOS[i][0]));
+        var ny = Math.min(318 - r, Math.max(12 + r, p[1] + PASOS[i][1]));
+        if (marcas.every(function (m) { return Math.hypot(m.x - nx, m.y - ny) >= min; })) { x = nx; y = ny; break; }
+      }
+      if (x === null) { fuera.push(o); return; }
+      marcas.push({ o: o, x: x, y: y, px: p[0], py: p[1] });
+    });
+    return { Z: Z, marcas: marcas, fuera: fuera };
   }
-  [cont, document.querySelector(".tf-seq")].forEach(function (el) {
+
+  /* ---------- figura compacta (celular) ---------- */
+  function dibujoMini() {
+    var R = repartir(11), Z = R.Z;
+    var guias = R.marcas.filter(function (m) { return m.x !== m.px || m.y !== m.py; }).map(function (m) {
+      return '<line class="g-lead" x1="' + m.px + '" y1="' + m.py + '" x2="' + m.x + '" y2="' + m.y + '"/><circle class="g-dot" cx="' + m.px + '" cy="' + m.py + '" r="2.5"/>';
+    }).join("");
+    var svg = '<svg viewBox="0 0 300 330" role="img" aria-label="Dibujo de ' + esc(D.prenda) + ' con ' + ops.length + ' operaciones numeradas; el detalle está en la lista">' +
+      prendaSVG(Z) + guias + R.marcas.map(function (m) {
+        return '<g class="mk" data-k="' + m.o.n + '" aria-hidden="true"><title>' + m.o.n + ". " + esc(m.o.nombre) + '</title><circle class="hit" cx="' + m.x + '" cy="' + m.y + '" r="22"/><circle class="c" cx="' + m.x + '" cy="' + m.y + '" r="12"/><text x="' + m.x + '" y="' + m.y + '">' + m.o.n + "</text></g>";
+      }).join("") + "</svg>";
+    var rail = R.fuera.length ? '<div class="tf-rail"><span class="tf-rail-t">En toda la prenda</span>' + R.fuera.map(function (o) {
+      return '<span class="it" data-k="' + o.n + '"><span class="tf-num" aria-hidden="true">' + o.n + "</span>" + esc(o.nombre) + "</span>";
+    }).join("") + "</div>" : "";
+    var cont = document.getElementById("tf-dibujo-mini");
+    if (cont) cont.innerHTML = svg + rail;
+    return cont;
+  }
+
+  /* ---------- textos para el plano ---------- */
+  function envolver(texto, max) {
+    texto = String(texto == null ? "" : texto);
+    if (texto.length <= max) return [texto];
+    var palabras = texto.split(/\s+/), lineas = [], cur = "";
+    palabras.forEach(function (w) {
+      var prueba = cur ? cur + " " + w : w;
+      if (prueba.length <= max) cur = prueba;
+      else { if (cur) lineas.push(cur); cur = w; }
+    });
+    if (cur) lineas.push(cur);
+    if (lineas.length > 2) { lineas = lineas.slice(0, 2); lineas[1] = lineas[1].slice(0, Math.max(1, max - 1)) + "…"; }
+    return lineas.slice(0, 2);
+  }
+  function recortar(t, n) { t = String(t == null ? "" : t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+
+  /* ---------- plano técnico anotado (escritorio) ----------
+     Claude 08-12-2026 (Percy: «centra bien la imagen de la prenda y coloca bien en la operación el número»):
+     la prenda se escala para llenar el centro y se centra según su forma; primero las líneas y encima los números. */
+  function cajaPrenda(Z, marcas) {
+    var b;
+    if (Z.tipo === "short") b = [82, 25, 218, 170];
+    else if (Z.tipo === "pantalon") b = [78, 25, 222, 320];
+    else b = { larga: [15, 28, 285, 315], corta: [35, 28, 265, 315], sin: [88, 28, 212, 315] }[Z.manga];
+    return b.slice();                             // solo la prenda: un globo en la orilla no la achica (council UI)
+  }
+  function dibujoPlano() {
+    var cont = document.getElementById("tf-dibujo");
+    if (!cont) return;
+    var R = repartir(11), Z = R.Z;
+    var W = 980, ancho = 286, xIzq = 14, xDer = W - 14 - ancho;
+    var porN = {}; R.marcas.forEach(function (m) { porN[m.o.n] = m; });
+    var conGlobo = ops.filter(function (o) { return porN[o.n]; });
+
+    /* escala y posición de la prenda: llena el hueco entre las dos columnas de tarjetas */
+    var caja = cajaPrenda(Z, R.marcas), bw = caja[2] - caja[0], bh = caja[3] - caja[1];
+    var hueco = (xDer - (xIzq + ancho)) - 56;
+
+    var izq = [], der = [], centroG = (caja[0] + caja[2]) / 2;
+    conGlobo.forEach(function (o) { (porN[o.n].x < centroG ? izq : der).push(o); });
+    // council UI 08-12-2026: cada número se queda en su lado; pasarlo al otro obligaba a cruzar la prenda con la línea
+    var porLado = Math.max(izq.length, der.length, 1);
+    var pie = 150 + Math.max(0, R.fuera.length - 2) * 20;   // espacio de abajo: «en toda la prenda» + total
+    var H = Math.max(640, 40 + porLado * 92 + pie);
+    var E = Math.min(hueco / bw, (H - pie - 40) / bh, 2.4);
+    var gh = bh * E;
+    var GX = W / 2 - (caja[0] + bw / 2) * E;
+    var GY = 18 + ((H - pie + 10 - 18) - gh) / 2 - caja[1] * E;
+    var X = function (x) { return GX + x * E; }, Y = function (y) { return GY + y * E; };
+    var areaTop = 18, areaBottom = H - pie + 10;
+    var centroX = W / 2;
+
+    function acomodar(lista, x) {
+      lista.sort(function (a, b) { return porN[a.n].y - porN[b.n].y; });
+      var puestas = [], y = areaTop;
+      lista.forEach(function (o) {
+        var lineas = envolver(o.nombre, 33);
+        var h = 22 + lineas.length * 16 + 22;
+        var deseo = Y(porN[o.n].y) - h / 2;
+        y = Math.max(deseo, puestas.length ? puestas[puestas.length - 1].bottom + 10 : areaTop);
+        puestas.push({ o: o, x: x, y: y, w: ancho, h: h, lineas: lineas, bottom: y + h });
+      });
+      var fin = puestas.length ? puestas[puestas.length - 1].bottom : areaTop;
+      if (fin > areaBottom) { var d = fin - areaBottom; puestas.forEach(function (c) { c.y -= d; c.bottom -= d; }); }
+      if (puestas.length && puestas[0].y < areaTop) { var d2 = areaTop - puestas[0].y; puestas.forEach(function (c) { c.y += d2; c.bottom += d2; }); }
+      return puestas;
+    }
+    var tarjetas = acomodar(izq, xIzq).concat(acomodar(der, xDer));
+
+    var s = [];
+    s.push('<svg viewBox="0 0 ' + W + ' ' + Math.round(H) + '" role="img" aria-label="Plano de ' + esc(D.prenda) + ' con ' + ops.length + ' operaciones: cada una con su número, zona, máquina y precio de taller; y el total por prenda.">');
+    /* 1) prenda (escalada; el trazo no engorda) */
+    s.push('<g transform="translate(' + GX.toFixed(1) + ',' + GY.toFixed(1) + ') scale(' + E.toFixed(3) + ')" class="g-escala">' + prendaSVG(Z) + "</g>");
+    /* 2) solo la línea corta del número a su zona real. Las líneas largas tarjeta→número se quitaron (council
+       08-12-2026): con 16+ operaciones siempre pasaban encima de otros números. La tarjeta queda a la altura de
+       su número, del mismo lado, y al pasar el mouse se resaltan los dos. */
+    R.marcas.forEach(function (m) {
+      if (m.x !== m.px || m.y !== m.py) {
+        s.push('<line class="g-lead" x1="' + X(m.px) + '" y1="' + Y(m.py) + '" x2="' + X(m.x) + '" y2="' + Y(m.y) + '"/><circle class="g-dot" cx="' + X(m.px) + '" cy="' + Y(m.py) + '" r="3"/>');
+      }
+    });
+    /* 3) tarjetas */
+    tarjetas.forEach(function (c) {
+      s.push('<g class="tf-card" data-k="' + c.o.n + '">');
+      s.push('<rect class="card" x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + c.h + '" rx="10"/>');
+      var bcx = c.x + 21, bcy = c.y + 20;                    // el número va a la altura del primer renglón
+      s.push('<circle class="badge-n" cx="' + bcx + '" cy="' + bcy + '" r="12"/><text class="badge-n-t" x="' + bcx + '" y="' + bcy + '">' + c.o.n + "</text>");
+      c.lineas.forEach(function (ln, i) {
+        s.push('<text class="card-name" x="' + (c.x + 42) + '" y="' + (bcy + i * 16) + '">' + esc(ln) + "</text>");
+      });
+      var yb = c.y + c.h - 13;
+      s.push('<text class="card-meta" x="' + (c.x + 42) + '" y="' + yb + '">' + esc(recortar(c.o.maquina || "—", 26)) + "</text>");
+      s.push('<text class="card-price" x="' + (c.x + c.w - 12) + '" y="' + yb + '" text-anchor="end">' + money(c.o.precio) + (c.o.veces > 1 ? " ×" + c.o.veces : "") + "</text>");
+      s.push("</g>");
+    });
+    /* 4) números sobre la prenda: siempre encima de las líneas */
+    R.marcas.forEach(function (m) {
+      s.push('<g class="g-pin" data-k="' + m.o.n + '"><circle class="pc" cx="' + X(m.x) + '" cy="' + Y(m.y) + '" r="12"/><text x="' + X(m.x) + '" y="' + Y(m.y) + '">' + m.o.n + "</text></g>");
+    });
+    /* operaciones sin zona (suministros, etc.) */
+    if (R.fuera.length) {
+      var fy = H - pie + 32;
+      s.push('<text class="fuera-t" x="14" y="' + fy + '">En toda la prenda (no va en una zona)</text>');
+      R.fuera.forEach(function (o, i) {
+        s.push('<text class="fuera-p" x="14" y="' + (fy + 20 + i * 20) + '">' + o.n + " · " + esc(recortar(o.nombre, 34)) + " · " + money(o.precio) + (o.veces > 1 ? " ×" + o.veces : "") + "</text>");
+      });
+    }
+    /* total */
+    var total = ops.reduce(function (a, o) { return a + Number(o.precio) * (o.veces || 1); }, 0);
+    var tw = 380, tx = W - 14 - tw, ty = H - 96;
+    s.push('<rect class="tot-bg" x="' + tx + '" y="' + ty + '" width="' + tw + '" height="76" rx="12"/>');
+    s.push('<text class="tot-t" x="' + (tx + 18) + '" y="' + (ty + 22) + '">Precio de taller por prenda</text>');
+    s.push('<text class="tot-big" x="' + (tx + 18) + '" y="' + (ty + 56) + '">' + money(total) + "</text>");
+    s.push('<text class="tot-mil" x="' + (tx + tw - 18) + '" y="' + (ty + 56) + '" text-anchor="end">Por 1,000: ' + money(total * 1000) + "</text>");
+    s.push("</svg>");
+    cont.innerHTML = s.join("");
+  }
+
+  /* ---------- interactividad lista <-> dibujo compacto ---------- */
+  function marcar(k) {
+    document.querySelectorAll(".tf-fig .hot, .tf-seq .hot, #tf-dibujo .hot").forEach(function (e) { e.classList.remove("hot"); });
+    if (k) document.querySelectorAll('.tf-fig [data-k="' + k + '"], .tf-seq [data-k="' + k + '"], #tf-dibujo [data-k="' + k + '"]').forEach(function (e) { e.classList.add("hot"); });
+  }
+  var mini = dibujoMini();
+  dibujoPlano();
+  var lista = document.querySelector(".tf-seq");
+  [mini, lista, document.getElementById("tf-dibujo")].forEach(function (el) {
+    if (!el) return;
     el.addEventListener("mouseover", function (e) { var t = e.target.closest("[data-k]"); marcar(t && t.dataset.k); });
     el.addEventListener("mouseleave", function () { marcar(null); });
   });
-  cont.addEventListener("click", function (e) {
+  if (mini) mini.addEventListener("click", function (e) {
     var t = e.target.closest("[data-k]"); if (!t) return;
     var li = document.querySelector('.tf-seq [data-k="' + t.dataset.k + '"]');
     if (li) { li.scrollIntoView({ block: "nearest", behavior: "smooth" }); marcar(t.dataset.k); }

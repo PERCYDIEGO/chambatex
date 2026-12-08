@@ -24,10 +24,10 @@
     <section class="sect" aria-labelledby="grupo-{{ forloop.counter }}">
       <h2 id="grupo-{{ forloop.counter }}"><i class="ph {{ grupo_nombre|grupo_icono }}" aria-hidden="true"></i>{{ grupo_nombre }}</h2>
 
-      <table class="list-plana calc-section">
+      <table class="list-plana calc-section" aria-labelledby="grupo-{{ forloop.counter }}">
         <thead>
           <tr>
-            <th scope="col"></th>
+            <th scope="col"><span class="sr-only">N.º</span></th>
             <th scope="col">Operación</th>
             <th scope="col">Veces</th>
             <th scope="col">Unitario</th>
@@ -37,10 +37,10 @@
         <tbody>
           {% for op in ops_grupo %}
           <tr>
-            <td class="op-item">{{ op.orden }}</td>
-            <td class="op-item">
+            <td class="op-td">{{ op.orden }}</td>
+            <td class="op-td">
               <div class="op-info">
-                <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
+                <i class="ph {{ op.icono|icono_op }} icono-accent" aria-hidden="true"></i>
                 <div>
                   <b>{{ op.nombre }}</b>
                   <div class="meta-actividad">
@@ -53,21 +53,21 @@
               {% if op.notas %}<p class="small muted">{{ op.notas }}</p>{% endif %}
               {% if op.es_opcional %}<span class="badge badge-neutro">Opcional</span>{% endif %}
             </td>
-            <td class="op-item">{{ op.veces }}</td>
-            <td class="op-item">{{ op.valor_unitario|soles }}</td>
-            <td class="op-item">{{ op.subtotal|soles }}</td>
+            <td class="op-td">{{ op.veces }}</td>
+            <td class="op-td">{{ op.valor_unitario|soles }}</td>
+            <td class="op-td">{{ op.subtotal|soles }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
 
       <!-- Versión mobile: tarjetas -->
-      <div class="list-plana-mobile" aria-hidden="true">
+      <div class="list-plana-mobile">
         {% for op in ops_grupo %}
         <article class="op-card">
           <header class="op-card-header">
             <span class="orden">{{ op.orden }}</span>
-            <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
+            <i class="ph {{ op.icono|icono_op }} icono-accent" aria-hidden="true"></i>
             <strong>{{ op.nombre }}</strong>
           </header>
           <div class="op-card-meta">
@@ -135,18 +135,20 @@
       </div>
       <div class="fact">
         <i class="ph ph-currency-circle" aria-hidden="true"></i>
-        <div><b>{{ costo_total|soles }}</b><span class="small muted">total armado (suma ops)</span></div>
+        <div><b>{{ costo_total|soles }}</b><span class="small muted">suma de todas las operaciones (incluye molde y corte)</span></div>
       </div>
       {% if costo_maquilaje %}
       <div class="fact fact-destacado">
         <i class="ph ph-tag" aria-hidden="true"></i>
-        <div><b>{{ costo_maquilaje|soles }}</b><span class="small muted">precio maquilaje</span></div>
+        <div><b>{{ costo_maquilaje|soles }}</b><span class="small muted">precio de taller por prenda (referencia de maquila)</span></div>
       </div>
       {% endif %}
+      {% if prenda.prenda_catalogo.especialidad %}
       <div class="fact">
         <i class="ph ph-users-three" aria-hidden="true"></i>
         <div><b>{{ prenda.prenda_catalogo.especialidad.nombre }}</b><span class="small muted">especialidad principal</span></div>
       </div>
+      {% endif %}
     </div>
 
     <div class="sect">
@@ -161,9 +163,18 @@
 </div>
 {% endif %}
 
-{% endblock %}
-
 <style>
+.fact-destacado b{color:var(--text)!important;font-size:20px}
+/* Claude 08-12-2026: estos estilos estaban fuera del bloque de contenido y Django no los mostraba (tabla y tarjetas salían juntas) */
+.sect table.list-plana{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sect table.list-plana th{font-size:13px;color:var(--text-2);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border-strong)}
+.sect table.list-plana td.op-td{padding:12px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.sect table.list-plana td.op-td:first-child{width:36px;font-weight:700;color:var(--text-2);line-height:24px}
+.sect table.list-plana .op-info{display:flex;gap:10px;align-items:flex-start}
+.sect table.list-plana .op-info>i{font-size:20px;line-height:24px;flex:none}
+.sect table.list-plana .op-info b{display:block;line-height:24px}
+.sect table.list-plana td.op-td:nth-child(n+3){line-height:24px}
+.sect table.list-plana th:nth-child(n+3),.sect table.list-plana td.op-td:nth-child(n+3){text-align:right;white-space:nowrap}
 /* Móvil: tabla a tarjetas */
 @media (max-width: 559px) {
   .sect table.list-plana {
@@ -253,3 +264,4 @@
   color: var(--text-2);
 }
 </style>
+{% endblock %}

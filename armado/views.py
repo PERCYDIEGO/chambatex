@@ -127,9 +127,17 @@ class ArmadoDetalleView(View):
         # Costo de maquilaje (precalculado) - es el precio real que se cobra
         costo_maquilaje = float(receta.costo_referencia_total)
 
+        # Lista plana de operaciones para vista simple (sin grupos)
+        operaciones_simple = [{
+            'orden': op['orden'],
+            'nombre': op['nombre'],
+            'precio': op['subtotal'],
+        } for op in operaciones]
+
         return render(request, 'armado/detalle.html', {
             'prenda': prenda,
             'operaciones': operaciones,
+            'operaciones_simple': operaciones_simple,
             'grupos': grupos,
             'subtotales_grupo': subtotales_grupo,
             'costo_total': costo_total_ops,       # suma de operaciones (informativo)
@@ -249,7 +257,9 @@ def _detalle_tarifario(request, prenda, receta, ops_receta):
     return render(request, 'armado/tarifario.html', {
         'prenda': prenda, 'receta': receta, 'operaciones': operaciones, 'total': total, 'total_mil': total * 1000,
         'dibujo': {'silueta': prenda.silueta or 'superior', 'prenda': prenda.nombre_mostrar,
-                   'ops': [{'n': o['n'], 'nombre': o['nombre'], 'zona': o['zona']} for o in operaciones]},
+                   'ops': [{'n': o['n'], 'nombre': o['nombre'], 'zona': o['zona'],
+                            'precio': o['precio'], 'veces': o['veces'], 'maquina': o['maquina']}
+                           for o in operaciones]},
         'reacciones': reacciones, 'total_reacciones': sum(conteo.values()),
         'comentarios': comentarios, 'otras': otras, 'max_comentario': 600,
         'tarifa_min': tarifa_min, 'es_real': es_real, 'compartir_wa': 'https://wa.me/?text=' + quote(texto_wa),

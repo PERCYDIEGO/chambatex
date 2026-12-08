@@ -312,3 +312,5 @@
 .den-tab-nota .ico-wa{width:24px;height:24px;fill:#4ADE80;flex:none}
 .den-tab-nota b{color:var(--den-hilo)}
 @media(max-width:599px){.den-oficios a{grid-template-columns:minmax(0,11ch) 1fr auto}.den-zonas{gap:6px}.den-zonas a{padding:0 12px}}
+/* Claude 08-12-2026 (council a11y, armado): el ámbar puro sobre blanco daba 1,87:1; se oscurece con el color del texto (claro y oscuro) */
+.precio-maquilaje{color:color-mix(in srgb,var(--brand-2) 45%,var(--text))}

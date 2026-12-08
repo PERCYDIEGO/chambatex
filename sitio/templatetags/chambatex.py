@@ -689,3 +689,25 @@ def dibujo_oficio(perfil):
     if any(x in prenda for x in ("jean", "pantal", "jogger", "short")):
         return "jean"
     return "polo"
+
+
+# Claude 08-12-2026 (armado): los íconos de operación vienen sin «ph-» y varios no están en el recorte de Phosphor
+# del sitio; sin esto quedaba un hueco en blanco. Se usa la aguja cuando el ícono no existe.
+_PH_CSS = None
+
+
+@register.filter
+def icono_op(nombre):
+    global _PH_CSS
+    if _PH_CSS is None:
+        try:
+            from django.contrib.staticfiles import finders
+            ruta = finders.find("vendor/phosphor/phosphor.css")
+            _PH_CSS = open(ruta, encoding="utf-8").read() if ruta else ""
+        except Exception:
+            _PH_CSS = ""
+    n = str(nombre or "").strip()
+    n = n[3:] if n.startswith("ph-") else n
+    if n and (f".ph-{n}:" in _PH_CSS or f".ph-{n}," in _PH_CSS):
+        return f"ph-{n}"
+    return "ph-needle"

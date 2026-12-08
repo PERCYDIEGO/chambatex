@@ -27,21 +27,21 @@
         <article class="calc-item">
           <header class="calc-item-header">
             <span class="orden">{{ op.orden }}</span>
-            <i class="ph {{ op.icono }} icono-accent" aria-hidden="true"></i>
+            <i class="ph {{ op.icono|icono_op }} icono-accent" aria-hidden="true"></i>
             <strong>{{ op.nombre }}</strong>
           </header>
 
           <div class="calc-item-inputs op-item">
             <div class="calc-item-label op-label">
-              <label>Veces</label>
-              <input type="number" name="veces_{{ op.id }}" value="{{ op.veces }}" min="1" max="99" class="calc-item-input op-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="veces-desc-{{ op.id }}">
+              <label for="veces_{{ op.id }}">Veces</label>
+              <input type="number" id="veces_{{ op.id }}" aria-label="Veces: {{ op.nombre }}" name="veces_{{ op.id }}" value="{{ op.veces }}" min="1" max="99" class="calc-item-input op-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-describedby="veces-desc-{{ op.id }}">
               <span id="veces-desc-{{ op.id }}" class="sr-only">Número de veces que se repite la operación</span>
               <span id="veces-error-{{ op.id }}" class="error small" style="display:none;color:var(--danger)" aria-live="polite"></span>
             </div>
 
             <div class="calc-item-label op-label op-label--valor">
-              <label>Unitario (S/)</label>
-              <input type="number" name="valor_{{ op.id }}" value="{{ op.valor_unitario }}" min="0" step="0.10" class="calc-item-input op-input op-input--valor" inputmode="decimal" pattern="[0-9]*\.?[0-9]+" autocomplete="off" aria-describedby="valor-desc-{{ op.id }}">
+              <label for="valor_{{ op.id }}">Unitario (S/)</label>
+              <input type="number" id="valor_{{ op.id }}" aria-label="Precio unitario en soles: {{ op.nombre }}" name="valor_{{ op.id }}" value="{{ op.valor_unitario|stringformat:'.2f' }}" min="0" step="0.10" class="calc-item-input op-input op-input--valor" inputmode="decimal" pattern="[0-9]*\.?[0-9]+" autocomplete="off" aria-describedby="valor-desc-{{ op.id }}">
               <span id="valor-desc-{{ op.id }}" class="sr-only">Precio unitario de la operación en soles</span>
               <span id="valor-error-{{ op.id }}" class="error small" style="display:none;color:var(--danger)" aria-live="polite"></span>
             </div>

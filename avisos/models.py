@@ -7,6 +7,10 @@ from django.utils import timezone
 from directorio.models import Perfil, Zona
 from sitio.imagenes import almacen_privado, limpiar
 
+# Percy 07-12-2026: oficios que se piden poco; sus avisos importados se ven 14 días (el resto, 7)
+DIAS_OFICIOS_ESCASOS = 14
+PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
+
 
 class Plan(models.Model):
     """Planes editables desde el panel: precio, cantidad de avisos y duración."""
@@ -216,10 +220,21 @@ class Aviso(models.Model):
         # un aviso importado cuya ficha se borró no tiene a quién escribirle: no se muestra (council 19-11-2026)
         # Percy 25-11-2026: los avisos traídos del buscador (sin autor) solo salen 7 días desde que se publicaron
         from directorio.models import DIAS_RECIENTES
-        return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=timezone.now())
+        ahora = timezone.now()
+        return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=ahora)
                 .exclude(autor__isnull=True, perfil__isnull=True)
                 .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
-                .exclude(autor__isnull=True, creado__lt=timezone.now() - timedelta(days=DIAS_RECIENTES)))
+                .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
+                         & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())))
+
+    @staticmethod
+    def q_oficio_escaso():
+        """Percy 07-12-2026 («14 días entonces»): muestrista y ayudante/habilitador se piden poco; sus avisos importados
+        se ven 14 días en vez de 7."""
+        q = models.Q()
+        for palabra in PALABRAS_OFICIOS_ESCASOS:
+            q |= models.Q(titulo__icontains=palabra) | models.Q(detalle__icontains=palabra)
+        return q
 
     @property
     def es_comercio(self):

@@ -54,7 +54,7 @@
     </nav>
     {% endwith %}
     <div class="top-actions">
-      {% if user.is_authenticated %}<a class="btn btn-icon btn-contador btn-novedades" href="{% url 'para_ti' %}" title="Para ti" aria-label="Para ti{% if novedades_n %}: {{ novedades_n }} novedad{{ novedades_n|pluralize:'es' }}{% endif %}" {% if request.resolver_match.url_name == "para_ti" %}aria-current="page"{% endif %}>{% include "includes/icono_campana.svg" %}<span class="btn-contador-txt" aria-hidden="true">Para ti</span>{% if novedades_n %}<span class="contador" aria-hidden="true">{% if novedades_n > 99 %}99+{% else %}{{ novedades_n }}{% endif %}</span>{% endif %}</a>{% endif %}
+      {% if user.is_authenticated %}<a class="btn btn-icon btn-contador btn-novedades" href="{% url 'para_ti' %}" title="Para ti" aria-label="Para ti{% if novedades_n %}: {{ novedades_n }} novedad{{ novedades_n|add:0|pluralize:'es' }}{% endif %}" {% if request.resolver_match.url_name == "para_ti" %}aria-current="page"{% endif %}>{% include "includes/icono_campana.svg" %}<span class="btn-contador-txt" aria-hidden="true">Para ti</span>{% if novedades_n %}<span class="contador" aria-hidden="true">{% if novedades_n > 99 %}99+{% else %}{{ novedades_n }}{% endif %}</span>{% endif %}</a>{% endif %}
       {% if user.is_authenticated %}<a class="btn btn-icon btn-contador" href="{% url 'chat:bandeja' %}" aria-label="Mensajes{% if chat_sin_leer %}: {{ chat_sin_leer }} conversaci{{ chat_sin_leer|pluralize:'ón,ones' }} con mensajes nuevos{% endif %}" {% if request.resolver_match.app_name == "chat" %}aria-current="page"{% endif %}><i class="ph ph-chats-circle" aria-hidden="true"></i><span class="btn-contador-txt" aria-hidden="true">Mensajes</span>{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span>{% endif %}</a>{% endif %}
       <button class="btn btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button>
       <button class="btn btn-ayuda" type="button" aria-label="Ayuda" title="Ayuda" data-ayuda-abrir aria-haspopup="dialog" aria-controls="ayuda-chambatex"><i class="ph ph-question" aria-hidden="true"></i><span>Ayuda</span></button>
@@ -62,10 +62,10 @@
       {% if user.is_authenticated %}
       <details class="menu">
         <summary class="btn" data-tour="cuenta" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
-        <div class="menu-list">
+        <div class="menu-list" id="menu-cuenta">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% elif user.rol == "cliente" or user.rol == "marca" %}<a href="{% url 'directorio:verificar' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Verificar mi cuenta</a>{% endif %}
           <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
-          <a href="{% url 'para_ti' %}">{% include "includes/icono_campana.svg" %}Para ti{% if novedades_n %} ({{ novedades_n }} novedad{{ novedades_n|pluralize:'es' }}){% endif %}</a>
+          <a href="{% url 'para_ti' %}">{% include "includes/icono_campana.svg" %}Para ti{% if novedades_n %} ({{ novedades_n }} novedad{{ novedades_n|add:0|pluralize:'es' }}){% endif %}</a>
           <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
           <a href="{% url 'cuentas:beneficios' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Mis ofertas</a>
           <a href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Mensajes{% if chat_sin_leer %} ({{ chat_sin_leer }} nuevo{{ chat_sin_leer|pluralize }}){% endif %}</a>
@@ -129,9 +129,9 @@
   <a href="{% url 'avisos:lista' %}" {% if s == "avisos" and u == "lista" %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
   <a href="{% url 'armado:index' %}" {% if s == "armado" %}aria-current="page"{% endif %}><i class="ph ph-list-numbers" aria-hidden="true"></i>Armado</a>
   {% if user.is_authenticated %}
-  <a href="{% if user.tiene_ficha_propia %}{% url 'directorio:mi_ficha' %}{% else %}{% url 'avisos:lista' %}?mios=1{% endif %}" class="btn-contador" data-tour="cuenta" {% if u == "mi_ficha" or request.GET.mios or s == "chat" or s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span><span class="sr-only">, {{ chat_sin_leer }} con mensajes nuevos</span>{% endif %}</a>
+  <a href="{% if user.tiene_ficha_propia %}{% url 'directorio:mi_ficha' %}{% else %}{% url 'avisos:lista' %}?mios=1{% endif %}" class="btn-contador" data-tour="cuenta" data-abrir-menu role="button" aria-expanded="false" aria-controls="menu-cuenta" {% if u == "mi_ficha" or request.GET.mios or s == "chat" or s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta{% if chat_sin_leer %}<span class="contador" aria-hidden="true">{{ chat_sin_leer }}</span><span class="sr-only">, {{ chat_sin_leer }} con mensajes nuevos</span>{% endif %}</a>
   {% else %}
-  <a href="{% url 'cuentas:entrar' %}" {% if s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta</a>
+  <a href="{% url 'cuentas:entrar' %}?entrar=1&amp;next={{ request.get_full_path|urlencode }}" data-tour="entrar" {% if s == "cuentas" %}aria-current="page"{% endif %}><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>
   {% endif %}
 </nav>
 {% endwith %}

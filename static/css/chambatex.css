@@ -2956,3 +2956,17 @@ body{font-size:17px;line-height:1.55}
 .estr-vacio>.ph{font-size:22px;flex:none}
 .estr-vacio a{font-weight:600}
 .filtros-ayuda{clear:both;margin:0 0 6px}
+
+/* Percy 07-12-2026: en el celular, la cuenta está SOLO abajo («Mi cuenta» / «Entrar»); arriba no se corta nada */
+@media(max-width:899px){
+  .top-actions details.menu>summary,.top-actions [data-tour="entrar"]{display:none}
+  .top-actions details.menu[open] .menu-list{position:fixed;left:8px;right:8px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));
+    max-height:calc(100vh - 160px);overflow:auto;min-width:0;z-index:60}
+}
+@media(max-width:899px){
+  body:has(details.menu[open]) .bottom a[aria-current]:not([data-abrir-menu]){color:var(--text-3);background:none;box-shadow:none}
+  body:has(details.menu[open]) .bottom a[aria-current]:not([data-abrir-menu])::before{display:none}
+  .bottom a[data-abrir-menu][aria-expanded="true"]{background:var(--accent-soft);color:var(--accent-soft-fg);border-radius:var(--r-md)}
+  .bottom a[data-abrir-menu][aria-expanded="true"]::before{content:"";position:absolute;top:0;inset-inline:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+  body:has(details.menu[open]) main{filter:brightness(.6)}
+}

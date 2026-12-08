@@ -45,12 +45,43 @@
     document.querySelectorAll("details.menu[open]").forEach(function (m) { if (!m.contains(e.target)) m.removeAttribute("open"); });
   });
 
+  /* Percy 07-12-2026 («2 botones de mi cuenta arriba y abajo»; «el símbolo de perfil se corta»): en el celular el
+     menú de cuenta se abre desde «Mi cuenta» de la barra de abajo; arriba ya no sale. */
+  document.querySelectorAll("[data-abrir-menu]").forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      var m = document.querySelector("details.menu");
+      if (!m || window.innerWidth >= 900) return;  // sin menú o en escritorio: el enlace funciona normal
+      e.preventDefault();
+      e.stopPropagation();
+      var abrir = !m.open;
+      m.open = abrir;
+      b.setAttribute("aria-expanded", abrir ? "true" : "false");
+      if (abrir) { var p = m.querySelector(".menu-list a, .menu-list button"); if (p) p.focus(); }
+    });
+  });
+  document.querySelectorAll("details.menu").forEach(function (m) {
+    m.addEventListener("focusout", function (e) {
+      if (window.innerWidth >= 900 || !m.open) return;
+      var a = e.relatedTarget;
+      if (a && !m.contains(a) && !a.matches("[data-abrir-menu]")) m.removeAttribute("open");
+    });
+  });
+  document.addEventListener("toggle", function (e) {
+    if (e.target.matches && e.target.matches("details.menu") && !e.target.open) {
+      var b = document.querySelector("[data-abrir-menu]");
+      if (b) b.setAttribute("aria-expanded", "false");
+    }
+  }, true);
+
   /* Esc cierra el menú de cuenta y devuelve el foco */
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape" || document.querySelector("dialog.tour[open]")) return;
     document.querySelectorAll("details.menu[open]").forEach(function (m) {
       m.removeAttribute("open");
-      m.querySelector("summary").focus();
+      var abajo = document.querySelector("[data-abrir-menu]");
+      var s = m.querySelector("summary");
+      if (abajo) abajo.setAttribute("aria-expanded", "false");
+      (s && s.getBoundingClientRect().width ? s : abajo || s).focus();
     });
   });
 
@@ -585,7 +616,7 @@
     cuenta: [
       // Claude 27-11-2026 (Percy: «primero crear una cuenta»): 2 pasos en el orden real. El tipo se elige una sola
       // vez, en Bienvenida, justo después de crear la cuenta (antes había un paso «Elige qué haces» sin nada que marcar).
-      { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Arriba está «Entrar». Ahí creas tu cuenta gratis: solo tu celular y una contraseña.", sel: '[data-tour="entrar"]' },
+      { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Toca «Entrar». Ahí creas tu cuenta gratis: solo tu celular y una contraseña.", sel: '[data-tour="entrar"]' },
       { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
     ],
     buscar: [

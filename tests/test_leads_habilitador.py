@@ -89,3 +89,22 @@ class FiltroOficioPersonalTests(TestCase):
         from directorio.management.commands.importar_hipertex import OFICIOS_EN_TEXTO
         hallados = {s for rx, s in OFICIOS_EN_TEXTO if rx.search("Buscamos habilitadora y muestrista con experiencia")}
         self.assertEqual(hallados, {"ayudante-de-costura", "muestrista"})
+
+
+class OficiosEscasos14DiasTests(TestCase):
+    """Percy 07-12-2026: muestrista y ayudante/habilitador se ven 14 días; el resto de importados, 7."""
+
+    def test_vigencia(self):
+        zona = Zona.objects.filter(activo=True).first()
+        t = Perfil.objects.create(tipo=Tipo.TALLER, nombre="Taller Diez Dias", zona=zona, origen=Perfil.Origen.IMPORTADO)
+        hace = timezone.now() - timedelta(days=10)
+        viejo = timezone.now() - timedelta(days=16)
+        def crear(titulo, creado):
+            return Aviso.objects.create(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO, perfil=t, titulo=titulo,
+                                        detalle=titulo, zona=zona, creado=creado, vence=creado + timedelta(days=30),
+                                        estado=Aviso.Estado.ACTIVO)
+        muestrista, rectista, muy_viejo = crear("Se busca muestrista", hace), crear("Se busca rectista", hace), crear("Se busca habilitador", viejo)
+        ids = set(Aviso.vigentes().values_list("pk", flat=True))
+        self.assertIn(muestrista.pk, ids)
+        self.assertNotIn(rectista.pk, ids)
+        self.assertNotIn(muy_viejo.pk, ids)

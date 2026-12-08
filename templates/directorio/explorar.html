@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load chambatex static %}
-{% block titulo %}{% if request.path == "/" %}Todo el mundo textil del Perú en un solo lugar{% else %}{{ titulo }} textiles en Gamarra y Lima con reseñas{% endif %}{% endblock %}
-{% block descripcion %}{% if request.path == "/" %}{{ sitio.lema }}: talleres, maquinistas y proveedores de Gamarra y todo el Perú, con reseñas de gente del rubro, avisos de chamba y comunidad para cotizar.{% else %}{{ titulo }} textiles de Gamarra y Lima: mira sus prendas, máquinas, zona y reseñas antes de trabajar con ellos.{% endif %}{% endblock %}
+{% block titulo %}{% if request.path == "/" %}Todo el mundo textil del Perú en un solo lugar{% else %}{{ titulo }} textiles del Perú con reseñas{% endif %}{% endblock %}
+{% block descripcion %}{% if request.path == "/" %}{{ sitio.lema }}: talleres, maquinistas y proveedores de Gamarra y todo el Perú, con reseñas de gente del rubro, avisos de chamba y comunidad para cotizar.{% else %}{{ titulo }} textiles de Gamarra, Lima y todo el Perú: mira sus prendas, máquinas, zona y reseñas antes de trabajar con ellos.{% endif %}{% endblock %}
 {% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endif %}{% if busqueda.hay_filtros or not pagina.paginator.count %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026 (Percy: «aprovechar los laterales, sobre todo para los filtros» + council UI/UX/marca/a11y): #}
@@ -8,9 +8,9 @@
 {# en chambatex.js); en el celular el mismo formulario se mueve a la hoja «Filtros». Un solo formulario, un solo juego de ids. #}
 <section class="hero hero-lista">
   <p class="kicker">Directorio{% if pagina.paginator.count %} · {{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}{% endif %}</p>
-  <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} de Gamarra y Lima{% endif %}</h1>
-  <p>{% if tipo == "tienda" %}Telas, hilos, avíos, etiquetas y empaques en venta en Gamarra y Lima. Las máquinas están en su propia sección.
-{% elif tipo == "proveedor" %}Bordado, estampado, corte, ojal y botón, moldes y más servicios para tu producción, con reseñas de quienes ya los contrataron.{% elif tipo == "maquinista" %}Maquinistas, muestristas, cortadores y más personal de taller, con su especialidad, disponibilidad y reseñas de talleres.{% elif "1" in busqueda.valores.personal %}Talleres de Gamarra y Lima que pidieron costureras, maquinistas y ayudantes. Mira qué buscan y en qué zona están.{% else %}Talleres de confección de Gamarra y todo Lima. Mira qué prendas hacen, dónde están y cómo los califican antes de dejarles tu pedido.{% endif %}</p>
+  <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} del Perú{% endif %}</h1>
+  <p>{% if tipo == "tienda" %}Telas, hilos, avíos, etiquetas y empaques en venta en todo el Perú. Las máquinas están en su propia sección.
+{% elif tipo == "proveedor" %}Bordado, estampado, corte, ojal y botón, moldes y más servicios para tu producción, con reseñas de quienes ya los contrataron.{% elif tipo == "maquinista" %}Maquinistas, muestristas, cortadores y más personal de taller, con su especialidad, disponibilidad y reseñas de talleres.{% elif "1" in busqueda.valores.personal %}Talleres de todo el Perú que pidieron costureras, maquinistas y ayudantes. Mira qué buscan y en qué zona están.{% else %}Talleres de confección de Gamarra, Lima y todo el Perú. Mira qué prendas hacen, dónde están y cómo los califican antes de dejarles tu pedido.{% endif %}</p>
   <form class="search" role="search" action="/{{ ruta }}/" method="get">
     <label><span>Qué buscas</span><input type="search" enterkeyhint="search" name="q" value="{{ busqueda.q }}" placeholder="{% if tipo == 'maquinista' %}Rectista, muestrista, cortador…{% elif tipo == 'proveedor' %}Bordado, ojal y botón, estampado…{% elif tipo == 'tienda' %}Tela jersey, hilos, etiquetas…{% else %}Polos, jeans, Gamarra, SJL…{% endif %}" autocomplete="off" aria-label="Qué buscas"></label>
     {% for clave, valores in busqueda.valores.items %}{% for v in valores %}<input type="hidden" name="{{ clave }}" value="{{ v }}">{% endfor %}{% endfor %}

@@ -660,3 +660,32 @@ def hace(fecha):
 def es_relleno(texto):
     t = str(texto or "").strip().rstrip(".").lower()
     return not t or t == "mira la foto del anuncio"
+
+
+# Claude 08-12-2026 (rediseño denim aprobado por Percy): foto de portada de la tarjeta según el oficio.
+# Taller, servicio y tienda: primero su local, luego trabajos y máquinas. Maquinista: primero sus trabajos.
+_ORDEN_FOTOS = {"maquinista": ("trabajos", "maquinas", "local")}
+
+
+@register.filter
+def foto_portada(perfil):
+    fotos = list(perfil.fotos.all())  # ya viene con prefetch en las listas
+    if not fotos:
+        return None
+    orden = _ORDEN_FOTOS.get(perfil.tipo, ("local", "trabajos", "maquinas"))
+    return min(fotos, key=lambda f: (orden.index(f.tipo) if f.tipo in orden else 9, f.orden if hasattr(f, "orden") else 0, f.pk))
+
+
+@register.filter
+def dibujo_oficio(perfil):
+    """Qué dibujo va en la tela cuando la ficha no tiene foto."""
+    if perfil.tipo == "maquinista":
+        return "recta"
+    if perfil.tipo == "proveedor":
+        return "bordado"
+    if perfil.tipo == "tienda":
+        return "tienda"
+    prenda = (perfil.prendas.all()[0].nombre.lower() if perfil.prendas.all() else "")
+    if any(x in prenda for x in ("jean", "pantal", "jogger", "short")):
+        return "jean"
+    return "polo"

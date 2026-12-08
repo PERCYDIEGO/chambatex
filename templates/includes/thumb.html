@@ -1,23 +1,16 @@
-{% load chambatex %}{% firstof sin_foto_ajena "" as ajena %}{% with f=perfil.fotos.all|first anuncio=perfil|foto_anuncio:ajena %}
-{# Portada de la tarjeta: foto del dueño > foto de su anuncio (referencia, 18-11-2026) > mosaico de color con su prenda #}
+{% load chambatex %}{% firstof sin_foto_ajena "" as ajena %}{% with f=perfil|foto_portada anuncio=perfil|foto_anuncio:ajena %}
+{# Portada de la tarjeta (rediseño denim, Claude 08-12-2026, aprobado por Percy): foto del dueño (local primero; maquinista: trabajos) > foto de su anuncio > tela de jean con el dibujo de su oficio. La costura ámbar va siempre. #}
 {# Council 04-12-2026 (A11y BLOQUEANTE #2): alt descriptivo en thumbnails #}
-<div class="thumb{% if not f and not anuncio %} sin-foto{% elif not f %} thumb-anuncio{% endif %}" {% if not f and not anuncio %}style="--h:{{ perfil|tono_ficha }}"{% elif not f %}style="--img:url('{{ anuncio|media_url }}')"{% endif %}>
-  {% if f %}<img src="{{ f.imagen.url }}" alt="Foto {{ forloop.counter }} de {{ perfil.titulo_publico }}" loading="lazy" decoding="async">
-  {% elif anuncio %}<img src="{{ anuncio|media_url }}" alt="Afiche del aviso {{ anuncio.titulo }}" loading="lazy" decoding="async"><span class="thumb-fuente">Foto de su anuncio</span>
-  {% else %}
-    <span class="sin-foto-txt" aria-hidden="true"><i class="ph {{ perfil|icono_ficha }} icono"></i>
-      {% if perfil.tipo == "tienda" and perfil.rubros.all %}<span class="rotulo">{{ perfil.rubros.all.0.nombre }}</span>
-      {% elif perfil.tipo == "proveedor" and perfil.servicios.all %}<span class="rotulo">{{ perfil.servicios.all.0.nombre }}</span>
-      {% elif perfil.tipo == "taller" and perfil.prendas.all %}<span class="rotulo">{{ perfil.prendas.all.0.nombre }}</span>
-      {% elif perfil.tipo == "maquinista" and perfil.especialidad %}<span class="rotulo">{{ perfil.especialidad.nombre }}</span>{% endif %}{# Claude 01-12-2026: el personal también dice su oficio, no solo un ícono #}
-    </span>
-  {% endif %}
+<div class="thumb den-portada{% if f or anuncio %} den-foto{% endif %}{% if not f and anuncio %} thumb-anuncio{% endif %}">
+  {% if f %}<img src="{{ f.imagen.url }}" alt="Foto de {{ perfil.titulo_publico }}" loading="lazy" decoding="async">
+  {% elif anuncio %}<img src="{{ anuncio|media_url }}" alt="Afiche del aviso de {{ perfil.titulo_publico }}" loading="lazy" decoding="async"><span class="thumb-fuente">Foto de su anuncio</span>
+  {% else %}{% include "includes/dibujo_oficio.html" with clave=perfil|dibujo_oficio %}{% endif %}
+  <span class="den-chips" aria-hidden="true">{% if perfil.tipo == "taller" %}{% for p in perfil.prendas.all|slice:":1" %}<span>{{ p.nombre }}</span>{% endfor %}{% elif perfil.tipo == "maquinista" %}{% if perfil.especialidad %}<span>{{ perfil.especialidad.nombre }}</span>{% endif %}{% elif perfil.tipo == "proveedor" %}{% for s in perfil.servicios.all|slice:":1" %}<span>{{ s.nombre }}</span>{% endfor %}{% elif perfil.tipo == "tienda" %}{% for r in perfil.rubros.all|slice:":1" %}<span>{{ r.nombre }}</span>{% endfor %}{% endif %}</span>
   {% if con_sello %}
-    {% if perfil.destacado %}<span class="badge badge-brand badge-destacado-oro"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>
-    {% elif perfil.verificado_docs %}<span class="badge badge-ok sello-verif"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>Verificado</span>
-    {% elif perfil.muy_recomendado %}<span class="badge badge-top"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Muy recomendado</span>
-    {% elif perfil.busca_personal_visible %}<span class="badge badge-chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i>Busca personal</span>
-    {% elif perfil.verificado %}<span class="badge badge-ok"><i class="ph-fill ph-seal-check" aria-hidden="true"></i>Celular verificado</span>{% endif %}
+    {% if perfil.destacado %}<span class="den-cinta"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Destacado</span>{% endif %}
+    {# verificado en VERDE (el dorado es solo lo pagado, decisión del 08-12-2026) #}
+    {% if perfil.verificado_docs %}<span class="den-verif"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>Verificado</span>
+    {% elif perfil.muy_recomendado %}<span class="den-verif den-top"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Muy recomendado</span>{% endif %}
   {% endif %}
   <span class="thumb-av">{% include "includes/avatar.html" with tam="md" %}</span>
 </div>{% endwith %}

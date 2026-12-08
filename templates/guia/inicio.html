@@ -1,117 +1,142 @@
 {% extends "base.html" %}{% load chambatex humanize %}
-{% block titulo %}Talleres, chamba y servicios textiles de Gamarra y Lima{% endblock %}
-{% block descripcion %}Encuentra talleres de confección, trabajo de maquinista, bordado, estampado, corte y más en Gamarra y Lima. Mira qué hace cada uno y en qué zona está.{% endblock %}
+{% block titulo %}Talleres, chamba, servicios y máquinas textiles del Perú{% endblock %}
+{% block descripcion %}Encuentra talleres de confección, trabajo de maquinista, bordado, estampado, corte y máquinas en todo el Perú. Te conectamos y tú cierras el trato, sin comisión.{% endblock %}
 {% block meta %}{% if hay_demo %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block contenido %}
-{# Portada pensada para gente que entra desde el celular y quiere resolver una cosa: frases cortas, botones grandes, un paso a la vez. #}
-{% comment %} Claude 30-11-2026 (Percy «si»: portada en 5 bloques para gente con poca experiencia digital):
-   1) qué necesitas hoy · 2) lo nuevo de hoy (mural) · 3) pedidos para talleres · 4) publica gratis en 3 pasos · 5) ¿dudas?
-   El resto (servicios, máquinas, insumos, zonas, destacados, preguntas, precios, guías) vive en «Buscar» y en el menú. {% endcomment %}
-{# Claude 07-12-2026: se quitó --hero-img. Daba 404 (ruta relativa) y, al corregir la ruta, salía la captura de un aviso de FB detrás del título: no se leía y podía mostrar celulares. Nunca se llegó a ver en el sitio. #}
-<section class="home-hero hero2">
-  <div class="hero2-grid">
-    <div class="hero-body">
-      {# Claude 03-12-2026 (Percy «sale todo feo»): quité la píldora de arriba; el mismo número ya sale en «Busco chamba» y en la pizarra #}
-      <h1>¿Qué estás buscando?</h1>
-      <p class="hero-sub">Talleres, chamba, servicios y máquinas de Gamarra y Lima. <b>Gratis.</b></p>
-      <form class="search" role="search" action="{% url 'guia:buscar' %}" method="get" data-tour="buscar">
-        <div class="search-field">
-          <label class="search-label" for="q-home"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Qué buscas</span></label>
-          <input id="q-home" name="q" value="{{ q_home }}" list="dl-acc" placeholder="Taller, chamba o máquina" data-rotar="polos en Gamarra|remalladora en SJL|bordado|técnico de máquinas|curso de costura|hilos|corte en La Victoria" autocomplete="off" enterkeyhint="search" required>
-        </div>
-        <button class="btn btn-primary" type="submit">Buscar</button>
+{% comment %} Claude 08-12-2026 — rediseño «Denim» aprobado por Percy (maqueta prototipo/rediseno-2026-12/):
+   índigo = denim, ámbar = hilo de pespunte. Que no parezca solo de Gamarra («del Perú»).
+   Lema (council marca/copy/UX/legal): «Te conectamos. Tú cierras el trato, sin comisión.»
+   Bloques: hero denim con buscador y números · ¿qué necesitas? (un color por sección) · talleres mejor calificados ·
+   lo nuevo de hoy (corcho) · clientes que buscan taller · publica en 3 puntadas · lo que nos mueve · dudas.
+   Se conservan el buscador (id q-home), los data-tour de la guía y el mural (data-pizarra). {% endcomment %}
+<section class="den-hero" aria-labelledby="h-hero">
+  <div class="den-hero-grid">
+    <div class="den-hero-txt">
+      {% if n_chamba %}<p class="den-eyebrow"><span class="punto-vivo" aria-hidden="true"></span>{{ n_chamba|intcomma }} talleres buscan personal</p>{% endif %}
+      <h1 id="h-hero">La chamba textil del Perú, <em>al toque<svg viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 10 Q 75 2 150 9 T 298 7"/></svg></em></h1>
+      <p class="den-lema">Te conectamos. Tú cierras el trato, <b>sin comisión</b>.</p>
+      <p class="den-lead">Talleres, maquinistas, servicios y máquinas, ordenados para que encuentres al toque.</p>
+      <form class="den-buscar" role="search" action="{% url 'guia:buscar' %}" method="get" data-tour="buscar">
+        <label class="den-buscar-campo" for="q-home"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span class="sr-only">Qué buscas</span>
+          <input id="q-home" name="q" value="{{ q_home }}" list="dl-acc" placeholder="Polos, remalladora, bordado…" data-rotar="taller de polos|remalladora|bordado|técnico de máquinas|curso de costura|hilos|corte" autocomplete="off" enterkeyhint="search" required></label>
+        <button class="btn den-btn-hilo" type="submit">Buscar</button>
       </form>
       <datalist id="dl-acc">{% include "includes/_autocomplete.html" with autocomplete=autocomplete %}</datalist>
-      <nav class="atajos" aria-label="Qué quieres hacer">
-        <ul role="list">
-          <li><a class="atajo atajo-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller"
-                 aria-label="Busco taller: Para hacer mi ropa">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-factory"></i><span class="sr-only">Busco taller</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-            <b>Busco taller</b>
-            <span>Para hacer mi ropa</span>
-            {% if atajos.taller.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.taller.foto }}')"></span>{% endif %}
-          </a></li>
-          <li><a class="atajo atajo-chamba" href="{% url 'avisos:lista' %}?tipo=personal" data-tour="chamba"
-                 aria-label="Busco chamba: Talleres que buscan personal">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i><span class="sr-only">Busco chamba</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-            <b>Busco chamba</b>
-            <span>{% if n_chamba %}{{ n_chamba|intcomma }} talleres buscan personal{% else %}Talleres que buscan personal{% endif %}</span>
-            {% if atajos.chamba.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.chamba.foto }}')"></span>{% endif %}
-          </a></li>
-          <li><a class="atajo atajo-clientes" href="{% url 'avisos:lista' %}?tipo=taller" data-tour="clientes"
-                 aria-label="Clientes: Clientes que buscan taller">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-storefront"></i><span class="sr-only">Clientes</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-            <b>Clientes</b>
-            <span>{% if n_clientes >= 3 %}{{ n_clientes|intcomma }} clientes buscan taller{% else %}Clientes que buscan taller{% endif %}</span>
-            {% if atajos.clientes.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.clientes.foto }}')"></span>{% endif %}
-          </a></li>
-          <li><a class="atajo atajo-maquina" href="{% url 'avisos:lista' %}?tipo=venta&amp;categoria=maquina" data-tour="maquina"
-                 aria-label="Busco máquina: Rectas, remalladoras y más">
-            <span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i><span class="sr-only">Busco máquina</span></span><i class="ph ph-arrow-right atajo-ir" aria-hidden="true"></i>
-            <b>Busco máquina</b>
-            <span>{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} máquinas en venta{% else %}Rectas, remalladoras y más en venta{% endif %}</span>
-            {% if atajos.maquina.foto %}<span class="atajo-img" aria-hidden="true" style="background-image:url('{{ atajos.maquina.foto }}')"></span>{% endif %}
-          </a></li>
-        </ul>
-      </nav>
-      {% if mas_taller %}
-      <nav class="mas-taller" aria-labelledby="mt-t" data-tour="mas-taller">
-        <h2 id="mt-t" class="mas-taller-t">También en ChambaTex</h2>
-        <ul role="list">
-          {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}" data-tour="mas-{{ a.clave }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
-        </ul>
-      </nav>
-      {% endif %}
-      <p class="guia-link"><button class="btn-link" type="button" data-ayuda-abrir aria-haspopup="dialog"><i class="ph ph-question" aria-hidden="true"></i>¿Tienes dudas? Pregunta a la ayuda</button></p>
+      <p class="den-chamba"><i class="ph ph-hand-waving" aria-hidden="true"></i><span>¿Buscas chamba? <a href="{% url 'avisos:lista' %}?tipo=personal">Escribe directo al taller, gratis</a>.</span></p>
     </div>
-    {% if chamba %}
-    <aside class="pizarra" aria-label="Avisos de personal de hoy" data-pizarra>
-      <header class="pizarra-cab">
-        <h2 id="pz-t" class="pizarra-titulo">Lo nuevo de hoy</h2>
-        <p class="pizarra-ayuda">Toca un aviso para verlo en el taller</p>
-        <p class="pizarra-seccion"><span><span class="punto-vivo" aria-hidden="true"></span><span>{{ n_chamba|intcomma }} talleres buscan personal<span class="pz-semana"> en los últimos 14 días</span></span></span><button class="btn-link pizarra-pausa" type="button" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span data-pausa-txt>Pausar</span><span class="sr-only"> avisos</span></button></p>
-      </header>
-      <ol class="pizarra-lista" role="list">
-        {% for perfil in chamba %}{% if forloop.counter <= 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}
-      </ol>
-      <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 7 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}</template>
-      <a class="pizarra-mas" href="{% url 'avisos:lista' %}?tipo=personal">Ver los avisos de talleres que buscan personal <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-    </aside>
-    {% endif %}
+    <div class="den-bolsillo" role="group" aria-label="Números de esta semana">
+      <svg class="den-costuras" viewBox="0 0 380 410" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M12 12 H368 V292 L190 396 L12 292 Z"/><path d="M22 22 H358 V286 L190 384 L22 286 Z" opacity=".55"/></svg>
+      <span class="den-remache" style="left:4px;top:4px" aria-hidden="true"></span><span class="den-remache" style="right:4px;top:4px" aria-hidden="true"></span>
+      <span class="den-marbete" aria-hidden="true">Hecho en Perú</span>
+      <p class="den-dato"><b data-contar>{{ n_clientes|default:pedidos_resumen.total|default:0|intcomma }}</b><span>clientes buscan taller</span></p>
+      <p class="den-dato"><b data-contar>{{ n_chamba|default:0|intcomma }}</b><span>talleres buscan personal</span></p>
+      <p class="den-dato"><b data-contar>{{ n_maquinas|default:0|intcomma }}</b><span>máquinas en venta</span></p>
+    </div>
   </div>
-
 </section>
 
-{% if pedidos_resumen.total %}
-<section class="hub-sect bloque-pedidos" aria-labelledby="t-pedidos" data-revelar>
-  <div class="relieve-panel">
-    <h2 id="t-pedidos" class="hub-h2"><i class="ph-fill ph-factory" aria-hidden="true"></i> ¿Tienes taller o das un servicio?</h2>
-    <p class="bloque-cifra"><b>{{ n_clientes|default:pedidos_resumen.total }}</b> cliente{{ n_clientes|default:pedidos_resumen.total|pluralize }} buscan taller esta semana</p>
-    {% if pedidos_resumen.prendas %}<ul class="tags" role="list" aria-label="Lo que más piden">{% for prenda, n in pedidos_resumen.prendas|slice:":4" %}<li class="tag">{{ prenda|capfirst }} · {{ n }}</li>{% endfor %}</ul>{% endif %}
-    <a class="btn btn-primary btn-block btn-grande btn-ancho-auto" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver pedidos de clientes</a>
+<div class="den-cinta-metrica" aria-hidden="true"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span><span>35</span><span>40</span><span>45</span><span>50</span><span>55</span><span>60</span><span>65</span><span>70</span><span>75</span><span>80</span><span>85</span><span>90</span><span>95</span></div>
+
+<section class="den-sec" aria-labelledby="h-puertas">
+  <div class="den-sec-cab"><div><h2 id="h-puertas">¿Qué necesitas hoy?</h2></div></div>
+  <nav class="den-puertas" aria-label="Qué quieres hacer">
+    <a class="den-puerta p-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller"><i class="ph-fill ph-factory" aria-hidden="true"></i><b>Busco taller</b><small>Confección de polos, jeans, bebé y más</small><span class="n">Ver talleres</span></a>
+    <a class="den-puerta p-chamba" href="{% url 'avisos:lista' %}?tipo=personal" data-tour="chamba"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i><b>Busco chamba</b><small>Talleres que buscan rectista, remalle, ayudante</small><span class="n">{% if n_chamba %}{{ n_chamba|intcomma }} talleres{% else %}Ver avisos{% endif %}</span></a>
+    <a class="den-puerta p-servicio" href="{% url 'directorio:explorar' 'proveedores' %}" data-tour="mas-servicios"><i class="ph-fill ph-scissors" aria-hidden="true"></i><b>Servicios</b><small>Bordado, estampado, corte, ojal y botón</small><span class="n">Ver servicios</span></a>
+    <a class="den-puerta p-maquina" href="{% url 'avisos:lista' %}?tipo=venta&amp;categoria=maquina"><i class="ph-fill ph-gear" aria-hidden="true"></i><b>Busco máquina</b><small>Rectas, remalladoras y repuestos</small><span class="n">{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} en venta{% else %}Ver máquinas{% endif %}</span></a>
+    <a class="den-puerta p-cliente" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph-fill ph-t-shirt" aria-hidden="true"></i><b>Clientes</b><small>Para talleres: marcas que buscan quién les confeccione</small><span class="n">{% if n_clientes >= 3 %}{{ n_clientes|intcomma }} pedidos{% else %}Ver pedidos{% endif %}</span></a>
+  </nav>
+  <p class="guia-link den-ayuda"><button class="btn-link" type="button" data-ayuda-abrir aria-haspopup="dialog"><i class="ph ph-question" aria-hidden="true"></i>¿Tienes dudas? Pregunta a la ayuda</button></p>
+  {% if mas_taller %}
+  <nav class="mas-taller den-mas" aria-labelledby="mt-t">
+    <h3 id="mt-t" class="mas-taller-t">También en ChambaTex</h3>
+    <ul role="list">
+      {% for a in mas_taller %}<li><a class="mas-item" href="{{ a.url }}"><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i><span><b>{{ a.titulo }}<span class="sr-only">:</span></b><span>{{ a.bajada }}</span></span><i class="ph ph-caret-right mas-flecha" aria-hidden="true"></i></a></li>{% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</section>
+
+{% if chamba %}
+{# Claude 08-12-2026 (Percy: «el mural se puede aprovechar más, sobre todo en desktop»): corcho + tablero con lo que más piden y dónde #}
+<section class="den-sec den-mural" aria-labelledby="pz-t">
+  <aside class="pizarra den-corcho" aria-label="Avisos de personal de hoy" data-pizarra>
+    <header class="pizarra-cab">
+      <h2 id="pz-t" class="pizarra-titulo">Lo nuevo de hoy</h2>
+      <p class="pizarra-ayuda">Toca un aviso para verlo en el taller</p>
+      <p class="pizarra-seccion"><span><span class="punto-vivo" aria-hidden="true"></span><span>Se actualiza solo</span></span><button class="btn-link pizarra-pausa" type="button" data-pizarra-pausa hidden><i class="ph ph-pause" aria-hidden="true"></i><span data-pausa-txt>Pausar</span><span class="sr-only"> avisos</span></button></p>
+    </header>
+    <ol class="pizarra-lista" role="list">
+      {% for perfil in chamba %}{% if forloop.counter <= 8 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}
+    </ol>
+    <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 8 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}</template>
+  </aside>
+  <div class="den-tablero">
+    <p class="den-tab-cifra"><b>{{ n_chamba|intcomma }}</b><span>talleres buscan personal<small>en los últimos 14 días</small></span></p>
+    {% if chamba_oficios %}{% with tope=chamba_oficios.0.n %}
+    <h3 class="den-tab-t">Lo que más piden</h3>
+    <ul class="den-oficios" role="list">
+      {% for o in chamba_oficios %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;q={{ o.nombre|urlencode }}"><span class="den-of-n">{{ o.nombre }}</span><span class="den-of-barra" aria-hidden="true"><span style="width:{% widthratio o.n tope 100 %}%"></span></span><b>{{ o.n|intcomma }}</b><span class="sr-only"> talleres</span></a></li>{% endfor %}
+    </ul>
+    {% endwith %}{% endif %}
+    {% if chamba_zonas %}
+    <h3 class="den-tab-t">Dónde buscan</h3>
+    <ul class="den-zonas" role="list">{% for z in chamba_zonas %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;q={{ z.nombre|urlencode }}"><i class="ph-fill ph-map-pin" aria-hidden="true"></i>{{ z.nombre }} <b>{{ z.n }}</b></a></li>{% endfor %}</ul>
+    {% endif %}
+    <p class="den-tab-nota">{% icono_whatsapp %}<span><b>¿Buscas chamba?</b> Toca un aviso y escribe directo al taller. Gratis y sin intermediarios.</span></p>
+    <div class="den-tab-acciones">
+      <a class="btn den-btn-hilo" href="{% url 'avisos:lista' %}?tipo=personal">Ver todos los avisos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      <a class="btn den-btn-sec" href="{% url 'avisos:nuevo' %}?tipo=personal"><i class="ph ph-plus" aria-hidden="true"></i>Tengo taller: busco personal</a>
+    </div>
   </div>
 </section>
 {% endif %}
 
-<section class="hub-sect" aria-labelledby="t-como">
-  <h2 id="t-como" class="hub-h2">Publica gratis en 3 pasos</h2>
-  <ol class="pasos pasos-3" role="list">
-    <li><span class="paso-n" aria-hidden="true">1</span><div><b>Entra con tu celular</b><span class="muted">Solo tu número y una contraseña.</span></div></li>
-    <li><span class="paso-n" aria-hidden="true">2</span><div><b>Cuenta qué haces</b><span class="muted">Taller, maquinista, servicio o tienda.</span></div></li>
-    <li><span class="paso-n" aria-hidden="true">3</span><div><b>Publica</b><span class="muted">Tu ficha o tu aviso. Te escriben por WhatsApp.</span></div></li>
+{% if vitrina %}
+<section class="den-sec" aria-labelledby="h-vitrina">
+  <div class="den-sec-cab"><div>{% if vitrina_calificada %}<h2 id="h-vitrina">Talleres mejor calificados</h2><p>Con fotos de su trabajo y reseñas reales.</p>{% else %}<h2 id="h-vitrina">Talleres en ChambaTex</h2><p>Mira su ficha y escríbeles directo.</p>{% endif %}</div><a class="btn den-btn-sec" href="{% url 'directorio:explorar' 'talleres' %}">Ver todos</a></div>
+  <div class="grid den-vitrina">{% for perfil in vitrina %}{% include "includes/tarjeta.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if pedidos_resumen.total %}
+<section class="den-banda" aria-labelledby="t-pedidos">
+  <div>
+    <h2 id="t-pedidos">¿Tienes taller o das un servicio? {{ n_clientes|default:pedidos_resumen.total }} cliente{{ n_clientes|default:pedidos_resumen.total|pluralize }} te esperan</h2>
+    <p>Marcas y emprendedores publican qué necesitan confeccionar. Crea tu ficha y escríbeles hoy.</p>
+    <a class="btn den-btn-hilo" href="{% url 'avisos:lista' %}?tipo=taller"><i class="ph ph-arrow-right" aria-hidden="true"></i>Ver pedidos de clientes</a>
+  </div>
+  {% if pedidos_resumen.prendas %}<ul class="den-etiquetas" role="list" aria-label="Lo que más piden">{% for prenda, n in pedidos_resumen.prendas|slice:":5" %}<li>{{ prenda|capfirst }} · {{ n }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+<section class="den-sec" aria-labelledby="t-como">
+  <div class="den-sec-cab"><div><h2 id="t-como">Publica gratis en 3 pasos</h2><p>Tres puntadas y listo: sin papeleo, solo tu celular y una contraseña.</p></div></div>
+  <ol class="den-pasos" role="list">
+    <svg class="den-hilo-pasos" viewBox="0 0 800 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 20 C 130 -10 270 50 400 20 S 670 -10 800 20"/></svg>
+    <li><span class="den-num" aria-hidden="true">1</span><div><b>Crea tu cuenta</b><span>Solo tu celular y una contraseña.</span></div></li>
+    <li><span class="den-num" aria-hidden="true">2</span><div><b>Cuenta qué haces</b><span>Taller, maquinista, servicio o tienda.</span></div></li>
+    <li><span class="den-num" aria-hidden="true">3</span><div><b>Te escriben</b><span>Por WhatsApp o chat, directo y sin comisión.</span></div></li>
   </ol>
-  <a class="btn btn-primary btn-block btn-grande btn-ancho-auto" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar gratis</a>
+  <p class="den-centro"><a class="btn btn-primary btn-grande" href="{% url 'avisos:nuevo' %}" data-tour="publicar"><i class="ph ph-plus" aria-hidden="true"></i>Publicar gratis</a></p>
 </section>
 
-<section class="hub-sect" aria-labelledby="t-dudas">
-  <h2 id="t-dudas" class="hub-h2">¿Dudas?</h2>
+<section class="den-sec" aria-labelledby="h-mueve">
+  <div class="den-sec-cab"><div><h2 id="h-mueve">Lo que nos mueve</h2><p>ChambaTex los conecta. Ustedes cierran el trato.</p></div></div>
+  <div class="den-mueve">
+    <article class="den-tag"><span class="den-k">Misión</span><p>Conectar a todos los que hacen el textil peruano para que cierren tratos directos, rápidos y de confianza, sin comisión.</p></article>
+    <article class="den-tag"><span class="den-k">Visión</span><p>Ser el lugar donde se mueve el rubro textil del Perú: que cada chamba, cada pedido y cada máquina se encuentre en ChambaTex.</p></article>
+    <article class="den-tag"><span class="den-k">Valores</span><ul role="list"><li><b>Al toque:</b> contactos rápidos, sin vueltas.</li><li><b>Confianza:</b> fichas verificadas y reseñas reales.</li><li><b>Para todos:</b> del ayudante a la marca grande.</li><li><b>Orgullo textil:</b> hecho en Perú, por la gente del rubro.</li></ul></article>
+  </div>
+</section>
+
+<section class="den-sec" aria-labelledby="t-dudas">
+  <div class="den-sec-cab"><div><h2 id="t-dudas">¿Dudas?</h2></div></div>
   <div class="faq faq-corta">
-    <details><summary><i class="ph ph-gift faq-ico" aria-hidden="true"></i><span>¿Es gratis?</span><i class="ph ph-caret-down faq-caret" aria-hidden="true"></i></summary><p class="muted">Sí. Buscar, ver fichas, escribir y publicar 1 aviso es gratis. Solo pagas si quieres más avisos o salir primero.</p></details>
+    <details><summary><i class="ph ph-gift faq-ico" aria-hidden="true"></i><span>¿Es gratis?</span><i class="ph ph-caret-down faq-caret" aria-hidden="true"></i></summary><p class="muted">Sí. Buscar, ver fichas, escribir y publicar 1 aviso es gratis. Solo pagas si quieres más avisos o salir primero. ChambaTex no cobra comisión por tus tratos.</p></details>
     <details><summary><i class="ph ph-wallet faq-ico" aria-hidden="true"></i><span>¿Cómo pago?</span><i class="ph ph-caret-down faq-caret" aria-hidden="true"></i></summary><p class="muted">Con Yape o Plin: subes la captura y activamos tu plan después de revisarla.</p></details>
     <details><summary><i class="ph ph-lock-simple faq-ico" aria-hidden="true"></i><span>¿Se ve mi número?</span><i class="ph ph-caret-down faq-caret" aria-hidden="true"></i></summary><p class="muted">No. Tu número nunca sale en la página: solo se abre WhatsApp cuando alguien con cuenta te escribe.</p></details>
   </div>
-  <div class="dudas-acciones">
-    <button class="btn btn-block btn-grande btn-ancho-auto" type="button" data-ayuda-abrir aria-haspopup="dialog"><i class="ph ph-chats-circle" aria-hidden="true"></i>Abrir la ayuda</button>
-  </div>
+  <p class="den-centro"><button class="btn den-btn-sec" type="button" data-ayuda-abrir aria-haspopup="dialog"><i class="ph ph-chats-circle" aria-hidden="true"></i>Abrir la ayuda</button></p>
 </section>
 {% endblock %}

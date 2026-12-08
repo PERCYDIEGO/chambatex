@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="{% static 'vendor/fuentes/fuentes.css' %}?v={{ static_v.css }}">
 <link rel="stylesheet" href="{% static 'vendor/phosphor/phosphor.css' %}?v={{ static_v.font_iconos }}">
 <link rel="stylesheet" href="{% static 'css/chambatex.css' %}?v={{ static_v.css }}">
+<link rel="stylesheet" href="{% static 'css/denim.css' %}?v={{ static_v.css }}">{# Claude 08-12-2026: rediseño denim aprobado por Percy #}
 </head>
 <body data-autenticado="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-rol="{{ user.rol|default:'' }}" data-tiene-ficha="{% if user.is_authenticated and user.tiene_ficha_propia %}1{% else %}0{% endif %}" data-onboarding-journey="">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -154,4 +155,7 @@
 <script src="{% static 'js/chambatex.js' %}?v={{ static_v.css }}" defer></script>
 </body>
 </html>
+
+
+
 

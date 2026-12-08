@@ -1,0 +1,8 @@
+{# Claude 08-12-2026 (rediseño denim): dibujo del oficio sobre la tela cuando la ficha no tiene foto. clave: polo | jean | recta | bordado | tienda #}
+<svg class="den-dibujo" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+{% if clave == "jean" %}<path d="M34 14h52l8 92H70L60 50 50 106H26Z" fill="rgb(255 255 255/.12)"/><path d="M34 26h52"/><path d="M40 30c0 10 8 14 14 14M80 30c0 10-8 14-14 14M60 26v24" class="den-hilo"/>
+{% elif clave == "recta" %}<path d="M18 92h84"/><path d="M26 92V40a12 12 0 0 1 12-12h46a12 12 0 0 1 12 12v12H54v40" fill="rgb(255 255 255/.12)"/><path d="M84 52v18M80 70h8"/><circle cx="96" cy="36" r="6"/><path d="M30 100h60" class="den-hilo"/>
+{% elif clave == "bordado" %}<circle cx="60" cy="60" r="40" fill="rgb(255 255 255/.12)"/><circle cx="60" cy="60" r="32" class="den-hilo"/><path d="M44 66c6-14 14-20 16-6s10 8 16-6"/><path d="M92 28 70 50"/><circle cx="94" cy="26" r="3"/>
+{% elif clave == "tienda" %}<path d="M18 46h84l-8-22H26Z" fill="rgb(255 255 255/.12)"/><path d="M24 46v50h72V46"/><path d="M50 96V70h20v26"/><path d="M18 46c0 7 6 10 12 10s12-3 12-10c0 7 6 10 12 10s12-3 12-10c0 7 6 10 12 10s12-3 12-10c0 7 6 10 12 10" class="den-hilo"/>
+{% else %}<path d="M38 22 22 32 14 52l16 6v44h60V58l16-6-8-20-16-10c-3 8-10 12-22 12s-19-4-22-12Z" fill="rgb(255 255 255/.12)"/><path d="M30 58v44M90 58v44" class="den-hilo"/>
+{% endif %}</g></svg>

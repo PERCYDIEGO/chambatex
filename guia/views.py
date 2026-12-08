@@ -109,7 +109,17 @@ def _portada_real():
         from avisos.models import PedidoVisto
         foto_cliente = _foto_aviso_cliente()
 
+        # Claude 08-12-2026 (Percy «el mural se puede aprovechar más, sobre todo en desktop»): qué puestos y zonas piden más
+        from directorio.models import Especialidad
+        ids_chamba = list(chamba_qs.values_list("pk", flat=True)[:2000])
+        chamba_oficios = list(Especialidad.objects.filter(talleres_que_buscan__in=ids_chamba)
+                              .annotate(n=Count("talleres_que_buscan", distinct=True)).order_by("-n", "nombre")[:8])
+        chamba_zonas = list(Zona.objects.filter(perfiles__in=ids_chamba)
+                            .annotate(n=Count("perfiles", distinct=True)).order_by("-n", "nombre")[:8])
+
         return {
+            "chamba_oficios": chamba_oficios,
+            "chamba_zonas": chamba_zonas,
             "n_chamba": chamba_qs.count(),
             "n_clientes": (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
                            + PedidoVisto.resumen()["total"]),
@@ -240,8 +250,12 @@ def inicio(request):
                            "zona": p.zona.nombre if p.zona else "Lima", "tipo": t}
                           for p in qs],
             })
+    vitrina = _vitrina()
+    portada = _portada_real()
+    # council UX 08-12-2026: «Servicios» ya es una puerta de la portada; no se repite en «También en ChambaTex»
+    portada["mas_taller"] = [a for a in (portada.get("mas_taller") or []) if a.get("clave") != "servicios"]
     return render(request, "guia/inicio.html", {
-        **_portada_real(),
+        **portada,
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],
@@ -257,7 +271,24 @@ def inicio(request):
         "destacados": list(Perfil.objects.registrados().filter(destacado_hasta__gt=timezone.now())
                            .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo")
                            .order_by("?")[:3]),
+        "vitrina": vitrina,
+        "vitrina_calificada": bool(vitrina) and all(p.num_resenas for p in vitrina),
     })
+
+
+def _vitrina(n=3):
+    """Claude 08-12-2026 (rediseño denim aprobado por Percy): «Talleres mejor calificados» en la portada.
+    Primero los destacados (pagados) y luego los mejor calificados; sin fichas vacías (sin reseñas ni fotos)."""
+    base = (Perfil.objects.registrados().filter(tipo="taller")
+            .select_related("zona", "especialidad").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo"))
+    elegidos = list(base.filter(destacado_hasta__gt=timezone.now()).order_by("-puntaje_orden")[:n])
+    if len(elegidos) < n:
+        resto = (base.exclude(pk__in=[p.pk for p in elegidos]).filter(Q(num_resenas__gt=0) | Q(fotos__isnull=False))
+                 .distinct().order_by("-puntaje_orden", "-num_resenas"))
+        elegidos += list(resto[:n - len(elegidos)])
+    if len(elegidos) < n:  # sitio nuevo: completar con los siguientes del Directorio (mismo orden que «Mejor calificados»)
+        elegidos += list(base.exclude(pk__in=[p.pk for p in elegidos]).order_by("-puntaje_orden", "-creado")[:n - len(elegidos)])
+    return elegidos
 
 
 def _pedidos_resumen():

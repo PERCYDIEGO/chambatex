@@ -3010,3 +3010,17 @@ body{font-size:17px;line-height:1.55}
   .aviso-meta .aviso-actualizado{display:none}
 }
 
+/* Claude 08-12-2026 (council total, Percy): en 1440–1599 px sin sesión «Entrar» quedaba cortado 96 px fuera de la
+   pantalla (la línea «Datos actualizados…» y el menú con relleno de 14 px no cabían). Menú junto y texto corto hasta
+   1599, y red de seguridad: las acciones nunca se encogen y el menú es el que cede (se desliza) si algo más crece. */
+@media (min-width:1280px) and (max-width:1599px){
+  .nav{margin-left:8px;gap:0}
+  .nav a{padding:12px 9px;gap:5px}
+  .leads-al-dia .lad-largo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .leads-al-dia .lad-corto{display:inline}
+}
+@media (min-width:900px){
+  .top-actions{flex-shrink:0}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+}

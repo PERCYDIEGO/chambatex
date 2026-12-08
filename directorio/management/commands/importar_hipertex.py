@@ -427,6 +427,10 @@ def _poner(perfil, campo, objetos, nuevo):
         getattr(perfil, campo).set(objetos)
 
 
+# oficios que se piden sin nombrar máquina (07-12-2026)
+OFICIOS_EN_TEXTO = [(re.compile(r"\b(habilitad\w*|ayudant\w*)\b", re.I), "ayudante-de-costura"),
+                    (re.compile(r"\bmuestrist\w*\b", re.I), "muestrista")]
+
 class Command(BaseCommand):
     help = "Importa talleres y proveedores del buscador de Hipertex como fichas sin reclamar"
 
@@ -624,6 +628,9 @@ class Command(BaseCommand):
             principal = esp_slug[orden[0]] if orden else None
             perfil.especialidad = principal
             _poner(perfil, "otros_oficios", [esp_slug[s] for s in orden[1:] if s in esp_slug and esp_slug[s] != principal], nuevo)
+        if f.get("busca_personal"):  # Percy 07-12-2026: «¿nadie busca ayudante o habilitador?» no usan máquina: salen del texto
+            texto_anuncios = " ".join(str((e or {}).get("texto") or "") for e in (f.get("enlaces") or []))
+            esp |= {slug for rx, slug in OFICIOS_EN_TEXTO if rx.search(texto_anuncios)}
         _poner(perfil, "busca_personal", [esp_slug[s] for s in esp if s in esp_slug] if f.get("busca_personal") else [], nuevo)
         # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen
         con_datos = bool(perfil.zona_id or prendas_f or servs or rubros_f or perfil.especialidad_id)

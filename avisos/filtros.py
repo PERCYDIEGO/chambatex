@@ -41,6 +41,23 @@ POR_TIPO = {
     Aviso.Tipo.TALLER: ["prenda", "zona", "fecha"],
 }
 TODOS = ["zona", "fecha"]
+# Percy 07-12-2026 («¿nadie busca ayudante o habilitador?»): oficios que se piden sin nombrar máquina. El taller los
+# tiene en busca_personal, pero solo cuentan los avisos que los NOMBRAN (si no, salen todos los avisos del taller).
+PALABRAS_OFICIO = {"ayudante-de-costura": ("habilit", "ayudant"), "muestrista": ("muestrist",)}
+
+
+def _q_texto(slug):
+    q = Q()
+    for palabra in PALABRAS_OFICIO[slug]:
+        q |= Q(titulo__icontains=palabra) | Q(detalle__icontains=palabra)
+    return q
+
+
+def _q_oficio(valores):
+    q = Q()
+    for v in valores:
+        q |= Q(perfil__busca_personal__slug=v) & _q_texto(v) if v in PALABRAS_OFICIO else Q(perfil__busca_personal__slug=v)
+    return q
 VISIBLES = 6  # opciones a la vista por grupo; el resto tras «Ver más» (mismo panel del Directorio)
 
 
@@ -103,6 +120,8 @@ def _filtrar(qs, clave, valores):
     campo = GRUPOS[clave][1]
     if clave == "tipo_maquina":  # «Recta» trae a sus hijos (recta automática, electrónica…)
         return qs.filter(Q(tipo_maquina__slug__in=valores) | Q(tipo_maquina__padre__slug__in=valores))
+    if clave == "oficio":
+        return qs.filter(_q_oficio(valores)).distinct()
     if clave == "sabe":  # oficio principal u otro oficio que también hace
         return qs.filter(Q(perfil__especialidad__slug__in=valores) | Q(perfil__otros_oficios__slug__in=valores)).distinct()
     if clave == "marca":
@@ -210,6 +229,15 @@ def grupos(base, get, tipo):
             if activos:  # un tipo «hijo» que vino en la URL (recta-electronica) se muestra con su nombre
                 from directorio.models import TipoMaquina
                 nombres.update(dict(TipoMaquina.objects.filter(slug__in=activos).values_list("slug", "nombre")))
+        elif clave == "oficio":
+            cuenta = {}
+            for slug, nombre in (qs.exclude(perfil__busca_personal__isnull=True)
+                                 .values_list("perfil__busca_personal__slug", "perfil__busca_personal__nombre").distinct()):
+                n = qs.filter(_q_oficio([slug])).distinct().count()
+                if n:
+                    cuenta[slug] = n
+            from directorio.models import Especialidad
+            nombres = dict(Especialidad.objects.filter(slug__in=list(cuenta) + list(activos)).values_list("slug", "nombre"))
         elif clave == "sabe":  # cada aviso cuenta en su oficio principal y en los otros que también hace
             from directorio.models import Especialidad
             por_aviso = {}

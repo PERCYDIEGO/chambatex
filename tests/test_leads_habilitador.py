@@ -63,3 +63,29 @@ class FiltroOficioTrabajoTests(TestCase):
         r = self.client.get("/avisos/?tipo=trabajo&sabe=ayudante-de-costura")
         self.assertContains(r, "Busco trabajo de rectista")  # también hace de habilitador
         self.assertContains(r, "Busco trabajo de habilitador")
+
+
+class FiltroOficioPersonalTests(TestCase):
+    """«Busco personal» → Oficio «Ayudante / habilitador» trae solo los avisos que lo nombran."""
+
+    def test_ayudante_solo_avisos_que_lo_nombran(self):
+        from directorio.models import Especialidad
+        zona = Zona.objects.filter(activo=True).first()
+        hab = Especialidad.objects.get_or_create(slug="ayudante-de-costura", defaults={"nombre": "Ayudante / habilitador"})[0]
+        rec = Especialidad.objects.get_or_create(slug="rectista", defaults={"nombre": "Rectista"})[0]
+        t = Perfil.objects.create(tipo=Tipo.TALLER, nombre="Taller Pide", zona=zona, origen=Perfil.Origen.IMPORTADO)
+        t.busca_personal.add(hab, rec)
+        ahora = timezone.now()
+        for titulo in ("Se necesita habilitador", "Se necesita rectista"):
+            Aviso.objects.create(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO, perfil=t, titulo=titulo,
+                                 detalle=titulo, zona=zona, creado=ahora, vence=ahora + timedelta(days=14),
+                                 estado=Aviso.Estado.ACTIVO)
+        r = self.client.get("/avisos/?tipo=personal&oficio=ayudante-de-costura")
+        self.assertContains(r, "Se necesita habilitador")
+        self.assertNotContains(r, "Se necesita rectista")
+        self.assertContains(self.client.get("/avisos/?tipo=personal"), "Ayudante / habilitador")
+
+    def test_importador_detecta_oficios_sin_maquina(self):
+        from directorio.management.commands.importar_hipertex import OFICIOS_EN_TEXTO
+        hallados = {s for rx, s in OFICIOS_EN_TEXTO if rx.search("Buscamos habilitadora y muestrista con experiencia")}
+        self.assertEqual(hallados, {"ayudante-de-costura", "muestrista"})

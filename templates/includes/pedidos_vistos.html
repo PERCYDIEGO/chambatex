@@ -65,6 +65,8 @@
           <span class="pedido-ir">{% if p.ya_escribi %}Ver pedido (ya le escribiste){% elif not p.libres and not es_visitante %}Ver pedido (ya no recibe talleres){% elif acceso.motivo == "ficha" or acceso.motivo == "rol" %}Ver pedido{% else %}Ver pedido y escribirle{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></span>
         </span>
       </a>
+      {# Percy 07-12-2026: «se perdió el botón invitar a ChambaTex dentro de los leads» (desde la portada del 06-12 solo estaba en el detalle) #}
+      {% if es_equipo and p.whatsapp %}<form method="post" action="{% url 'directorio:pedido_invitar' p.pk %}" target="_blank" rel="noopener nofollow" class="pedido-invitar">{% csrf_token %}<button class="btn btn-ghost" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>{% if p.invitado %}Ya invitado{% else %}Invitar a ChambaTex{% endif %}<span class="badge badge-solo-admin">equipo</span><span class="sr-only"> a quien busca {{ p.lista_prendas|join:", " }} (se abre en WhatsApp)</span></button></form>{% endif %}
     </li>
     {% endfor %}
   </ul>

@@ -126,6 +126,7 @@ class PedidosVistosTests(TestCase):
         equipo = Usuario.objects.create_user("955000199", "Equipo", rol="cliente", celular_verificado=True, is_staff=True)
         self.client.force_login(equipo)
         self.assertIn("Invitar a ChambaTex", self.client.get(f"/avisos/pedido/{p.pk}/").content.decode())
+        self.assertIn("Invitar a ChambaTex", self.client.get("/avisos/?tipo=taller").content.decode())  # también en la lista (07-12)
         r = self.client.post(f"/contactar/pedido/{p.pk}/invitar/")
         self.assertIn("publicar%20tu%20pedido", r["Location"])
         self.assertIsNotNone(PedidoVisto.objects.get(pk=p.pk).invitado)

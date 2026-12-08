@@ -2970,3 +2970,4 @@ body{font-size:17px;line-height:1.55}
   .bottom a[data-abrir-menu][aria-expanded="true"]::before{content:"";position:absolute;top:0;inset-inline:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
   body:has(details.menu[open]) main{filter:brightness(.6)}
 }
+.pedido-invitar{margin:0;padding:0 12px 12px}.pedido-invitar .btn{width:100%;justify-content:center}

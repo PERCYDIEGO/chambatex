@@ -95,7 +95,8 @@
 .den-puerta:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:var(--den-sombra-alta);color:var(--text)}
 .den-puerta:hover::before{border-color:var(--c)} .den-puerta:hover::after{transform:scale(1.35)}
 .den-puerta:focus-visible{outline:3px solid var(--c);outline-offset:3px}
-.den-puerta i{font-size:32px;color:var(--c);width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:var(--soft)}
+.den-puerta .atajo-ico{font-size:32px;color:var(--c);width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:var(--soft)}
+.den-puerta .atajo-ico i{font-size:inherit;color:inherit}
 .den-puerta b{font:800 21px/1.1 var(--f-head)}
 .den-puerta small{color:var(--text-2);font-size:14.5px;line-height:1.35}
 .den-puerta .n{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--c);font-size:14px}
@@ -201,7 +202,7 @@
   .den-costuras,.den-remache,.den-marbete{display:none}
   .den-dato{margin:0}.den-dato b{font-size:26px}.den-dato span{font-size:12.5px;line-height:1.2;display:block}
   .den-puertas{grid-template-columns:repeat(2,1fr);gap:10px}
-  .den-puerta{min-height:150px;padding:16px}.den-puerta::after{width:84px;height:84px;right:-34px;top:-34px}.den-puerta i{width:46px;height:46px;font-size:26px}.den-puerta b{font-size:18px}.den-puerta small{font-size:13.5px}
+  .den-puerta{min-height:150px;padding:16px}.den-puerta::after{width:84px;height:84px;right:-34px;top:-34px}.den-puerta .atajo-ico{width:46px;height:46px;font-size:26px}.den-puerta b{font-size:18px}.den-puerta small{font-size:13.5px}
   .p-cliente{grid-column:span 2;min-height:auto}
   .den-sec{padding-top:44px}
   .den-sec-cab{flex-wrap:wrap;align-items:flex-start}

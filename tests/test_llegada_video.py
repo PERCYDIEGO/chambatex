@@ -5,7 +5,7 @@ from django.test import TestCase
 class LlegadaVideoTests(TestCase):
     def test_cada_video_muestra_su_paso(self):
         casos = [("/w/personal/", "¿Buscas personal para tu taller?", "/avisos/nuevo/?tipo=personal"),
-                 ("/w/taller/", "¿Necesitas un taller para tu ropa?", "/avisos/nuevo/?tipo=taller"),
+                 ("/w/taller/", "¿Tienes un taller?", "/cuenta/crear-cuenta/"),
                  ("/w/chamba/", "¿Buscas chamba?", "/cuenta/crear-cuenta/"),
                  ("/w/maquinas/", "¿Buscas una máquina?", "/avisos/nuevo/?tipo=compra"),
                  ("/f/vender/", "¿Vendes tu máquina?", "/avisos/nuevo/?tipo=venta")]

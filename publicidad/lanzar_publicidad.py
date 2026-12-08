@@ -80,7 +80,8 @@ def avisar(captura_telegram, texto: str) -> None:
 
 
 SLUG_VIDEO = {"maquinista": "chamba", "clientes": "taller", "personal": "personal",
-              "maquinas_compra": "maquinas", "maquinas_venta": "vender"}  # = sitio.views.DESTINO_VIDEO
+              "maquinas_compra": "maquinas", "maquinas_venta": "vender",
+              "presentacion": "chambatex"}  # = sitio.views.DESTINO_VIDEO
 
 
 def enlace_video(video_id: str, red: str) -> str:

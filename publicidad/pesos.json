@@ -3,7 +3,7 @@
     {
       "id": "clientes",
       "ruta": "datos/videos/chambatex_onb_taller_clientes.mp4",
-      "mensaje": "🧵 ¿Tienes un pedido y no encuentras quién te lo confeccione? En *ChambaTex* comparas talleres de Gamarra y Lima, ves sus trabajos y les escribes directo por WhatsApp. Gratis y sin intermediarios. Mira el video 👆 y entra a www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "mensaje": "🧵 ¿Tienes un taller y te faltan pedidos? En *ChambaTex* ves cada día clientes que buscan quién les confeccione y les escribes directo por WhatsApp. Crea tu ficha *gratis*. Mira el video 👆 y entra a www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": [
         "necesito taller",
         "busco taller",
@@ -40,7 +40,7 @@
     {
       "id": "maquinista",
       "ruta": "datos/videos/chambatex_onb_maquinista.mp4",
-      "mensaje": "💪 ¿Eres maquinista, rectista, remalladora o ayudante? Hay talleres buscando personal *ahora mismo* en Gamarra y Lima. En *ChambaTex* ves los avisos, postulas gratis y te contactan directo. Mira el video 👆 y encuentra tu chamba en www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "mensaje": "💪 ¿Eres maquinista, rectista, remalladora o ayudante? Hay talleres de todo el Perú buscando personal *ahora mismo*. En *ChambaTex* ves sus avisos y les escribes por WhatsApp para postular, gratis. Mira el video 👆 y encuentra tu chamba en www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": [
         "maquinista",
         "rectista",
@@ -74,7 +74,7 @@
     {
       "id": "personal",
       "ruta": "datos/videos/chambatex_onb_taller_personal.mp4",
-      "mensaje": "🏭 ¿A tu taller le falta personal? Publica tu aviso *gratis* en *ChambaTex* y llega a rectistas, remalladoras y ayudantes de Gamarra y Lima que buscan chamba. Les escribes por WhatsApp con un toque. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "mensaje": "🏭 ¿A tu taller le falta personal? Publica tu aviso *gratis* en *ChambaTex* y busca maquinistas por oficio y zona. Les escribes por WhatsApp con un toque. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": [
         "busco personal",
         "necesito personal",
@@ -110,7 +110,7 @@
     {
       "id": "maquinas_compra",
       "ruta": "datos/videos/chambatex_onb_maquinas_compra.mp4",
-      "mensaje": "🪡 ¿Buscas una recta, remalladora o collaretera? En *ChambaTex* encuentras máquinas de coser en venta en Lima, comparas y le escribes directo al vendedor. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "mensaje": "🪡 ¿Buscas una recta, remalladora o collaretera? En *ChambaTex* ves máquinas de coser en venta con foto, precio y zona, y le escribes directo al vendedor por WhatsApp. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": [
         "compro maquina",
         "busco maquina",
@@ -134,7 +134,7 @@
     {
       "id": "maquinas_venta",
       "ruta": "datos/videos/chambatex_onb_maquinas_venta.mp4",
-      "mensaje": "💰 ¿Tienes una máquina de coser parada? Véndela rápido: publícala *gratis* en *ChambaTex* y llega a talleres de Gamarra y Lima que buscan máquina. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
+      "mensaje": "💰 ¿Vendes tu máquina de coser? Publícala *gratis* en *ChambaTex* y escríbeles por WhatsApp a los que buscan una. Tu número no se publica. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": [
         "vendo maquina",
         "vendo remalladora",

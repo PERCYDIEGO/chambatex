@@ -122,10 +122,11 @@ def avatar_previa(request):
 # que promete el video y anota red + video (WhatsApp no manda de dónde viene: salía todo como «Directo»).
 DESTINO_VIDEO = {
     "chamba": ("maquinista", "/avisos/?tipo=personal"),
-    "taller": ("clientes", "/talleres/"),
+    "taller": ("clientes", "/avisos/?tipo=taller"),  # 08-12-2026: el video es para talleres → pedidos de clientes
     "personal": ("personal", "/maquinistas/"),
     "maquinas": ("maquinas_compra", "/maquinas/"),
     "vender": ("maquinas_venta", "/maquinas/"),
+    "chambatex": ("presentacion", "/"),  # 08-12-2026: video general de presentación
 }
 
 

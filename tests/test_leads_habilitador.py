@@ -84,6 +84,10 @@ class FiltroOficioPersonalTests(TestCase):
         self.assertContains(r, "Se necesita habilitador")
         self.assertNotContains(r, "Se necesita rectista")
         self.assertContains(self.client.get("/avisos/?tipo=personal"), "Ayudante / habilitador")
+        t.busca_personal.clear()  # la sincronización rehace la ficha: el filtro igual los encuentra por el texto
+        r = self.client.get("/avisos/?tipo=personal&oficio=ayudante-de-costura")
+        self.assertContains(r, "Se necesita habilitador")
+        self.assertNotContains(r, "Se necesita rectista")
 
     def test_importador_detecta_oficios_sin_maquina(self):
         from directorio.management.commands.importar_hipertex import OFICIOS_EN_TEXTO

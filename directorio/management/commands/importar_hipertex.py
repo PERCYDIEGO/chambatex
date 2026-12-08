@@ -629,7 +629,8 @@ class Command(BaseCommand):
             perfil.especialidad = principal
             _poner(perfil, "otros_oficios", [esp_slug[s] for s in orden[1:] if s in esp_slug and esp_slug[s] != principal], nuevo)
         if f.get("busca_personal"):  # Percy 07-12-2026: «¿nadie busca ayudante o habilitador?» no usan máquina: salen del texto
-            texto_anuncios = " ".join(str((e or {}).get("texto") or "") for e in (f.get("enlaces") or []))
+            texto_anuncios = " ".join(str((e or {}).get("texto") or "")
+                                      for e in (f.get("enlaces") or []) + (f.get("personal") or []))
             esp |= {slug for rx, slug in OFICIOS_EN_TEXTO if rx.search(texto_anuncios)}
         _poner(perfil, "busca_personal", [esp_slug[s] for s in esp if s in esp_slug] if f.get("busca_personal") else [], nuevo)
         # sin zona, prendas ni servicios la ficha no ayuda a nadie: queda oculta hasta que la reclamen

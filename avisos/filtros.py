@@ -54,9 +54,10 @@ def _q_texto(slug):
 
 
 def _q_oficio(valores):
+    """Ayudante y muestrista: por el texto del aviso (no dependen de la ficha, que la sincronización rehace)."""
     q = Q()
     for v in valores:
-        q |= Q(perfil__busca_personal__slug=v) & _q_texto(v) if v in PALABRAS_OFICIO else Q(perfil__busca_personal__slug=v)
+        q |= _q_texto(v) if v in PALABRAS_OFICIO else Q(perfil__busca_personal__slug=v)
     return q
 VISIBLES = 6  # opciones a la vista por grupo; el resto tras «Ver más» (mismo panel del Directorio)
 
@@ -82,6 +83,8 @@ def _existe(clave, valor):
         return Prenda.objects.filter(slug=valor).exists()
     if clave == "marca":
         return Aviso.objects.filter(marca__iexact=valor).exists()
+    if clave == "oficio" and valor in PALABRAS_OFICIO:
+        return True
     if clave == "sabe":
         from directorio.models import Especialidad
         return Especialidad.objects.filter(slug=valor).exists()
@@ -231,8 +234,8 @@ def grupos(base, get, tipo):
                 nombres.update(dict(TipoMaquina.objects.filter(slug__in=activos).values_list("slug", "nombre")))
         elif clave == "oficio":
             cuenta = {}
-            for slug, nombre in (qs.exclude(perfil__busca_personal__isnull=True)
-                                 .values_list("perfil__busca_personal__slug", "perfil__busca_personal__nombre").distinct()):
+            slugs = set(qs.exclude(perfil__busca_personal__isnull=True).values_list("perfil__busca_personal__slug", flat=True))
+            for slug in slugs | set(PALABRAS_OFICIO):
                 n = qs.filter(_q_oficio([slug])).distinct().count()
                 if n:
                     cuenta[slug] = n

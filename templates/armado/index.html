@@ -1,44 +1,32 @@
 {% extends "base.html" %}{% load chambatex %}
-{% block titulo %}Armado de Prendas{% endblock %}
-{% block descripcion %}Secuencia de operaciones para armar cada prenda, con costos por operación y total. Datos reales de Gamarra y Lima.{% endblock %}
+{% block titulo %}Armado de prendas: cuánto cobra un taller por operación{% endblock %}
+{% block descripcion %}Cómo se arma cada prenda paso a paso y cuánto cobra un taller de Lima por cada operación. Polo, jean, camisa, jogger, polera y más. Opina si el precio es justo.{% endblock %}
 {% block contenido %}
 
 <div class="page-head">
-  <h1>Armado de Prendas</h1>
-  <p>Secuencia paso a paso de cómo se arman las prendas, con sus operaciones en orden, costo por operación y total. Basado en datos reales de talleres de Gamarra y Lima.</p>
+  <h1>Armado de prendas</h1>
+  <p>Cómo se arma cada prenda, operación por operación, y cuánto se cobra por cada una. El polo viene de un tarifario real de un taller de Lima; las demás prendas se calculan con la misma tarifa por minuto. ¿Se parece a lo que tú cobras? Opina en cada prenda.</p>
 </div>
 
 {% if prendas %}
-<div class="grid calc-section">
-  {% for p in prendas %}
-  <article class="card armado-card">
-    <div class="card-body">
-      {% if p.imagen %}
-      <div class="card-imagen">
-        <img src="{{ p.imagen.url }}" alt="{{ p.prenda_catalogo.nombre }}" loading="lazy">
-      </div>
-      {% endif %}
-      <div class="card-row">
-        <h3 class="card-title">{{ p.prenda_catalogo.nombre }}</h3>
-        <span class="badge badge-neutro">{{ p.total_ops }} operaciones</span>
-      </div>
-      {% if p.costo_total %}
-      <div class="ficha-actividad">
-        <i class="ph ph-currency-circle" aria-hidden="true"></i>
-        <b class="price-range badge-dinero">{{ p.costo_total|soles }}</b>
-        <span class="small muted">maquilaje</span>
-      </div>
-      {% endif %}
-      <div class="card-chips" style="margin-top:8px">
-        <a class="chip" href="{% url 'armado:detalle' p.codigo %}"><i class="ph ph-list-numbers" aria-hidden="true"></i>Ver detalle</a>
-        {% if p.receta %}
-        <a class="chip" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora</a>
-        {% endif %}
-      </div>
-    </div>
-  </article>
-  {% endfor %}
-</div>
+{% if con_precio %}
+<section class="sect" aria-labelledby="arm-precio-t">
+  <h2 id="arm-precio-t">Precio de taller por operación</h2>
+  <p class="small muted">Solo costura, pedidos de 1,000 a más. Toca una prenda para ver el paso a paso y opinar.</p>
+  <div class="grid calc-section">
+    {% for p in con_precio %}{% include "armado/_tarjeta.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% if referencia %}
+<section class="sect" aria-labelledby="arm-ref-t">
+  <h2 id="arm-ref-t">Otras prendas: maquila referencial</h2>
+  <p class="small muted">Precio de maquila completa de referencia, no es comparable con el precio por operación de arriba.</p>
+  <div class="grid calc-section">
+    {% for p in referencia %}{% include "armado/_tarjeta.html" %}{% endfor %}
+  </div>
+</section>
+{% endif %}
 {% else %}
 <div class="empty"><i class="ph ph-boxes" aria-hidden="true"></i><p>No hay prendas con armado configurado todavía.</p></div>
 {% endif %}

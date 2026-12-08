@@ -6,8 +6,21 @@ from django.db.models.functions import Coalesce
 from django.views.decorators.cache import cache_page
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+from django.db import IntegrityError
+from urllib.parse import quote
 
-from .models import PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion
+from avisos.views import RE_CELULAR, RE_CELULAR_CORTO
+
+from sitio.limites import excede_usuario
+
+from .models import (PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion,
+                     ComentarioArmado, ReaccionArmado)
 
 
 class ArmadoIndexView(View):
@@ -18,6 +31,12 @@ class ArmadoIndexView(View):
             'prenda_catalogo', 'receta'
         ).order_by('orden', 'prenda_catalogo__nombre')
 
+        prendas = list(prendas)
+        con_tarifa = set(RecetaOperacion.objects.filter(precio__isnull=False)
+                         .values_list('receta__prenda_id', flat=True).distinct())
+        for prenda in prendas:
+            prenda.con_tarifa = prenda.id in con_tarifa
+        prendas.sort(key=lambda x: (not x.con_tarifa, x.orden))
         for prenda in prendas:
             receta = getattr(prenda, 'receta', None)
             if receta:
@@ -30,7 +49,9 @@ class ArmadoIndexView(View):
 
         return render(request, 'armado/index.html', {
             'prendas': prendas,
-            'title': 'Armado de Prendas',
+            'con_precio': [p for p in prendas if p.con_tarifa],
+            'referencia': [p for p in prendas if not p.con_tarifa],
+            'title': 'Armado de prendas',
         })
 
 
@@ -55,13 +76,16 @@ class ArmadoDetalleView(View):
                 'costo_total': 0,
                 'costo_maquilaje': 0,
                 'total_ops': 0,
-                'title': f'Armado: {prenda.prenda_catalogo.nombre}',
+                'title': f'Armado: {prenda.nombre_mostrar}',
             })
 
         # Obtener operaciones de la receta con costos y detalles
         ops_receta = receta.recetaoperacion_set.select_related(
             'operacion__servicio_ref', 'operacion__maquina_requerida', 'operacion__costo'
         ).order_by('orden')
+
+        if any(ro.precio is not None for ro in ops_receta):
+            return _detalle_tarifario(request, prenda, receta, ops_receta)
 
         operaciones = []
         costo_total_ops = 0
@@ -111,7 +135,7 @@ class ArmadoDetalleView(View):
             'costo_total': costo_total_ops,       # suma de operaciones (informativo)
             'costo_maquilaje': costo_maquilaje,   # precio real de maquilaje
             'total_ops': len(operaciones),
-            'title': f'Armado: {prenda.prenda_catalogo.nombre}',
+            'title': f'Armado: {prenda.nombre_mostrar}',
         })
 
 
@@ -148,7 +172,7 @@ class ArmadoCalculadoraView(View):
         for ro in ops_receta:
             op = ro.operacion
             costo = getattr(op, 'costo', None)
-            valor = float(costo.valor) if costo else 0
+            valor = float(ro.precio) if ro.precio is not None else (float(costo.valor) if costo else 0)
             subtotal = valor * ro.veces
             costo_total_ops += subtotal
 
@@ -183,5 +207,101 @@ class ArmadoCalculadoraView(View):
             'subtotales_grupo': subtotales_grupo,
             'costo_total': costo_total_ops,       # suma de operaciones (informativo)
             'costo_maquilaje': costo_maquilaje,   # precio real de maquilaje
-            'title': f'Calculadora: {prenda.prenda_catalogo.nombre}',
+            'title': f'Calculadora: {prenda.nombre_mostrar}',
         })
+
+REACCIONES = [(t.value, t.label, icono) for t, icono in
+              ((ReaccionArmado.Tipo.JUSTO, "ph-check-circle"), (ReaccionArmado.Tipo.BAJO, "ph-arrow-down"),
+               (ReaccionArmado.Tipo.ALTO, "ph-arrow-down tf-up"))]  # el set de iconos no trae flecha arriba
+
+
+ROL_CORTO = {'taller': 'Taller', 'maquinista': 'Maquinista', 'proveedor': 'Servicio', 'tienda': 'Tienda',
+             'marca': 'Marca', 'cliente': 'Cliente'}
+
+
+def _detalle_tarifario(request, prenda, receta, ops_receta):
+    """Ficha pública de tips de precio: dibujo numerado, operaciones en orden con máquina y precio de taller,
+    reacciones (¿precio justo?) y comentarios. Solo se muestra el precio del taller (regla de Percy, 07-12-2026)."""
+    operaciones = [{
+        'n': i + 1, 'nombre': ro.operacion.nombre, 'maquina': ro.maquina, 'precio': float(ro.precio or 0),
+        'veces': ro.veces, 'zona': ro.zona,
+    } for i, ro in enumerate(ops_receta)]
+    total = sum(o['precio'] * o['veces'] for o in operaciones)
+    conteo = dict(prenda.reacciones.values_list('tipo').annotate(n=Count('id')).values_list('tipo', 'n'))
+    mia = None
+    if request.user.is_authenticated:
+        mia = prenda.reacciones.filter(usuario=request.user).values_list('tipo', flat=True).first()
+    reacciones = [{'tipo': t, 'label': lbl, 'icono': ic, 'n': conteo.get(t, 0), 'mia': mia == t} for t, lbl, ic in REACCIONES]
+    comentarios = (prenda.comentarios.filter(estado=ComentarioArmado.Estado.PUBLICADO)
+                   .select_related('autor')[:50])
+    comentarios = list(comentarios)
+    for c in comentarios:                     # quién opina pesa: taller, marca, maquinista…
+        c.rol_corto = ROL_CORTO.get(getattr(c.autor, 'rol', ''), '')
+    # Tarifa por minuto de la receta (precio ÷ minutos estándar), para explicar el cálculo sin escribirla a mano
+    minutos = sum(float(ro.minutos) * ro.veces for ro in ops_receta if ro.minutos is not None)
+    tarifa_min = round(total / minutos, 2) if minutos and all(ro.minutos is not None for ro in ops_receta if ro.precio) else None
+    es_real = receta.tipo_fuente == 'tarifario'
+    url = request.build_absolute_uri(reverse('armado:detalle', args=[prenda.codigo]))
+    texto_wa = (f"¿Cuánto se paga por armar {prenda.nombre_mostrar.lower()} en Lima? S/ {total:,.2f} por prenda, "
+                f"{len(operaciones)} operaciones en orden. ¿Es justo? Opina aquí: {url}")
+    otras = (PrendaArmado.objects.filter(activa=True, receta__recetaoperacion__precio__isnull=False)
+             .exclude(pk=prenda.pk).distinct().order_by('orden')[:10])
+    return render(request, 'armado/tarifario.html', {
+        'prenda': prenda, 'receta': receta, 'operaciones': operaciones, 'total': total, 'total_mil': total * 1000,
+        'dibujo': {'silueta': prenda.silueta or 'superior', 'prenda': prenda.nombre_mostrar,
+                   'ops': [{'n': o['n'], 'nombre': o['nombre'], 'zona': o['zona']} for o in operaciones]},
+        'reacciones': reacciones, 'total_reacciones': sum(conteo.values()),
+        'comentarios': comentarios, 'otras': otras, 'max_comentario': 600,
+        'tarifa_min': tarifa_min, 'es_real': es_real, 'compartir_wa': 'https://wa.me/?text=' + quote(texto_wa),
+        'url_talleres': reverse('directorio:explorar', args=['talleres']),
+        'title': f'Armado: {prenda.nombre_mostrar}',
+    })
+
+
+def _volver(prenda, ancla):
+    return redirect(reverse('armado:detalle', args=[prenda.codigo]) + ancla)
+
+
+@login_required
+@require_POST
+def comentar(request, codigo):
+    prenda = get_object_or_404(PrendaArmado, codigo=codigo, activa=True)
+    texto = (request.POST.get('texto') or '').strip()
+    if len(texto) < 3:
+        messages.error(request, "Escribe tu comentario (mínimo 3 letras).")
+        return _volver(prenda, '#comentar')
+    if len(texto) > 600:
+        messages.error(request, "Tu comentario pasa de 600 letras: acórtalo un poco.")
+        return _volver(prenda, '#comentar')
+    if RE_CELULAR.search(texto) or RE_CELULAR_CORTO.search(texto):   # el celular nunca va en el HTML (Ley 29733)
+        messages.error(request, "No pongas números de celular en el comentario: quien quiera contactarte puede usar tu ficha.")
+        return _volver(prenda, '#comentar')
+    if excede_usuario(request.user, 'armado-comentario', 5, 3600):
+        messages.error(request, "Ya comentaste varias veces en la última hora. Vuelve a intentarlo más tarde.")
+        return _volver(prenda, '#comentar')
+    ComentarioArmado.objects.create(prenda=prenda, autor=request.user, texto=texto)
+    messages.success(request, "Comentario publicado. ¡Gracias por compartir tu precio!")
+    return _volver(prenda, '#comentarios')
+
+
+@login_required
+@require_POST
+def reaccionar(request, codigo):
+    prenda = get_object_or_404(PrendaArmado, codigo=codigo, activa=True)
+    tipo = request.POST.get('tipo')
+    if tipo not in ReaccionArmado.Tipo.values:
+        return _volver(prenda, '#reacciones')
+    if excede_usuario(request.user, 'armado-reaccion', 30, 3600):
+        messages.error(request, "Cambiaste tu opinión muchas veces. Vuelve a intentarlo en un rato.")
+        return _volver(prenda, '#reacciones')
+    actual = ReaccionArmado.objects.filter(prenda=prenda, usuario=request.user).first()
+    if actual and actual.tipo == tipo:
+        actual.delete()                       # tocar la misma reacción la quita
+        messages.success(request, "Quitaste tu reacción.")
+    else:
+        try:
+            ReaccionArmado.objects.update_or_create(prenda=prenda, usuario=request.user, defaults={'tipo': tipo})
+        except IntegrityError:                # dos toques a la vez: ya quedó guardada por el otro
+            pass
+        messages.success(request, f"Marcaste «{ReaccionArmado.Tipo(tipo).label}».")
+    return _volver(prenda, '#reacciones')

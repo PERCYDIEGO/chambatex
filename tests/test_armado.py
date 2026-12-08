@@ -3,7 +3,8 @@
 from django.test import TestCase, Client
 from django.urls import reverse
 
-from armado.models import PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion
+from armado.models import (PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion,
+                           ComentarioArmado, ReaccionArmado)
 from directorio.models import Prenda
 
 
@@ -36,7 +37,7 @@ class ArmadoViewsTest(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Armado de Prendas')
+        self.assertContains(response, 'Armado de prendas')
         self.assertContains(response, 'Polo básico')
         self.assertContains(response, '2.50')  # Precio de maquilaje S/ 2.50
 
@@ -57,3 +58,132 @@ class ArmadoViewsTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Polo básico')
         self.assertContains(response, '2.50')  # Precio de maquilaje S/ 2.50
+
+
+class TarifarioArmadoTest(TestCase):
+    """Tips de precio por operación (Percy 07-12-2026): 10 prendas, dibujo numerado, comentarios y reacciones con cuenta."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        from io import StringIO
+        for n in ["Polos", "Jeans", "Camisas", "Pantalones", "Poleras y hoodies", "Lencería"]:
+            Prenda.objects.get_or_create(nombre=n, defaults={"slug": n.lower().replace(" ", "-")})
+        call_command("cargar_tarifario", stdout=StringIO())
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.U = get_user_model()
+
+    def _usuario(self, cel="987654321"):
+        return self.U.objects.create_user(cel, nombre="Rosa Taller", password="x-clave-123")
+
+    def test_carga_10_prendas_y_polo_a_2_50(self):
+        from decimal import Decimal
+        recetas = RecetaPrenda.objects.filter(recetaoperacion__precio__isnull=False).distinct()
+        self.assertGreaterEqual(recetas.count(), 10)
+        polo = PrendaArmado.objects.get(codigo="polo-basico")
+        self.assertEqual(polo.receta.costo_referencia_total, Decimal("2.50"))
+        self.assertEqual(polo.receta.recetaoperacion_set.count(), 10)
+        chino = PrendaArmado.objects.get(codigo="pantalon-chino")
+        self.assertIsNone(chino.prenda_catalogo)          # prenda con nombre propio, sin catálogo
+        self.assertEqual(chino.nombre_mostrar, "Pantalón chino")
+
+    def test_cargar_dos_veces_no_duplica(self):
+        from django.core.management import call_command
+        from io import StringIO
+        call_command("cargar_tarifario", stdout=StringIO())
+        polo = PrendaArmado.objects.get(codigo="polo-basico")
+        self.assertEqual(polo.receta.recetaoperacion_set.count(), 10)
+        self.assertEqual(OperacionArmado.objects.filter(prenda=polo, codigo__startswith="t").count(), 10)
+
+    def test_ficha_publica_numerada_sin_marca_hipertex(self):
+        r = self.client.get(reverse("armado:detalle", args=["polo-basico"]))
+        self.assertEqual(r.status_code, 200)
+        self.assertTemplateUsed(r, "armado/tarifario.html")
+        self.assertContains(r, "Pegar mangas")
+        self.assertContains(r, "Remalladora")
+        self.assertContains(r, "2.50")
+        self.assertContains(r, 'id="tf-datos"')
+        self.assertContains(r, "Entrar o crear cuenta")     # sin sesión: invita a entrar
+        self.assertNotContains(r, "Hipertex")
+        self.assertNotContains(r, "Pago al operario")        # solo precio de taller
+        self.assertNotContains(r, "1.66")
+
+    def test_indice_pone_primero_las_de_tarifario(self):
+        r = self.client.get(reverse("armado:index"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Precio de taller por operación")
+        self.assertContains(r, "Pantalón chino")
+        self.assertContains(r, "Tarifario real de Lima")       # el polo es real
+        self.assertContains(r, "Calculado")                    # las demás se calculan y se dice
+
+    def test_comentar_y_reaccionar_piden_cuenta(self):
+        r = self.client.post(reverse("armado:comentar", args=["polo-basico"]), {"texto": "Cobro 2.80"})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/cuenta/", r["Location"])
+        self.assertFalse(ComentarioArmado.objects.exists())
+        self.client.post(reverse("armado:reaccionar", args=["polo-basico"]), {"tipo": "justo"})
+        self.assertFalse(ReaccionArmado.objects.exists())
+
+    def test_comentario_publicado_y_validado(self):
+        self.client.force_login(self._usuario())
+        url = reverse("armado:comentar", args=["polo-basico"])
+        self.client.post(url, {"texto": "  "})
+        self.assertFalse(ComentarioArmado.objects.exists())
+        self.client.post(url, {"texto": "x" * 601})
+        self.assertFalse(ComentarioArmado.objects.exists())
+        r = self.client.post(url, {"texto": "En mi taller cobramos S/ 2.80 con hilos."})
+        self.assertRedirects(r, reverse("armado:detalle", args=["polo-basico"]) + "#comentarios", fetch_redirect_response=False)
+        r = self.client.get(reverse("armado:detalle", args=["polo-basico"]))
+        self.assertContains(r, "cobramos S/ 2.80")
+        self.assertContains(r, "Rosa Taller")
+
+    def test_comentario_oculto_no_se_ve(self):
+        c = ComentarioArmado.objects.create(prenda=PrendaArmado.objects.get(codigo="polo-basico"), autor=self._usuario(),
+                                            texto="spam oculto", estado="oculto")
+        r = self.client.get(reverse("armado:detalle", args=["polo-basico"]))
+        self.assertNotContains(r, c.texto)
+
+    def test_reaccion_una_por_usuario_y_se_quita(self):
+        self.client.force_login(self._usuario())
+        url = reverse("armado:reaccionar", args=["polo-basico"])
+        self.client.post(url, {"tipo": "justo"})
+        self.client.post(url, {"tipo": "alto"})
+        self.assertEqual(ReaccionArmado.objects.count(), 1)
+        self.assertEqual(ReaccionArmado.objects.get().tipo, "alto")
+        self.client.post(url, {"tipo": "alto"})             # tocar la misma la quita
+        self.assertFalse(ReaccionArmado.objects.exists())
+        self.client.post(url, {"tipo": "otra"})
+        self.assertFalse(ReaccionArmado.objects.exists())
+
+    def test_reaccionar_get_no_permitido(self):
+        self.client.force_login(self._usuario())
+        r = self.client.get(reverse("armado:reaccionar", args=["polo-basico"]))
+        self.assertEqual(r.status_code, 405)
+
+    def test_comentario_con_celular_no_se_publica(self):
+        """El celular nunca va en el HTML (Ley 29733): el comentario se rechaza."""
+        self.client.force_login(self._usuario())
+        url = reverse("armado:comentar", args=["polo-basico"])
+        for texto in ["Cobro 2.80, llámame 987 654 321", "Escríbeme al 987654321 para cotizar"]:
+            self.client.post(url, {"texto": texto})
+        self.assertFalse(ComentarioArmado.objects.exists())
+
+    def test_ficha_dice_si_es_real_o_calculado(self):
+        r = self.client.get(reverse("armado:detalle", args=["polo-basico"]))
+        self.assertContains(r, "Tarifario real de Lima")
+        self.assertContains(r, "Pedido de 1,000 a más")
+        self.assertContains(r, "https://wa.me/?text=")
+        r = self.client.get(reverse("armado:detalle", args=["jean-clasico"]))
+        self.assertContains(r, "Calculado")
+        self.assertContains(r, "S/ 0.39 el minuto")            # sale de los datos, no está escrito a mano
+
+    def test_carga_no_borra_operaciones_del_sembrado_que_empiezan_con_t(self):
+        """Las operaciones del sembrado cuelgan del polo y las usan otras prendas (p. ej. «tapeta-manga»)."""
+        from django.core.management import call_command
+        from io import StringIO
+        polo = PrendaArmado.objects.get(codigo="polo-basico")
+        op = OperacionArmado.objects.create(prenda=polo, codigo="tapeta-manga", nombre="Tapeta de manga", orden=99)
+        call_command("cargar_tarifario", stdout=StringIO())
+        self.assertTrue(OperacionArmado.objects.filter(pk=op.pk).exists())

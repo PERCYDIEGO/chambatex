@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load chambatex %}
-{% block titulo %}{{ prenda.prenda_catalogo.nombre }} — Calculadora{% endblock %}
-{% block descripcion %}Calculadora interactiva para {{ prenda.prenda_catalogo.nombre }}: ajusta cantidades y precios por operación y ve el total en tiempo real.{% endblock %}
+{% block titulo %}{{ prenda.nombre_mostrar }} — Calculadora{% endblock %}
+{% block descripcion %}Calculadora interactiva para {{ prenda.nombre_mostrar }}: ajusta cantidades y precios por operación y ve el total en tiempo real.{% endblock %}
 {% block contenido %}
 
 <a class="back" href="{% url 'armado:detalle' prenda.codigo %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Ver detalle</a>
 
 <div class="ficha-head">
-  <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
+  <h1>{{ prenda.nombre_mostrar }}</h1>
   <div class="ficha-sub">
     <span class="badge">{{ operaciones|length }} operaciones</span>
     {% if costo_maquilaje %}

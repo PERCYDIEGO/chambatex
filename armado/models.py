@@ -5,7 +5,14 @@ from django.utils.text import slugify
 
 class PrendaArmado(models.Model):
     """Prenda que se puede armar: vincula catálogo ChambaTex + receta de armado."""
-    prenda_catalogo = models.OneToOneField('directorio.Prenda', on_delete=models.PROTECT, related_name='armado')
+    prenda_catalogo = models.OneToOneField('directorio.Prenda', on_delete=models.PROTECT, related_name='armado',
+                                           null=True, blank=True)
+    # Nombre propio de la prenda de armado (p. ej. «Pantalón chino»); si está vacío se usa el del catálogo.
+    nombre = models.CharField(max_length=80, blank=True)
+    SILUETAS = [('superior', 'Prenda superior'), ('pantalon', 'Pantalón'), ('short', 'Short'),
+                ('falda', 'Falda'), ('vestido', 'Vestido')]
+    silueta = models.CharField("dibujo", max_length=12, choices=SILUETAS, blank=True,
+                               help_text="Forma del dibujo numerado en la ficha.")
     codigo = models.SlugField(unique=True)              # "polo-basico", "casaca-bomber"
     icono = models.CharField(max_length=50, default="t-shirt")  # Phosphor icon
     imagen = models.ImageField("foto de prenda", upload_to="armado/fotos/", blank=True,
@@ -22,11 +29,17 @@ class PrendaArmado(models.Model):
         verbose_name_plural = "prendas para armado"
 
     def __str__(self):
-        return self.prenda_catalogo.nombre
+        return self.nombre_mostrar
+
+    @property
+    def nombre_mostrar(self):
+        if self.nombre:
+            return self.nombre
+        return self.prenda_catalogo.nombre if self.prenda_catalogo_id else self.codigo
 
     def save(self, *args, **kwargs):
         if not self.codigo:
-            self.codigo = slugify(self.prenda_catalogo.nombre)[:50]
+            self.codigo = slugify(self.nombre_mostrar)[:50]
         super().save(*args, **kwargs)
 
 
@@ -113,6 +126,10 @@ class RecetaPrenda(models.Model):
     # Totales precalculados (para rendimiento)
     total_operaciones = models.PositiveSmallIntegerField(default=0)
     costo_referencia_total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    # De dónde salen los precios por operación (tarifario de taller, desglose publicado, estimado)
+    fuente = models.CharField(max_length=200, blank=True)
+    fuente_url = models.URLField(blank=True)
+    tipo_fuente = models.CharField(max_length=40, blank=True)
     actualizada = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -131,7 +148,53 @@ class RecetaOperacion(models.Model):
     orden = models.PositiveIntegerField()  # Orden dentro de la receta
     notas = models.CharField(max_length=200, blank=True)
     es_opcional = models.BooleanField(default=False)
+    # Tarifario: precio de taller de esta operación en ESTA prenda (manda sobre el costo global de la operación)
+    precio = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    maquina = models.CharField(max_length=80, blank=True)
+    minutos = models.DecimalField("minutos estándar", max_digits=6, decimal_places=2, null=True, blank=True)
+    zona = models.CharField(max_length=30, blank=True, help_text="Dónde va el número en el dibujo (hombreado, basta, pretina…)")
 
     class Meta:
         ordering = ['receta', 'orden']
         unique_together = [['receta', 'operacion']]
+
+class ComentarioArmado(models.Model):
+    """Comentario público sobre el armado y los precios de una prenda (solo con cuenta)."""
+    class Estado(models.TextChoices):
+        PUBLICADO = "publicado", "Publicado"
+        OCULTO = "oculto", "Oculto por moderación"
+
+    prenda = models.ForeignKey(PrendaArmado, on_delete=models.CASCADE, related_name='comentarios')
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comentarios_armado')
+    texto = models.TextField(max_length=600)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PUBLICADO, db_index=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+        verbose_name = "comentario de armado"
+        verbose_name_plural = "comentarios de armado"
+
+    def __str__(self):
+        return f"{self.prenda} · {self.texto[:40]}"
+
+
+class ReaccionArmado(models.Model):
+    """¿El precio de taller de esta prenda es justo, bajo o alto? Una reacción por usuario y prenda."""
+    class Tipo(models.TextChoices):
+        JUSTO = "justo", "Precio justo"
+        BAJO = "bajo", "Muy bajo"
+        ALTO = "alto", "Muy alto"
+
+    prenda = models.ForeignKey(PrendaArmado, on_delete=models.CASCADE, related_name='reacciones')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reacciones_armado')
+    tipo = models.CharField(max_length=6, choices=Tipo.choices)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['prenda', 'usuario'], name='armado_reaccion_una_por_usuario')]
+        verbose_name = "reacción al precio"
+        verbose_name_plural = "reacciones al precio"
+
+    def __str__(self):
+        return f"{self.prenda} · {self.get_tipo_display()}"

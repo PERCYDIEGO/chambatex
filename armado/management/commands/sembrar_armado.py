@@ -1,7 +1,7 @@
 """
 Datos reales del mercado textil peruano (Gamarra/Lima).
 Precios referenciales en S/ por operación (sin margen).
-Fuente: Hipertex cotizador + encuesta talleres Lima 2024-2025.
+Fuente: cotizador interno + encuesta a talleres de Lima 2024-2025.
 """
 
 from django.core.management.base import BaseCommand

@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import PrendaArmado, OperacionArmado, CostoOperacion, RecetaPrenda, RecetaOperacion
+from .models import (PrendaArmado, OperacionArmado, CostoOperacion, RecetaPrenda, RecetaOperacion,
+                     ComentarioArmado, ReaccionArmado)
 
 
 class RecetaOperacionInline(admin.TabularInline):
@@ -8,7 +9,7 @@ class RecetaOperacionInline(admin.TabularInline):
     extra = 0
     autocomplete_fields = ['operacion']
     ordering = ['orden']
-    fields = ['operacion', 'veces', 'orden', 'es_opcional', 'notas']
+    fields = ['operacion', 'veces', 'orden', 'precio', 'maquina', 'zona', 'es_opcional', 'notas']
 
 
 class OperacionArmadoInline(admin.TabularInline):
@@ -21,14 +22,14 @@ class OperacionArmadoInline(admin.TabularInline):
 
 @admin.register(PrendaArmado)
 class PrendaArmadoAdmin(admin.ModelAdmin):
-    list_display = ['prenda_catalogo', 'codigo', 'icono', 'orden', 'activa', 'total_ops', 'actualizada']
+    list_display = ['__str__', 'prenda_catalogo', 'codigo', 'icono', 'orden', 'activa', 'total_ops', 'actualizada']
     list_filter = ['activa', 'prenda_catalogo__nombre']
-    search_fields = ['codigo', 'prenda_catalogo__nombre', 'descripcion']
+    search_fields = ['codigo', 'nombre', 'prenda_catalogo__nombre', 'descripcion']
     ordering = ['orden', 'prenda_catalogo__nombre']
     inlines = [OperacionArmadoInline]
     readonly_fields = ['imagen_thumb'] if True else []
 
-    fields = ['prenda_catalogo', 'codigo', 'icono', 'imagen', 'imagen_thumb', 'descripcion',
+    fields = ['nombre', 'prenda_catalogo', 'codigo', 'silueta', 'icono', 'imagen', 'imagen_thumb', 'descripcion',
               'orden', 'activa', 'creada', 'actualizada']
 
     def total_ops(self, obj):
@@ -66,3 +67,22 @@ class RecetaPrendaAdmin(admin.ModelAdmin):
     list_display = ['prenda', 'total_operaciones', 'costo_referencia_total', 'actualizada']
     search_fields = ['prenda__codigo', 'prenda__prenda_catalogo__nombre']
     inlines = [RecetaOperacionInline]
+
+@admin.register(ComentarioArmado)
+class ComentarioArmadoAdmin(admin.ModelAdmin):
+    list_display = ['prenda', 'autor', 'texto_corto', 'estado', 'creado']
+    list_filter = ['estado', 'prenda']
+    list_editable = ['estado']
+    search_fields = ['texto', 'autor__nombre']
+    raw_id_fields = ['autor']
+
+    def texto_corto(self, obj):
+        return obj.texto[:80]
+    texto_corto.short_description = 'Comentario'
+
+
+@admin.register(ReaccionArmado)
+class ReaccionArmadoAdmin(admin.ModelAdmin):
+    list_display = ['prenda', 'usuario', 'tipo', 'creado']
+    list_filter = ['tipo', 'prenda']
+    raw_id_fields = ['usuario']

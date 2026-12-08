@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load chambatex %}
-{% block titulo %}{{ prenda.prenda_catalogo.nombre }} — Armado{% endblock %}
-{% block descripcion %}Secuencia completa de operaciones para armar {{ prenda.prenda_catalogo.nombre }}, con costos por operación y total en soles.{% endblock %}
+{% block titulo %}{{ prenda.nombre_mostrar }} — Armado{% endblock %}
+{% block descripcion %}Secuencia completa de operaciones para armar {{ prenda.nombre_mostrar }}, con costos por operación y total en soles.{% endblock %}
 {% block contenido %}
 
 <a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver al armado</a>
 
 <div class="ficha-head">
-  <h1>{{ prenda.prenda_catalogo.nombre }}</h1>
+  <h1>{{ prenda.nombre_mostrar }}</h1>
   <div class="ficha-sub">
     <span class="badge">{{ total_ops }} operaciones</span>
     {% if costo_maquilaje %}
@@ -127,7 +127,7 @@
     <div class="facts">
       <div class="fact">
         <i class="ph ph-cube" aria-hidden="true"></i>
-        <div><b>{{ prenda.prenda_catalogo.nombre }}</b><span class="small muted">{{ prenda.prenda_catalogo.get_tipo_display }}</span></div>
+        <div><b>{{ prenda.nombre_mostrar }}</b><span class="small muted">{{ prenda.prenda_catalogo.get_tipo_display }}</span></div>
       </div>
       <div class="fact">
         <i class="ph ph-list-numbers" aria-hidden="true"></i>

@@ -28,7 +28,7 @@
 </style>
 <div class="form-page pago-page">
   <a class="back" href="{% url 'avisos:planes' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a planes</a>
-  <div class="page-head" style="padding-top:16px"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.avisos }} avisos · {{ plan.dias }} días · pago único, no se renueva</p></div>
+  <div class="page-head den-cab den-cab-mini"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.avisos }} avisos · {{ plan.dias }} días · pago único, no se renueva</p></div>
 
   {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr or qr_yape_repo %}
   <div class="pago-layout">

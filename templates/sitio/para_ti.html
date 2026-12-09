@@ -3,7 +3,7 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 {# Claude 03-12-2026 — Percy «ok»: lo nuevo que le sirve a cada cuenta desde su última visita + avisos al celular (council aplicado) #}
-<div class="page-head"><h1>Para ti</h1>
+<div class="page-head den-cab den-cab-sola"><h1>Para ti</h1>
   <p>{% if total %}<b>{{ total }} novedad{{ total|pluralize:"es" }}</b> desde tu última visita.{% else %}Aquí ves lo nuevo que te sirve desde tu última visita.{% endif %}</p></div>
 <div class="layout-2">
   <div class="list">
@@ -19,6 +19,7 @@
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
       <a class="btn-link nov-todos" href="{{ s.url_todos }}">{% if s.n > s.items|length %}Ver los {{ s.n }} nuevos y el resto{% else %}{{ s.texto_todos }}{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </section>
+    {% if forloop.first and opinion_tarjeta %}{% include "opiniones/_tarjeta.html" %}{% endif %}
     {% endfor %}
   </div>
   <aside class="nov-lado">

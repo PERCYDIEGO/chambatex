@@ -7,7 +7,8 @@ from .models import Opinion
 DIAS_DESDE_REGISTRO = 2
 DIAS_ENTRE_PREGUNTAS = 30
 # Páginas donde puede salir la tarjeta (no en formularios, chat ni cuenta)
-PAGINAS = {"inicio", "explorar", "lista", "mi_ficha", "para_ti", "tratos", "bandeja", "maquinas"}
+# Claude 09-12-2026 (council UX): solo en Para ti; en Mensajes, Mi ficha y listas tapaba la primera vista
+PAGINAS = {"para_ti"}  # en Inicio competía con la guía de inicio y el buscador (council UX)
 
 PREGUNTAS = {
     "taller": "¿ya te escribió algún cliente o maquinista por ChambaTex?",

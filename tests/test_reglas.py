@@ -685,7 +685,7 @@ class PublicarAvisoWebTest(TestCase):
         html = self.client.get("/avisos/nuevo/").content.decode()
         self.assertRegex(html, r'name="tipo" value="personal"[^>]*checked')
         self.assertIn(f'value="{zona.pk}" selected', html)
-        self.assertIn("Datos rápidos", html)
+        self.assertNotIn("Datos rápidos", html)  # council UX 09-12: párrafo de ayuda quitado
         self.assertIn("puedes dejarlo vacío", html)
         self.assertLess(html.index('name="zona"'), html.index('name="detalle"'))
         self.assertLess(html.index('name="detalle"'), html.index('name="pago"'))

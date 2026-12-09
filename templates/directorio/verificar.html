@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="form-page vf">
   <a class="back" href="{% if volver %}{{ volver }}{% elif perfil %}/mi-ficha/{% else %}/avisos/?mios=1{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if volver %}Volver al chat{% elif perfil %}Volver a Mi ficha{% else %}Volver a Mis avisos{% endif %}</a>
-  <div class="page-head" style="padding-top:0">
+  <div class="page-head den-cab den-cab-mini">
     <h1><i class="ph ph-shield-check" aria-hidden="true"></i> Verifica {% if not perfil %}{% if tipo_v == "marca" %}tu marca{% else %}tu cuenta{% endif %}{% elif perfil.tipo == "maquinista" %}tu perfil{% elif perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}</h1>
     {% if not perfil %}<p>Los talleres responden primero a {% if tipo_v == "marca" %}marcas verificadas{% else %}clientes verificados{% endif %}. Se hace una vez y dura 1 año: tus avisos y mensajes llevan el sello <span class="badge badge-ok"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>{% if tipo_v == "marca" %}Marca verificada{% else %}Cliente verificado{% endif %}</span>.</p>
     {% else %}<p>Es el paso previo para <strong>cerrar un trato</strong> en ChambaTex. Se hace una sola vez, la revisamos en unas horas y dura 1 año. Tu ficha gana el sello <span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Verificado</span>.</p>{% endif %}

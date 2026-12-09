@@ -103,7 +103,7 @@
 {% endif %}{% endwith %}
 {% endif %}
 {% if request.GET.utm_campaign %}{% include "includes/llegada.html" %}{% endif %}
-{% if opinion_tarjeta %}{% include "opiniones/_tarjeta.html" %}{% endif %}
+{% if opinion_tarjeta and request.resolver_match.url_name != "para_ti" %}{% include "opiniones/_tarjeta.html" %}{% endif %}{# en Para ti va bajo el primer bloque (council UX 09-12-2026) #}
 {% block contenido %}{% endblock %}
 </main>
 

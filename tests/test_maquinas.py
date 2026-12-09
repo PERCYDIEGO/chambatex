@@ -374,19 +374,19 @@ class MaquinaPerfilEnVentaTests(TestCase):
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]
-        self.assertIn("recta", tipos)
+        self.assertIn("recta-mecanica", tipos)
         self.assertIn("remalladora", tipos)
         # «industrial - semi industrial - doméstica» describe la tienda, no una máquina familiar
         tipos = clasificar("MÁQUINA JUKI INDUSTRIAL - SEMI INDUSTRIAL - DOMESTICA S/1 VENTA DE MÁQUINAS PARA TODO "
                            "TIPO DE COSTURAS RECTA REMALLADORA")["tipos"]
-        self.assertIn("recta", tipos)
+        self.assertIn("recta-mecanica", tipos)
 
     def test_dos_maquinas_en_venta_solo_la_principal(self):
         # Percy 01-12-2026: «Vendo remalladora siruba514 y recta Gensy» salía en el filtro de rectas
         from directorio.maquinas import tipos_principales, items_venta
         from directorio.models import Tipo
         tipos = clasificar("Vendo remalladora siruba514 y recta Gensy en buen estado")["tipos"]
-        self.assertEqual(tipos, ["remalladora", "recta"])  # el texto nombra las dos
+        self.assertEqual(tipos, ["remalladora", "recta-mecanica"])  # el texto nombra las dos
         self.assertEqual(tipos_principales(tipos), ["remalladora"])
         self.assertEqual(tipos_principales(["recta", "repuestos-y-motores"]), ["recta", "repuestos-y-motores"])
         Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Victoria", dueno=dueno("Victoria"), enlaces=[

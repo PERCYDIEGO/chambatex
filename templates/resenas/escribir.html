@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="form-page">
   <a class="back" href="{{ perfil.get_absolute_url }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a la ficha</a>
-  <div class="page-head" style="padding-top:0"><h1>{% if previa %}Editar tu reseña{% else %}Escribe una reseña{% endif %}</h1><p>Sobre <b>{{ perfil.titulo_publico }}</b>. Cuenta lo que viviste, sin insultos ni datos personales.</p></div>
+  <div class="page-head den-cab den-cab-mini"><h1>{% if previa %}Editar tu reseña{% else %}Escribe una reseña{% endif %}</h1><p>Sobre <b>{{ perfil.titulo_publico }}</b>. Cuenta lo que viviste, sin insultos ni datos personales.</p></div>
   <form method="post" class="form" novalidate>{% csrf_token %}
     {% include "includes/errores_form.html" %}
     {% include "includes/campo.html" with campo=form.relacion %}

@@ -1,8 +1,10 @@
-<a class="item item-link guia-card" href="{{ a.get_absolute_url }}">
-  <div class="item-top">
-    <span class="badge badge-accent"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{{ a.get_categoria_display }}</span>{% if a.origen == "demo" %}<span class="small muted">Ejemplo</span>{% endif %}
+{# Claude 09-12-2026 (Percy: menos letra, más imagen): banda de tela con el ícono grande, título, 2 líneas y tiempo de lectura #}
+<a class="item item-link guia-card guia-vis vis-anim" href="{{ a.get_absolute_url }}">
+  <span class="guia-banda"><span class="badge">{{ a.get_categoria_display }}</span><i class="ph-fill {{ a.icono }}" aria-hidden="true"></i></span>
+  <span class="guia-cuerpo">
     {% if a.fecha_evento %}<span class="small muted"><i class="ph ph-calendar-blank" aria-hidden="true"></i> {{ a.fecha_evento|date:"j \d\e F" }}{% if a.fecha_fin and a.fecha_fin != a.fecha_evento %} al {{ a.fecha_fin|date:"j \d\e F" }}{% endif %}{% if a.lugar %} · {{ a.lugar }}{% endif %}</span>{% endif %}
-  </div>
-  <h3>{{ a.titulo }}</h3>
-  <p class="muted small">{{ a.resumen }}</p>
+    <h3>{{ a.titulo }}</h3>
+    <span class="guia-resumen">{{ a.resumen }}</span>
+    <span class="guia-pie"><span><i class="ph ph-clock" aria-hidden="true"></i> {% with m=a.cuerpo|wordcount %}{% widthratio m 180 1 as min %}{% if min|add:0 < 1 %}1{% else %}{{ min }}{% endif %}{% endwith %} min{% if a.origen == "demo" %} · Ejemplo{% endif %}</span><b>Leer<i class="ph ph-arrow-right" aria-hidden="true"></i></b></span>
+  </span>
 </a>

@@ -3,7 +3,7 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page" data-onboarding-journey="ficha">
-  <div class="page-head" style="padding-top:12px"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p><button class="btn-link onboarding-replay" type="button" data-onboarding-replay="ficha"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Cómo lleno mi ficha?</button></div>
+  <div class="page-head den-cab den-cab-mini"><h1>{% if perfil %}Editar mi ficha{% else %}Crea tu ficha{% endif %}</h1><p>Así te verán talleres, maquinistas y clientes. Mientras más completa, más te contactan.</p><button class="btn-link onboarding-replay" type="button" data-onboarding-replay="ficha"><i class="ph ph-book-open-text" aria-hidden="true"></i>¿Cómo lleno mi ficha?</button></div>
   {% if perfil and perfil.tipo != "tienda" %}{% with vv=perfil.verificacion_o_none %}
   <a class="vf-enlace {% if vv.vigente %}ok{% endif %}" href="{% url 'directorio:verificar' %}"><i class="ph {% if vv.vigente %}ph-seal-check{% else %}ph-shield-check{% endif %}" aria-hidden="true"></i><span>{% if vv.vigente %}<b>Verificada</b> · {{ vv.sellos_logrados }} de {{ vv.sellos|length }} sellos · hasta el {{ vv.vence|date:"j/m/Y" }}{% elif vv.estado == "revision" %}<b>Verificación en revisión</b> · te avisamos pronto{% elif vv.estado == "rechazada" %}<b>Verificación: falta corregir</b> · toca para ver qué{% else %}<b>Verifica tu ficha</b> · la necesitas para cerrar tratos{% endif %}</span><i class="ph ph-caret-right" aria-hidden="true"></i></a>
   {% endwith %}{% endif %}

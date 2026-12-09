@@ -5,7 +5,7 @@
 {# Percy 25-11-2026: primero «¿Qué haces en el rubro?»: de eso sale el tipo de ficha y su avatar (persona o local) #}
 <div class="form-page" data-onboarding-journey="bienvenida">
   {% if alta %}{% include "cuentas/_pasos_alta.html" with n=2 %}{% endif %}
-  <div class="page-head" style="padding-top:12px"><h1>¿Qué haces aquí?</h1><p>Elige una opción: con eso definimos si tienes ficha, qué avisos ves y cuáles puedes publicar. Lo puedes cambiar después.</p></div>
+  <div class="page-head den-cab den-cab-mini"><h1>¿Qué haces aquí?</h1><p>Elige una opción: con eso definimos si tienes ficha, qué avisos ves y cuáles puedes publicar. Lo puedes cambiar después.</p></div>
   <form method="post" class="form form-bienvenida" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}

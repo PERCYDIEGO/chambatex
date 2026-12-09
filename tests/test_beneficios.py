@@ -133,5 +133,6 @@ class BeneficiosTests(TestCase):
         Beneficio.otorgar(u, Beneficio.Tipo.CONTACTOS, 2, 7)
         self.client.force_login(u)
         html = self.client.get(reverse("cuentas:beneficios")).content.decode()
-        self.assertIn("Te quedan 2 clientes", html)
+        self.assertIn('<p class="vis-num">2</p>', html)  # Percy 09-12-2026: tarjeta con número grande
+        self.assertIn("clientes para escribir", html)
         self.assertIn("?ref=", html)

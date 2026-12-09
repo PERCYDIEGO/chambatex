@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load chambatex %}
+{% block titulo %}Escribir por WhatsApp{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+{% comment %}Claude 09-12-2026 (council embudo): quien entra o crea su cuenta para escribir volvía con GET y veía un 405 en blanco.
+   Un GET no abre WhatsApp (CSRF, no gasta nada): muestra a quién le escribe y un solo botón.{% endcomment %}
+<div class="form-page">
+  <a class="back" href="{{ volver }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver</a>
+  <div class="page-head den-cab den-cab-mini">
+    <h1>Listo, ya puedes escribirle</h1>
+    <p>Toca el botón y se abre tu WhatsApp con el mensaje escrito.</p>
+  </div>
+  <form method="post" action="{{ request.path }}" class="form stack">{% csrf_token %}
+    {% if sobre %}<input type="hidden" name="sobre" value="{{ sobre }}">{% endif %}
+    <p class="contactar-a" id="contactar-a"><span class="small muted">Le vas a escribir a</span><br><b>{{ nombre|sin_gritos }}</b>{% if detalle %}<br><span class="small muted">{{ detalle }}</span>{% endif %}</p>
+    <button class="btn btn-wa btn-block btn-grande" type="submit" autofocus aria-describedby="contactar-a">{% icono_whatsapp %}{{ boton }}</button>
+    <p class="small muted">Tu número solo lo ve la persona a la que escribes.</p>
+  </form>
+</div>
+{% endblock %}

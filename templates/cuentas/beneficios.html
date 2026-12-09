@@ -3,43 +3,87 @@
 {% block titulo %}Mis ofertas{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
-{# Claude 27-11-2026: resumen por tipo (antes se repetía cada crédito y el destacado decía «7 de 7» para siempre) #}
-<div class="page-head"><h1>Mis ofertas</h1><p>Tu regalo de bienvenida y lo que ganas invitando, en un solo lugar. Los clientes son personas reales que buscan chamba textil: nunca inventamos contactos.</p></div>
-<div class="layout-2">
-  <div class="list">
+{% comment %}Claude 09-12-2026 (Percy: «menos textos, más imágenes, cards informativas o instructivas»; council UX/UI):
+   cada oferta es una tarjeta con ícono, número grande y un botón; invitar se explica en 3 pasos con íconos y una barra
+   de avance hacia el premio de 3 confirmados. Antes: párrafos largos.{% endcomment %}
+<div class="page-head den-cab den-cab-mini"><h1>Mis ofertas</h1><p>Tu regalo y lo que ganas invitando.</p></div>
+
+<section class="vis-sec" aria-labelledby="of-tengo">
+  <h2 id="of-tengo" class="vis-h2"><i class="ph-fill ph-gift" aria-hidden="true"></i>Lo que tienes</h2>
+  <div class="vis-grid">
     {% if pendiente %}
-    <article class="item oferta-item oferta-pendiente"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><div>
-      <h2>Tu regalo te espera</h2><p>Confirma tu celular por WhatsApp y recibes {{ regalo }}.</p>
-      <a class="btn btn-primary" href="{% url 'cuentas:verificar_celular' %}?next={% url 'cuentas:beneficios' %}">Confirmar mi celular</a></div></article>
+    <article class="vis-card vis-card-dest vis-anim">
+      <span class="vis-ico vis-ico-oro"><i class="ph-fill ph-sparkle" aria-hidden="true"></i></span>
+      <h3>Tu regalo te espera</h3>
+      <p>{{ regalo|capfirst }} al confirmar tu celular.</p>
+      <a class="btn btn-primary btn-block" href="{% url 'cuentas:verificar_celular' %}?next={% url 'cuentas:beneficios' %}">Confirmar mi celular</a>
+    </article>
     {% endif %}
-    {% if contactos_libres %}<article class="item oferta-item"><i class="ph-fill ph-users-three" aria-hidden="true"></i><div>
-      <h2>Te quedan {{ contactos_libres }} cliente{{ contactos_libres|pluralize }}</h2>
-      <p>Se usa uno cada vez que abres el WhatsApp de un cliente nuevo que busca taller. Volver a abrir el mismo no cuesta nada.</p>
-      <a class="btn" href="/avisos/?tipo=taller">Ver clientes que buscan taller</a></div></article>{% endif %}
-    {% if postulaciones_libres %}<article class="item oferta-item"><i class="ph-fill ph-arrow-fat-up" aria-hidden="true"></i><div>
-      <h2>Te quedan {{ postulaciones_libres }} postulaci{{ postulaciones_libres|pluralize:"ón destacada,ones destacadas" }}</h2>
-      <p>Cuando respondes un aviso de «Busco personal», sales primero en la lista de postulantes del taller. Tocar dos veces el mismo aviso no gasta otra.</p>
-      <a class="btn" href="/avisos/?tipo=personal">Ver talleres que buscan personal</a></div></article>{% endif %}
-    {% if avisos_libres %}<article class="item oferta-item"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><div>
-      <h2>Tienes {{ avisos_libres }} aviso{{ avisos_libres|pluralize }} extra</h2>
-      <p>Publícalos además de tu aviso gratis.</p><a class="btn" href="{% url 'avisos:nuevo' %}">Publicar un aviso</a></div></article>{% endif %}
-    {% if destacado_hasta %}<article class="item oferta-item"><i class="ph-fill ph-star" aria-hidden="true"></i><div>
-      <h2>Destacado hasta el {{ destacado_hasta|date:"j \d\e F" }}</h2>
-      <p>Tu ficha y tus avisos salen primero en su lista hasta esa fecha.</p></div></article>{% endif %}
+    {% if contactos_libres %}
+    <article class="vis-card vis-anim">
+      <span class="vis-ico"><i class="ph-fill ph-users-three" aria-hidden="true"></i></span>
+      <p class="vis-num">{{ contactos_libres }}</p>
+      <h3>cliente{{ contactos_libres|pluralize }} para escribir</h3>
+      <p class="vis-nota">Repetir el mismo no gasta.</p>
+      <a class="btn btn-block" href="/avisos/?tipo=taller">Ver clientes</a>
+    </article>
+    {% endif %}
+    {% if postulaciones_libres %}
+    <article class="vis-card vis-anim">
+      <span class="vis-ico"><i class="ph-fill ph-arrow-fat-up" aria-hidden="true"></i></span>
+      <p class="vis-num">{{ postulaciones_libres }}</p>
+      <h3>postulaci{{ postulaciones_libres|pluralize:"ón destacada,ones destacadas" }}</h3>
+      <p class="vis-nota">Sales primero ante el taller.</p>
+      <a class="btn btn-block" href="/avisos/?tipo=personal">Ver chamba</a>
+    </article>
+    {% endif %}
+    {% if avisos_libres %}
+    <article class="vis-card vis-anim">
+      <span class="vis-ico"><i class="ph-fill ph-megaphone" aria-hidden="true"></i></span>
+      <p class="vis-num">{{ avisos_libres }}</p>
+      <h3>aviso{{ avisos_libres|pluralize }} extra</h3>
+      <p class="vis-nota">Además de tu aviso gratis.</p>
+      <a class="btn btn-block" href="{% url 'avisos:nuevo' %}">Publicar</a>
+    </article>
+    {% endif %}
+    {% if destacado_hasta %}
+    <article class="vis-card vis-anim">
+      <span class="vis-ico vis-ico-oro"><i class="ph-fill ph-star" aria-hidden="true"></i></span>
+      <p class="vis-num vis-num-sm">{{ destacado_hasta|date:"j M"|lower }}</p>
+      <h3>Destacado hasta</h3>
+      <p class="vis-nota">Tu ficha y avisos salen primero.</p>
+    </article>
+    {% endif %}
     {% if not pendiente and not contactos_libres and not postulaciones_libres and not avisos_libres and not destacado_hasta %}
-    <article class="item"><p>No tienes ofertas activas ahora. Invita a otros del rubro y ganas {{ premio }} por cada uno que confirme su celular.</p></article>
+    <article class="vis-card vis-vacio vis-anim">
+      <span class="vis-ico vis-ico-gris"><i class="ph ph-gift" aria-hidden="true"></i></span>
+      <h3>Aún no tienes ofertas</h3>
+      <p class="vis-nota">Invita y gana {{ premio }} por cada uno.</p>
+    </article>
     {% endif %}
   </div>
-  <aside class="panel invita">
-    <h2>Invita y ganan los dos</h2>
-    <p>Tu invitado recibe su regalo de bienvenida y tú ganas <b>{{ premio }}</b> por cada uno que confirme su celular. Con 3 confirmados, además: 10 avisos extra y 7 días destacado.</p>
-    {% if enlace %}
-    <label class="small" for="enlace-ref"><b>Tu enlace</b> (sirve para todos los que invites)</label>
-    <div class="copiar-fila"><input id="enlace-ref" type="text" readonly value="{{ enlace }}" onclick="this.select()">
+</section>
+
+<section class="vis-sec vis-invita" aria-labelledby="of-invita">
+  <h2 id="of-invita" class="vis-h2"><i class="ph-fill ph-heart" aria-hidden="true"></i>Invita y ganan los dos</h2>
+  <ol class="vis-pasos">
+    <li class="vis-anim"><span class="vis-ico"><i class="ph-fill ph-share-network" aria-hidden="true"></i></span><b>Comparte tu enlace</b></li>
+    <li class="vis-anim"><span class="vis-ico"><i class="ph-fill ph-seal-check" aria-hidden="true"></i></span><b>Confirma su celular</b><span>y recibe su regalo</span></li>
+    <li class="vis-anim"><span class="vis-ico vis-ico-oro"><i class="ph-fill ph-gift" aria-hidden="true"></i></span><b>Ganas {{ premio }}</b><span>por cada uno</span></li>
+  </ol>
+  {% if enlace %}
+  <div class="vis-meta vis-anim">
+    {% with tope=3 %}
+    <div class="vis-meta-top"><span><b>{{ verificados }} de {{ tope }}</b> confirmados</span><span class="vis-meta-premio"><i class="ph-fill ph-trophy" aria-hidden="true"></i>Con 3: +10 avisos y 7 días destacado</span></div>
+    <div class="vis-barra" role="progressbar" aria-label="Invitados confirmados para el premio" aria-valuemin="0" aria-valuemax="{{ tope }}" aria-valuenow="{% if verificados > tope %}{{ tope }}{% else %}{{ verificados }}{% endif %}"><span style="--p:{% if verificados >= tope %}100{% else %}{% widthratio verificados tope 100 %}{% endif %}%"></span></div>
+    {% endwith %}
+    {% if invitados %}<p class="vis-nota">Invitaste a {{ invitados }}.</p>{% endif %}
+  </div>
+  <div class="vis-compartir">
+    <a class="btn btn-wa btn-block btn-grande" href="{{ wa_compartir }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Invitar por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
+    <div class="copiar-fila"><label class="sr-only" for="enlace-ref">Tu enlace para invitar</label><input id="enlace-ref" type="text" readonly value="{{ enlace }}" onclick="this.select()">
       <button class="btn" type="button" data-copiar="{{ enlace }}" data-copiado="Enlace copiado"><i class="ph ph-copy" aria-hidden="true"></i>Copiar<span class="copiado-aviso sr-live" aria-live="polite"></span></button></div>
-    <a class="btn btn-wa btn-block" href="{{ wa_compartir }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Compartir por WhatsApp<span class="sr-only"> (abre WhatsApp)</span></a>
-    <p class="small muted">Invitaste a {{ invitados }}; {{ verificados }} confirm{{ verificados|pluralize:"ó,aron" }} su celular.</p>
-    {% endif %}
-  </aside>
-</div>
+  </div>
+  {% endif %}
+</section>
 {% endblock %}

@@ -24,7 +24,7 @@
   .lote-info strong { color: var(--accent); }
 </style>
 <div class="form-page">
-  <div class="page-head" style="padding-top:12px">
+  <div class="page-head den-cab den-cab-mini">
     <h1>Publicar aviso</h1>
     <p>
       {{ cupo.texto }}. Cada aviso dura {{ cupo.dias_aviso }} días.
@@ -34,31 +34,26 @@
         </span>
       {% endif %}
     </p>
-    <p class="small muted">Datos rápidos: qué necesitas, título, dónde y un detalle breve. Si vendes o buscas una máquina, también el tipo, la marca y el precio.</p>
-
-    {% if prendas %}
-    <div class="lote-info">
-      <strong>¿Varias prendas?</strong> Marca las prendas de este lote y crearemos un aviso por cada una (mismo título, detalle y fotos).
-      <span class="small muted" style="margin-left:8px">Cada prenda = 1 aviso de tu cupo.</span>
-    </div>
-    <fieldset class="prenda-checklist" aria-label="Prendas de este lote">
-      <legend>Prendas</legend>
-      {% for p in prendas %}
-      <label>
-        <input type="checkbox" name="prendas" value="{{ p.id }}" id="prenda-{{ p.id }}">
-        <span>{{ p.nombre }}</span>
-      </label>
-      {% endfor %}
-    </fieldset>
-    <input type="hidden" name="lote" value="1">
-    {% endif %}
   </div>
   <form method="post" class="form" enctype="multipart/form-data" novalidate>{% csrf_token %}
     <datalist id="marcas-maquina">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>
     {% include "includes/errores_form.html" %}
     {% for campo in form %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
+    {% if prendas %}
+    {# Claude 09-12-2026 (council UX): las casillas estaban fuera del <form> y el lote nunca se enviaba #}
+    <details class="lote-det"{% if request.POST.prendas %} open{% endif %}>
+      <summary>¿Es para varias prendas? Márcalas y creamos un aviso por cada una</summary>
+      <p class="small muted">Mismo título, detalle y fotos. Cada prenda = 1 aviso de tu cupo.</p>
+      <fieldset class="prenda-checklist">
+        <legend>Prendas</legend>
+        {% for p in prendas %}
+        <label><input type="checkbox" name="prendas" value="{{ p.id }}" id="prenda-{{ p.id }}"><span>{{ p.nombre }}</span></label>
+        {% endfor %}
+      </fieldset>
+    </details>
+    {% endif %}
     <button class="btn btn-primary btn-block" type="submit">
-      {% if prendas %}Publicar lote de avisos{% else %}Publicar mi aviso{% endif %}
+      Publicar mi aviso
     </button>
   </form>
 </div>

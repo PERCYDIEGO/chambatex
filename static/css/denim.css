@@ -609,3 +609,183 @@ a.guia-card:hover::before,a.zona-card:hover::before{border-color:var(--accent)}
 .tf-head.den-cab .tf-resumen-precio{color:var(--den-hilo);font-size:24px}
 .tf-head.den-cab .tf-opina-link{color:#fff;font-weight:700}
 @media(max-width:559px){.tf-head.den-cab .tf-resumen-precio{font-size:20px}}
+
+/* Claude 09-12-2026 (Percy: «todas las secciones con el mismo diseño»; council UI/UX/colorimetría):
+   la tela Denim pasa a TODAS las cabeceras (.page-head) — listas y paneles con .den-cab-sola, formularios, cuenta y
+   legales con .den-cab-mini — y una sola familia de tarjetas, botones, filtros, estados vacíos y «volver». */
+.den-cab-mini{padding:24px 30px 22px;border-radius:20px;margin:12px 0 20px}
+.den-cab-mini::before{border-radius:13px}
+.den-cab-mini h1{font-size:clamp(24px,3vw,34px);max-width:none}
+.den-cab h1 i{color:var(--den-hilo)}
+.den-cab p{margin:8px 0 0}
+.den-cab :is(.muted,.small,.lead){color:rgb(255 255 255/.84)}
+.den-cab b,.den-cab strong{color:#fff}
+.den-cab a:not(.btn){text-decoration:underline;text-underline-offset:3px}
+.den-cab .badge{background:rgb(255 255 255/.16);color:#fff;border-color:transparent}
+.den-cab .badge-ok{background:var(--den-verif);color:var(--den-verif-fg)}
+.den-cab .btn:not(.btn-primary):not(.btn-wa){background:transparent;color:#fff;border-color:rgb(255 255 255/.55);box-shadow:none}
+.den-cab .regalo-nota{background:rgb(255 255 255/.12);border-radius:12px;padding:8px 12px;color:#fff}
+.den-cab .regalo-nota i{color:var(--den-hilo)}
+.den-cab .cupo-badge.limite{background:rgb(255 255 255/.16);color:#fff}
+.form-page>.den-cab{margin-inline:0}
+@media(max-width:899px){
+  .den-cab-mini{padding:18px 16px 16px;margin:8px 0 16px}
+  .den-cab-mini::before{inset:6px;border-radius:12px}
+  /* el texto de la cabecera no se corta con «…»: se escribe corto (council UX: en Planes se cortaba el monto) */
+  .den-cab:not(.hero-lista) p:not(.kicker):not(.actualizado):not(.tf-resumen):not(.tf-eyebrow){display:block;-webkit-line-clamp:unset;overflow:visible}
+}
+
+/* tarjetas: una sola familia (radio 18, sombra Denim). Pespunte solo en contenedores, no en cada fila */
+.panel,.perfil-card,.precio-mini,.relieve-panel,.chat-item,.list:not(.list-plana)>.item{border-color:transparent;border-radius:18px;box-shadow:var(--den-sombra);background:var(--surface)}
+.panel{position:relative}
+.panel::before{content:"";position:absolute;inset:7px;border:1.5px dashed color-mix(in srgb,var(--accent) 28%,transparent);border-radius:12px;pointer-events:none}
+.panel>*{position:relative}
+.panel h2{font:800 20px/1.15 var(--f-head)}
+a.chat-item:hover,.list:not(.list-plana)>a.item:hover{box-shadow:var(--den-sombra-alta)}
+:root[data-theme="dark"] :is(.panel,.perfil-card,.precio-mini,.relieve-panel,.chat-item,.list:not(.list-plana)>.item){border-color:var(--border)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.panel,.perfil-card,.precio-mini,.relieve-panel,.chat-item,.list:not(.list-plana)>.item){border-color:var(--border)}}
+
+/* botones en píldora como en la portada */
+.btn,.btn-sm{border-radius:999px}
+.btn{font-weight:700}
+.btn-icon{border-radius:14px}
+.badge{border-radius:999px}
+
+/* filtros: la píldora activa lleva la tela y el hilo */
+.pill[aria-current="page"],.segmentado a[aria-current]{background:var(--den-fondo);color:#fff;border-color:var(--den-fondo);box-shadow:none;outline:1.5px dashed var(--den-hilo);outline-offset:-5px}
+
+/* títulos de contenido sin tamaños en línea */
+.form-page>.stack>h2,.stack>h2{font:800 21px/1.2 var(--f-head);letter-spacing:-.01em;margin-top:8px}
+
+/* estado vacío: papel con costura */
+.empty{border:2px dashed var(--border-strong);border-radius:18px;background:var(--den-papel);color:var(--den-papel-fg)}
+.empty i{color:var(--den-hilo-osc)}
+
+/* «volver»: un solo estilo */
+.volver a{color:var(--text-2);text-decoration:none}
+.volver a:hover{color:var(--text)}
+
+/* Claude 09-12-2026 (council UX + marketing): en el detalle del aviso el contacto va primero y queda a mano */
+.aviso-detalle .aviso-titulo{font:800 clamp(24px,3vw,32px)/1.15 var(--f-head);margin:0}
+.aviso-compartir{margin-top:8px}
+@media(max-width:899px){
+  .layout-2>aside.aviso-lado{order:0}
+  /* barra fija sobre la navegación de abajo (sticky no servía: solo se pegaba dentro del pie de la tarjeta) */
+  .aviso-detalle .item-foot>.row:has(.btn){position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));z-index:40;
+    background:var(--surface);padding:10px 16px;margin:0;gap:8px;flex-wrap:nowrap;border-top:1px solid var(--border);box-shadow:0 -10px 22px -14px rgb(0 0 0/.4)}
+  .aviso-detalle .item-foot>.row:has(.btn) .aviso-pago{display:none}
+  .aviso-detalle .item-foot>.row:has(.btn) :is(.btn,form){flex:1;justify-content:center;min-height:48px}
+  .aviso-detalle .item-foot>.row:has(.btn) form .btn{width:100%}
+  body:has(.aviso-detalle .item-foot>.row .btn){padding-bottom:calc(76px + 84px + env(safe-area-inset-bottom))}
+  html:has(.aviso-detalle .item-foot>.row .btn){scroll-padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+}
+
+/* Claude 09-12-2026 (Percy: «que desaparezca la calculadora»): cabecera de Armado corta */
+.arm-hero-corto{padding:28px 28px 26px;gap:8px}
+.arm-hero-sub{margin:0;color:rgb(255 255 255/.86);font-size:16px}
+@media(max-width:899px){.arm-hero-corto{padding:20px 16px 18px}.arm-hero-sub{font-size:15px}}
+
+/* ===== Claude 09-12-2026 (Percy: «menos letras, más íconos, animaciones y cards informativas»): patrón visual
+   reutilizable .vis-* — tarjetas con ícono en burbuja, número grande, pasos ilustrados y barra de avance ===== */
+.vis-sec{margin:8px 0 28px}
+.vis-h2{display:flex;align-items:center;gap:10px;font:800 22px/1.2 var(--f-head);margin:0 0 14px}
+.vis-h2>i{color:var(--den-hilo-osc);font-size:26px}
+.vis-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.vis-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px 18px 18px;border-radius:18px;
+  background:var(--surface);box-shadow:var(--den-sombra);transition:transform .18s ease,box-shadow .18s ease}
+.vis-card h3{margin:0;font:800 17px/1.25 var(--f-head)}
+.vis-card p{margin:0}
+.vis-card .btn{margin-top:auto}
+.vis-card>.btn{margin-top:10px}
+a.vis-card{color:inherit;text-decoration:none}
+a.vis-card:hover,.vis-card:hover{transform:translateY(-3px);box-shadow:var(--den-sombra-alta)}
+.vis-card-dest{background:var(--den-papel);color:var(--den-papel-fg)}
+.vis-vacio{align-items:center;text-align:center;grid-column:1/-1;padding:28px 18px}
+.vis-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;font-size:28px;flex:none;
+  background:var(--accent-soft,#E7EAF6);color:var(--accent)}
+.vis-ico-oro{background:color-mix(in srgb,var(--den-hilo) 24%,var(--surface));color:var(--den-hilo-osc)}
+.vis-ico-gris{background:var(--surface-2);color:var(--text-2)}
+.vis-num{font:800 40px/1 var(--f-head);color:var(--accent);margin-top:6px!important;letter-spacing:-.02em}
+.vis-num-sm{font-size:30px}
+.vis-nota{color:var(--text-2);font-size:14px}
+.vis-card-dest .vis-nota{color:inherit}
+/* pasos ilustrados (1 → 2 → 3) */
+.vis-pasos{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:vp}
+.vis-pasos li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 10px 14px;
+  border-radius:18px;background:var(--surface);box-shadow:var(--den-sombra);counter-increment:vp}
+.vis-pasos li::before{content:counter(vp);position:absolute;top:8px;left:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font:800 12px/1 var(--f-head);background:var(--den-fondo);color:#fff}
+.vis-pasos li:not(:last-child)::after{content:"";position:absolute;top:44px;right:-13px;width:14px;border-top:2px dashed var(--den-hilo);z-index:1}
+.vis-pasos b{font:800 15px/1.2 var(--f-head)}
+.vis-pasos li>span:not(.vis-ico){font-size:13px;color:var(--text-2)}
+/* meta con barra de avance */
+.vis-meta{padding:16px 18px;border-radius:18px;background:var(--surface);box-shadow:var(--den-sombra);margin-bottom:14px}
+.vis-meta-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin-bottom:10px}
+.vis-meta-premio{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--den-hilo-osc)}
+.vis-barra{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.vis-barra>span{display:block;height:100%;width:var(--p,0%);min-width:0;border-radius:inherit;
+  background:repeating-linear-gradient(135deg,var(--den-hilo) 0 10px,color-mix(in srgb,var(--den-hilo) 75%,#fff) 10px 20px)}
+.vis-meta .vis-nota{margin:8px 0 0}
+.vis-compartir{display:grid;gap:10px;max-width:560px}
+:root[data-theme="dark"] :is(.vis-card,.vis-pasos li,.vis-meta){border:1px solid var(--border)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.vis-card,.vis-pasos li,.vis-meta){border:1px solid var(--border)}}
+:root[data-theme="dark"] .vis-ico-oro{color:var(--den-hilo)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .vis-ico-oro{color:var(--den-hilo)}}
+/* aparición suave al entrar (solo si el usuario no pidió menos movimiento) */
+@media (prefers-reduced-motion: no-preference){
+  .vis-anim{animation:vis-sube .45s cubic-bezier(.2,.7,.2,1) both}
+  .vis-grid>.vis-anim:nth-child(2),.vis-pasos>.vis-anim:nth-child(2){animation-delay:.07s}
+  .vis-grid>.vis-anim:nth-child(3),.vis-pasos>.vis-anim:nth-child(3){animation-delay:.14s}
+  .vis-grid>.vis-anim:nth-child(n+4){animation-delay:.2s}
+  .vis-ico{transition:transform .2s ease}
+  .vis-card:hover .vis-ico{transform:scale(1.08) rotate(-4deg)}
+}
+@keyframes vis-sube{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(max-width:559px){
+  .vis-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vis-card{padding:16px 14px 14px}
+  .vis-num{font-size:34px}
+  .vis-pasos{gap:8px}
+  .vis-pasos li{padding:16px 6px 12px}
+  .vis-pasos li:not(:last-child)::after{right:-9px;width:10px}
+  .vis-ico{width:46px;height:46px;font-size:24px;border-radius:14px}
+}
+/* Guías: tarjeta con banda ilustrada (ícono grande) y tiempo de lectura */
+.guia-vis{padding:0;overflow:hidden}
+.guia-vis::before{display:none}
+.guia-vis .guia-banda{display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 18px 16px;
+  background-color:var(--den-fondo);background-image:var(--den-grano),var(--den-sarga);background-blend-mode:overlay,normal;color:#fff;border-bottom:3px dashed var(--den-hilo)}
+.guia-vis .guia-banda i{font-size:40px;color:var(--den-hilo)}
+.guia-vis .guia-banda .badge{background:rgb(255 255 255/.16);color:#fff}
+.guia-vis .guia-cuerpo{display:flex;flex-direction:column;gap:6px;padding:14px 18px 16px;flex:1;width:100%}
+.guia-vis h3{font:800 17px/1.25 var(--f-head);margin:0}
+.guia-vis .guia-resumen{color:var(--text-2);font-size:14px;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.guia-vis .guia-pie{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:6px;font-size:13px;color:var(--text-2)}
+.guia-vis .guia-pie b{color:var(--accent);display:inline-flex;align-items:center;gap:4px}
+
+/* Claude 09-12-2026 (Percy: «la regla del precio, unas más gordas que otras»): misma altura en todas las tarjetas:
+   el rango siempre en UNA línea (la letra se ajusta al ancho) y «por prenda» siempre debajo */
+.arm-molde-cinta{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;flex-wrap:nowrap;min-height:58px;box-sizing:border-box}
+.arm-molde-cinta b{white-space:nowrap;font-size:clamp(13px,1.5vw,18px)}
+@media(max-width:559px){.arm-molde-cinta{min-height:52px;padding:10px 10px 7px}.arm-molde-cinta b{white-space:nowrap;font-size:clamp(12.5px,3.7vw,16px);letter-spacing:-.01em}}
+
+/* Claude 09-12-2026 — council UI */
+.aviso-detalle .btn-wa-suave{background:#0F7A53;color:#fff;border-color:transparent} /* fijo: en oscuro --wa daba 3.1:1 */
+.aviso-detalle .btn-wa-suave svg{fill:currentColor;color:#fff}
+.aviso-lado .btn-primary{background:var(--surface);color:var(--accent);border-color:var(--border-strong,var(--border));box-shadow:none}
+.vis-compartir{max-width:none}
+.vis-compartir .copiar-fila{display:flex;gap:8px}
+.vis-compartir .copiar-fila input{flex:1;min-width:0;min-height:48px;border-radius:999px;padding:0 16px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px}
+main:has(.vis-invita) .vis-sec{max-width:880px}
+.guia-vis .guia-banda{padding:10px 14px}
+.guia-vis .guia-banda i{font-size:28px}
+.pill[aria-current] .muted{color:rgb(255 255 255/.78)}
+.arm-hero-corto{justify-items:start;text-align:left}
+.arm-hero-corto h1{font-size:clamp(24px,3vw,34px)}
+.vis-pasos b{overflow-wrap:anywhere;hyphens:auto}
+
+/* council a11y 09-12-2026 */
+.pill[aria-current]:focus-visible,.segmentado a[aria-current]:focus-visible{outline:3px solid var(--focus,#2E3D8F);outline-offset:2px}
+.vis-meta-premio{color:var(--text)}
+:root:not([data-theme="dark"]) :is(.vis-h2>i,.vis-ico-oro,.vis-meta-premio i){color:#8A5E14}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.vis-h2>i,.vis-ico-oro,.vis-meta-premio i){color:var(--den-hilo)}}

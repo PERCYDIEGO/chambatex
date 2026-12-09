@@ -2,26 +2,26 @@
 {% block titulo %}Términos de uso{% endblock %}
 {% block contenido %}
 <div class="form-page" style="max-width:760px">
-  <div class="page-head" style="padding-top:12px"><h1>Términos de uso</h1>
+  <div class="page-head den-cab den-cab-mini"><h1>Términos de uso</h1>
     <p class="small muted">Versión {{ politica_version }}. Vigente desde el 21 de noviembre de 2026.</p></div>
   <div class="stack" style="gap:16px">
-    <h2 style="font-size:20px">Qué es {{ sitio.nombre_sitio }}</h2>
+    <h2>Qué es {{ sitio.nombre_sitio }}</h2>
     <p>Es un directorio de talleres de confección, maquinistas, tiendas y proveedores textiles, con avisos, precios de referencia, preguntas y reseñas. Lo administra el equipo de {{ sitio.nombre_sitio }}. Al usarlo aceptas estos términos y la <a href="{% url 'privacidad' %}">política de privacidad</a>.</p>
 
-    <h2 style="font-size:20px">Tu cuenta</h2>
+    <h2>Tu cuenta</h2>
     <p>Entras con tu celular y tu contraseña, o con Google o Facebook. Cuida tu contraseña y no la compartas. Mientras no mandemos SMS, tu celular queda sin verificar y nadie debe entender que tu identidad fue confirmada. Eres responsable de lo que se hace desde tu cuenta y de dar tus datos reales.</p>
 
-    <h2 style="font-size:20px">Fichas y avisos</h2>
+    <h2>Fichas y avisos</h2>
     <p>Publica solo trabajos, precios y fotos que te pertenezcan. No pongas celulares, correos, nombres ni datos de otras personas en el texto o en las imágenes: las fotos se recortan, pero el recorte puede no ser perfecto. Los avisos y planes se activan cuando se acuerda el pago por Yape o Plin y el equipo lo confirma; publicar no garantiza que te contacten.</p>
     <p>Algunas fichas se armaron con anuncios públicos y muestran la fecha y el enlace de origen. Si apareces ahí y no quieres, reclama la ficha o pide su borrado desde la <a href="{% url 'privacidad' %}#retirar">sección de retiro</a>.</p>
 
-    <h2 style="font-size:20px">Reseñas y contacto</h2>
+    <h2>Reseñas y contacto</h2>
     <p>Las reseñas deben contar experiencias reales, sin insultos ni datos personales. Las reportadas se revisan y se ocultan si no cumplen; pagar un plan no cambia la calificación. Para escribir a alguien hay que entrar con cuenta, se aplica un límite de 40 contactos por día y se guarda la fecha del contacto. No use el sitio para acosar, estafar, discriminar ni promover actividades ilegales.</p>
 
-    <h2 style="font-size:20px">Tus contenidos</h2>
+    <h2>Tus contenidos</h2>
     <p>Conservas la propiedad de tus textos y fotos. Nos das permiso para mostrarlos dentro de {{ sitio.nombre_sitio }} y para quitar lo que no cumpla estas reglas. Las fotos se guardan sin ubicación ni datos ocultos.</p>
 
-    <h2 style="font-size:20px">Disponibilidad y cambios</h2>
+    <h2>Disponibilidad y cambios</h2>
     <p>El sitio puede cambiar, pausarse o dejar de ofrecer una función sin aviso previo. No respondemos por daños derivados de acuerdos que hagas fuera de la plataforma. Puedes cerrar tu cuenta cuando quieras desde <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>. Estos términos se rigen por las leyes del Perú; cualquier duda se atiende por el <a href="{% url 'datos' %}">formulario de datos personales</a>. Si hay cambios, publicaremos la versión nueva con su fecha.</p>
   </div>
 </div>

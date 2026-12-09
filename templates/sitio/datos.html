@@ -3,7 +3,7 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page">
-  <div class="page-head"><h1>Mis datos personales</h1>
+  <div class="page-head den-cab den-cab-mini"><h1>Mis datos personales</h1>
     <p>Puedes pedir acceso, rectificación, cancelación u oposición sin crear cuenta. Te daremos un número de solicitud y te responderemos en los plazos de la <a class="link-tocable" href="{% url 'privacidad' %}">política de privacidad</a>.</p>
     <p class="small muted">Responsable: {{ sitio.responsable_nombre|default:sitio.nombre_sitio }}{% if sitio.responsable_correo %} · {{ sitio.responsable_correo }}{% endif %}</p></div>
   {% if para_clave %}

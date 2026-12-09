@@ -6,14 +6,14 @@
 <div class="form-page">
   {% include "cuentas/_entrar_para.html" with paso_registro=nuevo_primero %}
   {% if nuevo_primero %}
-  <div class="page-head"><h1>Para {{ motivo|cut:"Entra para " }}, crea tu cuenta gratis</h1>
+  <div class="page-head den-cab den-cab-mini"><h1>Para {{ motivo|cut:"Entra para " }}, crea tu cuenta gratis</h1>
     <p>Solo tu celular y una contraseña. Toma 1 minuto y no pagas nada.</p></div>
   <div class="entrar-nuevo relieve-panel">
     <a class="btn btn-primary btn-block" data-tour="crear-cuenta" href="{% url 'cuentas:registro' %}?next={{ next|urlencode }}">Crear mi cuenta gratis</a>
   </div>
   <h2 class="entrar-ya">¿Ya tienes cuenta? Entra con tu celular</h2>
   {% else %}
-  <div class="page-head"><h1>{{ motivo }}</h1><p>Con tu celular y tu contraseña.</p></div>
+  <div class="page-head den-cab den-cab-mini"><h1>{{ motivo }}</h1><p>Con tu celular y tu contraseña.</p></div>
   {% endif %}
   <form method="post" class="form" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">

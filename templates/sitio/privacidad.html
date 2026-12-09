@@ -3,10 +3,10 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block contenido %}
 <div class="form-page" style="max-width:760px">
-  <div class="page-head" style="padding-top:12px"><h1>Política de privacidad</h1>
+  <div class="page-head den-cab den-cab-mini"><h1>Política de privacidad</h1>
     <p class="small muted">Versión {{ politica_version }}. Vigente desde el 21 de noviembre de 2026.</p></div>
   <div class="stack" style="gap:16px">
-    <h2 style="font-size:20px">Quién es el responsable</h2>
+    <h2>Quién es el responsable</h2>
     <p><b>{{ sitio.responsable_nombre|default:sitio.nombre_sitio }}</b> es el responsable del tratamiento de tus datos. Las solicitudes se atienden por el <a href="{% url 'datos' %}">formulario de datos personales</a>{% if sitio.responsable_correo %} o en {{ sitio.responsable_correo }}{% elif sitio.correo_contacto %} o en {{ sitio.correo_contacto }}{% endif %}.</p>
     {% if sitio.responsable_nombre and sitio.responsable_ruc and sitio.responsable_domicilio and sitio.responsable_correo %}
     <p><b>RUC:</b> {{ sitio.responsable_ruc }} · <b>Domicilio:</b> {{ sitio.responsable_domicilio }} · <b>Correo del responsable:</b> <a href="mailto:{{ sitio.responsable_correo }}">{{ sitio.responsable_correo }}</a></p>
@@ -14,17 +14,17 @@
     <p class="small muted">Los datos de identificación completos del responsable se publican aquí en cuanto se carguen en el panel del sitio; mientras tanto puedes pedirlos por el formulario indicado.</p>
     {% endif %}
 
-    <h2 style="font-size:20px">Qué datos guardamos</h2>
+    <h2>Qué datos guardamos</h2>
     <p> Para entrar usamos tu <b>celular</b> y una <b>contraseña</b>. La contraseña se guarda cifrada: nadie del equipo puede leerla. Si entras con Google o Facebook, recibimos de ellos tu nombre, tu correo (si lo comparten) y un número que identifica tu cuenta; no recibimos tu contraseña de Google o Facebook. Guardamos tu nombre, el rol que eliges, lo que escribes en tu ficha, tus reseñas, avisos y publicaciones, las fotos que subes (sin ubicación ni datos ocultos), la fecha en que aceptaste esta política y la versión aceptada.</p>
     <p>Guardamos una huella del celular para reconocer fichas publicadas antes de que existiera tu cuenta. La huella no permite leer tu número. También guardamos la fecha de cada contacto para aplicar el límite diario.</p>
     <p>Si activas los <b>avisos en tu celular</b> (en «Para ti»), guardamos la dirección técnica que nos da tu navegador para enviarlos y el tipo de navegador; no es tu número. Te avisamos como máximo cada 4 horas, de 8 a. m. a 9 p. m. Los apagas en «Para ti» o en los ajustes de tu navegador, y si esa dirección deja de funcionar, la borramos. También guardamos cuándo abriste «Para ti» por última vez, para mostrarte solo lo nuevo.</p>
     <p>Si aceptas los <b>avisos por WhatsApp</b> (en «Para ti»), usamos tu celular para mandarte como máximo un resumen al día con lo nuevo que te sirve, desde el número oficial de ChambaTex. El envío lo hace WhatsApp (Meta) por encargo nuestro. Guardamos la fecha en que aceptaste. Lo apagas en «Para ti» o respondiendo BAJA, y dejamos de escribirte.</p>
     <p>Todavía no mandamos SMS, así que tu celular queda <b>sin verificar</b>: crear la cuenta no demuestra que el número sea tuyo. No pedimos correo para entrar. Si olvidas tu contraseña, nos escribes por WhatsApp y te damos una temporal.</p>
 
-    <h2 style="font-size:20px">Para qué los usamos</h2>
+    <h2>Para qué los usamos</h2>
     <p>Para mostrar tu ficha y tus avisos, permitir reseñas y contacto, reconocer fichas importadas, frenar abusos con límites de intentos y contactos, y activar los planes que pagas. No vendemos tus datos ni los usamos para publicidad de terceros.</p>
 
-    <h2 style="font-size:20px">Quién ve tu celular</h2>
+    <h2>Quién ve tu celular</h2>
     <p>Nunca se publica en la página. Para escribirle a alguien hay que entrar con cuenta; el botón pasa por {{ sitio.nombre_sitio }}, aplica un límite de 40 contactos por día y guarda la fecha del contacto. Mientras la versión sea de prueba, las cuentas no están verificadas: no decimos que la otra persona tiene el celular confirmado.</p>
 
     <h2 style="font-size:20px" id="retirar">Fichas armadas con anuncios públicos</h2>
@@ -37,16 +37,16 @@
     <p>Mostramos pedidos de personas que buscaron taller en grupos de confección: la prenda, la cantidad, el distrito y cuándo se publicó. Nunca mostramos su nombre, su texto ni su foto. A quien entra con su cuenta le abrimos la publicación original y, si dejó su WhatsApp, el chat: a cada cliente le pueden escribir como máximo 5 talleres, con un límite diario por persona, y el número nunca se publica en la página. Estos pedidos se borran a los 7 días.</p>
     <p>Si es tu pedido y no quieres aparecer, usa el <a href="{% url 'datos' %}">formulario de datos personales</a> sin crear cuenta: lo quitamos y tu número queda bloqueado para que tus próximos pedidos tampoco aparezcan.</p>
 
-    <h2 style="font-size:20px">Dónde se guardan y por cuánto tiempo</h2>
+    <h2>Dónde se guardan y por cuánto tiempo</h2>
     <p>La base está en Supabase (región de São Paulo, Brasil) y el sitio se sirve desde Vercel (región de São Paulo); ambos pueden tratar datos fuera del Perú. Los datos de la cuenta se conservan mientras la tengas activa; al eliminarla se borran y las fichas quedan ocultas. Los respaldos se conservan solo el tiempo necesario y puedes pedir su borrado anticipado.</p>
 
-    <h2 style="font-size:20px">Tus derechos</h2>
+    <h2>Tus derechos</h2>
     <p>Puedes pedir <b>acceso, rectificación, cancelación u oposición</b> de tus datos, y retirar tu consentimiento. Usa el <a href="{% url 'datos' %}">formulario de datos personales</a> (funciona sin cuenta) o, si tienes cuenta, <a href="{% url 'cuentas:eliminar' %}">Eliminar mi cuenta</a>. Te damos un número de solicitud y fecha de recepción. Respondemos la información en hasta 8 días y el fondo de tu solicitud en hasta 20 días hábiles para acceso y 10 días hábiles para rectificación, cancelación u oposición, según la Ley 29733 y su reglamento.</p>
 
-    <h2 style="font-size:20px">Reseñas</h2>
+    <h2>Reseñas</h2>
     <p>Deben contar experiencias reales, sin insultos ni datos personales. Las reportadas se revisan y se ocultan si no cumplen. Los planes pagados no cambian la calificación.</p>
 
-    <h2 style="font-size:20px">Cambios</h2>
+    <h2>Cambios</h2>
     <p>Si cambia esta política, publicaremos la nueva versión con su fecha. La versión que aceptaste al entrar queda guardada en tu cuenta.</p>
   </div>
 </div>

@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="form-page">
   <a class="back" href="{{ perfil.get_absolute_url }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a la ficha</a>
-  <div class="page-head" style="padding-top:0"><h1>{% if perfil.tipo == "maquinista" %}¿Eres tú?{% elif perfil.tipo == "proveedor" or perfil.tipo == "tienda" %}¿Es tu negocio?{% else %}¿Es tu taller?{% endif %}</h1><p>{% if codigo_en_pantalla %}Mándanos tu solicitud y la revisamos en unas horas.{% else %}Si tu celular verificado es el mismo de los anuncios, la ficha pasa a tu nombre al instante. Si no, la revisamos a mano en unas horas.{% endif %}</p>
+  <div class="page-head den-cab den-cab-mini"><h1>{% if perfil.tipo == "maquinista" %}¿Eres tú?{% elif perfil.tipo == "proveedor" or perfil.tipo == "tienda" %}¿Es tu negocio?{% else %}¿Es tu taller?{% endif %}</h1><p>{% if codigo_en_pantalla %}Mándanos tu solicitud y la revisamos en unas horas.{% else %}Si tu celular verificado es el mismo de los anuncios, la ficha pasa a tu nombre al instante. Si no, la revisamos a mano en unas horas.{% endif %}</p>
 </div>
   <form method="post" enctype="multipart/form-data" class="form" novalidate>{% csrf_token %}
     {% include "includes/errores_form.html" %}

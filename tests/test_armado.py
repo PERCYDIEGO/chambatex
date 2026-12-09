@@ -122,19 +122,14 @@ class TarifarioArmadoTest(TestCase):
         self.assertContains(r, 'class="arm-mini"', count=10)  # mini dibujo de cada prenda con tarifario (09-12-2026)
 
     def test_indice_estima_el_pedido(self):
-        """Claude 09-12-2026: estimador prenda × cantidad (funciona sin JS) y llamado a pedir cotización."""
+        """Percy 09-12-2026: sin calculadora en la portada (council UX/UI); «Publicar mi pedido» sigue con la prenda."""
         r = self.client.get(reverse("armado:index"), {"prenda": "polo-basico", "cantidad": "2,000"})
-        self.assertContains(r, "S/ 4,240.00")                  # rango: 2.12–2.88 (2.50 ± 15 %) × 2,000
-        self.assertContains(r, "S/ 5,760.00")
-        self.assertContains(r, "?tipo=taller&amp;armado=polo-basico&amp;cantidad=2000")  # pedido ya llenado
-        self.assertContains(r, "2,000 prendas")
-        self.assertContains(r, 'id="arm-aviso" hidden')         # 2,000 ≥ 1,000: sin aviso de pedido chico
-        r = self.client.get(reverse("armado:index"), {"prenda": "polo-basico", "cantidad": "200"})
-        self.assertNotContains(r, 'id="arm-aviso" hidden')      # menos de 1,000: avisa que el taller cobra más
+        self.assertNotContains(r, 'id="arm-total"')
+        self.assertNotContains(r, 'class="arm-est"')
+        self.assertContains(r, "?tipo=taller&amp;armado=polo-basico&amp;cantidad=2000")
         for malo in ("abc", "-5", "", "99999999"):             # entradas raras no rompen la página
             r = self.client.get(reverse("armado:index"), {"prenda": "no-existe", "cantidad": malo})
             self.assertEqual(r.status_code, 200)
-            self.assertContains(r, 'id="arm-total"')
 
     def test_consenso_talleres_y_precio_propio(self):
         """Percy 09-12-2026: votos de quien cose aparte, solo verificados; 3+ precios propios fijan el rango."""

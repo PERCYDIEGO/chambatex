@@ -324,6 +324,12 @@ def buscar(request):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura")
     if not persona and re.search(r"\bbordados?\b", p) and not re.search(r"\bbordadoras?\b", p):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?" + get.urlencode())
+    # Claude 09-12-2026: «estampado», «ojal y botón» nombran el SERVICIO (antes iban a máquinas porque existe la
+    # estampadora/ojaladora). A máquinas solo si nombra la máquina («estampadora», «máquina de…») o una marca.
+    servicio_dicho = _servicio_nombrado(p)
+    if (servicio_dicho and not persona and not c.marca
+            and not re.search(r"\w+doras?\b|\bmaquinas?\b|\bbotoneras?\b|\brepuestos?\b", p)):
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + f"?servicio={servicio_dicho.slug}")
     if (c.marca or c.tipos) and not persona:
         return redirect(f"/maquinas/?{get.urlencode()}")
     # Percy 29-11-2026: «hilos», «telas», «avíos» son insumos (tiendas), salvo que nombre un servicio o una prenda
@@ -332,7 +338,9 @@ def buscar(request):
             and not _nombra_servicio_o_prenda(p)):
         # Percy 29-11-2026 «corrige todo»: aunque aún haya pocas tiendas, «telas» no debe abrir máquinas en venta
         return redirect(f"/{RUTA_TIPO[Tipo.TIENDA]}/?{get.urlencode()}")
-    if not persona:  # «remalladorista» busca personas, aunque «remall…» también nombre una máquina
+    # Claude 09-12-2026 (council arquitectura): las ~480 máquinas en venta ganaban siempre por número a los talleres
+    # («polos», «gamarra», «busco taller» → máquinas). Solo compiten si el texto nombra una máquina o repuesto.
+    if not persona and re.search(r"\b(maquinas?|repuestos?)\b", p):
         conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
     servicio = _servicio_nombrado(p)

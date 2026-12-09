@@ -6,7 +6,7 @@
 {% block contenido %}
 <div class="form-page">
   <a class="back" href="{% url 'cuentas:entrar' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Cancelar y entrar con mi celular</a>
-  <div class="page-head" style="padding-top:12px">
+  <div class="page-head den-cab den-cab-mini">
     <h1>Falta un paso</h1>
     <p>{{ account.get_provider.name|default:"Tu cuenta" }} confirmó que eres tú. Para crear tu cuenta, solo esta vez dinos tu celular y cómo quieres aparecer en {{ sitio.nombre_sitio }}.<br><b>¿Ya entraste antes con tu celular?</b> Vuelve y entra con tu celular.</p>
   </div>

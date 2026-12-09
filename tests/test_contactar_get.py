@@ -1,0 +1,65 @@
+"""Claude 09-12-2026 (council embudo): volver de entrar/crear cuenta a /contactar/... con GET daba 405 en blanco."""
+from django.test import TestCase
+
+from avisos.models import Aviso
+from cuentas.models import Usuario
+from directorio.models import Contacto, Perfil, Zona
+
+
+class ContactarGetTests(TestCase):
+    def setUp(self):
+        self.zona = Zona.objects.filter(activo=True).first()
+        dueno = Usuario.objects.create_user("955000901", "Taller Uno", rol="taller", celular_verificado=True)
+        self.perfil = Perfil.objects.create(tipo="taller", nombre="Taller Uno", dueno=dueno, zona=self.zona)
+        self.aviso = Aviso.objects.create(autor=dueno, tipo="personal", titulo="Busco remalladorista", detalle="Turno día",
+                                          zona=self.zona)
+        self.u = Usuario.objects.create_user("955000902", "Ana Maquinista", rol="maquinista", celular_verificado=True)
+
+    def test_get_ficha_muestra_boton_y_no_gasta(self):
+        self.client.force_login(self.u)
+        r = self.client.get(f"/contactar/ficha/{self.perfil.pk}/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Listo, ya puedes escribirle")
+        self.assertContains(r, 'method="post"')
+        self.assertNotContains(r, "wa.me")  # el celular nunca va en el HTML
+        self.assertEqual(Contacto.objects.count(), 0)
+
+    def test_get_aviso_muestra_postular(self):
+        self.client.force_login(self.u)
+        r = self.client.get(f"/contactar/aviso/{self.aviso.pk}/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Postular por WhatsApp")
+        self.assertEqual(Contacto.objects.count(), 0)
+
+    def test_post_sigue_abriendo_whatsapp(self):
+        self.client.force_login(self.u)
+        r = self.client.post(f"/contactar/ficha/{self.perfil.pk}/")
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r["Location"].startswith("https://wa.me/51"))
+
+    def test_sin_sesion_pide_entrar(self):
+        r = self.client.get(f"/contactar/aviso/{self.aviso.pk}/")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/cuenta/entrar", r["Location"]) if "/cuenta/entrar" in r["Location"] else self.assertIn("next=", r["Location"])
+
+
+class BuscarNoMandaTodoAMaquinasTests(TestCase):
+    """Claude 09-12-2026 (council arquitectura): prendas, zonas y «busco taller» no deben caer en máquinas en venta."""
+    def test_palabras_de_cliente(self):
+        for q in ("polos", "jeans", "gamarra", "busco taller", "estampado"):
+            loc = self.client.get("/buscar/", {"q": q})["Location"]
+            self.assertNotIn("categoria=maquina", loc, q)
+            self.assertNotIn("/maquinas/", loc, q)
+
+    def test_maquina_sigue_yendo_a_maquinas(self):
+        self.assertIn("/maquinas/", self.client.get("/buscar/", {"q": "remalladora"})["Location"])
+
+
+class AvisosSeoPorTipoTests(TestCase):
+    def test_titulo_y_canonical_por_tipo(self):
+        r = self.client.get("/avisos/", {"tipo": "personal"})
+        self.assertContains(r, "Trabajo de costurera y maquinista")
+        self.assertContains(r, 'rel="canonical" href="http://testserver/avisos/?tipo=personal"')
+        r = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina"})
+        self.assertContains(r, "Máquinas de coser industriales en venta")
+        self.assertContains(r, "?tipo=venta&amp;categoria=maquina")

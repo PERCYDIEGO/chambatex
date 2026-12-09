@@ -91,10 +91,12 @@ class AvisoForm(forms.ModelForm):
         from directorio.models import Rubro, TipoMaquina
         from directorio.busqueda import RUBROS_MAQUINA
         tm = self.fields["tipo_maquina"]
-        tm.queryset = TipoMaquina.objects.filter(activo=True).select_related("padre").order_by("orden", "nombre")
+        # Percy 09-12-2026: toda recta es mecánica o automática (no «Recta» suelta ni «electrónica» aparte)
+        tm.queryset = (TipoMaquina.objects.filter(activo=True).exclude(slug="recta").select_related("padre")
+                       .order_by("orden", "nombre"))
         tm.label_from_instance = lambda t: f"— {t.nombre}" if t.padre_id else t.nombre
         tm.empty_label = "Elige el tipo"
-        tm.help_text = "Si no sabes si es mecánica o electrónica, elige solo «Recta»."
+        tm.help_text = "Recta: si corta el hilo sola o es electrónica, es automática; si no, mecánica."
         self.fields["rubro"].queryset = Rubro.objects.filter(activo=True).exclude(RUBROS_MAQUINA)
         self.fields["rubro"].empty_label = "Elige qué es"
         self.fields["categoria"].choices = list(Aviso.Categoria.choices)
@@ -370,7 +372,7 @@ def nuevo(request):
         _llenar_desde_armado(form, request.GET.get("armado"), request.GET.get("cantidad"))
 
     if request.method == "POST":
-        if "lote" in request.POST:  # flujo multi-aviso: checklist de prendas
+        if request.POST.getlist("prendas") and form.is_valid():  # flujo multi-aviso: solo si marcó prendas
             return _nuevo_lote(request, cupo, perfil, form)
         elif form.is_valid():
             if excede_usuario(request.user, "aviso", 20, 3600):
@@ -423,7 +425,7 @@ def _nuevo_lote(request, cupo, perfil, form):
                                                      "prendas": prendas, "avisos_restantes": cupo_disp})
 
     # datos base (sin prendas ni campos que cambian por aviso)
-    datos_base = form.cleaned_data.copy() if form.is_valid() else form.data.copy()
+    datos_base = form.cleaned_data.copy()  # ya validado antes de entrar al lote
     # quitamos campos que no van en los avisos del lote
     for k in ("prendas", "lote", "csrfmiddlewaretoken"):
         datos_base.pop(k, None)

@@ -1,22 +1,25 @@
 {% extends "base.html" %}{% load chambatex %}
 {% block titulo %}{{ a.titulo|sin_gritos }}{% endblock %}
 {% block descripcion %}{{ a.get_tipo_display }}{% if a.es_comercio %}: {{ a.que_es }}{% endif %}{% if a.zona %} en {{ a.zona.nombre }}{% endif %}. {{ a.detalle|truncatechars:120 }}{% endblock %}
+{% block og_titulo %}{% if a.tipo == "personal" %}Se busca: {% elif a.tipo == "venta" %}En venta: {% elif a.tipo == "taller" %}Busca taller: {% endif %}{{ a.titulo|sin_gritos }}{% if a.zona %} · {{ a.zona.nombre }}{% endif %}{% endblock %}
+{% block og_descripcion %}{% if a.es_comercio and a.precio %}{{ a.precio|soles }} · {% elif a.pago %}Pago: {{ a.pago }} · {% endif %}{{ a.detalle|truncatechars:130 }} Responde gratis en {{ sitio.nombre_sitio }}.{% endblock %}
 {% block meta %}{% if not a.vigente or a.origen == "importado" %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026: un aviso con su propio enlace (antes /avisos/?tipo=…#aviso-N caía en otra página de la lista) #}
 <p class="volver"><a href="{{ volver }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if a.categoria == "maquina" %}Volver a Máquinas{% elif a.es_comercio %}Volver a Telas e insumos{% else %}Volver a Avisos{% endif %}</a></p>
 <div class="layout-2">
-  <div class="list aviso-detalle">{% include "avisos/_aviso_item.html" %}</div>
-  <aside class="panel">
+  <div class="list aviso-detalle">{% include "avisos/_aviso_item.html" with encabezado="h1" %}</div>
+  <aside class="panel aviso-lado">
     {% if a.es_comercio %}
     <h2>{% if a.tipo == "venta" %}¿Vendes algo tú también?{% else %}¿Tienes lo que busca?{% endif %}</h2>
     <p class="small">{% if a.tipo == "venta" %}Publica tu máquina, telas o hilos gratis, con foto y precio.{% else %}Escríbele por Mensajes o WhatsApp con tu precio y una foto.{% endif %}</p>
     <a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}?tipo=venta{% if a.categoria %}&amp;categoria={{ a.categoria }}{% endif %}"><i class="ph ph-plus" aria-hidden="true"></i>Vender gratis</a>
     {% else %}
     <h2>Publica tu aviso</h2>
-    <p class="small">1 aviso gratis activo a la vez.</p>
+    <p class="small">Es gratis: te escriben por Mensajes o WhatsApp.</p>
     <a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
     {% endif %}
+    <a class="btn btn-block aviso-compartir" href="https://wa.me/?text={{ "Mira este aviso en ChambaTex: "|urlencode }}{{ a.titulo|sin_gritos|urlencode }}%20{{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener">{% icono_whatsapp %}Compartir por WhatsApp<span class="sr-only"> (se abre aparte)</span></a>
   </aside>
 </div>
 {% endblock %}

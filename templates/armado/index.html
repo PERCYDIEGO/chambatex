@@ -4,35 +4,10 @@
 {% block contenido %}
 {# Claude 09-12-2026: portada pensada en quien necesita mandar a armar su prenda: ¿cuánto me cuesta? → ¿quién me lo hace? #}
 
-<section class="arm-hero arm-hero2" aria-labelledby="arm-t">
+{# Claude 09-12-2026 (Percy + council UX/UI): sin calculadora; repetía el rango de las tarjetas y las empujaba fuera de la primera vista #}
+<section class="arm-hero arm-hero2 arm-hero-corto" aria-labelledby="arm-t">
   <h1 id="arm-t">¿Cuánto cuesta coser tu prenda?</h1>
-  {% if est %}
-  <form class="arm-est" method="get" action="{% url 'armado:index' %}#arm-est-res" aria-label="Calcula tu pedido">
-    <div class="arm-est-campos">
-      <label class="arm-campo">
-        <span>Prenda</span>
-        <select name="prenda" id="arm-prenda">
-          {% for p in elegibles %}<option value="{{ p.codigo }}"{% if p == est.prenda %} selected{% endif %}>{{ p.nombre_mostrar }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="arm-campo">
-        <span>Cantidad</span>
-        <input type="number" name="cantidad" id="arm-cant" inputmode="numeric" min="1" max="1000000" step="1" value="{{ est.cantidad }}">
-      </label>
-    </div>
-    <div class="arm-est-res" id="arm-est-res">
-      <span class="arm-est-lbl">Costura aprox.</span>
-      <b class="arm-est-total" id="arm-total"><span>{{ est.total_min|soles }}</span> <small>–</small> <span>{{ est.total_max|soles }}</span></b>
-      <span class="arm-est-det" id="arm-det">{{ est.prenda.rango.0|soles }} – {{ est.prenda.rango.1|soles }} por prenda × {{ est.cantidad_txt }} prenda{{ est.cantidad|pluralize }}</span>
-      <span class="arm-est-aviso" id="arm-aviso"{% if est.cantidad >= est.minimo %} hidden{% endif %}><i class="ph ph-warning-circle" aria-hidden="true"></i>Con menos de 1,000 prendas el taller suele cobrar más.</span>
-      <span class="arm-est-ref">Solo costura · cada taller cotiza según tela y calidad</span>
-    </div>
-    <p class="sr-only" id="arm-vivo" aria-live="polite" aria-atomic="true"></p>
-    <noscript><button class="btn btn-block" type="submit">Calcular</button></noscript>
-    <a class="btn btn-primary btn-block" id="arm-cotizar" href="{{ est.cotizar }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Pedir cotización gratis</a>
-    <a class="arm-link" id="arm-ver" href="{% url 'armado:detalle' est.prenda.codigo %}">Ver paso a paso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-  </form>
-  {% endif %}
+  <p class="arm-hero-sub">Rango por prenda, solo costura. Toca una para ver el paso a paso.</p>
 </section>
 
 {% if con_precio %}
@@ -63,49 +38,4 @@
 <div class="empty"><i class="ph ph-boxes" aria-hidden="true"></i><p>Todavía no hay prendas con precio de armado.</p></div>
 {% endif %}
 
-{% if est %}
-{{ est_precios|json_script:"arm-precios" }}
-<script>
-(function(){
-  var precios = JSON.parse(document.getElementById('arm-precios').textContent), MIN = {{ est.minimo }};
-  var $ = function(id){ return document.getElementById(id); };
-  var sel = $('arm-prenda'), cant = $('arm-cant'), total = $('arm-total'), det = $('arm-det'), aviso = $('arm-aviso'), vivo = $('arm-vivo');
-  var ver = $('arm-ver'), opinar = $('arm-opinar'), cot = [$('arm-cotizar'), $('arm-cotizar2')];
-  var base = ver.getAttribute('href').replace(/[^/]+\/$/, ''), cotBase = cot[0].getAttribute('href').split('&armado=')[0], t;
-  function soles(n){ return 'S/ ' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
-  function calc(){
-    var p = precios[sel.value] || [0, 0], n = parseFloat(String(cant.value).replace(/,/g, ''));
-    ver.setAttribute('href', base + sel.value + '/');
-    if (opinar) opinar.setAttribute('href', base + sel.value + '/#reacciones');
-    if (!isFinite(n) || n < 1) {           // vacío o 0: no inventar un total
-      total.textContent = '—'; det.textContent = 'Escribe cuántas prendas son'; aviso.hidden = true;
-      clearTimeout(t); t = setTimeout(function(){ vivo.textContent = 'Escribe cuántas prendas son.'; }, 600);
-      cot.forEach(function(a){ a && a.setAttribute('href', cotBase + '&armado=' + encodeURIComponent(sel.value)); });
-      return;
-    }
-    var c = Math.max(1, Math.min(1000000, Math.round(n)));
-    total.innerHTML = '<span>' + soles(p[0] * c) + '</span> <small>–</small> <span>' + soles(p[1] * c) + '</span>';
-    det.textContent = soles(p[0]) + ' – ' + soles(p[1]) + ' por prenda × ' + c.toLocaleString('en-US') + (c === 1 ? ' prenda' : ' prendas');
-    aviso.hidden = c >= MIN;
-    cot.forEach(function(a){ a && a.setAttribute('href', cotBase + '&armado=' + encodeURIComponent(sel.value) + '&cantidad=' + c); });
-    clearTimeout(t);                        // el lector de pantalla lee el total al dejar de escribir, no en cada tecla
-    t = setTimeout(function(){ vivo.textContent = 'Costura aproximada: ' + total.textContent + '. ' + det.textContent + '.' + (aviso.hidden ? '' : ' ' + aviso.textContent); }, 600);
-  }
-  sel.addEventListener('change', calc); cant.addEventListener('input', calc);
-  sel.closest('form').addEventListener('submit', function(e){ e.preventDefault(); calc(); });
-  var tactil = matchMedia('(pointer: coarse)').matches, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll('[data-arm-elegir]').forEach(function(b){
-    b.hidden = false;
-    b.addEventListener('click', function(){
-      sel.value = b.getAttribute('data-arm-elegir'); calc();
-      var res = document.getElementById('arm-est-res'); res.classList.remove('arm-flash'); void res.offsetWidth; res.classList.add('arm-flash');
-      document.querySelector('.arm-est').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: tactil ? 'start' : 'center'});
-      if (!tactil) cant.focus({preventScroll: true}); // en celular no abrir el teclado: taparía el total
-      else sel.focus({preventScroll: true});
-    });
-  });
-  calc(); clearTimeout(t);
-})();
-</script>
-{% endif %}
 {% endblock %}

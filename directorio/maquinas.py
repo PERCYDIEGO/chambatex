@@ -56,7 +56,10 @@ _TIPOS_RE = [
     ("cortadora-vertical", r"cortadora|\bpulgadas\b"),
     ("plancha-industrial", r"plancha|mesa vaporizadora"),
     ("estampadora", r"estampad|sublimad|transfer"),
-    ("recta-automatica", r"(recta|plana)\w*.{0,40}(automat|corta ?hilos?|computarizad)|(automat|computarizad)\w*.{0,20}(recta|plana)"),
+    ("recta-automatica", r"(recta|plana)\w*.{0,40}(automat|corta ?hilos?|computarizad)|(automat|computarizad)\w*.{0,20}(recta|plana)|"
+                         # Percy 09-12-2026 («¿100 % seguro?»): modelos que solo vienen automáticos
+                         r"\bjack\b.{0,25}\b(a[2-7]|a[2-7]s|f[45]|e4|h[35]|k[45]|c[45])\b|\bddl ?-?(9000|8000 ?a|900)|"
+                         r"\bs ?-?7[23]00|\bdl ?-?7[23]00|\bgc ?-?69[01]0 ?-?d"),
     ("recta-electronica", r"(recta|plana)\w*.{0,60}(electronic|ahorrad|servo|motor directo|direct drive|silencios)"),
     ("recta-mecanica", r"(recta|plana)\w*.{0,40}(mecanic|embrague|clutch)"),
     ("recta", r"\brectas?\b|\bplanas?\b|\b(1|una) aguja\b"),
@@ -115,6 +118,12 @@ def clasificar(texto):
             tipos.append(slug)
             donde[slug] = m.start()
     tipos = [s for s in tipos if s not in {_PADRE_DE[h] for h in tipos if h in _PADRE_DE}]
+    # Percy 09-12-2026: «o es mecánica o es automática, pero en el grupo de rectas». La electrónica/ahorradora va con
+    # las automáticas y la recta que no dice nada es mecánica (antes quedaba como «Recta» suelta: 114 de 156).
+    tipos = ["recta-automatica" if s == "recta-electronica" else "recta-mecanica" if s == "recta" else s for s in tipos]
+    donde.setdefault("recta-automatica", donde.get("recta-electronica", 0))
+    donde.setdefault("recta-mecanica", donde.get("recta", 0))
+    tipos = list(dict.fromkeys(tipos))
     # Claude 29-11-2026: «RECTA AUTOMATICA JUKI … Mellicera» es una recta; manda la máquina que nombra primero
     # (el título del anuncio). Con empate queda el orden de _TIPOS_RE (el más específico primero).
     tipos.sort(key=lambda s: donde[s])
@@ -154,6 +163,10 @@ def titulo_item(texto, c, nombres):
     va debajo (frase_item). Sin tipo ni marca queda la frase del anuncio."""
     principal = next((s for s in c["tipos"] if s != "repuestos-y-motores"), c["tipos"][0] if c["tipos"] else "")
     tipo = nombres.get(principal, "").split(" (")[0] if principal else ""  # «Remalladora 4 hilos», sin el paréntesis
+    if principal == "recta-mecanica" and not re.search(r"mecanic|embrague|clutch", plano(texto)):
+        tipo = "Recta"  # Percy 09-12-2026: se filtra como mecánica, pero el título no afirma lo que el anuncio no dice
+    if principal == "recta-automatica" and not dict(_TIPOS_RE)["recta-automatica"].search(plano(texto)):
+        tipo = "Recta electrónica"  # council UX: «motor servo/ahorradora» se filtra con las automáticas, pero no corta hilo
     armado = " ".join(x for x in (tipo, c["marca"]) if x)
     if armado:
         return armado

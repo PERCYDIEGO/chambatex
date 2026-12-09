@@ -18,13 +18,15 @@ class OpinionesTests(TestCase):
         self.client.force_login(self.u)
 
     def test_tarjeta_personalizada_por_nombre_y_rol(self):
-        html = self.client.get("/").content.decode()
+        # council UX 09-12-2026: solo en Para ti (en Inicio tapaba el buscador)
+        self.assertNotIn('class="opinion"', self.client.get("/").content.decode())
+        html = self.client.get("/para-ti/").content.decode()
         self.assertIn("Hola Rosa, ¿ya encontraste chamba con ChambaTex?", html)
         self.assertIn('value="todavia"', html)
 
     def test_recien_registrado_no_la_ve(self):
         Usuario.objects.filter(pk=self.u.pk).update(creado=timezone.now())
-        self.assertNotIn('class="opinion"', self.client.get("/").content.decode())
+        self.assertNotIn('class="opinion"', self.client.get("/para-ti/").content.decode())
 
     def test_si_avisa_y_no_vuelve_a_salir_en_30_dias(self):
         with mock.patch("sitio.notificaciones.avisar_telegram") as tg, self.captureOnCommitCallbacks(execute=True):

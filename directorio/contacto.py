@@ -9,7 +9,7 @@ from urllib.parse import quote
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from avisos.models import Aviso
@@ -32,12 +32,28 @@ def _freno(request, volver):
     return None
 
 
+def _listo(request, nombre, boton, volver, detalle="", sobre=""):
+    """Vuelve de entrar o crear cuenta (GET): pantalla con un solo botón que hace el POST (council embudo 09-12-2026;
+    antes respondía 405 en blanco y se perdía el contacto)."""
+    return render(request, "directorio/contactar_listo.html", {"nombre": nombre, "boton": boton, "volver": volver,
+                                                                "detalle": detalle, "sobre": sobre})
+
+
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def perfil(request, pk):
-    p = get_object_or_404(Perfil.objects.publicos().select_related("dueno"), pk=pk)
+    p = get_object_or_404(Perfil.objects.publicos().select_related("dueno", "zona"), pk=pk)
     if p.dueno_id == request.user.id:
         return redirect(p)
+    if request.method == "GET":
+        if len((p.dueno.celular if p.dueno_id else p.whatsapp_anuncio) or "") != 9:  # council UX: no prometer WhatsApp sin número
+            messages.info(request, "Esta ficha no tiene WhatsApp. Puedes escribirle por Mensajes o ver otras.")
+            return redirect(p)
+        sobre = " ".join(str(request.GET.get("sobre") or "").split())[:80]
+        boton = ("Postular por WhatsApp" if p.busca_personal_visible else
+                 "Ofrecerle trabajo por WhatsApp" if p.tipo == "maquinista" else "Abrir su WhatsApp")
+        detalle = " · ".join(x for x in (sobre, p.get_tipo_display(), p.zona.nombre if p.zona_id else "") if x)
+        return _listo(request, p.titulo_publico, boton, p.get_absolute_url(), detalle, sobre)
     # con dueño: su celular; sin dueño: el WhatsApp que puso en su anuncio público (Percy 18-11-2026)
     celular = p.dueno.celular if p.dueno_id else p.whatsapp_anuncio
     if len(celular or "") != 9:
@@ -111,11 +127,28 @@ def messenger_url(p, texto):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def aviso(request, pk):
-    a = get_object_or_404(Aviso.vigentes().select_related("autor", "perfil__dueno"), pk=pk)
+    a = get_object_or_404(Aviso.vigentes().select_related("autor", "perfil__dueno", "zona"), pk=pk)
     if a.autor_id and a.autor_id == request.user.id:
         return redirect("/avisos/?mios=1")
+    if request.method == "GET":
+        if a.autor_id:
+            tiene, quien = len(a.autor.celular or "") == 9, a.autor.nombre
+        elif a.perfil_id:
+            tiene = len((a.perfil.dueno.celular if a.perfil.dueno_id else a.perfil.whatsapp_anuncio) or "") == 9
+            quien = a.perfil.titulo_publico
+        else:
+            tiene, quien = False, ""
+        if not tiene:  # council UX: tras crear su cuenta no le prometemos un WhatsApp que no existe
+            messages.info(request, "Este aviso ya no tiene WhatsApp. Mira otros avisos parecidos.")
+            return redirect(f"/avisos/{a.pk}/")
+        from sitio.templatetags.chambatex import sin_gritos
+        titulo = sin_gritos(a.titulo)
+        titulo = titulo if len(titulo) <= 60 else titulo[:60].rsplit(" ", 1)[0].rstrip(" ,.;-") + "…"
+        boton = "Postular por WhatsApp" if a.tipo == Aviso.Tipo.PERSONAL else "Escribir por WhatsApp"
+        detalle = " · ".join(x for x in (f"Aviso: {titulo}", a.zona.nombre if a.zona_id else "") if x)
+        return _listo(request, quien or titulo, boton, f"/avisos/{a.pk}/", detalle)
     # aviso importado (sin autor): el WhatsApp que el taller puso en su anuncio, vía su ficha; nunca va en el HTML
     if a.autor_id:
         celular = a.autor.celular

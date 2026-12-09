@@ -19,7 +19,8 @@ def _versiones():
             except OSError:
                 pass
         return m.hexdigest()[:8]
-    return {"css": h("css/chambatex.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
+    # Claude 09-12-2026: denim.css también va con ?v=css; sin él, los cambios de denim no llegaban a quien ya tenía el viejo
+    return {"css": h("css/chambatex.css", "css/denim.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
             "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/phosphor.css"),
             "font_iconos": h("vendor/phosphor/Phosphor.woff2"),
             "qr": h(RUTA_QR_REPO)}

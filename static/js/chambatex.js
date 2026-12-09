@@ -4,25 +4,39 @@
   var raiz = document.documentElement;
   var guardar = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
-  /* tema claro / oscuro */
+  /* tema: claro → oscuro → rosado → claro (Claude 09-12-2026: rosado = claro + data-tono="rosa") */
   function oscuroActivo() {
     var t = raiz.getAttribute("data-theme");
     return t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
   }
+  function temaActual() { return raiz.getAttribute("data-tono") === "rosa" ? "rosado" : (oscuroActivo() ? "dark" : "light"); }
+  var SIGUIENTE = { light: "dark", dark: "rosado", rosado: "light" };
+  function colorBarra(t) {  /* barra del navegador del celular acompaña al rosado */
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+      if (!m.dataset.orig) m.dataset.orig = m.getAttribute("content");
+      m.setAttribute("content", t === "rosado" ? "#FAF3F6" : m.dataset.orig);
+    });
+  }
+  var BOTON = { light: ["ph-moon", "Usar tema oscuro"], dark: ["ph-flower", "Usar tema rosado"], rosado: ["ph-sun", "Usar tema claro"] };
   function pintarBoton() {
     var b = document.getElementById("tema");
     if (!b) return;
-    var o = oscuroActivo();
-    b.innerHTML = '<i class="ph ' + (o ? "ph-sun" : "ph-moon") + '" aria-hidden="true"></i>';
-    b.setAttribute("aria-label", o ? "Usar tema claro" : "Usar tema oscuro");
+    var v = BOTON[temaActual()];
+    b.innerHTML = '<i class="ph ' + v[0] + '" aria-hidden="true"></i>';
+    b.setAttribute("aria-label", v[1]);
+    b.setAttribute("title", v[1]);
   }
 
   document.addEventListener("click", function (e) {
     if (e.target.closest("#tema")) {
-      var nuevo = oscuroActivo() ? "light" : "dark";
-      raiz.setAttribute("data-theme", nuevo);
+      var nuevo = SIGUIENTE[temaActual()];
+      raiz.setAttribute("data-theme", nuevo === "rosado" ? "light" : nuevo);
+      if (nuevo === "rosado") raiz.setAttribute("data-tono", "rosa"); else raiz.removeAttribute("data-tono");
       guardar("chambatex-tema", nuevo);
       pintarBoton();
+      colorBarra(nuevo);
+      var vivo = document.getElementById("tema-vivo");
+      if (vivo) vivo.textContent = "Tema " + { light: "claro", dark: "oscuro", rosado: "rosado" }[nuevo] + " activado";
       return;
     }
     /* diálogos: <button data-abrir="id"> y <button data-cerrar> */

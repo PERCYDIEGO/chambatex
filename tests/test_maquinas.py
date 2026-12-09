@@ -116,7 +116,7 @@ class VendoBuscoTests(TestCase):
         self.assertContains(r, f"/avisos/{otro.pk}/")
         # un valor que no existe no se pinta como filtro (council 07-12-2026)
         self.assertNotContains(self.client.get("/avisos/", {"tipo": "venta", "zona": "Escribe al 999"}), "Escribe al 999")
-        self.assertNotContains(self.client.get("/maquinas/"), f"/avisos/{a.pk}/")
+        self.assertRedirects(self.client.get("/maquinas/"), "/avisos/?tipo=venta&categoria=maquina", fetch_redirect_response=False)  # sin máquinas de talleres → en venta (09-12-2026)
         d = self.client.get(f"/avisos/{a.pk}/")
         self.assertContains(d, "S/ 1,800.00")
         self.assertContains(d, "Recta automática (corta hilo) Juki · usada")
@@ -135,7 +135,7 @@ class VendoBuscoTests(TestCase):
         self.assertContains(self.client.get("/avisos/", {"tipo": "compra"}), f"/avisos/{a.pk}/")
         self.assertRedirects(self.client.get("/maquinas/", {"ver": "compra"}), "/avisos/?tipo=compra&categoria=maquina",
                              fetch_redirect_response=False)
-        self.assertNotContains(self.client.get("/maquinas/"), f"/avisos/{a.pk}/")
+        self.assertRedirects(self.client.get("/maquinas/"), "/avisos/?tipo=venta&categoria=maquina", fetch_redirect_response=False)  # sin máquinas de talleres → en venta (09-12-2026)
 
 
 class BuscadorMaquinasTests(TestCase):
@@ -370,10 +370,7 @@ class MaquinaPerfilEnVentaTests(TestCase):
         t = Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Tienda Vende", zona=self.zona, activo=True,
                                   dueno=dueno("Tienda Vende"), ultimo_anuncio=date.today())
         MaquinaPerfil.objects.create(perfil=t, tipo=self.tm, marca="Juki", en_venta=True)
-        html = self.client.get("/maquinas/").content.decode()
-        self.assertNotIn("Importado Sin Cuenta", html)
-        self.assertNotIn("Tienda Vende", html)
-        self.assertIn("0 máquinas en talleres", html)
+        self.assertRedirects(self.client.get("/maquinas/"), "/avisos/?tipo=venta&categoria=maquina", fetch_redirect_response=False)  # sin máquinas de talleres → en venta (09-12-2026)
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]

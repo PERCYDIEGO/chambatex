@@ -1,5 +1,6 @@
 import math
 
+from urllib.parse import quote
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -369,6 +370,10 @@ def maquinas(request):
         return redirect(f"/avisos/?tipo={request.GET['ver']}&categoria=maquina")
     ver = "talleres"
     items = items_talleres()
+    # Percy 09-12-2026 (council UX): si ningún taller registró máquinas, no abrir en una pestaña vacía: ir a las en venta
+    if not items and not (set(request.GET) - {"q"}):  # con filtros, conteo o llegada de un video se queda
+        q = request.GET.get("q", "").strip()
+        return redirect("/avisos/?tipo=venta&categoria=maquina" + (f"&q={quote(q)}" if q else ""))
     f = FiltroMaquinas(request.GET, items)
     if request.GET.get("conteo"):  # el panel de filtros pide el número en vivo
         if excede(f"conteo:{ip(request)}", 120, 60):

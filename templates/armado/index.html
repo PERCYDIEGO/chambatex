@@ -35,7 +35,6 @@
   {% endif %}
 </section>
 
-{% if prendas %}
 {% if con_precio %}
 <section class="sect arm-sect" aria-labelledby="arm-precio-t">
   <h2 id="arm-precio-t" class="arm-sect-t">Elige tu prenda <small><b>Tarifario real:</b> lo cobra hoy un taller · <b>Estimado:</b> calculado con la misma tarifa</small></h2>
@@ -43,16 +42,6 @@
     {% for p in con_precio %}{% include "armado/_tarjeta.html" %}{% endfor %}
   </div>
 </section>
-{% endif %}
-
-{% if referencia %}
-<section class="sect arm-sect" aria-labelledby="arm-ref-t">
-  <h2 id="arm-ref-t" class="arm-sect-t">Por categoría <small>referencia de maquila por prenda completa</small></h2>
-  <div class="arm-grid">
-    {% for p in referencia %}{% include "armado/_tarjeta.html" %}{% endfor %}
-  </div>
-</section>
-{% endif %}
 
 <section class="arm-cta" aria-label="Siguiente paso">
   <div class="arm-cta-item">
@@ -71,7 +60,7 @@
   </div>
 </section>
 {% else %}
-<div class="empty"><i class="ph ph-boxes" aria-hidden="true"></i><p>No hay prendas con armado configurado todavía.</p></div>
+<div class="empty"><i class="ph ph-boxes" aria-hidden="true"></i><p>Todavía no hay prendas con precio de armado.</p></div>
 {% endif %}
 
 {% if est %}

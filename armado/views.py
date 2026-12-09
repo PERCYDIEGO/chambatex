@@ -86,7 +86,7 @@ class ArmadoIndexView(View):
         return render(request, 'armado/index.html', {
             'prendas': prendas,
             'con_precio': con_precio,
-            'referencia': [p for p in prendas if not p.con_tarifa],
+            # Percy 09-12-2026: las prendas sin precio («Por categoría») ya no se muestran en la portada
             'elegibles': elegibles,
             'est': est,
             'est_precios': {p.codigo: round(p.costo_total, 2) for p in elegibles},

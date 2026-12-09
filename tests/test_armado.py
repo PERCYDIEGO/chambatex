@@ -38,8 +38,9 @@ class ArmadoViewsTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Armado de prendas')
-        self.assertContains(response, 'Polo básico')
-        self.assertContains(response, '2.50')  # Precio de maquilaje S/ 2.50
+        # Percy 09-12-2026: sin precio por operación no sale en la portada (antes iba en «Por categoría»)
+        self.assertNotContains(response, 'Polo básico')
+        self.assertContains(response, 'Todavía no hay prendas con precio de armado')
 
     def test_armado_detalle_view(self):
         """La vista de detalle debe responder 200 y mostrar costo_maquilaje."""
@@ -132,6 +133,12 @@ class TarifarioArmadoTest(TestCase):
             r = self.client.get(reverse("armado:index"), {"prenda": "no-existe", "cantidad": malo})
             self.assertEqual(r.status_code, 200)
             self.assertContains(r, 'id="arm-total"')
+
+    def test_indice_sin_prendas_sin_precio(self):
+        """Percy 09-12-2026: la sección «Por categoría» (prendas sin precio) se quitó de la portada."""
+        r = self.client.get(reverse("armado:index"))
+        self.assertNotContains(r, "Por categoría")
+        self.assertNotContains(r, "maquila ref.")
 
     def test_mini_dibujo_distingue_prendas(self):
         from armado.dibujo import mini_prenda

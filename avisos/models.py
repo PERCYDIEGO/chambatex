@@ -9,6 +9,8 @@ from sitio.imagenes import almacen_privado, limpiar
 
 # Percy 07-12-2026: oficios que se piden poco; sus avisos importados se ven 14 días (el resto, 7)
 DIAS_OFICIOS_ESCASOS = 14
+# Percy 09-12-2026: «máquinas y personal, últimos 30 días los avisos» (servicios, «ofrezco mi trabajo»… siguen en 7)
+DIAS_MAQUINAS_PERSONAL = 30
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
 
 
@@ -225,7 +227,9 @@ class Aviso(models.Model):
                 .exclude(autor__isnull=True, perfil__isnull=True)
                 .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
                 .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
-                         & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())))
+                         & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())
+                         & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_MAQUINAS_PERSONAL))
+                             & (models.Q(tipo=cls.Tipo.PERSONAL) | models.Q(categoria="maquina")))))
 
     @staticmethod
     def q_oficio_escaso():

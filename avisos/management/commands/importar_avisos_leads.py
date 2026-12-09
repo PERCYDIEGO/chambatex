@@ -39,7 +39,7 @@ def fotos_bloqueadas():
     except OSError:
         return set()
 
-DIAS_VIGENCIA = 14
+DIAS_VIGENCIA = 30  # Percy 09-12-2026: máquinas y personal se ven 30 días (los demás siguen en 7 por Aviso.vigentes)
 # una publicación de taller que pide gente es «Busco personal» (la crea importar_avisos_personal), no un servicio
 RE_PIDE_PERSONAL = re.compile(r"\b(se\s+necesita|necesito|se\s+busca|busco|buscamos|requiero|solicito|se\s+requiere)\b"
                               r"[^.\n]{0,40}\b(costurer|rect(er|ist)|remall|recub|operari|ayudante|maquinist|personal|"

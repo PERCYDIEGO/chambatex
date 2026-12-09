@@ -103,3 +103,23 @@ class FiltroGruposMaquinaTests(TestCase):
         self.assertContains(r, f"/avisos/{sin.pk}/")
         self.assertNotContains(r, f"/avisos/{self.reme.pk}/")
         self.assertContains(r, "Remalladora (sin decir los hilos)")
+
+
+class Avisos30DiasTests(TestCase):
+    """Percy 09-12-2026: máquinas y personal importados se ven 30 días; los demás importados siguen en 7."""
+    def test_vigencia_por_tipo(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from directorio.models import Perfil
+        zona = Zona.objects.filter(activo=True).first()
+        perfil = Perfil.objects.create(tipo="tienda", nombre="Tienda X", zona=zona, origen="importado")
+        hace = timezone.now() - timedelta(days=20)
+        def nuevo(**k):
+            return Aviso.objects.create(perfil=perfil, origen="importado", titulo="x", detalle="x", zona=zona,
+                                        creado=hace, vence=hace + timedelta(days=30), **k)
+        maq, per, ser = nuevo(tipo="venta", categoria="maquina"), nuevo(tipo="personal"), nuevo(tipo="servicio")
+        Aviso.objects.filter(pk__in=[maq.pk, per.pk, ser.pk]).update(creado=hace)
+        ids = set(Aviso.vigentes().values_list("pk", flat=True))
+        self.assertIn(maq.pk, ids)
+        self.assertIn(per.pk, ids)
+        self.assertNotIn(ser.pk, ids)

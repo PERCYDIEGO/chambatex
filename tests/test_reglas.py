@@ -1176,7 +1176,7 @@ class ServicioFichaPersonalAvisoTests(TestCase):
         self.assertNotIn("949282666", a.detalle + a.titulo)
         self.assertNotIn("Juan", a.detalle)
         self.assertTrue(a.titulo.startswith("Se necesita remallador para polos"))
-        self.assertEqual((a.vence - a.creado).days, 14)
+        self.assertEqual((a.vence - a.creado).days, 30)  # Percy 09-12-2026: personal 30 días
         self.assertEqual(Aviso.objects.filter(origen="importado").count(), 1)  # el de enero ya venció: no entra
         self.assertNotContains(self.client.get("/talleres/"), self.p.get_absolute_url())
         self.assertContains(self.client.get("/avisos/", {"tipo": "personal"}), "Se necesita remallador para polos")

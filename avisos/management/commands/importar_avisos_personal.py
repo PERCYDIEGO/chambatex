@@ -26,7 +26,7 @@ from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK
                                                              subir_foto, texto_anuncio)
 from directorio.models import Perfil
 
-DIAS_VIGENCIA = 14
+DIAS_VIGENCIA = 30  # Percy 09-12-2026: máquinas y personal se ven 30 días (los demás siguen en 7 por Aviso.vigentes)
 
 
 def momento(fecha):

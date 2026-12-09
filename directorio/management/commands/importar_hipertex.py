@@ -441,6 +441,9 @@ class Command(BaseCommand):
         parser.add_argument("--solo-con-celular", action="store_true", help="Omitir fichas sin celular (no se podrán reclamar)")
         # Percy 25-11-2026: «no cargues algo tan antiguo, solo de los últimos 7 días siempre» (la tarea pasa --dias 7)
         parser.add_argument("--dias", type=int, default=0, help="Solo fichas con anuncio en los últimos N días (0 = todas)")
+        # Percy 09-12-2026: «máquinas y personal, últimos 30 días»: tiendas de máquinas y talleres que buscan personal
+        parser.add_argument("--dias-largos", type=int, default=0,
+                            help="Tiendas y talleres que buscan personal: anuncio en los últimos N días (0 = igual que --dias)")
         parser.add_argument("--saltar-iguales", action="store_true",
                             help="No vuelve a guardar las fichas que no cambiaron desde la última corrida en esta BD")
 
@@ -478,6 +481,7 @@ class Command(BaseCommand):
         progreso(8, "Leyendo anuncios del buscador")
         al_dia = AlDia(o["saltar_iguales"])
         limite = (date.today() - timedelta(days=o["dias"])).isoformat() if o["dias"] else ""
+        largo = (date.today() - timedelta(days=o["dias_largos"])).isoformat() if o["dias"] and o["dias_largos"] else limite
         # 1) quiénes siguen en el buscador (todas, aunque sean antiguas: sirve para ocultar las que ya no salen)
         vistas, candidatas, omitidas, antiguas = set(), [], 0, 0
         for f in filas:
@@ -488,7 +492,8 @@ class Command(BaseCommand):
             clave = f"hipertex:{f['tipo']}:{f.get('clave') or cel}"
             ref = ref_privada(clave)
             vistas.add(ref)
-            if limite and str(f.get("ultimo") or "")[:10] < limite:
+            corte = largo if (f.get("tipo") == "tienda" or f.get("personal")) else limite
+            if corte and str(f.get("ultimo") or "")[:10] < corte:
                 antiguas += 1
                 continue
             candidatas.append((f, cel, clave, ref))

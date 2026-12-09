@@ -72,11 +72,11 @@ CLIENTES = "Buscan taller (clientes)"
 BUSCA_PERSONAL = "Buscan personal (posibles clientes)"
 
 
-def _actividad(c):
+def _actividad(c, maximo=4):
     """Cuántos anuncios distintos, el último (solo fecha), en qué redes y los enlaces públicos (con su texto)."""
     redes = sorted({a.get("red") for a in c.get("avisos", []) if a.get("red")})
     return {"anuncios": len(c.get("avisos", [])), "ultimo": (c.get("ultima") or "")[:10], "redes": redes,
-            "enlaces": _enlaces(c)}
+            "enlaces": _enlaces(c, maximo)}
 
 
 def _img(a):
@@ -119,6 +119,10 @@ def _marcar_compartidos(d) -> int:
     COMPARTIDOS.clear()
     COMPARTIDOS.update(k for k, v in duenos.items() if len(v) > 1)
     return len(COMPARTIDOS)
+
+
+# Percy 09-12-2026 («tengo 62 Juki en Hipertex»): cada máquina es un aviso en ChambaTex; con 4 por vendedor se perdían
+MAX_MAQUINAS_POR_TIENDA = 40
 
 
 def _enlaces(c, maximo=4):
@@ -377,7 +381,7 @@ def main():
     for t in tiendas.values():
         filas.append({"tipo": "tienda", "clave": t["clave"], "tel": t["tel"], "zona": t["zona"], "prendas": [],
                       "maquinas": t["maquinas"], "servicios": [], "rubros": ["Máquinas de coser"],
-                      "busca_personal": False, **_actividad(t)})
+                      "busca_personal": False, **_actividad(t, MAX_MAQUINAS_POR_TIENDA)})
     SALIDA.parent.mkdir(exist_ok=True)
     SALIDA.write_text(json.dumps(filas, ensure_ascii=False), encoding="utf-8")
     print(f"{len(filas)} fichas exportadas a {SALIDA} ({clientes} clientes omitidos)")

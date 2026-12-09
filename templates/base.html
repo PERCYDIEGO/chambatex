@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="{% static 'vendor/phosphor/phosphor.css' %}?v={{ static_v.font_iconos }}">
 <link rel="stylesheet" href="{% static 'css/chambatex.css' %}?v={{ static_v.css }}">
 <link rel="stylesheet" href="{% static 'css/denim.css' %}?v={{ static_v.css }}">{# Claude 08-12-2026: rediseño denim aprobado por Percy #}
+<link rel="stylesheet" href="{% static 'css/cuenta_cta.css' %}?v={{ static_v.css }}">{# Claude 09-12-2026: botón Crear cuenta en la cabecera #}
 </head>
 <body data-autenticado="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-rol="{{ user.rol|default:'' }}" data-tiene-ficha="{% if user.is_authenticated and user.tiene_ficha_propia %}1{% else %}0{% endif %}" data-onboarding-journey="">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -81,7 +82,7 @@
         </div>
       </details>
       {% elif request.resolver_match.app_name != "cuentas" %}
-      {% block cabecera_cta %}<a class="btn" data-tour="entrar" href="{% url 'cuentas:entrar' %}?entrar=1&amp;next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-circle" aria-hidden="true"></i>Entrar</a>{% endblock %}
+      {% block cabecera_cta %}<a class="btn btn-primary" data-tour="crear-cuenta" aria-label="Crear cuenta gratis" href="{% url 'cuentas:registro' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-plus" aria-hidden="true"></i>Crear<span class="pub-aviso"> cuenta</span></a><a class="btn" data-tour="entrar" title="Entrar" href="{% url 'cuentas:entrar' %}?entrar=1&amp;next={{ request.get_full_path|urlencode }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="entrar-txt">Entrar</span></a>{% endblock %}
       {% endif %}
     </div>
   </div>

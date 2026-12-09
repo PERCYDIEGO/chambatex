@@ -423,3 +423,18 @@
   .arm-cta-btns .btn{flex:1 1 100%}
 }
 @media(prefers-reduced-motion:reduce){.arm-card,.arm-card-ver i{transition:none}.arm-card:hover{transform:none}}
+/* Armado: mini dibujo de la prenda en la tarjeta (Claude 09-12-2026; mismo dibujo que el plano de la ficha) */
+.arm-card-dib{width:68px;height:68px;padding:7px;border-radius:14px;position:relative;
+  background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent)}
+.arm-card-dib::after{content:"";position:absolute;inset:3px;border:1px dashed color-mix(in srgb,var(--den-hilo) 45%,transparent);border-radius:11px;pointer-events:none}
+.arm-mini{display:block;width:100%;height:auto;aspect-ratio:1/1}
+.arm-mini path{vector-effect:non-scaling-stroke} /* mismo grosor en todas las prendas, sea cual sea su tamaño */
+.arm-mini .m-body{fill:var(--surface);stroke:var(--accent);stroke-width:1.7px;stroke-linejoin:round}
+.arm-mini .m-seam{fill:none;stroke:color-mix(in srgb,var(--accent) 62%,var(--surface));stroke-width:1px;stroke-dasharray:2.5 2;stroke-linecap:round}
+.arm-mini .m-raya{fill:none;stroke:color-mix(in srgb,var(--accent) 62%,var(--surface));stroke-width:1px}
+.arm-mini .m-btn{fill:var(--accent)}
+.arm-card:hover .arm-card-dib{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+:root[data-theme="dark"] .arm-mini .m-body{fill:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+:root[data-theme="dark"] .arm-mini .m-seam,:root[data-theme="dark"] .arm-mini .m-raya{stroke:color-mix(in srgb,var(--accent) 75%,var(--surface))}
+@media(max-width:559px){.arm-card-dib{width:56px;height:56px;padding:4px}.arm-card-dib::after{display:none}
+  .arm-mini .m-seam{stroke-width:1.2px;stroke-dasharray:3 2.5}}

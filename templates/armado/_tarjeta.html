@@ -1,5 +1,5 @@
 {% load chambatex %}<article class="arm-card{% if p.con_tarifa and p.receta.tipo_fuente == 'tarifario' %} arm-card-real{% endif %}">
-  <div class="arm-card-ico" aria-hidden="true">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% else %}<i class="ph {{ p.icono|icono_op }}"></i>{% endif %}</div>
+  <div class="arm-card-ico{% if p.mini and not p.imagen %} arm-card-dib{% endif %}" aria-hidden="true">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% elif p.mini %}{{ p.mini }}{% else %}<i class="ph {{ p.icono|icono_op }}"></i>{% endif %}</div>
   <div class="arm-card-txt">
     <h3 class="arm-card-t"><a class="arm-card-a" href="{% url 'armado:detalle' p.codigo %}">{{ p.nombre_mostrar }}</a></h3>
     <p class="arm-card-meta"><span>{{ p.total_ops }} operaciones</span>{% if p.con_tarifa %}{% if p.receta.tipo_fuente == "tarifario" %}<span class="arm-tag arm-tag-real"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span>{% else %}<span class="arm-tag"><i class="ph ph-calculator" aria-hidden="true"></i>Estimado con tarifa real</span>{% endif %}{% endif %}</p>

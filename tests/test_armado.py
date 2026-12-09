@@ -117,6 +117,7 @@ class TarifarioArmadoTest(TestCase):
         self.assertContains(r, "Pantalón chino")
         self.assertContains(r, "Tarifario real de Lima")       # el polo es real
         self.assertContains(r, "Estimado con tarifa real")     # las demás se calculan y se dice
+        self.assertContains(r, 'class="arm-mini"', count=10)  # mini dibujo de cada prenda con tarifario (09-12-2026)
 
     def test_indice_estima_el_pedido(self):
         """Claude 09-12-2026: estimador prenda × cantidad (funciona sin JS) y llamado a pedir cotización."""
@@ -131,6 +132,22 @@ class TarifarioArmadoTest(TestCase):
             r = self.client.get(reverse("armado:index"), {"prenda": "no-existe", "cantidad": malo})
             self.assertEqual(r.status_code, 200)
             self.assertContains(r, 'id="arm-total"')
+
+    def test_mini_dibujo_distingue_prendas(self):
+        from armado.dibujo import mini_prenda
+        polo = mini_prenda("superior", {"manga-corta", "cuello-redondo"})
+        self.assertNotEqual(polo, mini_prenda("superior", {"manga-larga"}))
+        self.assertIn('aria-hidden="true"', polo)
+        self.assertIn('viewBox="10 -6', mini_prenda("superior", {"manga-larga", "capucha"}))
+        self.assertEqual(mini_prenda("raro<script>", set()), mini_prenda("superior", set()))   # lista blanca
+        camisa = mini_prenda("superior", {"cuello-camisero", "tapeta-pecho", "canesu"})
+        pique = mini_prenda("superior", {"cuello-camisero", "tapeta-pecho"})
+        self.assertEqual(camisa.count("m-btn"), 4); self.assertEqual(pique.count("m-btn"), 2)
+        dib = {c: mini_prenda("pantalon", z) for c, z in {
+            "jean": {"bolsillo-monedero", "bragueta", "canesu"}, "jogger": {"jareta", "puno"},
+            "vestir": {"bolsillo-welt", "pinzas", "bragueta"}, "chino": {"bolsillo-welt", "pinzas", "bolsillo-monedero"}}.items()}
+        self.assertEqual(len(set(dib.values())), 4)                       # los 4 pantalones se ven distintos
+        self.assertNotEqual(mini_prenda("short", {"elastico"}), mini_prenda("short", {"bolsillo"}))  # bóxer ≠ bermuda
 
     def test_publicar_pedido_viene_llenado_desde_armado(self):
         u = self._usuario(); u.celular_verificado = True; u.rol = "cliente"; u.save()

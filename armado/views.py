@@ -19,6 +19,8 @@ from avisos.views import RE_CELULAR, RE_CELULAR_CORTO
 
 from sitio.limites import excede_usuario
 
+from .dibujo import mini_prenda
+
 from .models import (PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion,
                      ComentarioArmado, ReaccionArmado)
 
@@ -49,12 +51,17 @@ class ArmadoIndexView(View):
         ).order_by('orden', 'prenda_catalogo__nombre')
 
         prendas = list(prendas)
-        con_tarifa = set(RecetaOperacion.objects.filter(precio__isnull=False)
-                         .values_list('receta__prenda_id', flat=True).distinct())
+        # Claude 09-12-2026: una sola consulta da qué prendas tienen tarifario y las zonas para su mini dibujo
+        zonas = {}
+        for pid, zona in (RecetaOperacion.objects.filter(precio__isnull=False)
+                          .values_list('receta__prenda_id', 'zona').distinct()):
+            zonas.setdefault(pid, set()).add(zona)
+        con_tarifa = set(zonas)
         for prenda in prendas:
             prenda.con_tarifa = prenda.id in con_tarifa
         prendas.sort(key=lambda x: (not x.con_tarifa, x.orden))
         for prenda in prendas:
+            prenda.mini = mini_prenda(prenda.silueta, zonas[prenda.id]) if prenda.id in zonas else None
             receta = getattr(prenda, 'receta', None)
             if receta:
                 prenda.total_ops = receta.total_operaciones

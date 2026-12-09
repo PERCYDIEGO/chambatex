@@ -1,27 +1,15 @@
-{% load chambatex %}<article class="card armado-card">
-  <div class="card-body">
-    {% if p.imagen %}
-    <div class="card-imagen"><img src="{{ p.imagen.url }}" alt="{{ p.nombre_mostrar }}" loading="lazy"></div>
-    {% endif %}
-    <div class="card-row">
-      <h3 class="card-title">{{ p.nombre_mostrar }}</h3>
-      <span class="badge badge-neutro" style="white-space:nowrap">{{ p.total_ops }} operaciones</span>
-    </div>
-    {% if p.costo_total %}
-    <div class="ficha-actividad">
-      <i class="ph ph-currency-circle" aria-hidden="true"></i>
-      {% if p.con_tarifa %}<b class="price-range badge-dinero">{{ p.costo_total|soles }}</b><span class="small muted">por prenda</span>
-      {% else %}<b class="price-range">{{ p.costo_total|soles }}</b><span class="small muted">maquila referencial</span>{% endif %}
-    </div>
-    {% endif %}
-    {% if p.con_tarifa %}
-    <p style="margin-top:6px">{% if p.receta.tipo_fuente == "tarifario" %}<span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span>{% else %}<span class="badge badge-warn"><i class="ph ph-calculator" aria-hidden="true"></i>Calculado</span>{% endif %}</p>
-    {% endif %}
-    <div class="card-chips" style="margin-top:8px">
-      <a class="chip" href="{% url 'armado:detalle' p.codigo %}"><i class="ph ph-list-numbers" aria-hidden="true"></i>{% if p.con_tarifa %}Ver y opinar{% else %}Ver detalle{% endif %}<span class="sr-only"> sobre {{ p.nombre_mostrar }}</span></a>
-      {% if p.receta %}
-      <a class="chip" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora<span class="sr-only"> de {{ p.nombre_mostrar }}</span></a>
-      {% endif %}
-    </div>
+{% load chambatex %}<article class="arm-card{% if p.con_tarifa and p.receta.tipo_fuente == 'tarifario' %} arm-card-real{% endif %}">
+  <div class="arm-card-ico" aria-hidden="true">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% else %}<i class="ph {{ p.icono|icono_op }}"></i>{% endif %}</div>
+  <div class="arm-card-txt">
+    <h3 class="arm-card-t"><a class="arm-card-a" href="{% url 'armado:detalle' p.codigo %}">{{ p.nombre_mostrar }}</a></h3>
+    <p class="arm-card-meta"><span>{{ p.total_ops }} operaciones</span>{% if p.con_tarifa %}{% if p.receta.tipo_fuente == "tarifario" %}<span class="arm-tag arm-tag-real"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span>{% else %}<span class="arm-tag"><i class="ph ph-calculator" aria-hidden="true"></i>Estimado con tarifa real</span>{% endif %}{% endif %}</p>
+  </div>
+  {% if p.costo_total %}
+  <p class="arm-card-precio"><b>{{ p.costo_total|soles }}</b><span>{% if p.con_tarifa %}por prenda{% else %}maquila ref.{% endif %}</span></p>
+  {% endif %}
+  <div class="arm-card-acc">
+    <span class="arm-card-ver" aria-hidden="true">{% if p.con_tarifa %}Ver paso a paso{% else %}Ver detalle{% endif %}<i class="ph ph-arrow-right"></i></span>
+    {% if p.con_tarifa and p.costo_total %}<button type="button" class="arm-card-sec" data-arm-elegir="{{ p.codigo }}" hidden><i class="ph ph-calculator" aria-hidden="true"></i>Calcular<span class="sr-only"> pedido de {{ p.nombre_mostrar }}</span></button>
+    {% elif p.receta %}<a class="arm-card-sec" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora<span class="sr-only"> de {{ p.nombre_mostrar }}</span></a>{% endif %}
   </div>
 </article>

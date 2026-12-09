@@ -335,6 +335,21 @@ def _oferta(request):
     return None
 
 
+def _llenar_desde_armado(form, codigo, cantidad):
+    """Prellena el pedido con la prenda y la cantidad que la persona acaba de calcular en /armado/."""
+    from armado.models import PrendaArmado
+    from armado.views import _cantidad
+    prenda = PrendaArmado.objects.filter(codigo=str(codigo)[:60], activa=True).select_related("prenda_catalogo").first()
+    if not prenda:
+        return
+    n = _cantidad(cantidad)
+    nombre = prenda.nombre_mostrar
+    form.fields["titulo"].initial = f"Busco taller para coser {n:,} {nombre[:1].lower() + nombre[1:]}"[:90]
+    form.fields["detalle"].initial = f"Cantidad: {n:,} prendas ({nombre}). Necesito el servicio de costura."
+    if prenda.prenda_catalogo_id and "prenda" in form.fields:
+        form.fields["prenda"].initial = prenda.prenda_catalogo_id
+
+
 @login_required
 def nuevo(request):
     """Publicar aviso(s). Si viene 'lote' en POST, crea múltiples avisos (una prenda = un aviso)."""
@@ -351,6 +366,8 @@ def nuevo(request):
         form.fields["tipo"].initial = pedido
     if request.method == "GET" and request.GET.get("categoria") in Aviso.Categoria.values:  # «Vender mi máquina»
         form.fields["categoria"].initial = request.GET["categoria"]
+    if request.method == "GET" and request.GET.get("armado"):  # Claude 09-12-2026: viene del estimador de /armado/
+        _llenar_desde_armado(form, request.GET.get("armado"), request.GET.get("cantidad"))
 
     if request.method == "POST":
         if "lote" in request.POST:  # flujo multi-aviso: checklist de prendas

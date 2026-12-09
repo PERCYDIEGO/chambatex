@@ -116,7 +116,29 @@ class TarifarioArmadoTest(TestCase):
         self.assertContains(r, "Precio de taller por operación")
         self.assertContains(r, "Pantalón chino")
         self.assertContains(r, "Tarifario real de Lima")       # el polo es real
-        self.assertContains(r, "Calculado")                    # las demás se calculan y se dice
+        self.assertContains(r, "Estimado con tarifa real")     # las demás se calculan y se dice
+
+    def test_indice_estima_el_pedido(self):
+        """Claude 09-12-2026: estimador prenda × cantidad (funciona sin JS) y llamado a pedir cotización."""
+        r = self.client.get(reverse("armado:index"), {"prenda": "polo-basico", "cantidad": "2,000"})
+        self.assertContains(r, "S/ 5,000.00")                  # 2.50 × 2,000
+        self.assertContains(r, "?tipo=taller&amp;armado=polo-basico&amp;cantidad=2000")  # pedido ya llenado
+        self.assertContains(r, "2,000 prendas")
+        self.assertContains(r, 'id="arm-aviso" hidden')         # 2,000 ≥ 1,000: sin aviso de pedido chico
+        r = self.client.get(reverse("armado:index"), {"prenda": "polo-basico", "cantidad": "200"})
+        self.assertNotContains(r, 'id="arm-aviso" hidden')      # menos de 1,000: avisa que el taller cobra más
+        for malo in ("abc", "-5", "", "99999999"):             # entradas raras no rompen la página
+            r = self.client.get(reverse("armado:index"), {"prenda": "no-existe", "cantidad": malo})
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, 'id="arm-total"')
+
+    def test_publicar_pedido_viene_llenado_desde_armado(self):
+        u = self._usuario(); u.celular_verificado = True; u.rol = "cliente"; u.save()
+        self.client.force_login(u)
+        r = self.client.get(reverse("avisos:nuevo"), {"tipo": "taller", "armado": "pantalon-chino", "cantidad": "2500"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Busco taller para coser 2,500 pantalón chino")
+        self.assertContains(r, "Cantidad: 2,500 prendas")
 
     def test_comentar_y_reaccionar_piden_cuenta(self):
         r = self.client.post(reverse("armado:comentar", args=["polo-basico"]), {"texto": "Cobro 2.80"})

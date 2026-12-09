@@ -324,3 +324,102 @@
 .toast .cerrar,.toast form{flex:none;margin-top:-10px}
 .toast .cerrar{border-radius:12px}
 .toast-js{padding-right:18px}
+
+/* ===== Armado: portada (Claude 09-12-2026) — ¿cuánto me cuesta coser mi prenda? → ¿quién me la cose? ===== */
+.arm-hero{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;margin:16px 0 8px;padding:44px;
+  border-radius:28px;color:#fff;isolation:isolate;overflow:hidden;background-color:var(--den-fondo);
+  background-image:var(--den-grano),radial-gradient(120% 90% at 90% 0%,rgb(255 255 255/.14),transparent 55%),var(--den-sarga)}
+.arm-hero::before{content:"";position:absolute;inset:12px;border:2px dashed var(--den-hilo);border-radius:20px;opacity:.85;pointer-events:none;z-index:-1}
+.arm-eyebrow{color:#fff}.arm-eyebrow i{color:var(--den-hilo)}
+.arm-hero :focus-visible{outline-color:var(--den-hilo)}.arm-est :focus-visible{outline-color:var(--accent)}
+.arm-hero h1{font:800 clamp(28px,4.2vw,46px)/1.08 var(--f-head);letter-spacing:-.02em;margin:10px 0 12px;color:#fff;text-wrap:balance}
+.arm-lead{margin:0;font-size:17px;line-height:1.5;color:rgb(255 255 255/.88);max-width:46ch}
+.arm-datos{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
+.arm-datos li{display:flex;align-items:center;gap:8px;font-size:15px;color:#fff}
+.arm-datos i{color:var(--den-hilo);font-size:18px}
+.arm-est{background:var(--surface);color:var(--text);border-radius:18px;padding:20px;box-shadow:var(--den-sombra-alta);display:grid;gap:14px}
+.arm-est-t{display:flex;align-items:center;gap:8px;margin:0;font:700 19px/1.2 var(--f-head)}
+.arm-est-t i{color:var(--accent)}
+.arm-est-campos{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.arm-campo{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--text-2)}
+.arm-campo select,.arm-campo input{min-height:48px;width:100%;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r-md);
+  background:var(--surface);color:var(--text);font:600 16px var(--f-body)}
+.arm-campo select:focus-visible,.arm-campo input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.arm-est-res{display:grid;gap:2px;padding:14px 16px;border-radius:14px;background:var(--den-papel);color:var(--den-papel-fg)}
+.arm-est-lbl{font-size:14px;font-weight:600}
+.arm-est-total{font:800 clamp(30px,4vw,38px)/1.1 var(--f-head);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.arm-est-det{font-size:14px;font-variant-numeric:tabular-nums}
+.arm-est-acc{display:grid;gap:10px;justify-items:center}
+.arm-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--accent);text-underline-offset:3px}
+.arm-est-nota{margin:-4px 0 0;font-size:13px;color:var(--text-2);text-align:center}
+.arm-est-aviso{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:13px;font-weight:600;line-height:1.4}
+.arm-est-aviso[hidden]{display:none}.arm-est-aviso i{font-size:16px;margin-top:1px;flex:none}
+.arm-est-ref{margin-top:6px;font-size:12.5px;opacity:.85}
+
+.arm-sect{border-top:0;padding-top:40px}
+.arm-sect-head{margin-bottom:18px}.arm-sect-head h2{margin-bottom:6px;font:800 clamp(24px,2.6vw,28px)/1.15 var(--f-head);letter-spacing:-.01em}
+.arm-sect-head p{margin:0;max-width:72ch;font-size:15px;color:var(--text-2);line-height:1.5}
+.arm-sect-head .arm-fuente{margin-top:10px;font-size:14px;line-height:2}
+.arm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.arm-card{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"ico txt" "precio precio" "acc acc";gap:12px 14px;
+  padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-sm);transition:transform .15s,box-shadow .15s,border-color .15s}
+.arm-card:hover{transform:translateY(-2px);box-shadow:var(--den-sombra);border-color:color-mix(in srgb,var(--accent) 40%,var(--border))}
+.arm-card:has(.arm-card-a:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.arm-card-real{border-color:color-mix(in srgb,var(--den-verif) 45%,var(--border))}
+.arm-card-ico{grid-area:ico;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;overflow:hidden;
+  background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);font-size:30px}
+.arm-card-ico img{width:100%;height:100%;object-fit:cover}
+.arm-card-txt{grid-area:txt;min-width:0;align-self:center}
+.arm-card-t{margin:0;font:700 17px/1.25 var(--f-head)}
+.arm-card-a{color:var(--text);text-decoration:none}
+.arm-card-a::after{content:"";position:absolute;inset:0;border-radius:16px} /* toda la tarjeta abre el paso a paso */
+.arm-card-a:focus-visible{outline:none}
+.arm-card-meta{margin:4px 0 0;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.arm-tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;
+  background:var(--surface-2);color:var(--text-2);white-space:nowrap}
+.arm-tag-real{background:color-mix(in srgb,var(--den-verif) 14%,var(--surface));color:#17633B}
+:root[data-theme="dark"] .arm-tag-real{color:#5CC88C}
+.arm-card-precio{grid-area:precio;margin:0;display:flex;align-items:baseline;gap:6px;align-self:end}
+.arm-card-precio b{font:800 28px/1 var(--f-head);font-variant-numeric:tabular-nums;color:var(--text)}
+.arm-card-precio span{font-size:14px;color:var(--text-2)}
+.arm-card-acc{grid-area:acc;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px dashed var(--border-strong)}
+.arm-card-ver{display:inline-flex;white-space:nowrap;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--accent)}
+.arm-card:hover .arm-card-ver i{transform:translateX(3px)}.arm-card-ver i{transition:transform .15s}
+.arm-card-sec{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;
+  border:1px solid transparent;background:var(--surface-2);color:var(--text-2);font:600 14px var(--f-body);cursor:pointer;text-decoration:none;white-space:nowrap}
+.arm-card-sec:hover{border-color:var(--accent);color:var(--accent)}
+.arm-card-sec:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.arm-card-sec[hidden]{display:none}
+.arm-fuente{margin:16px 0 0;line-height:2}
+
+.arm-cta{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:16px 0 32px}
+.arm-cta-item{display:flex;gap:16px;padding:24px;border-radius:20px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.arm-cta-item>i{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:28px;
+  background:color-mix(in srgb,var(--den-hilo) 22%,var(--surface));color:#8A5A06}
+.arm-cta-item h2{margin:0 0 6px;font:700 20px/1.25 var(--f-head);text-wrap:balance}
+.arm-cta-item p{margin:0;color:var(--text-2);line-height:1.5}
+.arm-cta-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.arm-cta-taller{background:var(--surface-2)}
+.arm-cta-taller>i{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+:root[data-theme="dark"] .arm-cta-item>i{color:var(--den-hilo)}
+
+@media(max-width:899px){
+  .arm-hero{grid-template-columns:1fr;padding:28px 22px 22px;gap:22px}
+  .arm-cta{grid-template-columns:1fr}
+}
+@media(max-width:559px){
+  .arm-hero{margin-top:8px;border-radius:20px;padding:24px 16px 16px}
+  .arm-hero::before{inset:7px;border-radius:15px}
+  .arm-lead{font-size:16px}
+  .arm-est{padding:16px;border-radius:16px}
+  .arm-grid{grid-template-columns:1fr;gap:10px}
+  /* celular: fila compacta — dibujo · nombre · precio a la derecha */
+  .arm-card{grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;grid-template-areas:"ico txt precio" "acc acc acc";padding:14px;gap:10px 12px}
+  .arm-card-ico{width:44px;height:44px;font-size:26px;border-radius:12px}
+  .arm-card-precio{flex-direction:column;align-items:flex-end;gap:2px;align-self:center}
+  .arm-card-precio b{font-size:22px}.arm-card-precio span{font-size:12px}
+  .arm-card-acc{padding-top:10px}
+  .arm-cta-item{flex-direction:column;gap:12px;padding:20px}
+  .arm-cta-btns .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){.arm-card,.arm-card-ver i{transition:none}.arm-card:hover{transform:none}}

@@ -23,6 +23,23 @@ from .models import (PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacio
                      ComentarioArmado, ReaccionArmado)
 
 
+PEDIDO_REFERENCIA = 1000  # los precios del tarifario valen para pedidos de 1,000 prendas a más
+
+
+def _cantidad(valor, defecto=PEDIDO_REFERENCIA):
+    """Cantidad del estimador: acepta «2,500», «2.5e3», «-5», «abc»… y siempre devuelve 1..1,000,000 (igual que el JS)."""
+    try:
+        n = round(float(str(valor or '').replace(',', '').strip()))
+    except (ValueError, OverflowError):
+        return defecto
+    return max(1, min(n, 1_000_000))
+
+
+def _url_cotizar(codigo, cantidad):
+    """Publicar pedido ya llenado con la prenda y la cantidad del estimador (avisos.nuevo lee armado= y cantidad=)."""
+    return f"{reverse('avisos:nuevo')}?tipo=taller&armado={quote(codigo)}&cantidad={cantidad}"
+
+
 class ArmadoIndexView(View):
     """Lista todas las prendas con armado disponible."""
 
@@ -47,10 +64,25 @@ class ArmadoIndexView(View):
                 prenda.total_ops = 0
                 prenda.costo_total = 0
 
+        con_precio = [p for p in prendas if p.con_tarifa]
+        # Claude 09-12-2026: estimador «¿cuánto me cuesta mi pedido?» (prenda × cantidad). Se calcula aquí para que
+        # funcione sin JavaScript (formulario GET); el JS de la plantilla lo actualiza al instante.
+        elegibles = [p for p in con_precio if p.costo_total]
+        est = None
+        if elegibles:
+            elegida = next((p for p in elegibles if p.codigo == request.GET.get('prenda')), elegibles[0])
+            cantidad = _cantidad(request.GET.get('cantidad'))
+            est = {'prenda': elegida, 'cantidad': cantidad, 'cantidad_txt': f"{cantidad:,}",
+                   'total': round(elegida.costo_total * cantidad, 2), 'minimo': PEDIDO_REFERENCIA,
+                   'cotizar': _url_cotizar(elegida.codigo, cantidad)}
+
         return render(request, 'armado/index.html', {
             'prendas': prendas,
-            'con_precio': [p for p in prendas if p.con_tarifa],
+            'con_precio': con_precio,
             'referencia': [p for p in prendas if not p.con_tarifa],
+            'elegibles': elegibles,
+            'est': est,
+            'est_precios': {p.codigo: round(p.costo_total, 2) for p in elegibles},
             'title': 'Armado de prendas',
         })
 

@@ -63,3 +63,43 @@ class AvisosSeoPorTipoTests(TestCase):
         r = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina"})
         self.assertContains(r, "Máquinas de coser industriales en venta")
         self.assertContains(r, "?tipo=venta&amp;categoria=maquina")
+
+
+class FiltroGruposMaquinaTests(TestCase):
+    """Percy 09-12-2026: «Recta» filtra (antes mostraba todo) y se despliega en mecánica / automática."""
+    def setUp(self):
+        from directorio.models import TipoMaquina
+        zona = Zona.objects.filter(activo=True).first()
+        u = Usuario.objects.create_user("955000951", "Vende Uno", rol="taller", celular_verificado=True)
+        self.auto = Aviso.objects.create(autor=u, tipo="venta", categoria="maquina", titulo="Recta Jack A4", detalle="x",
+                                         zona=zona, tipo_maquina=TipoMaquina.objects.get(slug="recta-automatica"))
+        self.meca = Aviso.objects.create(autor=u, tipo="venta", categoria="maquina", titulo="Recta Juki", detalle="x",
+                                         zona=zona, tipo_maquina=TipoMaquina.objects.get(slug="recta-mecanica"))
+        self.reme = Aviso.objects.create(autor=u, tipo="venta", categoria="maquina", titulo="Remalladora", detalle="x",
+                                         zona=zona, tipo_maquina=TipoMaquina.objects.get(slug="remalladora-4-hilos"))
+
+    def test_padre_filtra_a_sus_hijos(self):
+        r = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina", "tipo_maquina": "recta"})
+        self.assertContains(r, f"/avisos/{self.auto.pk}/")
+        self.assertContains(r, f"/avisos/{self.meca.pk}/")
+        self.assertNotContains(r, f"/avisos/{self.reme.pk}/")
+
+    def test_grupo_desplegable(self):
+        html = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina"}).content.decode()
+        self.assertIn('class="opcion-abrir" data-grupo="tipo_maquina-recta" aria-expanded="false"', html)
+        self.assertRegex(html, r'data-padre="tipo_maquina-recta" hidden')
+        html = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina", "tipo_maquina": "recta-mecanica"}).content.decode()
+        self.assertIn('data-grupo="tipo_maquina-recta" aria-expanded="true"', html)
+        self.assertNotRegex(html, r'data-padre="tipo_maquina-recta" hidden')
+
+    def test_sin_decir_los_hilos(self):
+        from directorio.models import TipoMaquina
+        sin = Aviso.objects.create(autor=self.auto.autor, tipo="venta", categoria="maquina", titulo="Remalladora Siruba",
+                                   detalle="x", zona=self.auto.zona, tipo_maquina=TipoMaquina.objects.get(slug="remalladora"))
+        html = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina"}).content.decode()
+        self.assertIn('value="remalladora~solo"', html)
+        self.assertIn("Sin decir los hilos", html)
+        r = self.client.get("/avisos/", {"tipo": "venta", "categoria": "maquina", "tipo_maquina": "remalladora~solo"})
+        self.assertContains(r, f"/avisos/{sin.pk}/")
+        self.assertNotContains(r, f"/avisos/{self.reme.pk}/")
+        self.assertContains(r, "Remalladora (sin decir los hilos)")

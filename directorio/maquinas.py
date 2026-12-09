@@ -62,9 +62,15 @@ _TIPOS_RE = [
                          r"\bs ?-?7[23]00|\bdl ?-?7[23]00|\bgc ?-?69[01]0 ?-?d"),
     ("recta-electronica", r"(recta|plana)\w*.{0,60}(electronic|ahorrad|servo|motor directo|direct drive|silencios)"),
     ("recta-mecanica", r"(recta|plana)\w*.{0,40}(mecanic|embrague|clutch)"),
-    ("recta", r"\brectas?\b|\bplanas?\b|\b(1|una) aguja\b"),
+    ("recta", r"\brectas?\b|\bplanas?\b|\b(1|una) aguja\b|\bddl ?-?\d{3,4}|\bdl ?-?7[02]00|\bjk ?-?8558|\bs ?-?7[23]00\b"),
 ]
 _TIPOS_RE = [(s, re.compile(p)) for s, p in _TIPOS_RE]
+# copiadas de hipertex-avisos/maquinas_valoracion.py (RE_AUTO / RE_MECA) para que ChambaTex y Hipertex cuenten igual
+_RE_AUTO_TXT = re.compile(r"automatic|electronic|computarizad|digital|programable|mecatronic|direct ?drive|"
+                          r"cort[ae]s? ?hilos?|cortador(a)? de hilo|remate automatico|levanta(prensa| prensa)\w* automatic|"
+                          r"motor (incorporado|integrado|directo)|pantalla|panel tactil|"
+                          r"\bddl ?-?(9000|8000|7000|900)\b|\bdl ?-?7[02]00|\bjack ?a ?([2-9]|1[0-2])\b|\bjack ?f[45]\b|\bs ?-?7[23]00")
+_RE_MECA_TXT = re.compile(r"mecanic|embrague|clutch|motor normal|tradicional|a pedal|de pedal|\bddl ?-?(8700|5550)\b|\b8558\b")
 # dónde empieza el texto fijo del vendedor (su catálogo), ya en minúsculas y sin tildes: ver _sin_catalogo()
 _RE_CATALOGO = re.compile(r"compra y venta|compramos y vendemos|venta y compra|venta de maquinas|todo tipo de maquinas?|"
                           r"todas las marcas|tambien (tenemos|vendemos|contamos|reparamos|compramos)|contamos con|"
@@ -72,7 +78,8 @@ _RE_CATALOGO = re.compile(r"compra y venta|compramos y vendemos|venta y compra|v
                           r"mantenimiento y reparacion|ofrecemos|trabajamos (con|todas)|visitanos|visitenos")
 # si un texto nombra un subtipo, no se agrega también su padre genérico
 _PADRE_DE = {"recta-automatica": "recta", "recta-electronica": "recta", "recta-mecanica": "recta",
-             "remalladora-3-hilos": "remalladora", "remalladora-4-hilos": "remalladora", "remalladora-5-hilos": "remalladora"}
+             "remalladora-3-hilos": "remalladora", "remalladora-4-hilos": "remalladora", "remalladora-5-hilos": "remalladora",
+             "cortadora-circular": "cortadora", "cortadora-vertical": "cortadora"}
 
 _RE_COMPRA = re.compile(r"\b(busco|compro|necesito comprar|quiero comprar|alguien que (tenga|venda)|quien (tenga|venda))\b")
 _RE_VENTA = re.compile(r"\b(vendo|se vende|remato|venta de|en venta|liquido|ocasion|oferta)\b")
@@ -118,6 +125,13 @@ def clasificar(texto):
             tipos.append(slug)
             donde[slug] = m.start()
     tipos = [s for s in tipos if s not in {_PADRE_DE[h] for h in tipos if h in _PADRE_DE}]
+    # Percy 09-12-2026 («tengo 62 Juki automáticas en Hipertex»): misma regla que Hipertex (maquinas_valoracion.clase_de):
+    # si el anuncio es de una recta y en cualquier parte dice automática/electrónica/digital/motor incorporado/corta hilo…
+    # (o nombra un modelo automático) es automática, salvo que también diga mecánica.
+    solo_rectas = tipos and all(x.startswith("recta") or x == "repuestos-y-motores" for x in tipos)
+    if solo_rectas and "recta-automatica" not in tipos and _RE_AUTO_TXT.search(t_tipos) and not _RE_MECA_TXT.search(t_tipos):
+        tipos = ["recta-automatica" if x.startswith("recta") else x for x in tipos]
+        donde.setdefault("recta-automatica", 0)
     # Percy 09-12-2026: «o es mecánica o es automática, pero en el grupo de rectas». La electrónica/ahorradora va con
     # las automáticas y la recta que no dice nada es mecánica (antes quedaba como «Recta» suelta: 114 de 156).
     tipos = ["recta-automatica" if s == "recta-electronica" else "recta-mecanica" if s == "recta" else s for s in tipos]

@@ -789,3 +789,19 @@ main:has(.vis-invita) .vis-sec{max-width:880px}
 .vis-meta-premio{color:var(--text)}
 :root:not([data-theme="dark"]) :is(.vis-h2>i,.vis-ico-oro,.vis-meta-premio i){color:#8A5E14}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.vis-h2>i,.vis-ico-oro,.vis-meta-premio i){color:var(--den-hilo)}}
+
+/* Percy 09-12-2026: grupos desplegables en Tipo de máquina («Recta» → mecánica / automática) */
+.opcion-grupo{display:flex;align-items:center}
+.opcion-grupo>.opcion{flex:1;min-width:0}
+.opcion-abrir{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--text-2);border-radius:12px;cursor:pointer}
+.opcion-abrir:hover{background:var(--surface-2);color:var(--text)}
+.opcion-abrir:focus-visible{outline:3px solid var(--focus,#2E3D8F);outline-offset:-2px}
+.opcion-abrir i{font-size:18px;transition:transform .18s ease}
+.opcion-abrir[aria-expanded="true"] i{transform:rotate(180deg)}
+.filtros-grupo .opcion-hija[hidden]{display:none}
+.filtros-grupo .opcion-hija{border-left:2px dashed var(--den-hilo);margin-left:16px;padding-left:14px}
+@media (prefers-reduced-motion: reduce){.opcion-abrir i{transition:none}}
+.opcion-abrir{width:40px}
+.lista-larga:has(.opcion-grupo)>.opcion{padding-right:40px}           /* números alineados con los de los grupos */
+.lista-larga:has(.opcion-grupo) .opcion-txt{overflow-wrap:normal;word-break:normal;hyphens:manual;min-width:0}
+.lista-larga:has(.opcion-grupo) .opcion{gap:10px}

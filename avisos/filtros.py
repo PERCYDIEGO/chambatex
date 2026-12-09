@@ -70,6 +70,9 @@ def varias(clave):
     return clave != "fecha" and GRUPOS[clave][3]
 
 
+SOLO = "~solo"  # Percy 09-12-2026: «Remalladora» sin decir los hilos (dentro del grupo)
+
+
 def _existe(clave, valor):
     """Council QA 07-12-2026: solo valores reales (si no, la URL pinta texto ajeno como chip: «Zona: Escribe al 9…»)."""
     if clave == "fecha":
@@ -88,6 +91,9 @@ def _existe(clave, valor):
     if clave == "sabe":
         from directorio.models import Especialidad
         return Especialidad.objects.filter(slug=valor).exists()
+    if clave == "tipo_maquina":  # Percy 09-12-2026: «Recta» ya no tiene avisos propios (todos en sus hijos) y no filtraba
+        from directorio.models import TipoMaquina
+        return TipoMaquina.objects.filter(slug=valor.removesuffix(SOLO)).exists()
     return Aviso.objects.filter(**{GRUPOS[clave][1]: valor}).exists()
 
 
@@ -121,8 +127,10 @@ def _filtrar(qs, clave, valores):
         desde = _desde(valores[0])
         return qs.filter(creado__gte=desde) if desde else qs
     campo = GRUPOS[clave][1]
-    if clave == "tipo_maquina":  # «Recta» trae a sus hijos (recta automática, electrónica…)
-        return qs.filter(Q(tipo_maquina__slug__in=valores) | Q(tipo_maquina__padre__slug__in=valores))
+    if clave == "tipo_maquina":  # «Recta» trae a sus hijos (recta automática, electrónica…); «remalladora~solo» = sin variante
+        solos = [v.removesuffix(SOLO) for v in valores if v.endswith(SOLO)]
+        padres = [v for v in valores if not v.endswith(SOLO)]
+        return qs.filter(Q(tipo_maquina__slug__in=padres) | Q(tipo_maquina__padre__slug__in=padres) | Q(tipo_maquina__slug__in=solos))
     if clave == "oficio":
         return qs.filter(_q_oficio(valores)).distinct()
     if clave == "sabe":  # oficio principal u otro oficio que también hace
@@ -278,10 +286,23 @@ def grupos(base, get, tipo):
         ordenadas = sorted(cuenta.items(), key=lambda x: (-x[1], str(nombres.get(x[0], x[0]))))
         opciones = []
         for v, n in ordenadas:
-            opciones.append({"valor": v, "etiqueta": nombres.get(v, v), "n": n, "activa": v in activos})
-            for h, nh in sorted(hijos.get(v, {}).items(), key=lambda x: (-x[1], nombres.get(x[0], x[0]))):
-                opciones.append({"valor": h, "etiqueta": nombres.get(h, h), "n": nh, "activa": h in activos, "hija": True,
-                                 "padre_etiqueta": nombres.get(v, v)})
+            # Percy 09-12-2026: grupo desplegable («Recta» → mecánica / automática); abierto si él o una variante está marcada
+            sub = sorted(hijos.get(v, {}).items(), key=lambda x: (-x[1], nombres.get(x[0], x[0])))
+            abierto = v in activos or any(h in activos for h, _ in sub)
+            opciones.append({"valor": v, "etiqueta": nombres.get(v, v), "n": n, "activa": v in activos,
+                             "grupo": bool(sub), "abierto": abierto})
+            resto = n - sum(nh for _, nh in sub)
+            if sub and (resto > 0 or v + SOLO in activos):  # los que no dicen la variante: el grupo cuadra sin inventar
+                sub = sub + [(v + SOLO, resto)]
+                nombres[v + SOLO] = "Sin decir los hilos" if v == "remalladora" else "Sin decir cuál"
+                abierto = abierto or v + SOLO in activos
+                opciones[-1]["abierto"] = abierto
+            def corta(h, padre=nombres.get(v, v)):  # dentro del grupo: «4 hilos (mellicera)», no «Remalladora 4 hilos…»
+                e = nombres.get(h, h)
+                return (e[len(padre):].strip()[:1].upper() + e[len(padre):].strip()[1:]) if e.lower().startswith(padre.lower() + " ") else e
+            for h, nh in sub:
+                opciones.append({"valor": h, "etiqueta": corta(h), "completa": nombres.get(h, h), "n": nh, "activa": h in activos, "hija": True,
+                                 "padre_etiqueta": nombres.get(v, v), "padre": v, "abierto": abierto})
         padres, padre_extra = -1, False
         for o in opciones:  # se pliega por tipo principal: las variantes siguen a su padre (no empujan a Recubridora)
             padres += 0 if o.get("hija") else 1
@@ -312,6 +333,8 @@ def chips(gr, get):
             def igual(k, v):  # ?marca=juki también se quita con el chip «Juki»
                 return k == g["clave"] and (v.strip().title() if k == "marca" else v) == o["valor"]
             resto = [(k, v) for k in get for v in get.getlist(k) if k not in ("pagina", "conteo") and not igual(k, v)]
-            salida.append({"clave": g["clave"], "valor": o["valor"], "texto": f"{g['titulo']}: {o['etiqueta']}",
+            etiqueta = (f"{o['padre_etiqueta']} ({o['etiqueta'].lower()})" if str(o["valor"]).endswith(SOLO)
+                        else o.get("completa") or o["etiqueta"])
+            salida.append({"clave": g["clave"], "valor": o["valor"], "texto": f"{g['titulo']}: {etiqueta}",
                            "quitar": "?" + urlencode(resto)})
     return salida

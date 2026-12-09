@@ -1,15 +1,11 @@
-{% load chambatex %}<article class="arm-card{% if p.con_tarifa and p.receta.tipo_fuente == 'tarifario' %} arm-card-real{% endif %}">
-  <div class="arm-card-ico{% if p.mini and not p.imagen %} arm-card-dib{% endif %}" aria-hidden="true">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% elif p.mini %}{{ p.mini }}{% else %}<i class="ph {{ p.icono|icono_op }}"></i>{% endif %}</div>
-  <div class="arm-card-txt">
+{% load chambatex %}{# Claude 09-12-2026: modelo «Molde» elegido por Percy: dibujo sobre papel de molde y precio en cinta métrica #}
+<article class="arm-card arm-molde{% if not p.mini and not p.imagen %} arm-molde-ref{% endif %}{% if p.con_tarifa and p.receta.tipo_fuente == 'tarifario' %} arm-card-real{% endif %}">
+  <div class="arm-molde-img" aria-hidden="true">{% if p.imagen %}<img src="{{ p.imagen.url }}" alt="" loading="lazy">{% elif p.mini %}{{ p.mini }}{% else %}<i class="ph {{ p.icono|icono_op }}"></i>{% endif %}</div>
+  <div class="arm-molde-t">
     <h3 class="arm-card-t"><a class="arm-card-a" href="{% url 'armado:detalle' p.codigo %}">{{ p.nombre_mostrar }}</a></h3>
-    <p class="arm-card-meta"><span>{{ p.total_ops }} operaciones</span>{% if p.con_tarifa %}{% if p.receta.tipo_fuente == "tarifario" %}<span class="arm-tag arm-tag-real"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span>{% else %}<span class="arm-tag"><i class="ph ph-calculator" aria-hidden="true"></i>Estimado con tarifa real</span>{% endif %}{% endif %}</p>
+    <p>{{ p.total_ops }} operaciones</p>
   </div>
-  {% if p.costo_total %}
-  <p class="arm-card-precio"><b>{{ p.costo_total|soles }}</b><span>{% if p.con_tarifa %}por prenda{% else %}maquila ref.{% endif %}</span></p>
-  {% endif %}
-  <div class="arm-card-acc">
-    <span class="arm-card-ver" aria-hidden="true">{% if p.con_tarifa %}Ver paso a paso{% else %}Ver detalle{% endif %}<i class="ph ph-arrow-right"></i></span>
-    {% if p.con_tarifa and p.costo_total %}<button type="button" class="arm-card-sec" data-arm-elegir="{{ p.codigo }}" hidden><i class="ph ph-calculator" aria-hidden="true"></i>Calcular<span class="sr-only"> pedido de {{ p.nombre_mostrar }}</span></button>
-    {% elif p.receta %}<a class="arm-card-sec" href="{% url 'armado:calculadora' p.codigo %}"><i class="ph ph-calculator" aria-hidden="true"></i>Calculadora<span class="sr-only"> de {{ p.nombre_mostrar }}</span></a>{% endif %}
-  </div>
+  {% if p.costo_total %}<p class="arm-molde-cinta"><b>{{ p.costo_total|soles }}</b><span>{% if p.con_tarifa %}por prenda{% else %}maquila ref.{% endif %}</span></p>{% endif %}
+  {% if p.con_tarifa %}{% if p.receta.tipo_fuente == "tarifario" %}<span class="arm-tag arm-tag-real arm-molde-tag"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real</span>{% else %}<span class="arm-tag arm-molde-tag">Estimado</span>{% endif %}{% endif %}
+  {% if p.con_tarifa and p.costo_total %}<button type="button" class="arm-molde-calc" data-arm-elegir="{{ p.codigo }}" hidden><i class="ph ph-calculator" aria-hidden="true"></i><span class="arm-molde-calc-t" aria-hidden="true">Calcular</span><span class="sr-only">Calcular pedido de {{ p.nombre_mostrar }}</span></button>{% endif %}
 </article>

@@ -4,20 +4,10 @@
 {% block contenido %}
 {# Claude 09-12-2026: portada pensada en quien necesita mandar a armar su prenda: ¿cuánto me cuesta? → ¿quién me lo hace? #}
 
-<section class="arm-hero" aria-labelledby="arm-t">
-  <div class="arm-hero-txt">
-    <p class="den-eyebrow arm-eyebrow"><i class="ph ph-needle" aria-hidden="true"></i>Armado de prendas</p>
-    <h1 id="arm-t">¿Cuánto cuesta mandar a coser tu prenda?</h1>
-    <p class="arm-lead">Lo que cobra un taller de Lima por coser cada prenda, operación por operación. Úsalo para presupuestar tu pedido y negociar con datos.</p>
-    <ul class="arm-datos" role="list">
-      <li><i class="ph ph-scissors" aria-hidden="true"></i>Solo costura: sin tela, corte ni avíos</li>
-      <li><i class="ph ph-stack" aria-hidden="true"></i>Referencia para pedidos de 1,000 a más</li>
-    </ul>
-  </div>
-
+<section class="arm-hero arm-hero2" aria-labelledby="arm-t">
+  <h1 id="arm-t">¿Cuánto cuesta coser tu prenda?</h1>
   {% if est %}
-  <form class="arm-est" method="get" action="{% url 'armado:index' %}#arm-est-res" aria-labelledby="arm-est-t">
-    <h2 id="arm-est-t" class="arm-est-t"><i class="ph ph-calculator" aria-hidden="true"></i>Calcula tu pedido</h2>
+  <form class="arm-est" method="get" action="{% url 'armado:index' %}#arm-est-res" aria-label="Calcula tu pedido">
     <div class="arm-est-campos">
       <label class="arm-campo">
         <span>Prenda</span>
@@ -31,19 +21,16 @@
       </label>
     </div>
     <div class="arm-est-res" id="arm-est-res">
-      <span class="arm-est-lbl">Costura aproximada</span>
+      <span class="arm-est-lbl">Costura aprox.</span>
       <b class="arm-est-total" id="arm-total">{{ est.total|soles }}</b>
       <span class="arm-est-det" id="arm-det">{{ est.prenda.costo_total|soles }} por prenda × {{ est.cantidad_txt }} prenda{{ est.cantidad|pluralize }}</span>
-      <span class="arm-est-aviso" id="arm-aviso"{% if est.cantidad >= est.minimo %} hidden{% endif %}><i class="ph ph-warning-circle" aria-hidden="true"></i>Con menos de 1,000 prendas el taller suele cobrar más por prenda. Pide cotización para saber el precio real.</span>
-      <span class="arm-est-ref">Referencia: cada taller cotiza según modelo, tela y fecha.</span>
+      <span class="arm-est-aviso" id="arm-aviso"{% if est.cantidad >= est.minimo %} hidden{% endif %}><i class="ph ph-warning-circle" aria-hidden="true"></i>Con menos de 1,000 prendas el taller suele cobrar más.</span>
+      <span class="arm-est-ref">Solo costura · referencia de talleres de Lima</span>
     </div>
     <p class="sr-only" id="arm-vivo" aria-live="polite" aria-atomic="true"></p>
     <noscript><button class="btn btn-block" type="submit">Calcular</button></noscript>
-    <div class="arm-est-acc">
-      <a class="btn btn-primary btn-block" id="arm-cotizar" href="{{ est.cotizar }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Pedir cotización a talleres</a>
-      <span class="arm-est-nota">Gratis. Te pedimos tu celular para que los talleres te escriban.</span>
-      <a class="arm-link" id="arm-ver" href="{% url 'armado:detalle' est.prenda.codigo %}">Ver cómo se arma, paso a paso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
-    </div>
+    <a class="btn btn-primary btn-block" id="arm-cotizar" href="{{ est.cotizar }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i>Pedir cotización gratis</a>
+    <a class="arm-link" id="arm-ver" href="{% url 'armado:detalle' est.prenda.codigo %}">Ver paso a paso <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
   </form>
   {% endif %}
 </section>
@@ -51,11 +38,7 @@
 {% if prendas %}
 {% if con_precio %}
 <section class="sect arm-sect" aria-labelledby="arm-precio-t">
-  <div class="arm-sect-head">
-    <h2 id="arm-precio-t">Elige tu prenda</h2>
-    <p>Precio de taller por operación, sumado por prenda. Toca una para ver cada paso, la máquina que usa y lo que cuesta.</p>
-    <p class="arm-fuente"><span class="arm-tag arm-tag-real"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span> lo cobra hoy un taller de Lima. <span class="arm-tag"><i class="ph ph-calculator" aria-hidden="true"></i>Estimado con tarifa real</span> usa esa misma tarifa por minuto, según el tiempo de cada operación.</p>
-  </div>
+  <h2 id="arm-precio-t" class="arm-sect-t">Elige tu prenda <small><b>Tarifario real:</b> lo cobra hoy un taller · <b>Estimado:</b> calculado con la misma tarifa</small></h2>
   <div class="arm-grid">
     {% for p in con_precio %}{% include "armado/_tarjeta.html" %}{% endfor %}
   </div>
@@ -64,37 +47,26 @@
 
 {% if referencia %}
 <section class="sect arm-sect" aria-labelledby="arm-ref-t">
-  <div class="arm-sect-head">
-    <h2 id="arm-ref-t">Otras prendas (precio aproximado por prenda completa)</h2>
-    <p>Precio de confección completa que suelen pedir los talleres. Aún no tenemos el detalle por operación.</p>
-  </div>
+  <h2 id="arm-ref-t" class="arm-sect-t">Por categoría <small>referencia de maquila por prenda completa</small></h2>
   <div class="arm-grid">
     {% for p in referencia %}{% include "armado/_tarjeta.html" %}{% endfor %}
   </div>
 </section>
 {% endif %}
 
-<section class="arm-cta" aria-labelledby="arm-cta-t">
+<section class="arm-cta" aria-label="Siguiente paso">
   <div class="arm-cta-item">
-    <i class="ph ph-t-shirt" aria-hidden="true"></i>
-    <div>
-      <h2 id="arm-cta-t">¿Ya sabes cuánto cuesta? Encuentra quién te lo cosa</h2>
-      <p>Publica tu pedido gratis y los talleres te escriben. Sin comisión: tú cierras el trato.</p>
-      <div class="arm-cta-btns">
-        <a class="btn btn-primary" id="arm-cotizar2" href="{% if est %}{{ est.cotizar }}{% else %}{% url 'avisos:nuevo' %}?tipo=taller{% endif %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>
-        <a class="btn" href="{% url 'directorio:explorar' 'talleres' %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver talleres</a>
-      </div>
+    <h2><i class="ph ph-t-shirt" aria-hidden="true"></i>¿Quién te lo cose?</h2>
+    <div class="arm-cta-btns">
+      <a class="btn btn-primary" id="arm-cotizar2" href="{% if est %}{{ est.cotizar }}{% else %}{% url 'avisos:nuevo' %}?tipo=taller{% endif %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>
+      <a class="btn" href="{% url 'directorio:explorar' 'talleres' %}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver talleres</a>
     </div>
   </div>
   <div class="arm-cta-item arm-cta-taller">
-    <i class="ph ph-chat-circle-text" aria-hidden="true"></i>
-    <div>
-      <h2>¿Tienes taller y cobras distinto?</h2>
-      <p>Dinos si el precio es justo, bajo o alto: así la referencia es más real para todos. Y si quieres pedidos, crea tu ficha gratis.</p>
-      <div class="arm-cta-btns">
-        {% if est %}<a class="btn" id="arm-opinar" href="{% url 'armado:detalle' est.prenda.codigo %}#reacciones"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Opinar sobre un precio</a>{% endif %}
-        <a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-storefront" aria-hidden="true"></i>Crear mi ficha de taller</a>
-      </div>
+    <h2><i class="ph ph-storefront" aria-hidden="true"></i>¿Tienes taller?</h2>
+    <div class="arm-cta-btns">
+      {% if est %}<a class="btn" id="arm-opinar" href="{% url 'armado:detalle' est.prenda.codigo %}#reacciones"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Opinar sobre un precio</a>{% endif %}
+      <a class="btn" href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-plus" aria-hidden="true"></i>Crear mi ficha gratis</a>
     </div>
   </div>
 </section>
@@ -136,6 +108,7 @@
     b.hidden = false;
     b.addEventListener('click', function(){
       sel.value = b.getAttribute('data-arm-elegir'); calc();
+      var res = document.getElementById('arm-est-res'); res.classList.remove('arm-flash'); void res.offsetWidth; res.classList.add('arm-flash');
       document.querySelector('.arm-est').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: tactil ? 'start' : 'center'});
       if (!tactil) cant.focus({preventScroll: true}); // en celular no abrir el teclado: taparía el total
       else sel.focus({preventScroll: true});

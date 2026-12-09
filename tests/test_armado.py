@@ -113,10 +113,10 @@ class TarifarioArmadoTest(TestCase):
     def test_indice_pone_primero_las_de_tarifario(self):
         r = self.client.get(reverse("armado:index"))
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "Precio de taller por operación")
+        self.assertContains(r, "Elige tu prenda")
         self.assertContains(r, "Pantalón chino")
-        self.assertContains(r, "Tarifario real de Lima")       # el polo es real
-        self.assertContains(r, "Estimado con tarifa real")     # las demás se calculan y se dice
+        self.assertContains(r, "Tarifario real")                # el polo es real
+        self.assertContains(r, "Estimado")                      # las demás se calculan y se dice
         self.assertContains(r, 'class="arm-mini"', count=10)  # mini dibujo de cada prenda con tarifario (09-12-2026)
 
     def test_indice_estima_el_pedido(self):

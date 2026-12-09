@@ -1,19 +1,20 @@
 {% extends "base.html" %}{% load chambatex %}
 {% block titulo %}¿Cuánto cobra un taller por {{ prenda.nombre_mostrar|lower }}? Precio por operación · Lima{% endblock %}
-{% block descripcion %}{{ total|soles }} por prenda: {{ operaciones|length }} operaciones de costura en orden, con máquina y precio de taller en Lima. Mira el paso a paso y opina si el precio es justo.{% endblock %}
+{% block descripcion %}{{ voto.rango.0|soles }} – {{ voto.rango.1|soles }} por prenda: {{ operaciones|length }} operaciones de costura en orden, con máquina y precio de taller en Lima. Mira el paso a paso y opina si el precio es justo.{% endblock %}
 {% block contenido %}
 
 <a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todas las prendas</a>
 
-<header class="tf-head">
+<header class="tf-head den-cab">
   <p class="tf-eyebrow">Precio de taller · armado</p>
   <h1>{{ prenda.nombre_mostrar }}</h1>
   {% if prenda.descripcion %}<p class="muted">{{ prenda.descripcion }}</p>{% endif %}
   <p class="tf-resumen">
-    <b class="tf-resumen-precio">{{ total|soles }} por prenda</b>
+    <b class="tf-resumen-precio">{{ voto.rango.0|soles }} – {{ voto.rango.1|soles }} por prenda</b>
     <span class="muted">· {{ operaciones|length }} operaciones ·</span>
     {% if es_real %}<span class="badge badge-ok"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real de Lima</span>
     {% else %}<span class="badge badge-warn"><i class="ph ph-calculator" aria-hidden="true"></i>Calculado</span>{% endif %}
+    {% if voto.sello %}<span class="badge badge-ok"><i class="ph ph-users-three" aria-hidden="true"></i>Validado por talleres</span>{% endif %}
     <a class="tf-opina-link" href="#reacciones">¿Es justo? Opina</a>
   </p>
 </header>
@@ -40,8 +41,9 @@
     {% endfor %}
   </ol>
   <dl class="tf-total">
-    <div><dt>Precio de taller por prenda</dt><dd>{{ total|soles }}</dd></div>
-    <div class="tf-mil"><dt>Por 1,000 prendas</dt><dd>{{ total_mil|soles }}</dd></div>
+    <div><dt>Rango por prenda</dt><dd>{{ voto.rango.0|soles }} – {{ voto.rango.1|soles }}</dd></div>
+    <div class="tf-mil"><dt>Suma de las operaciones</dt><dd>{{ total|soles }}</dd></div>
+    <div class="tf-mil"><dt>Por 1,000 prendas</dt><dd>{{ rango_mil.0|soles }} – {{ rango_mil.1|soles }}</dd></div>
   </dl>
   <ul class="tf-cond" aria-label="Condiciones de este precio">
     <li><i class="ph ph-package" aria-hidden="true"></i>Pedido de 1,000 a más</li>
@@ -62,8 +64,15 @@
 </section>
 
 <section class="sect tf-opina" id="reacciones" aria-labelledby="tf-reac-t">
-  <h2 id="tf-reac-t">¿Este precio es justo?</h2>
+  <h2 id="tf-reac-t">¿Así se paga en Gamarra?</h2>
   <p class="muted small">{% if total_reacciones %}{{ total_reacciones }} {% if total_reacciones == 1 %}persona opinó{% else %}personas opinaron{% endif %}.{% else %}Sé el primero en opinar.{% endif %} Tocar de nuevo tu opción la quita.</p>
+  {% if voto.cose.total or voto.manda.total %}
+  <dl class="tf-consenso">
+    {% if voto.cose.total %}<div><dt>Quienes cosen</dt><dd>{{ voto.cose.justo }} justo · {{ voto.cose.bajo }} muy barato · {{ voto.cose.alto }} muy caro</dd></div>{% endif %}
+    {% if voto.manda.total %}<div><dt>Quienes mandan a coser</dt><dd>{{ voto.manda.justo }} justo · {{ voto.manda.bajo }} muy barato · {{ voto.manda.alto }} muy caro</dd></div>{% endif %}
+  </dl>
+  {% endif %}
+  <p class="small muted">Cuenta sobre todo el voto de talleres, maquinistas y servicios con celular verificado (últimos 90 días). El rango sale {% if voto.rango_fuente == "estimado" %}del estimado ± 15 %; con 3 precios de talleres sale de lo que cobran ellos{% else %}del {{ voto.rango_fuente }}{% endif %}.</p>
   {% if user.is_authenticated %}
   <form method="post" action="{% url 'armado:reaccionar' prenda.codigo %}" class="tf-reac" aria-label="Tu opinión sobre el precio">{% csrf_token %}
     {% for r in reacciones %}
@@ -72,6 +81,18 @@
     </button>
     {% endfor %}
   </form>
+  {% if cose and mia %}
+  <form method="post" action="{% url 'armado:mi_precio' prenda.codigo %}" class="tf-mi-precio" id="mi-precio">{% csrf_token %}
+    <label for="tf-precio">¿Cuánto cobras tú por prenda? <span class="muted">(opcional, no se muestra tu nombre)</span></label>
+    <div class="tf-mi-precio-fila">
+      <span class="tf-sol" aria-hidden="true">S/</span>
+      <input id="tf-precio" name="precio" type="text" inputmode="decimal" autocomplete="off" placeholder="3.50" value="{% if mi_precio %}{{ mi_precio }}{% endif %}" aria-describedby="{% if err_precio %}tf-precio-err {% endif %}tf-precio-ayuda"{% if err_precio %} aria-invalid="true" autofocus{% endif %}>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+    {% if err_precio %}<p class="small tf-err" id="tf-precio-err" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>Escribe cuánto cobras por prenda, por ejemplo 3.50.</p>{% endif %}
+    <p class="small muted" id="tf-precio-ayuda">Con 3 precios de talleres, el rango de esta prenda sale de lo que cobran ustedes. Déjalo vacío y guarda para quitarlo.</p>
+  </form>
+  {% endif %}
   {% else %}
   <div class="tf-reac">
     {% for r in reacciones %}<a class="tf-reac-b" href="{% url 'cuentas:entrar' %}?next={{ request.path|urlencode }}%23reacciones"><i class="ph {{ r.icono }}" aria-hidden="true"></i>{{ r.label }}<span class="tf-n">{{ r.n }}</span></a>{% endfor %}
@@ -187,6 +208,12 @@
 .tf-fuente{display:flex;gap:6px;margin-top:12px}
 .tf-fuente i{flex:none;font-size:18px;margin-top:1px}
 .tf-reac{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tf-consenso{display:grid;gap:6px;margin:12px 0 4px}.tf-consenso div{display:flex;flex-wrap:wrap;gap:4px 10px}.tf-consenso dt{font-weight:700}.tf-consenso dd{margin:0;color:var(--text-2)}
+.tf-mi-precio{margin-top:16px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2);max-width:520px}
+.tf-mi-precio label{display:block;font-weight:700;margin-bottom:8px}
+.tf-mi-precio-fila{display:flex;align-items:center;gap:8px}.tf-sol{font-weight:700}
+.tf-mi-precio input{width:120px;min-height:44px;padding:0 12px;border:1px solid var(--border-input);border-radius:var(--r-sm);background:var(--field-bg,var(--surface));color:var(--text);font:inherit}
+.tf-mi-precio p{margin:8px 0 0}.tf-err{color:var(--danger,#B42318);font-weight:600}
 .tf-reac-b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--border-strong);border-radius:999px;text-decoration:none;background:var(--surface);font-weight:600;cursor:pointer;color:var(--text)}
 .tf-reac-b i{font-size:20px}
 .tf-reac-b[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -457,9 +484,9 @@
     var total = ops.reduce(function (a, o) { return a + Number(o.precio) * (o.veces || 1); }, 0);
     var tw = 380, tx = W - 14 - tw, ty = H - 96;
     s.push('<rect class="tot-bg" x="' + tx + '" y="' + ty + '" width="' + tw + '" height="76" rx="12"/>');
-    s.push('<text class="tot-t" x="' + (tx + 18) + '" y="' + (ty + 22) + '">Precio de taller por prenda</text>');
-    s.push('<text class="tot-big" x="' + (tx + 18) + '" y="' + (ty + 56) + '">' + money(total) + "</text>");
-    s.push('<text class="tot-mil" x="' + (tx + tw - 18) + '" y="' + (ty + 56) + '" text-anchor="end">Por 1,000: ' + money(total * 1000) + "</text>");
+    s.push('<text class="tot-t" x="' + (tx + 18) + '" y="' + (ty + 22) + '">Rango por prenda</text>');
+    s.push('<text class="tot-mil" x="' + (tx + tw - 18) + '" y="' + (ty + 22) + '" text-anchor="end">Suma: ' + money(total) + "</text>");
+    s.push('<text class="tot-big" x="' + (tx + 18) + '" y="' + (ty + 56) + '">' + money(D.rango[0]) + " – " + money(D.rango[1]) + "</text>");
     s.push("</svg>");
     cont.innerHTML = s.join("");
   }

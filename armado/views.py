@@ -20,6 +20,8 @@ from avisos.views import RE_CELULAR, RE_CELULAR_CORTO
 from sitio.limites import excede_usuario
 
 from .dibujo import mini_prenda
+from .consenso import consenso, texto_corto, COSE
+from decimal import Decimal, InvalidOperation
 
 from .models import (PrendaArmado, OperacionArmado, RecetaPrenda, RecetaOperacion, CostoOperacion,
                      ComentarioArmado, ReaccionArmado)
@@ -72,6 +74,11 @@ class ArmadoIndexView(View):
                 prenda.costo_total = 0
 
         con_precio = [p for p in prendas if p.con_tarifa]
+        # Percy 09-12-2026: precio en rango (no un número exacto que sirva de techo para regatear) + qué dicen los talleres
+        votos = consenso(con_precio)
+        for p in con_precio:
+            d = votos[p.id]
+            p.rango, p.rango_fuente, p.sello, p.voto_txt = d["rango"], d["rango_fuente"], d["sello"], texto_corto(d)
         # Claude 09-12-2026: estimador «¿cuánto me cuesta mi pedido?» (prenda × cantidad). Se calcula aquí para que
         # funcione sin JavaScript (formulario GET); el JS de la plantilla lo actualiza al instante.
         elegibles = [p for p in con_precio if p.costo_total]
@@ -81,6 +88,7 @@ class ArmadoIndexView(View):
             cantidad = _cantidad(request.GET.get('cantidad'))
             est = {'prenda': elegida, 'cantidad': cantidad, 'cantidad_txt': f"{cantidad:,}",
                    'total': round(elegida.costo_total * cantidad, 2), 'minimo': PEDIDO_REFERENCIA,
+                   'total_min': round(elegida.rango[0] * cantidad, 2), 'total_max': round(elegida.rango[1] * cantidad, 2),
                    'cotizar': _url_cotizar(elegida.codigo, cantidad)}
 
         return render(request, 'armado/index.html', {
@@ -89,7 +97,7 @@ class ArmadoIndexView(View):
             # Percy 09-12-2026: las prendas sin precio («Por categoría») ya no se muestran en la portada
             'elegibles': elegibles,
             'est': est,
-            'est_precios': {p.codigo: round(p.costo_total, 2) for p in elegibles},
+            'est_precios': {p.codigo: list(p.rango) for p in elegibles},
             'title': 'Armado de prendas',
         })
 
@@ -257,7 +265,9 @@ class ArmadoCalculadoraView(View):
             'title': f'Calculadora: {prenda.nombre_mostrar}',
         })
 
-REACCIONES = [(t.value, t.label, icono) for t, icono in
+# Percy/council 09-12-2026: «Muy barato / Muy caro» se entiende igual si vota quien cose o quien manda a coser
+ETIQUETA_VOTO = {"justo": "Justo", "bajo": "Muy barato", "alto": "Muy caro"}
+REACCIONES = [(t.value, ETIQUETA_VOTO[t.value], icono) for t, icono in
               ((ReaccionArmado.Tipo.JUSTO, "ph-check-circle"), (ReaccionArmado.Tipo.BAJO, "ph-arrow-down"),
                (ReaccionArmado.Tipo.ALTO, "ph-arrow-down tf-up"))]  # el set de iconos no trae flecha arriba
 
@@ -279,6 +289,12 @@ def _detalle_tarifario(request, prenda, receta, ops_receta):
     if request.user.is_authenticated:
         mia = prenda.reacciones.filter(usuario=request.user).values_list('tipo', flat=True).first()
     reacciones = [{'tipo': t, 'label': lbl, 'icono': ic, 'n': conteo.get(t, 0), 'mia': mia == t} for t, lbl, ic in REACCIONES]
+    prenda.costo_total = float(receta.costo_referencia_total)
+    voto = consenso([prenda])[prenda.id]
+    mi_precio = None
+    cose = request.user.is_authenticated and getattr(request.user, 'rol', '') in COSE
+    if cose and mia:
+        mi_precio = prenda.reacciones.filter(usuario=request.user).values_list('precio_propio', flat=True).first()
     comentarios = (prenda.comentarios.filter(estado=ComentarioArmado.Estado.PUBLICADO)
                    .select_related('autor')[:50])
     comentarios = list(comentarios)
@@ -295,11 +311,14 @@ def _detalle_tarifario(request, prenda, receta, ops_receta):
              .exclude(pk=prenda.pk).distinct().order_by('orden')[:10])
     return render(request, 'armado/tarifario.html', {
         'prenda': prenda, 'receta': receta, 'operaciones': operaciones, 'total': total, 'total_mil': total * 1000,
-        'dibujo': {'silueta': prenda.silueta or 'superior', 'prenda': prenda.nombre_mostrar,
+        'dibujo': {'silueta': prenda.silueta or 'superior', 'prenda': prenda.nombre_mostrar, 'rango': list(voto['rango']),
                    'ops': [{'n': o['n'], 'nombre': o['nombre'], 'zona': o['zona'],
                             'precio': o['precio'], 'veces': o['veces'], 'maquina': o['maquina']}
                            for o in operaciones]},
         'reacciones': reacciones, 'total_reacciones': sum(conteo.values()),
+        'err_precio': request.GET.get('err') == 'precio',
+        'rango_mil': [round(x * 1000, 2) for x in voto['rango']],
+        'voto': voto, 'voto_txt': texto_corto(voto), 'mia': mia, 'cose': cose, 'mi_precio': mi_precio,
         'comentarios': comentarios, 'otras': otras, 'max_comentario': 600,
         'tarifa_min': tarifa_min, 'es_real': es_real, 'compartir_wa': 'https://wa.me/?text=' + quote(texto_wa),
         'url_talleres': reverse('directorio:explorar', args=['talleres']),
@@ -335,6 +354,35 @@ def comentar(request, codigo):
 
 @login_required
 @require_POST
+def mi_precio(request, codigo):
+    """«¿Cuánto cobras tú?»: solo quien cose y ya votó. Con 3+ precios, el rango de la prenda sale de estos."""
+    prenda = get_object_or_404(PrendaArmado, codigo=codigo, activa=True)
+    reaccion = ReaccionArmado.objects.filter(prenda=prenda, usuario=request.user).first()
+    if not reaccion or getattr(request.user, 'rol', '') not in COSE:
+        return _volver(prenda, '#reacciones')
+    if excede_usuario(request.user, 'armado-precio', 20, 3600):
+        messages.error(request, "Cambiaste tu precio muchas veces. Vuelve a intentarlo en un rato.")
+        return _volver(prenda, '#reacciones')
+    texto = (request.POST.get('precio') or '').replace(',', '.').replace('S/', '').strip()
+    if not texto:
+        reaccion.precio_propio = None
+        reaccion.save(update_fields=['precio_propio'])
+        messages.success(request, "Quitaste tu precio.")
+        return _volver(prenda, '#reacciones')
+    try:
+        valor = Decimal(texto)
+    except InvalidOperation:
+        valor = None
+    if valor is None or not (Decimal('0.10') <= valor <= Decimal('200')):
+        return redirect(reverse('armado:detalle', args=[prenda.codigo]) + '?err=precio#tf-precio')  # error junto al campo
+    reaccion.precio_propio = valor.quantize(Decimal('0.01'))
+    reaccion.save(update_fields=['precio_propio'])
+    messages.success(request, "Gracias: tu precio ayuda a que el rango sea real.")
+    return _volver(prenda, '#reacciones')
+
+
+@login_required
+@require_POST
 def reaccionar(request, codigo):
     prenda = get_object_or_404(PrendaArmado, codigo=codigo, activa=True)
     tipo = request.POST.get('tipo')
@@ -352,5 +400,5 @@ def reaccionar(request, codigo):
             ReaccionArmado.objects.update_or_create(prenda=prenda, usuario=request.user, defaults={'tipo': tipo})
         except IntegrityError:                # dos toques a la vez: ya quedó guardada por el otro
             pass
-        messages.success(request, f"Marcaste «{ReaccionArmado.Tipo(tipo).label}».")
+        messages.success(request, f"Marcaste «{ETIQUETA_VOTO[tipo]}». Gracias por tu voto.")
     return _volver(prenda, '#reacciones')

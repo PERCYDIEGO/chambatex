@@ -22,7 +22,7 @@ class OperacionArmadoInline(admin.TabularInline):
 
 @admin.register(PrendaArmado)
 class PrendaArmadoAdmin(admin.ModelAdmin):
-    list_display = ['__str__', 'prenda_catalogo', 'codigo', 'icono', 'orden', 'activa', 'total_ops', 'actualizada']
+    list_display = ['__str__', 'prenda_catalogo', 'codigo', 'icono', 'orden', 'activa', 'total_ops', 'consenso_talleres', 'actualizada']
     list_filter = ['activa', 'prenda_catalogo__nombre']
     search_fields = ['codigo', 'nombre', 'prenda_catalogo__nombre', 'descripcion']
     ordering = ['orden', 'prenda_catalogo__nombre']
@@ -83,6 +83,25 @@ class ComentarioArmadoAdmin(admin.ModelAdmin):
 
 @admin.register(ReaccionArmado)
 class ReaccionArmadoAdmin(admin.ModelAdmin):
-    list_display = ['prenda', 'usuario', 'tipo', 'creado']
+    list_display = ['prenda', 'usuario', 'tipo', 'precio_propio', 'creado']
     list_filter = ['tipo', 'prenda']
     raw_id_fields = ['usuario']
+
+
+def _consenso_talleres(self, obj):
+    """Percy 09-12-2026: el voto de talleres SUGIERE mover el rango; el admin decide (nunca se aplica solo)."""
+    from .consenso import consenso
+    obj.costo_total = float(getattr(getattr(obj, 'receta', None), 'costo_referencia_total', 0) or 0)
+    d = consenso([obj])[obj.id]
+    c = d['cose']
+    if not c['total']:
+        return '—'
+    txt = f"{c['justo']}/{c['bajo']}/{c['alto']} (justo/bajo/alto)"
+    if d['sugerencia']:
+        txt += f" → sugerencia: {d['sugerencia']}"
+    if d['rango_fuente'] != 'estimado':
+        txt += f" · {d['rango_fuente']}: S/ {d['rango'][0]:,.2f} – {d['rango'][1]:,.2f}"
+    return txt
+_consenso_talleres.short_description = 'Votos de talleres'
+PrendaArmadoAdmin.consenso_talleres = _consenso_talleres
+

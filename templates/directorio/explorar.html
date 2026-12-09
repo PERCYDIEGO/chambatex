@@ -6,7 +6,7 @@
 {# Claude 27-11-2026 (Percy: «aprovechar los laterales, sobre todo para los filtros» + council UI/UX/marca/a11y): #}
 {# en escritorio (≥1100 px) los filtros van fijos a la izquierda y se aplican al marcar sin recargar (directorio/lista.js #}
 {# en chambatex.js); en el celular el mismo formulario se mueve a la hoja «Filtros». Un solo formulario, un solo juego de ids. #}
-<section class="hero hero-lista">
+<section class="hero hero-lista den-cab">
   <p class="kicker">Directorio{% if pagina.paginator.count %} · {{ pagina.paginator.count }} resultado{{ pagina.paginator.count|pluralize }}{% endif %}</p>
   <h1>{% if request.path == "/" %}Todo el mundo textil, en un solo lugar{% else %}{{ titulo }} del Perú{% endif %}</h1>
   <p>{% if tipo == "tienda" %}Telas, hilos, avíos, etiquetas y empaques en venta en todo el Perú. Las máquinas están en su propia sección.

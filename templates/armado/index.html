@@ -22,10 +22,10 @@
     </div>
     <div class="arm-est-res" id="arm-est-res">
       <span class="arm-est-lbl">Costura aprox.</span>
-      <b class="arm-est-total" id="arm-total">{{ est.total|soles }}</b>
-      <span class="arm-est-det" id="arm-det">{{ est.prenda.costo_total|soles }} por prenda × {{ est.cantidad_txt }} prenda{{ est.cantidad|pluralize }}</span>
+      <b class="arm-est-total" id="arm-total"><span>{{ est.total_min|soles }}</span> <small>–</small> <span>{{ est.total_max|soles }}</span></b>
+      <span class="arm-est-det" id="arm-det">{{ est.prenda.rango.0|soles }} – {{ est.prenda.rango.1|soles }} por prenda × {{ est.cantidad_txt }} prenda{{ est.cantidad|pluralize }}</span>
       <span class="arm-est-aviso" id="arm-aviso"{% if est.cantidad >= est.minimo %} hidden{% endif %}><i class="ph ph-warning-circle" aria-hidden="true"></i>Con menos de 1,000 prendas el taller suele cobrar más.</span>
-      <span class="arm-est-ref">Solo costura · referencia de talleres de Lima</span>
+      <span class="arm-est-ref">Solo costura · cada taller cotiza según tela y calidad</span>
     </div>
     <p class="sr-only" id="arm-vivo" aria-live="polite" aria-atomic="true"></p>
     <noscript><button class="btn btn-block" type="submit">Calcular</button></noscript>
@@ -37,7 +37,7 @@
 
 {% if con_precio %}
 <section class="sect arm-sect" aria-labelledby="arm-precio-t">
-  <h2 id="arm-precio-t" class="arm-sect-t">Elige tu prenda <small><b>Tarifario real:</b> lo cobra hoy un taller · <b>Estimado:</b> calculado con la misma tarifa</small></h2>
+  <h2 id="arm-precio-t" class="arm-sect-t">Elige tu prenda <small>Rango por prenda · lo validan los talleres con su voto</small></h2>
   <div class="arm-grid">
     {% for p in con_precio %}{% include "armado/_tarjeta.html" %}{% endfor %}
   </div>
@@ -74,17 +74,18 @@
   var base = ver.getAttribute('href').replace(/[^/]+\/$/, ''), cotBase = cot[0].getAttribute('href').split('&armado=')[0], t;
   function soles(n){ return 'S/ ' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
   function calc(){
-    var p = precios[sel.value] || 0, n = parseFloat(String(cant.value).replace(/,/g, ''));
+    var p = precios[sel.value] || [0, 0], n = parseFloat(String(cant.value).replace(/,/g, ''));
     ver.setAttribute('href', base + sel.value + '/');
     if (opinar) opinar.setAttribute('href', base + sel.value + '/#reacciones');
     if (!isFinite(n) || n < 1) {           // vacío o 0: no inventar un total
       total.textContent = '—'; det.textContent = 'Escribe cuántas prendas son'; aviso.hidden = true;
+      clearTimeout(t); t = setTimeout(function(){ vivo.textContent = 'Escribe cuántas prendas son.'; }, 600);
       cot.forEach(function(a){ a && a.setAttribute('href', cotBase + '&armado=' + encodeURIComponent(sel.value)); });
       return;
     }
     var c = Math.max(1, Math.min(1000000, Math.round(n)));
-    total.textContent = soles(p * c);
-    det.textContent = soles(p) + ' por prenda × ' + c.toLocaleString('en-US') + (c === 1 ? ' prenda' : ' prendas');
+    total.innerHTML = '<span>' + soles(p[0] * c) + '</span> <small>–</small> <span>' + soles(p[1] * c) + '</span>';
+    det.textContent = soles(p[0]) + ' – ' + soles(p[1]) + ' por prenda × ' + c.toLocaleString('en-US') + (c === 1 ? ' prenda' : ' prendas');
     aviso.hidden = c >= MIN;
     cot.forEach(function(a){ a && a.setAttribute('href', cotBase + '&armado=' + encodeURIComponent(sel.value) + '&cantidad=' + c); });
     clearTimeout(t);                        // el lector de pantalla lee el total al dejar de escribir, no en cada tecla

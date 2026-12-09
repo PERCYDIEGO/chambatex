@@ -1,5 +1,6 @@
 """Pruebas del módulo Armado de Prendas - ChambaTex."""
 
+from decimal import Decimal
 from django.test import TestCase, Client
 from django.urls import reverse
 
@@ -123,7 +124,8 @@ class TarifarioArmadoTest(TestCase):
     def test_indice_estima_el_pedido(self):
         """Claude 09-12-2026: estimador prenda × cantidad (funciona sin JS) y llamado a pedir cotización."""
         r = self.client.get(reverse("armado:index"), {"prenda": "polo-basico", "cantidad": "2,000"})
-        self.assertContains(r, "S/ 5,000.00")                  # 2.50 × 2,000
+        self.assertContains(r, "S/ 4,240.00")                  # rango: 2.12–2.88 (2.50 ± 15 %) × 2,000
+        self.assertContains(r, "S/ 5,760.00")
         self.assertContains(r, "?tipo=taller&amp;armado=polo-basico&amp;cantidad=2000")  # pedido ya llenado
         self.assertContains(r, "2,000 prendas")
         self.assertContains(r, 'id="arm-aviso" hidden')         # 2,000 ≥ 1,000: sin aviso de pedido chico
@@ -133,6 +135,48 @@ class TarifarioArmadoTest(TestCase):
             r = self.client.get(reverse("armado:index"), {"prenda": "no-existe", "cantidad": malo})
             self.assertEqual(r.status_code, 200)
             self.assertContains(r, 'id="arm-total"')
+
+    def test_consenso_talleres_y_precio_propio(self):
+        """Percy 09-12-2026: votos de quien cose aparte, solo verificados; 3+ precios propios fijan el rango."""
+        from armado.consenso import consenso
+        from armado.models import ReaccionArmado
+        from cuentas.models import Usuario
+        polo = PrendaArmado.objects.get(codigo="polo-basico")
+        polo.costo_total = 2.50
+        for i, precio in enumerate(("3.00", "3.20", "3.40", "3.60", None)):
+            u = Usuario.objects.create_user(celular=f"9100000{i:02d}", password="x", nombre="T", rol="taller",
+                                            celular_verificado=True)
+            ReaccionArmado.objects.create(prenda=polo, usuario=u, tipo="justo" if i else "bajo",
+                                          precio_propio=Decimal(precio) if precio else None)
+        sin = Usuario.objects.create_user(celular="910000099", password="x", nombre="F", rol="taller")
+        ReaccionArmado.objects.create(prenda=polo, usuario=sin, tipo="alto")           # sin verificar: no cuenta
+        cli = Usuario.objects.create_user(celular="910000098", password="x", nombre="C", rol="cliente",
+                                          celular_verificado=True)
+        ReaccionArmado.objects.create(prenda=polo, usuario=cli, tipo="alto")
+        d = consenso([polo])[polo.id]
+        self.assertEqual(d["cose"], {"justo": 4, "bajo": 1, "alto": 0, "total": 5})
+        self.assertEqual(d["manda"]["alto"], 1)
+        self.assertTrue(d["sello"])                                                    # 4/5 = 80 % justo
+        self.assertEqual(d["rango_fuente"], "precio de 4 talleres")
+        r = self.client.get(reverse("armado:index"))
+        self.assertContains(r, "Validado por talleres")
+
+    def test_mi_precio_solo_quien_cose(self):
+        from armado.models import ReaccionArmado
+        from cuentas.models import Usuario
+        polo = PrendaArmado.objects.get(codigo="polo-basico")
+        u = Usuario.objects.create_user(celular="910000050", password="x", nombre="T", rol="taller", celular_verificado=True)
+        self.client.force_login(u)
+        url = reverse("armado:mi_precio", args=["polo-basico"])
+        self.client.post(url, {"precio": "3.5"})                                       # sin voto: no guarda
+        self.assertFalse(ReaccionArmado.objects.filter(usuario=u).exists())
+        ReaccionArmado.objects.create(prenda=polo, usuario=u, tipo="bajo")
+        self.client.post(url, {"precio": "S/ 3,50"})
+        self.assertEqual(ReaccionArmado.objects.get(usuario=u).precio_propio, Decimal("3.50"))
+        self.client.post(url, {"precio": "9999"})                                      # absurdo: no cambia
+        self.assertEqual(ReaccionArmado.objects.get(usuario=u).precio_propio, Decimal("3.50"))
+        r = self.client.get(reverse("armado:detalle", args=["polo-basico"]))
+        self.assertContains(r, "¿Cuánto cobras tú por prenda?")
 
     def test_indice_sin_prendas_sin_precio(self):
         """Percy 09-12-2026: la sección «Por categoría» (prendas sin precio) se quitó de la portada."""

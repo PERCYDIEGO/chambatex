@@ -14,9 +14,9 @@
     <div class="lista-larga{% if g.extra %} plegada{% endif %}" id="op-{{ g.clave }}" data-plegado-propio>
       {% if not g.varias %}<label class="opcion"><input type="radio" name="{{ g.clave }}" value="" {% if not g.hay_activa %}checked{% endif %}>{{ g.neutro }}</label>{% endif %}
       {% for o in g.opciones %}
-      <label class="opcion{% if forloop.counter > 8 and not o.activa %} opcion-extra{% endif %}{% if not o.n and not o.activa %} cero{% endif %}">
+      <label class="opcion{% if o.hija %} opcion-hija{% endif %}{% if o.extra %} opcion-extra{% endif %}{% if not o.n and not o.activa %} cero{% endif %}">
         <input type="{% if g.varias %}checkbox{% else %}radio{% endif %}" name="{{ g.clave }}" value="{{ o.valor }}" {% if o.activa %}checked{% endif %}>
-        <span class="opcion-txt">{{ o.etiqueta }}</span><span class="sr">,</span> <span class="n" data-n>{{ o.n }}<span class="sr"> avisos</span></span>
+        <span class="opcion-txt">{% if o.hija %}<span class="sr">variante de {{ o.padre_etiqueta }}: </span>{% endif %}{{ o.etiqueta }}</span><span class="sr">,</span> <span class="n" data-n>{{ o.n }}<span class="sr"> avisos</span></span>
       </label>
       {% endfor %}
     </div>

@@ -221,6 +221,7 @@ def grupos(base, get, tipo):
                                "opciones": opciones, "hay_activa": bool(activos), "extra": 0})
             continue
         titulo, campo, etiquetas, multi = GRUPOS[clave]
+        hijos = {}
         if clave == "tipo_maquina":  # se cuenta por el tipo principal: «Recta» = recta + sus hijos
             cuenta, nombres = {}, {}
             for slug, nombre, padre, padre_nombre in (qs.exclude(tipo_maquina__isnull=True)
@@ -229,6 +230,10 @@ def grupos(base, get, tipo):
                 clave_t, nombre_t = (padre, padre_nombre) if padre else (slug, nombre)
                 cuenta[clave_t] = cuenta.get(clave_t, 0) + 1
                 nombres[clave_t] = nombre_t
+                if padre:  # Percy 09-12-2026: «no veo la categoría recta automática» → variantes bajo su tipo
+                    hijos.setdefault(padre, {})
+                    hijos[padre][slug] = hijos[padre].get(slug, 0) + 1
+                    nombres[slug] = nombre
             if activos:  # un tipo «hijo» que vino en la URL (recta-electronica) se muestra con su nombre
                 from directorio.models import TipoMaquina
                 nombres.update(dict(TipoMaquina.objects.filter(slug__in=activos).values_list("slug", "nombre")))
@@ -271,15 +276,29 @@ def grupos(base, get, tipo):
                 from directorio.models import Zona
                 nombres.update(dict(Zona.objects.filter(slug__in=activos).values_list("slug", "nombre")))
         ordenadas = sorted(cuenta.items(), key=lambda x: (-x[1], str(nombres.get(x[0], x[0]))))
-        opciones = [{"valor": v, "etiqueta": nombres.get(v, v), "n": n, "activa": v in activos} for v, n in ordenadas]
+        opciones = []
+        for v, n in ordenadas:
+            opciones.append({"valor": v, "etiqueta": nombres.get(v, v), "n": n, "activa": v in activos})
+            for h, nh in sorted(hijos.get(v, {}).items(), key=lambda x: (-x[1], nombres.get(x[0], x[0]))):
+                opciones.append({"valor": h, "etiqueta": nombres.get(h, h), "n": nh, "activa": h in activos, "hija": True,
+                                 "padre_etiqueta": nombres.get(v, v)})
+        padres, padre_extra = -1, False
+        for o in opciones:  # se pliega por tipo principal: las variantes siguen a su padre (no empujan a Recubridora)
+            padres += 0 if o.get("hija") else 1
+            if not o.get("hija"):
+                padre_extra = padres >= 8 and not o["activa"] and not any(
+                    h["activa"] for h in opciones if h.get("padre_etiqueta") == o["etiqueta"])
+            o["extra"] = padre_extra  # la variante sigue a su padre: se pliegan o se ven juntos
+        ya = {o["valor"] for o in opciones}
+        cuenta = {**cuenta, **{h: n for d in hijos.values() for h, n in d.items()}}
         for v in activos:
-            if v not in cuenta:
+            if v not in cuenta and v not in ya:
                 opciones.append({"valor": v, "etiqueta": nombres.get(v, v), "n": 0, "activa": True})
         if len(opciones) > 1 or activos:
             salida.append({"clave": clave, "titulo": titulo, "varias": multi, "neutro": NEUTRO.get(clave, "Todos"),
                            "opciones": opciones, "hay_activa": bool(activos),
                            "ayuda": "Incluye los oficios que también hacen" if clave == "sabe" else "",
-                           "extra": max(0, len(opciones) - VISIBLES)})
+                           "extra": sum(1 for o in opciones if o.get("extra"))})
     return salida
 
 

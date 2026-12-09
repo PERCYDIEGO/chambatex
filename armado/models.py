@@ -189,6 +189,8 @@ class ReaccionArmado(models.Model):
     prenda = models.ForeignKey(PrendaArmado, on_delete=models.CASCADE, related_name='reacciones')
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reacciones_armado')
     tipo = models.CharField(max_length=6, choices=Tipo.choices)
+    # Percy 09-12-2026: «¿Cuánto cobras tú?» (opcional, solo quien cose): con varios, el rango sale de estos precios
+    precio_propio = models.DecimalField("cuánto cobra él por prenda", max_digits=7, decimal_places=2, null=True, blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:

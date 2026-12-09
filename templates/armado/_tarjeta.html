@@ -5,7 +5,8 @@
     <h3 class="arm-card-t"><a class="arm-card-a" href="{% url 'armado:detalle' p.codigo %}">{{ p.nombre_mostrar }}</a></h3>
     <p>{{ p.total_ops }} operaciones</p>
   </div>
-  {% if p.costo_total %}<p class="arm-molde-cinta"><b>{{ p.costo_total|soles }}</b><span>{% if p.con_tarifa %}por prenda{% else %}maquila ref.{% endif %}</span></p>{% endif %}
+  {% if p.rango %}<p class="arm-molde-cinta"><b>{{ p.rango.0|soles }} – {{ p.rango.1|soles }}</b><span>por prenda</span></p>{% endif %}
+  {% if p.sello %}<p class="arm-molde-voto"><i class="ph ph-seal-check" aria-hidden="true"></i>Validado por talleres</p>{% elif p.voto_txt %}<p class="arm-molde-voto"><i class="ph ph-users-three" aria-hidden="true"></i>{{ p.voto_txt }}</p>{% else %}<a class="arm-molde-voto arm-molde-votar" href="{% url 'armado:detalle' p.codigo %}#reacciones"><i class="ph ph-hand-pointing" aria-hidden="true"></i>¿Cobras así? Vota<span class="sr-only"> el precio de {{ p.nombre_mostrar }}</span></a>{% endif %}
   {% if p.con_tarifa %}{% if p.receta.tipo_fuente == "tarifario" %}<span class="arm-tag arm-tag-real arm-molde-tag"><i class="ph ph-seal-check" aria-hidden="true"></i>Tarifario real</span>{% else %}<span class="arm-tag arm-molde-tag">Estimado</span>{% endif %}{% endif %}
   {% if p.con_tarifa and p.costo_total %}<button type="button" class="arm-molde-calc" data-arm-elegir="{{ p.codigo }}" hidden><i class="ph ph-calculator" aria-hidden="true"></i><span class="arm-molde-calc-t" aria-hidden="true">Calcular</span><span class="sr-only">Calcular pedido de {{ p.nombre_mostrar }}</span></button>{% endif %}
 </article>

@@ -858,3 +858,29 @@ body:has(.wa-fija) .btn-arriba{bottom:calc(150px + env(safe-area-inset-bottom))}
 .tf-navega .back{white-space:nowrap}
 .ir-a a.ir-a-sig{border-color:var(--accent);color:var(--accent)}
 .ir-a a.ir-a-sig i{color:var(--accent)}
+
+/* ===== Aviso destacado: marbete colgante (Percy 09-12-2026, muestra 2 de 10; ajustes del council) =====
+   Etiqueta de prenda en papel molde, clavada con alfiler y colgada de un hilo que pasa por el ojal. */
+.list>.item.aviso-destacado{position:relative;outline:0;border:1.5px solid color-mix(in srgb,var(--den-hilo) 60%,#5A3A05)!important;box-shadow:var(--den-sombra);padding-top:20px;margin-top:16px}
+.list>.item.aviso-destacado:hover{box-shadow:var(--den-sombra-alta)}
+.list>.item.aviso-destacado:target,.list>.item.aviso-destacado:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.aviso-destacado>.item-top,.aviso-destacado>.aviso-titulo{padding-right:96px}
+.marbete{position:absolute;top:-16px;right:16px;display:flex;flex-direction:column;align-items:center;transform:rotate(5deg);transform-origin:50% 0;z-index:2;pointer-events:none}
+.marbete-hilo{position:relative;z-index:1;width:1.5px;height:24px;margin-bottom:-8px;background:var(--den-hilo-osc)}
+.marbete-hilo::before{content:"";position:absolute;top:-3px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--den-hilo-osc)}
+.marbete-tag{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px 8px;
+  background:var(--den-papel);color:var(--den-papel-fg);border:1.5px solid var(--den-hilo-osc);border-radius:4px 4px 8px 8px;
+  font:800 12px/1 var(--f-head);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 6px 14px -6px rgb(58 42 10/.5)}
+.marbete-tag::before{content:"";position:absolute;z-index:2;top:4px;left:50%;width:8px;height:8px;margin-left:-5.5px;border-radius:50%;background:var(--surface);border:1.5px solid var(--den-hilo-osc)}
+.marbete-tag i{font-size:16px;color:var(--den-hilo-osc)}
+.aviso-detalle .item.aviso-destacado{margin-top:20px}
+@media (max-width:480px){.aviso-destacado>.item-top,.aviso-destacado>.aviso-titulo{padding-right:84px}}
+:root[data-theme="dark"] :is(.marbete-tag,.marbete-tag::before){border-color:var(--den-hilo)}
+:root[data-theme="dark"] :is(.marbete-hilo,.marbete-hilo::before){background:var(--den-hilo)}
+:root[data-theme="dark"] .marbete-tag i{color:var(--den-hilo)}
+:root[data-theme="dark"] .list>.item.aviso-destacado{border-color:var(--den-hilo)!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.marbete-tag,.marbete-tag::before){border-color:var(--den-hilo)}
+  :root:not([data-theme="light"]) :is(.marbete-hilo,.marbete-hilo::before){background:var(--den-hilo)}
+  :root:not([data-theme="light"]) .marbete-tag i{color:var(--den-hilo)}
+  :root:not([data-theme="light"]) .list>.item.aviso-destacado{border-color:var(--den-hilo)!important}}
+@media (forced-colors:active){.marbete{transform:none}.marbete-tag{border-color:CanvasText}}

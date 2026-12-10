@@ -46,9 +46,20 @@
     var id = b.getAttribute("data-grupo"), abrir = b.getAttribute("aria-expanded") !== "true";
     abiertos[id] = abrir; poner(id, abrir);
   });
-  document.addEventListener("change", function(e){   // marcar «Recta» también muestra sus tipos
-    var i = e.target; if (i.matches && i.matches("input[data-abre]") && i.checked) { abiertos[i.getAttribute("data-abre")] = true; poner(i.getAttribute("data-abre"), true); }
-  });
+  // Percy 09-12-2026 («marco recta automática y salen también mecánicas»): «Recta» y sus variantes no van juntas.
+  // Se corre ANTES que el filtro en vivo (fase de captura) para que la búsqueda ya salga con un solo casillero.
+  document.addEventListener("change", function(e){
+    var i = e.target, p = document.getElementById("form-filtros");
+    if (!p || !i.matches || !i.checked) return;
+    if (i.matches("input[data-abre]")) {             // marcó «Recta»: se desmarcan sus variantes y se abre el grupo
+      var id = i.getAttribute("data-abre");
+      p.querySelectorAll('[data-padre="' + id + '"] input').forEach(function(h){ h.checked = false; });
+      abiertos[id] = true; poner(id, true);
+    } else {
+      var fila = i.closest("[data-padre]");          // marcó una variante: se desmarca «Recta»
+      if (fila) { var padre = p.querySelector('input[data-abre="' + fila.getAttribute("data-padre") + '"]'); if (padre) padre.checked = false; }
+    }
+  }, true);
   var panel = document.getElementById("form-filtros");
   if (panel && window.MutationObserver) new MutationObserver(function(){
     Object.keys(abiertos).forEach(function(id){ if (abiertos[id]) poner(id, true); });

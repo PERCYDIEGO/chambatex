@@ -805,3 +805,31 @@ main:has(.vis-invita) .vis-sec{max-width:880px}
 .lista-larga:has(.opcion-grupo)>.opcion{padding-right:40px}           /* números alineados con los de los grupos */
 .lista-larga:has(.opcion-grupo) .opcion-txt{overflow-wrap:normal;word-break:normal;hyphens:manual;min-width:0}
 .lista-larga:has(.opcion-grupo) .opcion{gap:10px}
+
+/* Percy 09-12-2026: barra «partes de la página» (static/js/saltar.js) + botón Arriba */
+.ir-a{position:sticky;top:64px;z-index:15;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  margin:12px -16px 4px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+.ir-a::-webkit-scrollbar{display:none}
+.ir-a a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.ir-a a i{font-size:18px;color:var(--text-2)}
+.ir-a a:hover{background:var(--surface-2)}
+.ir-a a[aria-current]{background:var(--accent);border-color:transparent;color:var(--accent-fg,#fff)}
+.ir-a a[aria-current] i{color:var(--accent-fg,#fff)}
+.ir-a a:focus-visible{outline:3px solid var(--focus,#2E3D8F);outline-offset:2px}
+html:has(nav.ir-a){scroll-padding-top:140px}
+main:has(nav.ir-a) section,main:has(nav.ir-a) .ir-a-destino{scroll-margin-top:140px}
+.btn-arriba{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;gap:6px;
+  min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-fg,#fff);font-weight:700;
+  box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer}
+.btn-arriba[hidden]{display:none}
+.btn-arriba:focus-visible{outline:3px solid var(--focus,#F2B544);outline-offset:3px}
+@media(min-width:900px){.ir-a{margin-left:0;margin-right:0;border-radius:0 0 12px 12px}.btn-arriba{bottom:24px}}
+
+html:has(nav.ir-a){scroll-padding-top:132px}
+main:has(nav.ir-a) section,main:has(nav.ir-a) .ir-a-destino{scroll-margin-top:132px}
+@media(max-width:899px){.btn-arriba{width:48px;height:48px;padding:0;justify-content:center}.btn-arriba span{display:none}.btn-arriba i{font-size:22px}}
+.btn-arriba i{transform:rotate(180deg)}
+.ir-a:empty{display:none}
+body:has(.wa-fija) .btn-arriba{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media(min-width:900px){body:has(.wa-fija) .btn-arriba{bottom:24px}}

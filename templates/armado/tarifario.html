@@ -1,6 +1,8 @@
-{% extends "base.html" %}{% load chambatex %}
-{% block titulo %}¿Cuánto cobra un taller por {{ prenda.nombre_mostrar|lower }}? Precio por operación · Lima{% endblock %}
-{% block descripcion %}{{ voto.rango.0|soles }} – {{ voto.rango.1|soles }} por prenda: {{ operaciones|length }} operaciones de costura en orden, con máquina y precio de taller en Lima. Mira el paso a paso y opina si el precio es justo.{% endblock %}
+{% extends "base.html" %}{% load chambatex static %}
+{% block titulo %}¿Cuánto cobra un taller por {{ prenda.nombre_mostrar|lower }}? Precio por operación · Lima<script src="{% static 'js/saltar.js' %}?v={{ static_v.css }}" defer></script>
+{% endblock %}
+{% block descripcion %}{{ voto.rango.0|soles }} – {{ voto.rango.1|soles }} por prenda: {{ operaciones|length }} operaciones de costura en orden, con máquina y precio de taller en Lima. Mira el paso a paso y opina si el precio es justo.<script src="{% static 'js/saltar.js' %}?v={{ static_v.css }}" defer></script>
+{% endblock %}
 {% block contenido %}
 
 <a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todas las prendas</a>
@@ -19,6 +21,17 @@
   </p>
 </header>
 
+{% comment %}Percy 09-12-2026: «falta el botón para moverme dentro de cada prenda». Barra fija con las partes de la página
+  (static/js/saltar.js marca dónde estás y pone el botón «Arriba").{% endcomment %}
+<nav class="ir-a" aria-label="Partes de esta prenda" data-saltar>
+  <a href="#dibujo"><i class="ph ph-t-shirt" aria-hidden="true"></i>Dibujo</a>
+  <a href="#operaciones"><i class="ph ph-list-numbers" aria-hidden="true"></i>Operaciones</a>
+  <a href="#reacciones"><i class="ph ph-scales" aria-hidden="true"></i>¿Es justo?</a>
+  <a href="#comentarios"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Comentarios</a>
+  {% if otras %}<a href="#otras"><i class="ph ph-stack" aria-hidden="true"></i>Más prendas</a>{% endif %}
+</nav>
+
+<div id="dibujo" class="ir-a-destino">
 <figure class="tf-map" aria-labelledby="tf-map-cap">
   <div id="tf-dibujo"></div>
   <figcaption id="tf-map-cap" class="sr-only">Plano de {{ prenda.nombre_mostrar|lower }}: cada número es una operación en el orden en que se cose, con su zona, su máquina y el precio del taller. Abajo, el total por prenda.</figcaption>
@@ -28,8 +41,9 @@
   <div id="tf-dibujo-mini"></div>
   <figcaption class="sr-only">Cada número es una operación, en el orden en que se cose; su precio está en la lista.</figcaption>
 </figure>
+</div>
 
-<section class="tf-ops" aria-labelledby="tf-ops-t">
+<section class="tf-ops" id="operaciones" aria-labelledby="tf-ops-t">
   <h2 id="tf-ops-t" class="tf-h2">Operaciones en orden</h2>
   <ol class="tf-seq">
     {% for o in operaciones %}
@@ -135,7 +149,7 @@
 </section>
 
 {% if otras %}
-<section class="sect" aria-labelledby="tf-otras-t">
+<section class="sect" id="otras" aria-labelledby="tf-otras-t">
   <h2 id="tf-otras-t">Más prendas con precio por operación</h2>
   <div class="card-chips">
     {% for p in otras %}<a class="chip" href="{% url 'armado:detalle' p.codigo %}">{{ p.nombre_mostrar }}</a>{% endfor %}
@@ -511,4 +525,5 @@
   });
 })();
 </script>
+<script src="{% static 'js/saltar.js' %}?v={{ static_v.css }}" defer></script>
 {% endblock %}

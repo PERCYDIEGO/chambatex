@@ -123,3 +123,10 @@ class Avisos30DiasTests(TestCase):
         self.assertIn(maq.pk, ids)
         self.assertIn(per.pk, ids)
         self.assertNotIn(ser.pk, ids)
+
+
+class FiltroPadreConHijaTests(FiltroGruposMaquinaTests):
+    def test_padre_y_variante_juntos_es_solo_la_variante(self):
+        r = self.client.get("/avisos/?tipo=venta&categoria=maquina&tipo_maquina=recta&tipo_maquina=recta-automatica")
+        self.assertContains(r, f"/avisos/{self.auto.pk}/")
+        self.assertNotContains(r, f"/avisos/{self.meca.pk}/")

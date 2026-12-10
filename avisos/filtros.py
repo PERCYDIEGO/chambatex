@@ -130,6 +130,11 @@ def _filtrar(qs, clave, valores):
     if clave == "tipo_maquina":  # «Recta» trae a sus hijos (recta automática, electrónica…); «remalladora~solo» = sin variante
         solos = [v.removesuffix(SOLO) for v in valores if v.endswith(SOLO)]
         padres = [v for v in valores if not v.endswith(SOLO)]
+        # Percy 09-12-2026: «Recta» + «Recta automática» marcadas a la vez = solo la variante (si no, salían mecánicas)
+        from directorio.models import TipoMaquina
+        con_hija = set(TipoMaquina.objects.filter(slug__in=padres, padre__isnull=False).values_list("padre__slug", flat=True))
+        con_hija |= {v.removesuffix(SOLO) for v in valores if v.endswith(SOLO)}
+        padres = [v for v in padres if v not in con_hija]
         return qs.filter(Q(tipo_maquina__slug__in=padres) | Q(tipo_maquina__padre__slug__in=padres) | Q(tipo_maquina__slug__in=solos))
     if clave == "oficio":
         return qs.filter(_q_oficio(valores)).distinct()

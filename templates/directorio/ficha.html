@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load chambatex humanize %}
+{% extends "base.html" %}{% load chambatex humanize static %}
 {% block titulo %}{{ perfil.titulo_publico }}{% if perfil.reclamado %} · {{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% endif %}{% endblock %}
 {% block descripcion %}{{ perfil.titulo_publico }}{% if perfil.num_resenas %}: {% if perfil.muy_recomendado %}{{ perfil.promedio_verificado|puntaje }} de 5 en {{ perfil.num_verificadas }} reseñas con trato verificado{% else %}{{ perfil.promedio|puntaje }} de 5 en {{ perfil.num_resenas }} reseñas{% endif %}{% endif %}. {% if perfil.descripcion %}
 {{ perfil.descripcion|truncatechars:140 }}{% else %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas.all %} con {% for m in perfil.maquinas.all|slice:":3" %}{{ m.tipo|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Mira su zona, lo que hace y sus reseñas en {{ sitio.nombre_sitio }}.{% endif %}{% endblock %}
@@ -57,6 +57,9 @@
 </div>
 {% endif %}
 {% endwith %}
+
+{# Percy 09-12-2026: barra para moverse dentro de la ficha; static/js/saltar.js la llena con las partes que tenga #}
+<nav class="ir-a" aria-label="Partes de esta ficha" data-saltar data-auto></nav>
 
 {% if not perfil.reclamado and perfil.enlaces %}
 <section class="anuncios-ref" aria-labelledby="t-anuncios">
@@ -256,5 +259,5 @@
   </aside>
 </div>
 {% if request.GET.reclamar and not perfil.reclamado %}{# llega el dueño desde la invitación: sin la barra verde para escribirle a sí mismo #}{% elif not es_dueno and perfil.tiene_whatsapp %}<div class="wa-fija">{% include "directorio/_boton_wa.html" with bloque=True %}</div>{% elif not es_dueno and perfil.tiene_facebook %}<div class="wa-fija">{% include "directorio/_boton_fb.html" with bloque=True %}<p class="fb-ayuda">Se abre su Messenger con el mensaje listo</p></div>{% elif not es_dueno and not perfil.reclamado and perfil.primer_enlace %}<div class="wa-fija"><a class="btn btn-primary btn-block btn-grande" href="{{ perfil.primer_enlace.url }}" target="_blank" rel="noopener nofollow ugc external"><i class="ph ph-arrow-square-out" aria-hidden="true"></i>Respóndele en su publicación<span class="sr-only"> (se abre aparte)</span></a></div>{% endif %}
+<script src="{% static 'js/saltar.js' %}?v={{ static_v.css }}" defer></script>
 {% endblock %}
-

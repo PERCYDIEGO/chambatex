@@ -5,7 +5,13 @@
 {% endblock %}
 {% block contenido %}
 
-<a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todas las prendas</a>
+<div class="tf-navega">
+  <a class="back" href="{% url 'armado:index' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todas las prendas</a>
+  {% if siguiente %}<nav class="tf-pasa" aria-label="Otras prendas">
+    <a class="tf-pasa-btn" href="{% url 'armado:detalle' anterior.codigo %}" rel="prev"><i class="ph ph-caret-left" aria-hidden="true"></i><span class="sr-only">Prenda anterior: {{ anterior.nombre_mostrar }}</span></a>
+    <a class="tf-pasa-btn tf-pasa-sig" href="{% url 'armado:detalle' siguiente.codigo %}" rel="next"><span aria-hidden="true">Siguiente</span><span class="sr-only">Siguiente prenda: {{ siguiente.nombre_mostrar }}</span><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+  </nav>{% endif %}
+</div>
 
 <header class="tf-head den-cab">
   <p class="tf-eyebrow">Precio de taller · armado</p>
@@ -29,6 +35,7 @@
   <a href="#reacciones"><i class="ph ph-scales" aria-hidden="true"></i>¿Es justo?</a>
   <a href="#comentarios"><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Comentarios</a>
   {% if otras %}<a href="#otras"><i class="ph ph-stack" aria-hidden="true"></i>Más prendas</a>{% endif %}
+  {% if siguiente %}<a class="ir-a-sig" href="{% url 'armado:detalle' siguiente.codigo %}" data-fuera>Siguiente: {{ siguiente.nombre_mostrar }}<i class="ph ph-caret-right" aria-hidden="true"></i></a>{% endif %}
 </nav>
 
 <div id="dibujo" class="ir-a-destino">
@@ -147,6 +154,13 @@
   <p class="muted small">Aún no hay comentarios. Cuéntanos tu precio.</p>
   {% endif %}
 </section>
+
+{% if siguiente %}
+<nav class="tf-pasa-pie" aria-label="Seguir con otra prenda">
+  <a class="tf-pasa-card" href="{% url 'armado:detalle' anterior.codigo %}" rel="prev"><i class="ph ph-caret-left" aria-hidden="true"></i><span><small>Anterior</small><b>{{ anterior.nombre_mostrar }}</b></span></a>
+  <a class="tf-pasa-card tf-pasa-card-sig" href="{% url 'armado:detalle' siguiente.codigo %}" rel="next"><span><small>Siguiente</small><b>{{ siguiente.nombre_mostrar }}</b></span><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+</nav>
+{% endif %}
 
 {% if otras %}
 <section class="sect" id="otras" aria-labelledby="tf-otras-t">

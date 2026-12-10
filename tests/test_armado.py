@@ -272,3 +272,23 @@ class TarifarioArmadoTest(TestCase):
         op = OperacionArmado.objects.create(prenda=polo, codigo="tapeta-manga", nombre="Tapeta de manga", orden=99)
         call_command("cargar_tarifario", stdout=StringIO())
         self.assertTrue(OperacionArmado.objects.filter(pk=op.pk).exists())
+
+
+class PrendaSiguienteTests(TestCase):
+    """Percy 09-12-2026: «no me puedo mover a la siguiente prenda»."""
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        from io import StringIO
+        for n in ["Polos", "Jeans", "Camisas", "Pantalones", "Poleras y hoodies", "Lencería"]:
+            Prenda.objects.get_or_create(nombre=n, defaults={"slug": n.lower().replace(" ", "-")})
+        call_command("cargar_tarifario", stdout=StringIO())
+
+    def test_hay_anterior_y_siguiente(self):
+        from armado.models import PrendaArmado
+        prendas = list(PrendaArmado.objects.filter(activa=True, receta__recetaoperacion__precio__isnull=False).distinct().order_by("orden", "pk"))
+        if len(prendas) < 2:
+            self.skipTest("sin tarifario cargado")
+        html = self.client.get(f"/armado/{prendas[0].codigo}/").content.decode()
+        self.assertIn(f'href="/armado/{prendas[1].codigo}/" rel="next"', html)
+        self.assertIn(f'href="/armado/{prendas[-1].codigo}/" rel="prev"', html)

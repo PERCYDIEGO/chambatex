@@ -309,6 +309,13 @@ def _detalle_tarifario(request, prenda, receta, ops_receta):
                 f"{len(operaciones)} operaciones en orden. ¿Es justo? Opina aquí: {url}")
     otras = (PrendaArmado.objects.filter(activa=True, receta__recetaoperacion__precio__isnull=False)
              .exclude(pk=prenda.pk).distinct().order_by('orden')[:10])
+    # Percy 09-12-2026: «no me puedo mover a la siguiente prenda»: anterior / siguiente en el mismo orden (da la vuelta)
+    todas = list(PrendaArmado.objects.filter(activa=True, receta__recetaoperacion__precio__isnull=False)
+                 .distinct().order_by('orden', 'pk'))
+    anterior = siguiente = None
+    if prenda in todas and len(todas) > 1:
+        i = todas.index(prenda)
+        anterior, siguiente = todas[i - 1], todas[(i + 1) % len(todas)]
     return render(request, 'armado/tarifario.html', {
         'prenda': prenda, 'receta': receta, 'operaciones': operaciones, 'total': total, 'total_mil': total * 1000,
         'dibujo': {'silueta': prenda.silueta or 'superior', 'prenda': prenda.nombre_mostrar, 'rango': list(voto['rango']),
@@ -320,6 +327,7 @@ def _detalle_tarifario(request, prenda, receta, ops_receta):
         'rango_mil': [round(x * 1000, 2) for x in voto['rango']],
         'voto': voto, 'voto_txt': texto_corto(voto), 'mia': mia, 'cose': cose, 'mi_precio': mi_precio,
         'comentarios': comentarios, 'otras': otras, 'max_comentario': 600,
+        'anterior': anterior, 'siguiente': siguiente,
         'tarifa_min': tarifa_min, 'es_real': es_real, 'compartir_wa': 'https://wa.me/?text=' + quote(texto_wa),
         'url_talleres': reverse('directorio:explorar', args=['talleres']),
         'title': f'Armado: {prenda.nombre_mostrar}',

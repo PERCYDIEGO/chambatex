@@ -17,7 +17,7 @@
     });
     if (nav.children.length < 3) { nav.remove(); return; }
   }
-  var enlaces = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var enlaces = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));  // «Siguiente prenda» (otra página) no se marca
   var partes = enlaces.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
   function marcar(i) {
     enlaces.forEach(function (a, j) { if (j === i) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });

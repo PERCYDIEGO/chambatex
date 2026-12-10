@@ -833,3 +833,28 @@ main:has(nav.ir-a) section,main:has(nav.ir-a) .ir-a-destino{scroll-margin-top:13
 .ir-a:empty{display:none}
 body:has(.wa-fija) .btn-arriba{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media(min-width:900px){body:has(.wa-fija) .btn-arriba{bottom:24px}}
+
+/* Percy 09-12-2026: pasar a la prenda anterior / siguiente en Armado */
+.tf-navega{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tf-pasa{display:flex;gap:8px}
+.tf-pasa-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;
+  border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:700;text-decoration:none}
+.tf-pasa-btn:hover{background:var(--surface-2)}
+.tf-pasa-sig{background:var(--accent);border-color:transparent;color:var(--accent-fg,#fff);padding:0 16px}
+.tf-pasa-sig:hover{background:var(--accent);filter:brightness(1.08)}
+.tf-pasa-btn i{font-size:18px}
+.tf-pasa-btn:focus-visible,.tf-pasa-card:focus-visible{outline:3px solid var(--focus,#2E3D8F);outline-offset:2px}
+.tf-pasa-pie{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 8px}
+.tf-pasa-card{display:flex;align-items:center;gap:10px;min-height:64px;padding:12px 14px;border-radius:16px;border:1px solid var(--border-strong);
+  background:var(--surface);color:var(--text);text-decoration:none}
+.tf-pasa-card:hover{background:var(--surface-2)}
+.tf-pasa-card span{display:flex;flex-direction:column;min-width:0}
+.tf-pasa-card small{color:var(--text-2);font-size:13px}
+.tf-pasa-card b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.tf-pasa-card i{font-size:22px;color:var(--text-2);flex:none}
+.tf-pasa-card-sig{justify-content:flex-end;text-align:right;border-color:var(--accent)}
+.tf-pasa-card-sig span{align-items:flex-end}
+.tf-pasa-card-sig i{color:var(--accent)}
+.tf-navega .back{white-space:nowrap}
+.ir-a a.ir-a-sig{border-color:var(--accent);color:var(--accent)}
+.ir-a a.ir-a-sig i{color:var(--accent)}

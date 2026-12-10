@@ -130,3 +130,20 @@ class FiltroPadreConHijaTests(FiltroGruposMaquinaTests):
         r = self.client.get("/avisos/?tipo=venta&categoria=maquina&tipo_maquina=recta&tipo_maquina=recta-automatica")
         self.assertContains(r, f"/avisos/{self.auto.pk}/")
         self.assertNotContains(r, f"/avisos/{self.meca.pk}/")
+
+
+class MensajeSegunTipoTests(TestCase):
+    """Percy 09-12-2026: «vi tu anuncio Recta automática Juki. Tengo experiencia… ¿Sigue el puesto?» estaba mal."""
+    def test_textos(self):
+        from directorio.contacto import texto_aviso
+        def t(tipo, titulo, categoria=""):
+            return texto_aviso(Aviso(tipo=tipo, titulo=titulo, categoria=categoria))
+        venta = t("venta", "Recta automática Juki", "maquina")
+        self.assertIn("vendes «Recta automática Juki»", venta)
+        self.assertNotIn("puesto", venta)
+        self.assertIn("¿Sigue el puesto?", t("personal", "Se busca rectista"))
+        self.assertIn("Quiero cotizar", t("servicio", "Bordado computarizado"))
+        self.assertIn("Tengo trabajo en mi taller", t("trabajo", "Remallador con experiencia"))
+        self.assertIn("Tengo una que te puede servir", t("compra", "Busco recta"))
+        self.assertIn("Tengo taller y puedo hacerlo", t("taller", "500 polos"))
+        self.assertTrue(venta.endswith("(Te encontré en ChambaTex)"))

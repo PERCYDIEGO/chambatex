@@ -94,8 +94,8 @@ def facebook(request, pk):
     if not p.tiene_facebook:  # valida el enlace (nunca redirige a otra web) y que no tenga dueño
         raise Http404
     if request.method == "GET":  # vuelve de entrar/crear cuenta: un GET no abre nada (CSRF); un toque más en la ficha
-        messages.success(request, "Listo, ya entraste. Toca «Ofrecerle trabajo por Messenger» y se abre su Messenger "
-                                  "con el mensaje escrito.")
+        boton = "Ofrecerle trabajo por Messenger" if p.tipo == "maquinista" else "Escribirle por Messenger"
+        messages.success(request, f"Listo, ya entraste. Toca «{boton}» y se abre su Messenger con el mensaje escrito.")
         return redirect(f"{p.get_absolute_url()}#contactar")
     freno = _freno(request, p.get_absolute_url())
     if freno:
@@ -168,19 +168,34 @@ def aviso(request, pk):
         beneficio = Beneficio.consumir(request.user, Beneficio.Tipo.POSTULACIONES)
     Contacto.objects.create(usuario=request.user, perfil_id=a.perfil_id, aviso_id=a.pk,
                             beneficio=beneficio, destacada=bool(beneficio))
+    return _whatsapp(celular, texto_aviso(a))
+
+
+def texto_aviso(a):
+    """Percy 09-12-2026 («revisa los mensajes de respuesta»): el mensaje listo depende de QUÉ es el aviso. Antes todo
+    aviso importado decía «Tengo experiencia y estoy disponible. ¿Sigue el puesto?», también los de venta de máquinas."""
+    from sitio.templatetags.chambatex import sin_gritos
     sitio = Configuracion.actual().nombre_sitio
-    if a.autor_id:
-        texto = f"Hola, vi tu aviso «{a.titulo}» en {sitio}."
-        if a.tipo == Aviso.Tipo.PERSONAL:
-            texto = (f"Hola, vi tu aviso de {a.titulo.lower()} en {sitio}. "
-                     "Tengo experiencia y estoy disponible. ¿Sigue el puesto?")
-        elif a.tipo == Aviso.Tipo.VENTA:  # Percy 27-11-2026: Vendo / Busco comprar
-            texto = f"Hola, vi en {sitio} que vendes «{a.titulo}». ¿Sigue disponible? ¿Dónde la puedo ver?"
-        elif a.tipo == Aviso.Tipo.COMPRA:
-            texto = f"Hola, vi en {sitio} que buscas «{a.titulo}». Tengo una que te puede servir. ¿Te paso fotos y precio?"
-        return _whatsapp(celular, texto)
-    return _whatsapp(celular, f"Hola, vi tu anuncio «{a.titulo}». Tengo experiencia y estoy disponible. "
-                              f"¿Sigue el puesto? (Te encontré en {sitio})")
+    t = sin_gritos(a.titulo or "").strip()
+    t = t if len(t) <= 60 else t[:60].rsplit(" ", 1)[0].rstrip(" ,.;-")
+    t = t.rstrip("…").strip()
+    T = Aviso.Tipo
+    if a.tipo == T.PERSONAL:
+        cuerpo = f"vi tu aviso «{t}». Tengo experiencia y estoy disponible. ¿Sigue el puesto?"
+    elif a.tipo == T.VENTA:
+        cuerpo = (f"vi que vendes «{t}». ¿Sigue disponible? ¿Cuál es el precio y dónde la puedo ver?"
+                  if a.categoria == "maquina" else f"vi que vendes «{t}». ¿Sigue disponible? ¿Qué precio tiene?")
+    elif a.tipo == T.COMPRA:
+        cuerpo = f"vi que buscas «{t}». Tengo una que te puede servir. ¿Te paso fotos y precio?"
+    elif a.tipo == T.SERVICIO:
+        cuerpo = f"vi que ofreces «{t}». Quiero cotizar: ¿cuánto cobras y en cuánto tiempo lo entregas?"
+    elif a.tipo == T.TRABAJO:
+        cuerpo = f"vi que ofreces tu trabajo «{t}». Tengo trabajo en mi taller. ¿Sigues disponible?"
+    elif a.tipo == T.TALLER:
+        cuerpo = f"vi tu pedido «{t}». Tengo taller y puedo hacerlo. ¿Te paso precio y tiempo de entrega?"
+    else:
+        cuerpo = f"vi tu anuncio «{t}». Quisiera más información."
+    return f"Hola, {cuerpo} (Te encontré en {sitio})"
 
 
 # --- Pedidos de clientes vistos en grupos (Percy 25-11-2026: «los 3») ---

@@ -182,7 +182,7 @@ class PedidoDetalleTests(PedidosVistosTests):
 
     def test_oculto_viejo_o_inexistente_da_404(self):
         oculto = self._pedido(oculto=True)
-        viejo = self._pedido(publicado=timezone.now() - timedelta(days=9))
+        viejo = self._pedido(publicado=timezone.now() - timedelta(days=15))  # Percy 09-12-2026: pedidos 14 días
         for pk in (oculto.pk, viejo.pk, 99999):
             self.assertEqual(self.client.get(f"/avisos/pedido/{pk}/").status_code, 404)
 

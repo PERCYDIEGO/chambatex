@@ -21,6 +21,8 @@ $env:PYTHONUNBUFFERED = "1"
 $DIAS = 7
 # Percy 09-12-2026: «máquinas y personal, últimos 30 días» (los demás avisos y las fichas siguen con 7)
 $DIAS_LARGOS = 30
+# Percy 09-12-2026: «a 14 días» los pedidos de clientes (servicios y «ofrezco mi trabajo» entran con los leads de 30 y se ven 14)
+$DIAS_CLIENTES = 14
 $script:ultimoProgreso = [datetime]::MinValue
 
 function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $log -Encoding utf8 }
@@ -67,7 +69,7 @@ try {
     $avp = & $pyChamba manage.py importar_avisos_personal --dias $DIAS_LARGOS 2>&1
     if ($LASTEXITCODE -ne 0) { Anotar "ERROR avisos personal | $($avp | Select-Object -Last 1)" }
     # Percy 25-11-2026: pedidos de clientes = solo resumen anónimo (prenda, cantidad, zona, fecha), sin contacto
-    $ped = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
+    $ped = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS_CLIENTES 2>&1
     if ($LASTEXITCODE -ne 0) { Anotar "ERROR pedidos clientes | $($ped | Select-Object -Last 1)" }
     # Percy 07-12-2026: las fichas importadas salen del Directorio; lo que publicaron (ventas, servicios, chamba) = aviso
     $avl = & $pyChamba manage.py importar_avisos_leads --dias $DIAS_LARGOS 2>&1
@@ -103,7 +105,7 @@ try {
             Progreso 96 "Subiendo avisos a la web" -siempre
             $sub2 = & $pyChamba manage.py importar_avisos_personal --dias $DIAS_LARGOS 2>&1
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos personal | $($sub2 | Select-Object -Last 1)" }
-            $sub3 = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS 2>&1
+            $sub3 = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS_CLIENTES 2>&1
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube pedidos clientes | $($sub3 | Select-Object -Last 1)" }
             $sub4 = & $pyChamba manage.py importar_avisos_leads --dias $DIAS_LARGOS 2>&1
             if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos leads | $($sub4 | Select-Object -Last 1)" }

@@ -11,6 +11,8 @@ from sitio.imagenes import almacen_privado, limpiar
 DIAS_OFICIOS_ESCASOS = 14
 # Percy 09-12-2026: «máquinas y personal, últimos 30 días los avisos» (servicios, «ofrezco mi trabajo»… siguen en 7)
 DIAS_MAQUINAS_PERSONAL = 30
+# Percy 09-12-2026: «a 14 días»: pedidos de clientes, servicios y «ofrezco mi trabajo» importados
+DIAS_OTROS_LEADS = 14
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
 
 
@@ -229,7 +231,9 @@ class Aviso(models.Model):
                 .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_MAQUINAS_PERSONAL))
-                             & (models.Q(tipo=cls.Tipo.PERSONAL) | models.Q(categoria="maquina")))))
+                             & (models.Q(tipo=cls.Tipo.PERSONAL) | models.Q(categoria="maquina")))
+                         & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OTROS_LEADS))
+                             & models.Q(tipo__in=[cls.Tipo.SERVICIO, cls.Tipo.TRABAJO]))))
 
     @staticmethod
     def q_oficio_escaso():
@@ -331,9 +335,8 @@ class PedidoVisto(models.Model):
 
     @classmethod
     def recientes(cls):
-        """Los de los últimos 7 días (misma regla que todo lo traído del buscador)."""
-        from directorio.models import DIAS_RECIENTES
-        return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_RECIENTES), oculto=False)
+        """Percy 09-12-2026: los de los últimos 14 días (antes 7)."""
+        return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_OTROS_LEADS), oculto=False)
                 .select_related("zona"))
 
     @classmethod

@@ -185,9 +185,22 @@ function DesplegarConCandado([string]$agente) {
     }
 
     $log = Join-Path $respaldos "vercel.log"
+    # 09-12-2026: antes el deploy corría en $raiz (la carpeta con .git), no en la copia: Vercel leía el commit
+    # y, con el árbol limpio, bloqueaba con «The commit author doesn't have access to this team». Además subía
+    # el working tree y no HEAD. Ahora se despliega SIEMPRE desde la copia sin .git.
+    & git.exe -C $copia rev-parse --git-dir 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { Fallar "La copia $copia está dentro de un repo git; Vercel tomaría el autor del commit." }
     Info "Desplegando desde $copia ..."
-    & npx.cmd --yes vercel@latest deploy --prod --yes 2>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }
-    if ($LASTEXITCODE -ne 0) { Fallar "Vercel deploy falló; revisa $log" }
+    Push-Location -LiteralPath $copia
+    try {
+        & npx.cmd --yes vercel@latest deploy --prod --yes 2>&1 | Tee-Object -FilePath $log | ForEach-Object { Write-Host $_ }
+        $codigoVercel = $LASTEXITCODE
+    }
+    finally { Pop-Location }
+    if ($codigoVercel -ne 0) { Fallar "Vercel deploy falló; revisa $log" }
+    if ((Get-Content -LiteralPath $log -Raw) -match "TEAM_ACCESS_REQUIRED|deployment_blocked") {
+        Fallar "Vercel bloqueó el deploy por el autor del commit. NO cambies git config ni invites a nadie: revisa que se despliegue desde la copia sin .git ($log)."
+    }
 
     $contenido = Get-Content -LiteralPath $log -Raw
     $encontradas = [regex]::Matches($contenido, "https://[a-z0-9-]+\.vercel\.app")

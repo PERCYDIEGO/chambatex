@@ -103,14 +103,14 @@ def _pedidos_clientes(desde, perfil, usuario=None):
     # 1. Pedidos recientes con coincidencia exacta (lo que sí es nuevo)
     for p in (PedidoVisto.recientes().filter(publicado__gt=desde).exclude(whatsapp="", enlace="", facebook="")
               .order_by("-publicado")[:200]):
-        if not raices or _coincide(p.prendas, raices):
+        if raices and _coincide(p.prendas, raices):
             cant = f"{p.cantidad} prendas · " if p.cantidad else ""
             items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
                           "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/", "nuevo": True})
 
-    # 2. Respaldo obligatorio: si sigue vacío, traemos los últimos 15 pedidos de Lima (sin filtros)
-    # Esto asegura que la página nunca aparezca vacía.
-    if not items:
+    # 2. Respaldo: si no hay coincidencias nuevas, muestra pedidos recientes para que la página no quede vacía.
+    respaldo = not items
+    if respaldo:
         for p in PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").order_by("-publicado")[:15]:
             cant = f"{p.cantidad} prendas · " if p.cantidad else ""
             items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
@@ -118,10 +118,18 @@ def _pedidos_clientes(desde, perfil, usuario=None):
 
     items.sort(key=lambda i: i["cuando"], reverse=True)
     de_que = (", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else "")
+    nota = ""
+    if respaldo and items:
+        if de_que:
+            nota = "No hay pedidos nuevos de tus prendas por ahora. Te mostramos pedidos recientes de Lima para que no te pierdas oportunidades."
+        else:
+            nota = "Te mostramos pedidos recientes de Lima para que encuentres oportunidades."
+    elif usuario and items:
+        nota = _nota_cupo(usuario)
     return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
                     "/avisos/?tipo=taller", "Ver todos los pedidos",
-                    "No hay pedidos nuevos de tus prendas. Mira los pedidos abiertos en Lima:",
-                    nota=_nota_cupo(usuario) if usuario and items else "", con_filtro=bool(raices))
+                    "Aún no hay pedidos publicados. Te avisamos apenas llegue uno.",
+                    nota=nota, con_filtro=bool(raices))
 
 
 def _chambas(desde, perfil, usuario=None):

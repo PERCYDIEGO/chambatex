@@ -72,7 +72,9 @@ def hace(momento):
 def _seccion(clave, titulo, icono, items, url_todos, texto_todos, vacio, nota="", con_filtro=True):
     for i in items[:MAX_ITEMS]:
         i["hace"] = hace(i["cuando"])
-    return {"clave": clave, "titulo": titulo, "icono": icono, "n": len(items), "items": items[:MAX_ITEMS],
+    # La campanita (contar) solo suma items "nuevos"; los fallback (nuevo=False) se muestran pero no cuentan.
+    n_nuevos = sum(1 for i in items if i.get("nuevo", True))
+    return {"clave": clave, "titulo": titulo, "icono": icono, "n": n_nuevos, "items": items[:MAX_ITEMS],
             "url_todos": url_todos, "texto_todos": texto_todos, "vacio": vacio, "nota": nota, "con_filtro": con_filtro}
 
 
@@ -97,22 +99,28 @@ def _pedidos_clientes(desde, perfil, usuario=None):
     from avisos.models import Aviso, PedidoVisto
     raices = _raices([p.nombre for p in perfil.prendas.all()] + [s.nombre for s in perfil.servicios.all()]) if perfil else set()
     items = []
+
+    # 1. Pedidos recientes con coincidencia exacta (lo que sí es nuevo)
     for p in (PedidoVisto.recientes().filter(publicado__gt=desde).exclude(whatsapp="", enlace="", facebook="")
               .order_by("-publicado")[:200]):
-        if _coincide(p.prendas, raices):
+        if not raices or _coincide(p.prendas, raices):
             cant = f"{p.cantidad} prendas · " if p.cantidad else ""
             items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
-                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/"})
-    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, creado__gt=desde).select_related("zona")
-              .order_by("-creado")[:100]):
-        if _coincide(f"{a.titulo} {a.detalle}", raices):
-            items.append({"titulo": a.titulo, "sub": f"Publicado en ChambaTex · {a.zona.nombre if a.zona_id else 'Lima'}",
-                          "cuando": a.creado, "url": f"/avisos/{a.pk}/"})
+                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/", "nuevo": True})
+
+    # 2. Respaldo obligatorio: si sigue vacío, traemos los últimos 15 pedidos de Lima (sin filtros)
+    # Esto asegura que la página nunca aparezca vacía.
+    if not items:
+        for p in PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").order_by("-publicado")[:15]:
+            cant = f"{p.cantidad} prendas · " if p.cantidad else ""
+            items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
+                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/", "nuevo": False})
+
     items.sort(key=lambda i: i["cuando"], reverse=True)
     de_que = (", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else "")
     return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
                     "/avisos/?tipo=taller", "Ver todos los pedidos",
-                    "Aún no hay pedidos nuevos de tus prendas. Te avisamos apenas llegue uno.",
+                    "No hay pedidos nuevos de tus prendas. Mira los pedidos abiertos en Lima:",
                     nota=_nota_cupo(usuario) if usuario and items else "", con_filtro=bool(raices))
 
 
@@ -263,14 +271,21 @@ def contar_cache(usuario):
     return n
 
 
-def marcar_vistas(usuario, momento=None):
-    """momento = cuando se ARMÓ la página (council: lo que llega mientras tanto no se pierde)."""
+def marcar_vistas(usuario, momento=None, id_pedido=None):
+    """momento = cuando se ARMÓ la página. id_pedido: si el usuario abrió uno específico, marca solo ese."""
     from django.core.cache import cache
-
     from .models import Novedad
+    if id_pedido:
+        from avisos.models import PedidoVisto
+        # Percy: si entra a uno, marca solo ese como visto
+        pedido = PedidoVisto.objects.filter(pk=id_pedido).first()
+        if pedido:
+            pedido.visto_por.add(usuario)
+            return
+
     defaults = {"vistas_en": momento or timezone.now()}
     if toca_recordar(usuario) and pendientes_confianza(usuario):
-        defaults["ficha_recordada"] = timezone.now()  # ya vio el recordatorio: vuelve a contar en una semana
+        defaults["ficha_recordada"] = timezone.now()
     Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
     cache.delete(f"novedades:n:{usuario.pk}")
 

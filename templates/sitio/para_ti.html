@@ -13,7 +13,7 @@
       {% if s.nota %}<p class="small nov-nota"><i class="ph ph-info" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
       {% if s.items %}
       <ul class="nov-lista">
-        {% for i in s.items %}{% if s.clave != "confianza" or forloop.counter <= 3 %}<li><a href="{{ i.url }}"><span class="nov-tit">{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }}{% if s.clave != "confianza" %}{% if i.sub %} · {% endif %}<time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time>{% endif %}</span></a></li>{% endif %}{% endfor %}
+        {% for i in s.items %}{% if s.clave != "confianza" or forloop.counter <= 3 %}<li class="{% if not i.nuevo and s.clave != 'confianza' %}nov-item-anterior{% endif %}"><a href="{{ i.url }}"><span class="nov-tit">{% if not i.nuevo and s.clave != 'confianza' %}<span class="nov-badge-ant" style="font-size:11px;background:#f3f4f6;color:#6b7280;padding:2px 6px;border-radius:4px;margin-right:6px;font-weight:normal;">Anterior</span>{% endif %}{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }}{% if s.clave != "confianza" %}{% if i.sub %} · {% endif %}<time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time>{% endif %}</span></a></li>{% endif %}{% endfor %}
         {% if s.clave == "confianza" and s.items|length > 3 %}<li class="nov-mas small muted">y {{ s.items|length|add:"-3" }} dato{{ s.items|length|add:"-3"|pluralize }} más</li>{% endif %}
       </ul>
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}

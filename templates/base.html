@@ -141,8 +141,9 @@
 {% if messages %}
 <div class="toasts" role="status" aria-live="polite">
   {% for m in messages %}
-  <div class="toast">
-    <span>{{ m }}</span>
+  <div class="toast toast-{{ m.tags|default:'info' }}">
+    <span class="toast-icono" aria-hidden="true"><i class="ph-fill {% if 'success' in m.tags %}ph-hand-waving{% elif 'error' in m.tags %}ph-warning-circle{% elif 'warning' in m.tags %}ph-warning{% else %}ph-info{% endif %}"></i></span>
+    <span class="toast-msg">{{ m }}</span>
     {% if "deshacer:" in m.extra_tags %}
     <form method="post" action="{{ m.extra_tags|cut:'deshacer:' }}">{% csrf_token %}<button class="btn-link" type="submit">Deshacer</button></form>
     {% endif %}

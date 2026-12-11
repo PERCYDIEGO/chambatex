@@ -229,9 +229,9 @@
   }
   function avisar(texto, error) {
     var t = document.createElement("div");
-    t.className = "toast toast-js";
-    t.innerHTML = '<i class="ph ' + (error ? "ph-warning-circle" : "ph-check-circle") + '" aria-hidden="true"></i><span></span>';
-    t.querySelector("span").textContent = texto;
+    t.className = "toast toast-js " + (error ? "toast-error" : "toast-success");
+    t.innerHTML = '<span class="toast-icono" aria-hidden="true"><i class="ph-fill ' + (error ? "ph-warning-circle" : "ph-check-circle") + '"></i></span><span class="toast-msg"></span>';
+    t.querySelector(".toast-msg").textContent = texto;
     caja.appendChild(t);
     setTimeout(function () { t.classList.add("saliendo"); setTimeout(function () { t.remove(); }, 300); }, error ? 7000 : 3200);
   }

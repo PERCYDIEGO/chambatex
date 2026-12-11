@@ -108,7 +108,7 @@ def entrar(request):
                 messages.info(request, "Entraste con una contraseña temporal. Crea la tuya para seguir.")
                 destino = _con_next("/cuenta/clave/", sig)
             else:
-                messages.success(request, f"Hola, {usuario.primer_nombre}.")
+                messages.success(request, f"¡Bienvenido, {usuario.primer_nombre}! Ya puedes publicar y contactar.")
                 destino = sig
             respuesta = redirect(destino)
             recordar(request, respuesta, usuario)

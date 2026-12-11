@@ -6,9 +6,10 @@
   --border:#E2DED3; --border-strong:#7D786B; --border-input:#8A8778;
   /* Tokens de marca ChambaTex: índigo (--accent) + ámbar de la aguja (--brand-2). Claude 07-12-2026: se quitaron los
      --rojo-marca (#E30613 = rojo de HIPERTEX). ChambaTex no usa el rojo ni la X de Hipertex. */
+  --petroleo:#1A3A4A; --petroleo-fg:#FFFFFF; --petroleo-soft:#E0EFF3; --petroleo-soft-fg:#0E2530;
   --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:30%; --tile-l:34%; --on-tile:#FFFFFF; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(20 20 30/.06);
   --accent:#2E3D8F; --accent-hover:#25327A; --accent-fg:#FFFFFF; --accent-soft:#E7EAF6; --accent-soft-fg:#26336F;
-  --star:#8F5608; --ok:#22693F; --ok-soft:#E3F1E8; --warn:#7A4F00; --warn-soft:#FBF0D9; --danger:#A03526; --danger-soft:#F8E5E1;
+  --star:#A8650A; --ok:#22693F; --ok-soft:#E3F1E8; --warn:#7A4F00; --warn-soft:#FBF0D9; --danger:#A03526; --danger-soft:#F8E5E1;
   --wa:#0F7A53; --focus:#1E2D6B; --banda:#2E3D8F; --banda-fg:#FFFFFF;
   --shadow:0 1px 2px rgb(20 20 30/.06),0 6px 20px rgb(20 20 30/.07);
   --r-sm:6px; --r-md:8px; --r-lg:12px;
@@ -20,10 +21,11 @@
     --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
     --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
     /* Tokens de marca en oscuro (GUIA_DISENO §9) */
-    --brand-2:#F0B34A; --brand-2-soft:#33280F; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
-    --accent:#8E9CF5; --accent-hover:#A9B4F8; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
+    --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
+    --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
+    --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
     --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
-    --wa:#1FA855; --focus:#8E9CF5; --banda:#26306E; --banda-fg:#FFFFFF;
+    --wa:#25D366; --focus:#86A8FF; --banda:#26306E; --banda-fg:#FFFFFF;
     --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
   }
 }
@@ -32,10 +34,11 @@
   --bg:#111319; --surface:#1A1D26; --surface-2:#232733; --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC;
   --border:#2C303C; --border-strong:#6E7488; --border-input:#7C8296;
     /* Tokens de marca en oscuro (GUIA_DISENO §9) */
-    --brand-2:#F0B34A; --brand-2-soft:#33280F; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
-  --accent:#8E9CF5; --accent-hover:#A9B4F8; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
+    --petroleo:#2A5A6A; --petroleo-fg:#ECEAE4; --petroleo-soft:#1A3038; --petroleo-soft-fg:#A0D0E0;
+    --brand-2:#F0B34A; --brand-2-soft:#FFF4E5; --brand-2-fg:#1B1E29; --tile-s:26%; --tile-l:27%; --on-tile:#F4F2EC; --qr-bg:#FFFFFF; --shadow-sm:0 1px 2px rgb(0 0 0/.4);
+  --accent:#86A8FF; --accent-hover:#A3BDFF; --accent-fg:#111319; --accent-soft:#222C47; --accent-soft-fg:#C5D4FA;
   --star:#F0B34A; --ok:#6BC891; --ok-soft:#1C3326; --warn:#E9B65A; --warn-soft:#352A14; --danger:#F08E7C; --danger-soft:#3A1F1A;
-  --wa:#1FA855; --focus:#8E9CF5; --banda:#26306E; --banda-fg:#FFFFFF;
+  --wa:#25D366; --focus:#86A8FF; --banda:#26306E; --banda-fg:#FFFFFF;
   --shadow:0 1px 2px rgb(0 0 0/.4),0 8px 24px rgb(0 0 0/.35);
 }
 
@@ -275,7 +278,7 @@ i.ph,i[class^="ph-"]{line-height:1}
 
 .tabs{display:flex;gap:4px;margin:24px 0 0;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:8px;padding:12px 16px;text-decoration:none;font-weight:700;color:var(--text-2);border-bottom:3px solid transparent;margin-bottom:-1px;min-height:48px;white-space:nowrap}
-.tab i{font-size:22px} .tab[aria-current="page"]{color:var(--text);border-color:var(--accent)}
+.tab i{font-size:22px} .tab[aria-current="page"]{color:var(--text);border-color:var(--brand-2)}
 .tab .count{font-weight:500;font-size:13px;color:var(--text-3)}
 
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px;flex-wrap:wrap}
@@ -538,11 +541,18 @@ dialog::backdrop{background:rgb(10 12 20/.55)}
 .dlg-body{padding:20px 24px 24px}
 
 /* avisos flotantes */
-.toasts{position:fixed;left:16px;right:16px;bottom:92px;margin-inline:auto;display:grid;gap:8px;z-index:100;width:fit-content;max-width:calc(100vw - 32px)}
+.toasts{position:fixed;left:16px;right:16px;bottom:92px;margin-inline:auto;display:grid;gap:10px;z-index:100;width:min(420px,calc(100vw - 32px))}
 @media(min-width:900px){.toasts{bottom:28px}}
-.toast{background:var(--text);color:var(--bg);padding:10px 10px 10px 18px;border-radius:999px;font-weight:600;box-shadow:var(--shadow);display:flex;gap:12px;align-items:center}
-.toast form{margin:0} .toast .btn-link{color:var(--bg);min-height:44px}
-.toast .cerrar{background:none;border:0;color:var(--bg);min-width:44px;min-height:44px;cursor:pointer;font-size:18px;border-radius:999px}
+.toast{background:var(--surface);color:var(--text);padding:14px 10px 14px 14px;border-radius:14px;font-weight:500;box-shadow:0 10px 28px rgb(20 20 30/.12),0 2px 6px rgb(20 20 30/.06);border:1px solid var(--border);border-left:5px solid var(--brand);display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+.toast-icono{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;background:var(--brand-soft);color:var(--brand);font-size:20px}
+.toast-msg{flex:1;padding-top:5px}
+.toast form{margin:0} .toast .btn-link{color:var(--brand);min-height:44px;font-weight:700}
+.toast .cerrar{background:none;border:0;color:var(--text-3);min-width:44px;min-height:44px;cursor:pointer;font-size:18px;border-radius:10px;flex:0 0 auto;margin:-4px -2px 0 0}
+.toast .cerrar:hover{background:var(--surface-2);color:var(--text)}
+.toast-success{border-left-color:var(--ok)} .toast-success .toast-icono{background:var(--ok-soft);color:var(--ok)}
+.toast-error,.toast-danger{border-left-color:#C44536} .toast-error .toast-icono,.toast-danger .toast-icono{background:#FBEAE8;color:#C44536}
+.toast-warning{border-left-color:var(--warn)} .toast-warning .toast-icono{background:var(--warn-soft);color:var(--warn)}
+.toast-info{border-left-color:var(--accent)} .toast-info .toast-icono{background:var(--accent-soft);color:var(--accent)}
 
 table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 footer{border-top:1px solid var(--border);padding:24px 0 32px;color:var(--text-2);font-size:14px}
@@ -717,7 +727,7 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 }
 @media(min-width:900px){.hero-body .atajos > ul{gap:12px}}
 .hub-bajada{margin:-4px 0 16px}
-.h2-ico{color:var(--accent);margin-right:8px;vertical-align:-2px}
+.h2-ico{color:var(--brand-2);margin-right:8px;vertical-align:-2px}
 .btn-grande{min-height:52px;font-size:17px;padding:0 20px}
 .grid-home{padding-bottom:12px}
 .chips-grandes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -870,8 +880,8 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .unete-ficha .muted{color:#4F5565!important}
 .unete-ficha .badge-top{background:var(--warn-soft);color:var(--warn)} .unete-ficha .badge-top i{color:var(--star)}
 .unete-nombre{font:800 19px var(--f-head);margin-top:6px}
-.unete-laurel{display:flex;align-items:center;gap:4px;color:var(--star);margin-top:4px}
-.unete-laurel .laurel{width:20px;height:40px;color:var(--star)} .unete-laurel .stars{color:var(--star)}
+.unete-laurel{display:flex;align-items:center;gap:4px;color:#A8650A;margin-top:4px}
+.unete-laurel .laurel{width:20px;height:40px;color:#A8650A} .unete-laurel .stars{color:#E0A030}
 .unete-dims{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
 .unete-dims span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:4px 8px;border-radius:var(--r-sm);background:#EFECE4}
 .unete-dims i{color:#2E3D8F}
@@ -889,9 +899,9 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 
 /* ===== Correcciones del council (17-11-2026) ===== */
 /* un solo tono cálido = reconocimiento: el ámbar de la marca */
-.badge-top{background:var(--accent-soft);color:var(--accent-soft-fg);box-shadow:none} .badge-top i{color:var(--accent-soft-fg)}
-.thumb .badge-top{background:var(--surface);color:var(--accent-soft-fg)} .thumb .badge-top i{color:var(--accent-soft-fg)}
-.unete-ficha .badge-top{background:var(--accent-soft);color:var(--accent-soft-fg)} .unete-ficha .badge-top i{color:var(--accent-soft-fg)}
+.badge-top{background:var(--warn-soft);color:var(--warn);box-shadow:none} .badge-top i{color:var(--star)}
+.thumb .badge-top{background:#fff;color:#7A4F00} .thumb .badge-top i{color:#A8650A}
+.unete-ficha .badge-top{background:#FBF0D9;color:#7A4F00} .unete-ficha .badge-top i{color:#A8650A}
 .av{background:hsl(var(--h) 50% 33%);text-shadow:none}
 :root:not([data-theme="dark"]) .av-top{box-shadow:0 0 0 3px var(--surface),0 0 0 6px color-mix(in srgb,var(--brand-2) 75%,#000),0 6px 18px rgb(240 179 74/.35)}
 .av-sm .av-check{display:grid}
@@ -903,7 +913,7 @@ footer a{color:var(--text-2);min-height:44px;display:inline-flex;align-items:cen
 .verif-ok{color:var(--ok);display:inline-flex;align-items:center;gap:3px}
 .reparto{list-style:none;margin:0;padding:0}
 .dim-tile{padding:16px;gap:8px}
-.unete-laurel .stars{color:var(--star)}
+.unete-laurel .stars{color:#A8650A}
 .unete-demo-tag{color:rgb(255 255 255/.94)}
 .quitar-foto{min-height:44px;display:flex;align-items:center;gap:8px}
 .grid>.unete{grid-column:1 / -1;margin:8px 0}
@@ -1102,6 +1112,8 @@ body.teclado .bottom{display:none}
 @media(max-width:559px){.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cifras b{font-size:22px}.cifras span{font-size:13px;line-height:1.25}}
 
 /* ═══ Council 18-11-2026 (UI, UX, a11y/privacidad) ═══ */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wa:#1FA855;--hero-b:#3A2A0C}}
+:root[data-theme="dark"]{--wa:#1FA855;--hero-b:#3A2A0C}
 .en-vivo b{color:var(--star)}
 .av-svg{clip-path:circle(50%)}
 .punto-vivo::after{animation-iteration-count:3}
@@ -1182,7 +1194,7 @@ body.teclado .bottom{display:none}
   .carrusel-uno .anuncio-foto{aspect-ratio:auto;height:100%;min-height:220px}
 }
 /* Interacciones (Percy 19-11-2026) */
-.barra-carga{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:200;opacity:0;pointer-events:none}
+.barra-carga{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--brand-2));z-index:200;opacity:0;pointer-events:none}
 .barra-carga.activa{opacity:1;width:85%;transition:width 8s cubic-bezier(.1,.7,.2,1),opacity .2s}
 .barra-carga.lista{opacity:0;width:100%;transition:opacity .3s .1s,width .2s}
 .btn,.chip,.card{-webkit-tap-highlight-color:transparent}
@@ -1198,7 +1210,7 @@ body.teclado .bottom{display:none}
 .aparece{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
 .aparece.visto{opacity:1;transform:none}
 @media print{.aparece{opacity:1;transform:none}}
-.toast-js{padding:12px 18px;animation:toast-entra .25s ease}
+.toast-js{animation:toast-entra .25s ease}
 .toast-js.saliendo{opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
 @keyframes toast-entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .ampliable{cursor:zoom-in}
@@ -1246,8 +1258,8 @@ body.teclado .bottom{display:none}
 .producto-detalle summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--accent)}
 /* 19-11-2026: maquinistas de Facebook sin número → «Escribirle en Facebook» (azul oscurecido para contraste AA con texto blanco) */
 :root{--fb:#0B5FCC;--fb-fg:#fff;--fb-soft:#E7F0FD;--fb-soft-fg:#0A4FA8}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fb:#1A5FD0;--fb-fg:#fff;--fb-soft:#14294A;--fb-soft-fg:#A9C8F5}}
-:root[data-theme="dark"]{--fb:#1A5FD0;--fb-fg:#fff;--fb-soft:#14294A;--fb-soft-fg:#A9C8F5}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fb:#1F6FE0;--fb-fg:#fff;--fb-soft:#14294A;--fb-soft-fg:#A9C8F5}}
+:root[data-theme="dark"]{--fb:#1F6FE0;--fb-fg:#fff;--fb-soft:#14294A;--fb-soft-fg:#A9C8F5}
 .btn-fb{background:var(--fb);border-color:var(--fb);color:var(--fb-fg);font-weight:700}
 .btn-fb:hover{filter:brightness(.92)} /* oscurecer: aclarar bajaba el contraste del texto blanco */
 .chip-fb{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;background:var(--fb-soft);color:var(--fb-soft-fg)}
@@ -1618,7 +1630,7 @@ body.teclado .bottom{display:none}
    periódico»). Corcho con marco de madera, hojas de colores con chinche y tiritas para arrancar, como los avisos
    pegados en las galerías de Gamarra. Las hojas son papel real: tinta oscura en claro y en oscuro; en oscuro solo se
    apaga el mural. Rotación, pausa y foco: ver el JS (council 25-11). */
-.pizarra{--corcho:color-mix(in srgb,#C79B68 94%,var(--accent));--marco:#7A4E2B;--tinta:#1F1C17;--tinta-2:#4A4336;
+.pizarra{--corcho:color-mix(in srgb,#C79B68 94%,var(--petroleo));--marco:#7A4E2B;--tinta:#1F1C17;--tinta-2:#4A4336;
   position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:12px;align-self:center;padding:21px 21px 15px;border-radius:4px;
   background-color:var(--corcho);color:var(--tinta);border:0;
   background-image:radial-gradient(rgb(90 55 25/.28) .8px,transparent 1.2px),radial-gradient(rgb(255 240 210/.22) .8px,transparent 1.3px);
@@ -1627,9 +1639,9 @@ body.teclado .bottom{display:none}
 .pizarra::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   border:9px solid transparent;background:repeating-linear-gradient(90deg,rgb(0 0 0/.08) 0 2px,transparent 2px 7px) border-box;
   -webkit-mask:linear-gradient(#000 0 0) border-box,linear-gradient(#000 0 0) padding-box;-webkit-mask-composite:xor;mask-composite:exclude} /* veta del marco */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--accent));--marco:#3A2414}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--petroleo));--marco:#3A2414}
   :root:not([data-theme="light"]) .cartel a,:root:not([data-theme="light"]) .pizarra-titulo{filter:brightness(.88) saturate(.9)}}
-:root[data-theme="dark"] .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--accent));--marco:#3A2414}
+:root[data-theme="dark"] .pizarra{--corcho:color-mix(in srgb,#6B4E33 94%,var(--petroleo));--marco:#3A2414}
 :root[data-theme="dark"] .cartel a,:root[data-theme="dark"] .pizarra-titulo{filter:brightness(.88) saturate(.9)}
 @media(min-width:1000px){.pizarra{padding:24px 24px 16px;align-self:start;margin-top:8px}}
 /* letrero pintado del mural */
@@ -1639,8 +1651,7 @@ body.teclado .bottom{display:none}
   box-shadow:0 2px 0 rgb(0 0 0/.12),0 6px 12px -6px rgb(0 0 0/.4)}
 .pizarra-seccion{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0;padding:0 2px;
   font:700 13px var(--f-body);color:#1F1C17}
-:root[data-theme="dark"] .pizarra-seccion{color:inherit}
-.pizarra-seccion .pizarra-pausa{background:rgb(255 253 245/.85);color:#1F1C17;border-radius:99px}
+:root[data-theme="dark"] .pizarra-seccion,.pizarra-seccion .pizarra-pausa{color:inherit}
 .pizarra-seccion>span{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:99px;background:rgb(255 253 245/.85)}
 .pizarra-pausa{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;
   font:600 14px var(--f-body);text-decoration:none}
@@ -1651,11 +1662,11 @@ body.teclado .bottom{display:none}
 .pizarra-lista{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;list-style:none;margin:0;padding:10px 0 4px;align-content:start}
 .cartel{--papel:#FFFFFF;--chinche:#D93A2B;--r:-1deg;position:relative}
 .cartel:nth-child(7n+1){--papel:#FFF0A0;--r:-.8deg;grid-column:1/-1;justify-self:center;width:min(100%,360px)}
-.cartel:nth-child(7n+2){--papel:#FFD5E2;--chinche:var(--accent);--r:1.4deg}
+.cartel:nth-child(7n+2){--papel:#FFD5E2;--chinche:var(--petroleo);--r:1.4deg}
 .cartel:nth-child(7n+3){--papel:#FFFFFF;--chinche:var(--ok);--r:-1.6deg;--px:32%;--dy:6px}
 .cartel:nth-child(7n+4){--papel:#D9F4CB;--r:1deg}
 .cartel:nth-child(7n+5){--papel:#D3E8FF;--chinche:var(--warn);--r:-1.1deg;--px:66%;--dy:-4px}
-.cartel:nth-child(7n+6){--papel:#FFE2BD;--chinche:var(--accent);--r:1.7deg;--dy:5px}
+.cartel:nth-child(7n+6){--papel:#FFE2BD;--chinche:var(--petroleo);--r:1.7deg;--dy:5px}
 .cartel:nth-child(7n+7){--papel:#FFFFFF;--chinche:var(--ok);--r:-.6deg}
 .cartel a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;min-height:44px;
   padding:16px 10px 0;text-align:center;color:var(--tinta);text-decoration:none;background:var(--papel);
@@ -2547,20 +2558,21 @@ body{font-size:17px;line-height:1.55}
   .search > .search-field input{font-size:16px}
   .search:has(> .search-field) > .btn{width:auto;padding:0 16px}
 }
-/* Claude 07-12-2026 · Colorimetría de los atajos (Percy: «pásale temas de colorimetría para que sea más estético»;
-   council UI + marca). Antes: 3 de 4 eran cremas-ámbar casi iguales, el ícono de Máquina daba 1.8:1 y en oscuro iban en
-   petróleo (color de HIPERTEX). Ahora un color por público, solo con tokens (el tono rosado los puede cambiar):
-   taller = índigo de marca · chamba = ámbar de la aguja · clientes = verde (pedido) · máquina = acero. */
-.atajo-taller{--tinte:var(--accent-soft);--tinte-fg:var(--accent)}
-.atajo-chamba{--tinte:var(--brand-2-soft);--tinte-fg:var(--star)}
-.atajo-clientes{--tinte:var(--ok-soft);--tinte-fg:var(--ok)}
-.atajo-maquina{--tinte:color-mix(in srgb,var(--text-2) 13%,var(--surface));--tinte-fg:var(--text-2)}
+/* ═══ ATALAJOS/PUERTAS — Unificados al sistema Denim (Claude 10-12-2026) ═══
+   El diseño de portada usa .den-puerta con tokens --s-* (denim.css).
+   Estas reglas legacy .atajo-* se mantienen SOLO para páginas que aún no migraron a Denim.
+   Usan los mismos tokens --s-* para consistencia total light/dark/rosado. */
+.atajo-taller{--tinte:var(--s-taller-soft);--tinte-fg:var(--s-taller)}
+.atajo-chamba{--tinte:var(--s-chamba-soft);--tinte-fg:var(--s-chamba)}
+.atajo-servicio{--tinte:var(--s-servicio-soft);--tinte-fg:var(--s-servicio)}
+.atajo-maquina{--tinte:var(--s-maquina-soft);--tinte-fg:var(--s-maquina)}
+.atajo-clientes{--tinte:var(--s-cliente-soft);--tinte-fg:var(--s-cliente)}
 .atajo .atajo-ico{background:var(--tinte)}
 .atajo .atajo-ico i{color:var(--tinte-fg)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  .atajo-taller,.atajo-chamba,.atajo-clientes,.atajo-maquina{--tinte:color-mix(in srgb,var(--tinte-fg) 18%,var(--surface))}
-  .atajo-maquina{--tinte-fg:var(--text-2)}}}
-:root[data-theme="dark"] :is(.atajo-taller,.atajo-chamba,.atajo-clientes,.atajo-maquina){--tinte:color-mix(in srgb,var(--tinte-fg) 18%,var(--surface))}
+  .atajo-taller,.atajo-chamba,.atajo-servicio,.atajo-maquina,.atajo-clientes{--tinte:var(--s-taller-soft)} /* dark tokens en denim.css */
+}}
+:root[data-theme="dark"] :is(.atajo-taller,.atajo-chamba,.atajo-servicio,.atajo-maquina,.atajo-clientes){--tinte:var(--s-taller-soft)}
 /* Claude 07-12-2026 · Colorimetría del mural (council UI + marca). Corcho sin petróleo (color de Hipertex) y un poco más
    frío para que no le gane al índigo; 4 papeles de la misma luminosidad (amarillo post-it, blanco, índigo muy claro,
    rosa) en vez de 6; se quitan el verde (competía con el glifo de WhatsApp) y el durazno (se perdía en el corcho);
@@ -2583,8 +2595,9 @@ body{font-size:17px;line-height:1.55}
 .cartel a{padding-left:4px;padding-right:4px}
 .cartel-oficio,.cartel:nth-child(7n+1) .cartel-oficio{font-size:clamp(12px,12cqi,17px);letter-spacing:-.01em}
 .cartel-fecha,.cartel-hora{font-size:12px}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}}
-:root[data-theme="dark"]{--hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--accent:#8E9CF5;--accent-hover:#A9B4F8;--focus:#8E9CF5;
+  --hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}}
+:root[data-theme="dark"]{--accent:#8E9CF5;--accent-hover:#A9B4F8;--focus:#8E9CF5;--hero-b:color-mix(in srgb,var(--brand-2) 7%,var(--bg))}
 /* Claude 07-12-2026 · Filtros de Avisos según el tipo (Percy: «como del directorio»). En escritorio (>=1100px) van en
    el lateral bajo «Tipo de aviso»; en celular y tablet, en un panel plegable «Filtros» sobre la lista. */
 .filtros-av{display:grid;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
@@ -2778,7 +2791,7 @@ body{font-size:17px;line-height:1.55}
    página Verificar (.vf-*), «Para ti» (.nov-*), sello .sello-verif, chat .chat-verif, llegada desde la invitación,
    entrar, ficha-top/ficha-nav, etc. Se reponen solo las clases que hoy no tienen ninguna regla. */
 .aviso-pago{display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:15px;margin-right:4px}
-.aviso-pago i{font-size:20px;color:var(--text-2)}
+.aviso-pago i{font-size:20px;color:var(--ok)}
 .aviso-pago b{color:var(--text)}
 .ficha-nav { margin: 0 0 12px; padding: 0; justify-content: space-between; max-width: 520px; }
 .ficha-nav .btn { min-height: 44px; }
@@ -2936,79 +2949,6 @@ body{font-size:17px;line-height:1.55}
 [data-push] [hidden]{display:none!important}
 [data-push] [aria-busy="true"]{opacity:.7;cursor:progress}
 [data-push]{display:grid;gap:12px;margin-top:8px}
-
-/* Percy 07-12-2026: estructura de la ficha por tipo, con lo vacío a la vista («Aún no lo registró») */
-.estr-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0}
-.estr-fila{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);min-width:0}
-.estr-fila dt{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);font-weight:600}
-.estr-fila dt .ph{font-size:18px;color:var(--accent)}
-.estr-fila dd{margin:0;font-weight:600;overflow-wrap:break-word}
-.estr-fila.vacia{border-style:dashed;background:transparent}
-.estr-fila.vacia dt .ph{color:var(--text-2)}
-.estr-fila.vacia dd{color:var(--text-2);font-weight:400}
-.estr-fila.vacia dd a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
-.estr-vacio{display:flex;align-items:center;gap:10px;margin:0;padding:14px 16px;border:1px dashed var(--border-strong);border-radius:var(--r-md);color:var(--text-2)}
-.estr-vacio>.ph{font-size:22px;flex:none}
-.estr-vacio a{font-weight:600}
-.filtros-ayuda{clear:both;margin:0 0 6px}
-
-/* Percy 07-12-2026: en el celular, la cuenta está SOLO abajo («Mi cuenta» / «Entrar»); arriba no se corta nada */
-@media(max-width:899px){
-  .top-actions details.menu>summary,.top-actions [data-tour="entrar"]{display:none}
-  .top-actions details.menu[open] .menu-list{position:fixed;left:8px;right:8px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));
-    max-height:calc(100vh - 160px);overflow:auto;min-width:0;z-index:60}
-}
-@media(max-width:899px){
-  body:has(details.menu[open]) .bottom a[aria-current]:not([data-abrir-menu]){color:var(--text-3);background:none;box-shadow:none}
-  body:has(details.menu[open]) .bottom a[aria-current]:not([data-abrir-menu])::before{display:none}
-  .bottom a[data-abrir-menu][aria-expanded="true"]{background:var(--accent-soft);color:var(--accent-soft-fg);border-radius:var(--r-md)}
-  .bottom a[data-abrir-menu][aria-expanded="true"]::before{content:"";position:absolute;top:0;inset-inline:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
-  body:has(details.menu[open]) main{filter:brightness(.6)}
-}
-.pedido-invitar{margin:0;padding:0 12px 12px}.pedido-invitar .btn{width:100%;justify-content:center}
-
-/* ═══ Council 07-12-2026 · colorimetría + avisos en celular (Claude, sesión colorimetría) ═══
-   Tipo de aviso en DOS tonos (no seis): «pide» (Busco personal / taller / comprar) en índigo suave y «ofrece»
-   (Ofrezco mi trabajo / servicio / Vendo) en neutro. El ícono distingue el tipo; ámbar = solo lo pagado,
-   verde = solo WhatsApp/OK (council marca + UI). */
-.badge-pide{background:var(--accent-soft);color:var(--accent-soft-fg)}
-.badge-ofrece{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
-.badge-tipo i{font-size:15px}
-.aviso-meta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;color:var(--text-2)}
-.aviso-meta>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.aviso-meta i{font-size:15px;color:var(--text-3)}
-.sello-verif{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
-.btn-wa-suave{background:var(--wa-soft);color:var(--wa-soft-fg);border-color:color-mix(in srgb,var(--wa) 45%,transparent)}
-.btn-wa-suave svg,.btn-wa-suave i{color:var(--wa)}
-.pizarra-seccion .pizarra-pausa{padding:4px 12px;min-height:32px}
-/* píldoras de tipo con ícono; la activa en índigo suave (un solo índigo sólido por pantalla: el botón principal) */
-.pills-tipos .pill i{font-size:17px;color:var(--text-2)}
-.pills-tipos .pill[aria-current="page"]{background:var(--accent-soft);color:var(--accent-soft-fg);box-shadow:inset 0 0 0 2px var(--accent)}
-.pills-tipos .pill[aria-current="page"] i{color:var(--accent-soft-fg)}
-.pills-tipos .pill[aria-current="page"] .n{background:var(--surface);color:var(--accent-soft-fg)}
-/* contador de la píldora activa en Guías: no se veía (1.29:1) */
-.pill[aria-current="page"] .muted{color:inherit;opacity:.85}
-/* toque: enlaces sueltos y títulos de una línea llegan a 44 px sin mover el diseño */
-.item p.small>a{display:inline-flex;align-items:center;min-height:44px}
-.item h2 a{display:block;padding-block:8px;margin-block:-8px}
-.aviso-foto{position:relative}
-@media (max-width:600px){
-  .item{padding:14px;gap:6px}
-  .item h2{font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .item-top{gap:6px 8px}
-  .item .aviso-foto{max-width:none;width:100%;aspect-ratio:auto;height:200px;margin:4px 0;background:var(--surface-2)}
-  .item .aviso-foto img{width:100%;height:100%;object-fit:contain}
-  .item .anuncio-texto-corto{-webkit-line-clamp:2}
-  .item .aviso-origen{font-size:12px;color:var(--text-3)}
-  .item .aviso-origen a{min-height:32px}
-  .item-foot{gap:8px}
-  .item-foot .by .avatar{width:32px;height:32px;font-size:12px}
-  .item-foot>.row{width:100%;justify-content:space-between}
-  .item-foot>.row .btn,.item-foot>.row .inline-form{flex:1 1 auto}
-  .item-foot>.row .inline-form .btn{width:100%}
-  .page-head .solo-escritorio{display:none}
-  .aviso-meta .aviso-actualizado{display:none}
-}
 
 /* Claude 08-12-2026 (council total, Percy): en 1440–1599 px sin sesión «Entrar» quedaba cortado 96 px fuera de la
    pantalla (la línea «Datos actualizados…» y el menú con relleno de 14 px no cabían). Menú junto y texto corto hasta

@@ -76,12 +76,12 @@
     {% if chamba_oficios %}{% with tope=chamba_oficios.0.n %}
     <h3 class="den-tab-t">Lo que más piden</h3>
     <ul class="den-oficios" role="list">
-      {% for o in chamba_oficios %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;q={{ o.nombre|urlencode }}"><span class="den-of-n">{{ o.nombre }}</span><span class="den-of-barra" aria-hidden="true"><span style="width:{% widthratio o.n tope 100 %}%"></span></span><b>{{ o.n|intcomma }}</b><span class="sr-only"> talleres</span></a></li>{% endfor %}
+      {% for o in chamba_oficios %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;oficio={{ o.slug }}"><span class="den-of-n">{{ o.nombre }}</span><span class="den-of-barra" aria-hidden="true"><span style="width:{% widthratio o.n tope 100 %}%"></span></span><b>{{ o.n|intcomma }}</b><span class="sr-only"> talleres</span></a></li>{% endfor %}
     </ul>
     {% endwith %}{% endif %}
     {% if chamba_zonas %}
     <h3 class="den-tab-t">Dónde buscan</h3>
-    <ul class="den-zonas" role="list">{% for z in chamba_zonas %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;q={{ z.nombre|urlencode }}"><i class="ph-fill ph-map-pin" aria-hidden="true"></i>{{ z.nombre }} <b>{{ z.n }}</b></a></li>{% endfor %}</ul>
+    <ul class="den-zonas" role="list">{% for z in chamba_zonas %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;zona={{ z.slug }}"><i class="ph-fill ph-map-pin" aria-hidden="true"></i>{{ z.nombre }} <b>{{ z.n }}</b></a></li>{% endfor %}</ul>
     {% endif %}
     <p class="den-tab-nota">{% icono_whatsapp %}<span><b>¿Buscas chamba?</b> Toca un aviso y escribe directo al taller. Gratis y sin intermediarios.</span></p>
     <div class="den-tab-acciones">

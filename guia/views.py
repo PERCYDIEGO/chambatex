@@ -113,6 +113,7 @@ def _portada_real():
         from directorio.models import Especialidad
         ids_chamba = list(chamba_qs.values_list("pk", flat=True)[:2000])
         chamba_oficios = list(Especialidad.objects.filter(talleres_que_buscan__in=ids_chamba)
+                              .exclude(nombre__icontains="habilitador")
                               .annotate(n=Count("talleres_que_buscan", distinct=True)).order_by("-n", "nombre")[:8])
         chamba_zonas = list(Zona.objects.filter(perfiles__in=ids_chamba)
                             .annotate(n=Count("perfiles", distinct=True)).order_by("-n", "nombre")[:8])

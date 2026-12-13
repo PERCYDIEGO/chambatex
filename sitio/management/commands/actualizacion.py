@@ -1,4 +1,4 @@
-﻿"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
+"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
 
     manage.py actualizacion turno [--cada-horas 3]   → código 0 e imprime el id si toca actualizar ahora; 3 si no
     manage.py actualizacion terminar --id N --estado ok|error --archivo registro.txt

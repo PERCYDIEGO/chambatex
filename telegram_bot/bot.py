@@ -1,4 +1,4 @@
-﻿import io
+import io
 import json
 import os
 import re
@@ -30,6 +30,9 @@ from directorio.models import Perfil, Zona
 from django.db.models import Count, Q
 from django.utils import timezone
 from sitio.models import Actualizacion, Configuracion
+
+sys.path.insert(0, BASE)
+import envio_leads  # noqa: E402
 
 NO_WINDOW = 0x08000000
 DETACHED_PROCESS = 0x00000008
@@ -174,7 +177,7 @@ MAIN_KB = {
         [{"text": "📁 Fichas"}, {"text": "📣 Avisos"}],
         [{"text": "👥 Usuarios"}, {"text": "✅ Verificar"}],
         [{"text": "⏰ Horas pico"}, {"text": "👀 Visitas hoy"}],
-        [{"text": "⚙️ Más"}],
+        [{"text": "📤 Enviar leads"}, {"text": "⚙️ Más"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -194,6 +197,7 @@ COMANDOS = [
     {"command": "actualizar", "description": "Pedir carga de leads"},
     {"command": "progreso", "description": "Ver porcentaje de la carga"},
     {"command": "lead", "description": "Cargar un lead a mano"},
+    {"command": "enviar", "description": "Mandar leads por WhatsApp a un número"},
     {"command": "buscar", "description": "Buscar fichas por texto"},
     {"command": "fichas", "description": "Contar fichas"},
     {"command": "avisos", "description": "Contar avisos"},
@@ -358,6 +362,7 @@ def panel_mas():
     return "<b>⚙️ Menú completo</b>", {"inline_keyboard": [
         [boton("📊 Estado", "a:estado"), boton("📈 Progreso", "a:progreso")],
         [boton("🔄 Actualizar", "a:actualizar"), boton("➕ Cargar lead", "a:lead")],
+        [boton("📤 Enviar leads por WhatsApp", "lw:nuevo")],
         [boton("🔎 Buscar", "a:buscar"), boton("📁 Fichas", "a:fichas")],
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
         [boton("⏱️ Frecuencia de carga", "a:frecuencia")],
@@ -858,6 +863,7 @@ def cmd_cancelar(chat, _=""):
     ESTADO.pop("verificar", None)
     ESTADO.pop("clave", None)
     ESTADO.pop("esperando", None)
+    ESTADO.pop("lw", None)
     guardar_estado()
     enviar(chat, "Cancelado.", MAIN_KB)
 
@@ -1139,6 +1145,11 @@ def manejar_texto(chat, mensaje):
             ESTADO.pop("esperando_desde", None)
             guardar_estado()
             esperando = None
+    if esperando in ("lw_numero", "lw_zona", "lw_marca"):
+        ESTADO.pop("esperando", None)
+        ESTADO.pop("esperando_desde", None)
+        lw_texto(chat, texto, esperando)
+        return
     if esperando == "verificar":
         ESTADO.pop("esperando", None)
         ESTADO.pop("esperando_desde", None)
@@ -1204,6 +1215,9 @@ def manejar_callback(cq):
         video_id = partes[2] if len(partes) > 2 else ""
         lanzar_publicidad_proceso(chat, mid, video_id=video_id, simular=(accion == "sim"))
         return
+    if datos.startswith("lw:"):
+        lw_callback(chat, mid, datos[3:])
+        return
     if datos.startswith("v:"):
         manejar_verificacion(chat, mid, datos[2:])
         return
@@ -1257,6 +1271,346 @@ def manejar_callback(cq):
     ACCIONES.get(datos, cmd_menu)(chat, "")
 
 
+# ---------------------------------------------------------------- Enviar leads por WhatsApp (Percy 08-12-2026)
+HIPERTEX_PY = CFG.get("HIPERTEX_PY", r"D:\proyectos\hipertex\hipertex-publicar\.venv\Scripts\python.exe")
+ENVIAR_WA = os.path.join(PROJECT, "scripts", "enviar_leads_whatsapp.py")
+ENVIOS_WA = os.path.join(BASE, "envios_wa")
+LW_ZONAS_VISIBLES = 10
+LW_PRENDAS_VISIBLES = 10
+LW_ESP_VISIBLES = 10
+LW_MAQ_VISIBLES = 10
+
+
+def lw_catalogos():
+    from directorio.models import Prenda, Zona, Especialidad, TipoMaquina
+    prendas = {p.slug: p.nombre for p in Prenda.objects.filter(activo=True).exclude(slug__contains="qa")}
+    zonas = {z.slug: z.nombre for z in Zona.objects.filter(activo=True).exclude(slug__contains="qa")}
+    especialidades = {e.slug: e.nombre for e in Especialidad.objects.filter(activo=True)}
+    tipos_maquina = {m.slug: m.nombre for m in TipoMaquina.objects.filter(activo=True)}
+    return prendas, zonas, especialidades, tipos_maquina
+
+
+def lw_hoy():
+    hoy = f"{timezone.localdate():%Y-%m-%d}"
+    dia = ESTADO.get("lw_hoy") or {}
+    return dia.get("n", 0) if dia.get("fecha") == hoy else 0
+
+
+def lw_buscar(w):
+    """Leads de PRODUCCION (chambatex.pe), sin los ya enviados a ese numero."""
+    ya = (ESTADO.get("lw_enviados") or {}).get(w["tel"], [])
+    args = ["leads_whatsapp", "--tipo", w["tipo"], "--prenda", w.get("prenda", ""), "--zona", w.get("zona", ""),
+            "--cantidad", str(w.get("cantidad", 10)), "--excluir", ",".join(ya[-1500:]),
+            "--especialidad", w.get("especialidad", ""), "--tipo_maquina", w.get("tipo_maquina", ""),
+            "--marca", w.get("marca", "")]
+    if NUBE.get("PROD_REF"):
+        linea = manage_nube(*args)
+        try:
+            return json.loads(linea) if linea else None
+        except ValueError:
+            log(f"leads_whatsapp: respuesta rara {linea[:120]}")
+            return None
+    from avisos.management.commands.leads_whatsapp import buscar
+    return buscar(w["tipo"], w.get("prenda", ""), w.get("zona", ""), w.get("cantidad", 10), ya,
+                  w.get("especialidad", ""), w.get("tipo_maquina", ""), w.get("marca", ""))
+
+
+def lw_teclado(filas, atras=True):
+    pie = ([boton("⬅️ Atrás", "lw:atras")] if atras else []) + [boton("❌ Cancelar", "lw:x")]
+    return {"inline_keyboard": filas + [pie]}
+
+
+def lw_panel(chat, mid=None):
+    """Dibuja el paso que falta del envio (un solo mensaje que se va editando)."""
+    w = ESTADO.get("lw") or {}
+    prendas, zonas, especialidades, tipos_maquina = lw_catalogos()
+    cabeza = "<b>Enviar leads por WhatsApp</b>\n"
+    migas = envio_leads.resumen(w, prendas, zonas, especialidades, tipos_maquina)
+    if migas:
+        cabeza += f"{esc(migas)}\n"
+    teclado = None
+    tipo = w.get("tipo")
+    pasos = envio_leads.pasos_de(tipo or "clientes")
+    # hallar siguiente paso faltante
+    faltan = [p for p in pasos if p not in w or (p == "cantidad" and not w.get("cantidad"))]
+    # campos especiales: prenda/especialidad/tipo_maquina/marca/zona pueden ser "" (todos) => cuentan como presentes
+    for campo in ("prenda", "especialidad", "tipo_maquina", "marca", "zona"):
+        if campo in w and campo in faltan:
+            faltan.remove(campo)
+    paso = faltan[0] if faltan else None
+    total = len(pasos)
+    n = (pasos.index(paso) + 1) if paso in pasos else total
+
+    if paso == "tel":
+        recientes = (ESTADO.get("lw_numeros") or [])[:3]
+        texto = cabeza + f"\n<b>{n}/{total} - A que numero?</b>\nEscribe el WhatsApp (ej.: 982 878 896)" + (" o elige uno reciente." if recientes else ".")
+        ESTADO["esperando"], ESTADO["esperando_desde"] = "lw_numero", time.time()
+        teclado = lw_teclado([[boton(f"{envio_leads.bonito(t)}", f"lw:tel:{t}")] for t in recientes], atras=False)
+    elif paso == "tipo":
+        texto = cabeza + f"\n<b>{n}/{total} - Que le mando?</b>"
+        teclado = lw_teclado([[boton(b, f"lw:tipo:{k}")] for k, b, _ in envio_leads.TIPOS])
+    elif paso == "prenda":
+        texto = cabeza + f"\n<b>{n}/{total} - De que prenda?</b>"
+        lista = list(prendas.items())[:LW_PRENDAS_VISIBLES]
+        filas = [[boton(nm, f"lw:prenda:{s}") for s, nm in lista[i:i + 2]] for i in range(0, len(lista), 2)]
+        teclado = lw_teclado([[boton("Todas las prendas", "lw:prenda:*")]] + filas)
+    elif paso == "especialidad":
+        label = "tipo de maquinista" if tipo == "maquinistas" else "puesto que busca"
+        texto = cabeza + f"\n<b>{n}/{total} - Que {label}?</b>"
+        lista = list(especialidades.items())[:LW_ESP_VISIBLES]
+        filas = [[boton(nm, f"lw:esp:{s}") for s, nm in lista[i:i + 2]] for i in range(0, len(lista), 2)]
+        teclado = lw_teclado([[boton("Cualquier oficio", "lw:esp:*")]] + filas)
+    elif paso == "tipo_maquina":
+        texto = cabeza + f"\n<b>{n}/{total} - Que tipo de maquina?</b>"
+        lista = list(tipos_maquina.items())[:LW_MAQ_VISIBLES]
+        filas = [[boton(nm, f"lw:maq:{s}") for s, nm in lista[i:i + 2]] for i in range(0, len(lista), 2)]
+        teclado = lw_teclado([[boton("Cualquier maquina", "lw:maq:*")]] + filas)
+    elif paso == "marca":
+        texto = cabeza + f"\n<b>{n}/{total} - Que marca?</b>\nEscribe la marca (ej.: Juki, Brother) o elige cualquiera."
+        ESTADO["esperando"], ESTADO["esperando_desde"] = "lw_marca", time.time()
+        teclado = lw_teclado([[boton("Cualquier marca", "lw:marca:*")]])
+    elif paso == "zona":
+        texto = cabeza + f"\n<b>{n}/{total} - De que zona?</b>\nO escribe el nombre de otra zona."
+        ESTADO["esperando"], ESTADO["esperando_desde"] = "lw_zona", time.time()
+        lista = list(zonas.items())[:LW_ZONAS_VISIBLES]
+        filas = [[boton(nm, f"lw:zona:{s}") for s, nm in lista[i:i + 2]] for i in range(0, len(lista), 2)]
+        teclado = lw_teclado([[boton("Todo Lima", "lw:zona:*")]] + filas)
+    elif paso == "cantidad":
+        texto = cabeza + f"\n<b>{n}/{total} - Cuantos leads?</b>"
+        teclado = lw_teclado([[boton(str(c), f"lw:cant:{c}") for c in envio_leads.CANTIDADES]])
+    else:
+        lw_vista_previa(chat, mid)
+        return
+    guardar_estado()
+    if mid:
+        editar(chat, mid, texto, teclado, html=True)
+    else:
+        enviar(chat, texto, teclado, html=True)
+
+
+def lw_vista_previa(chat, mid=None):
+    w = ESTADO.get("lw") or {}
+    ESTADO.pop("esperando", None)
+    prendas, zonas, especialidades, tipos_maquina = lw_catalogos()
+    cabeza = f"<b>Enviar leads por WhatsApp</b>\n{esc(envio_leads.resumen(w, prendas, zonas, especialidades, tipos_maquina))}\n\n"
+    if mid:
+        editar(chat, mid, cabeza + "Buscando en ChambaTex...", html=True)
+    else:
+        mid = (tg("sendMessage", {"chat_id": chat, "text": cabeza + "Buscando en ChambaTex...",
+                                  "parse_mode": "HTML"}, timeout=20) or {}).get("message_id")
+    datos = lw_buscar(w)
+    if datos is None:
+        editar(chat, mid, cabeza + "No pude leer los leads de la web. Prueba otra vez en un rato.",
+               lw_teclado([[boton("Reintentar", "lw:ver")]]), html=True)
+        return
+    items = datos.get("items") or []
+    if not items:
+        motivo = ("Ya le mandaste todos los de este filtro." if datos.get("total")
+                  else "No hay leads con este filtro.")
+        filas = []
+        if w.get("zona"):
+            filas.append([boton("Quitar zona (todo Lima)", "lw:zona:*")])
+        if w.get("prenda"):
+            filas.append([boton("Quitar prenda", "lw:prenda:*")])
+        if w.get("especialidad"):
+            filas.append([boton("Quitar oficio", "lw:esp:*")])
+        if w.get("tipo_maquina"):
+            filas.append([boton("Quitar tipo de maquina", "lw:maq:*")])
+        if w.get("marca"):
+            filas.append([boton("Quitar marca", "lw:marca:*")])
+        editar(chat, mid, cabeza + f"{motivo}", lw_teclado(filas), html=True)
+        return
+    w["items"] = items
+    w["texto"] = envio_leads.mensaje_whatsapp(w, items, prendas, zonas, especialidades, tipos_maquina)
+    guardar_estado()
+    nuevos = datos.get("nuevos", len(items))
+    aviso = f"Hay {nuevos} sin enviar a este numero" + (f" (de {datos['total']})" if datos.get("total", 0) > nuevos else "")
+    restantes = envio_leads.TOPE_DIA - lw_hoy()
+    texto = (cabeza + f"{aviso}. Le llegara asi:\n\n<blockquote expandable>{esc(w['texto'])}</blockquote>\n\n"
+             f"Sale desde el WhatsApp de Hipertex - hoy quedan {restantes} envios.")
+    teclado = {"inline_keyboard": [[boton(f"Enviar {len(items)} a {envio_leads.bonito(w['tel'])}", "lw:enviar")],
+                                   [boton("Cambiar filtros", "lw:atras"), boton("Cancelar", "lw:x")]]}
+    editar(chat, mid, texto, teclado, html=True)
+
+
+def lw_inicio(chat, argumento=""):
+    """Boton Enviar leads o /enviar [numero tipo prenda zona cantidad]."""
+    prendas, zonas, especialidades, tipos_maquina = lw_catalogos()
+    w = envio_leads.leer_atajo(argumento, prendas, zonas, especialidades, tipos_maquina) if argumento else {}
+    if w and w.get("tipo"):
+        ESTADO["lw"] = w
+        lw_vista_previa(chat)
+        return
+    if w:
+        ESTADO["lw"] = {"tel": w["tel"]}
+    else:
+        ESTADO["lw"] = {}
+        if argumento:
+            enviar(chat, "No vi un celular de 9 digitos. Ej.: /enviar 982878896 talleres polos gamarra 10")
+    lw_panel(chat)
+
+
+def lw_texto(chat, texto, paso):
+    """Respuesta escrita: numero, zona o marca."""
+    w = ESTADO.setdefault("lw", {})
+    if paso == "lw_numero":
+        tel = envio_leads.normalizar_numero(texto)
+        if not tel:
+            enviar(chat, "Ese no es un celular de 9 digitos (ej.: 982 878 896). Escribelo otra vez o /cancelar.")
+            ESTADO["esperando"], ESTADO["esperando_desde"] = "lw_numero", time.time()
+            guardar_estado()
+            return
+        w["tel"] = tel
+    elif paso == "lw_marca":
+        w["marca"] = texto.strip()[:40]
+    else:
+        _, zonas, _, _ = lw_catalogos()
+        buscado = envio_leads.plano(texto)
+        slug = next((s for s, n in zonas.items() if buscado and buscado in envio_leads.plano(n)), "")
+        if not slug:
+            enviar(chat, "No encontre esa zona. Escribe otra o elige un boton.")
+            ESTADO["esperando"], ESTADO["esperando_desde"] = "lw_zona", time.time()
+            guardar_estado()
+            return
+        w["zona"] = slug
+    ESTADO.pop("esperando", None)
+    lw_panel(chat)
+
+
+def lw_enviar(chat, mid):
+    w = ESTADO.get("lw") or {}
+    if not w.get("texto") or not w.get("tel"):
+        editar(chat, mid, "Ese envio ya no esta. Toca Enviar leads otra vez.")
+        return
+    if ESTADO.get("lw_enviando") and time.time() - ESTADO["lw_enviando"] < 900:
+        enviar(chat, "Ya hay un envio en curso; espera que termine.")
+        return
+    if lw_hoy() >= envio_leads.TOPE_DIA:
+        editar(chat, mid, f"Ya van {envio_leads.TOPE_DIA} envios hoy. Manana sigo (cuido que WhatsApp no bloquee el numero).")
+        return
+    os.makedirs(ENVIOS_WA, exist_ok=True)
+    ruta = os.path.join(ENVIOS_WA, f"{timezone.localtime():%Y%m%d_%H%M%S}_{w['tel']}.json")
+    with open(ruta, "w", encoding="utf-8") as archivo:
+        json.dump({"tel": w["tel"], "texto": w["texto"], "claves": [x["clave"] for x in w["items"]]},
+                  archivo, ensure_ascii=False)
+    try:
+        proceso = subprocess.Popen([HIPERTEX_PY, ENVIAR_WA, ruta], cwd=PROJECT, creationflags=NO_WINDOW,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as error:
+        editar(chat, mid, f"No pude abrir WhatsApp: {esc(error)}")
+        return
+    ESTADO["lw_enviando"] = time.time()
+    guardar_estado()
+    editar(chat, mid, f"Enviando {len(w['items'])} leads a {envio_leads.bonito(w['tel'])} por WhatsApp.\n"
+           "Te aviso con la captura (1-3 min).")
+    threading.Thread(target=lw_vigilar, args=(chat, proceso, ruta, dict(w)), daemon=True).start()
+
+
+def lw_vigilar(chat, proceso, ruta, w):
+    try:
+        proceso.wait(timeout=900)
+    except subprocess.TimeoutExpired:
+        proceso.kill()
+    ESTADO.pop("lw_enviando", None)
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            r = json.load(archivo)
+    except (OSError, ValueError):
+        r = {}
+    tel = envio_leads.bonito(w["tel"])
+    if r.get("resultado") == "enviado":
+        hoy = f"{timezone.localdate():%Y-%m-%d}"
+        ESTADO["lw_hoy"] = {"fecha": hoy, "n": lw_hoy() + 1}
+        enviados = ESTADO.setdefault("lw_enviados", {})
+        enviados[w["tel"]] = (enviados.get(w["tel"], []) + [x["clave"] for x in w["items"]])[-2000:]
+        numeros = [w["tel"]] + [t for t in ESTADO.get("lw_numeros", []) if t != w["tel"]]
+        ESTADO["lw_numeros"] = numeros[:5]
+        ESTADO["lw_ultimo"] = {k: w.get(k) for k in ("tel","tipo","prenda","especialidad","tipo_maquina","marca","zona","cantidad") if k in w}
+        texto = f"Enviados {len(w['items'])} leads a {tel}. {r.get('detalle', '')}".strip()
+        teclado = {"inline_keyboard": [[boton(f"Mandarle {w.get('cantidad', 10)} mas", "lw:mas")],
+                                       [boton("Otro envio", "lw:nuevo")]]}
+    else:
+        texto = f"No se envio a {tel}: {r.get('detalle') or 'el proceso se corto'}"
+        teclado = {"inline_keyboard": [[boton("Reintentar", "lw:ver"), boton("Otro envio", "lw:nuevo")]]}
+    guardar_estado()
+    log(f"enviar leads WA {w['tipo']} x{len(w['items'])}: {r.get('resultado', 'sin resultado')}")
+    captura = r.get("captura")
+    if captura and os.path.isfile(captura):
+        try:
+            import requests
+            with open(captura, "rb") as foto:
+                requests.post(API + "sendPhoto", data={"chat_id": chat, "caption": texto[:1000],
+                              "reply_markup": json.dumps(teclado)}, files={"photo": foto}, timeout=60)
+            return
+        except Exception as error:  # noqa: BLE001
+            log(f"captura WA no enviada: {type(error).__name__}")
+    enviar(chat, texto, teclado)
+
+
+def lw_callback(chat, mid, accion):
+    w = ESTADO.setdefault("lw", {})
+    clave, _, valor = accion.partition(":")
+    if clave == "x":
+        ESTADO.pop("lw", None)
+        ESTADO.pop("esperando", None)
+        guardar_estado()
+        editar(chat, mid, "Cancelado.")
+        return
+    if clave == "enviar":
+        lw_enviar(chat, mid)
+        return
+    if clave == "nuevo":
+        ESTADO["lw"] = {}
+        lw_panel(chat)
+        return
+    if clave == "mas":
+        ESTADO["lw"] = dict(ESTADO.get("lw_ultimo") or {})
+        if not ESTADO["lw"].get("tipo"):
+            lw_panel(chat)
+            return
+        lw_vista_previa(chat)
+        return
+    if clave == "ver":
+        lw_panel(chat, mid)
+        return
+    if clave == "atras":
+        w.pop("items", None)
+        w.pop("texto", None)
+        pasos = envio_leads.pasos_de(w.get("tipo") or "clientes")
+        for paso in reversed(pasos):
+            if paso in w and paso not in ("tel",):
+                w.pop(paso)
+                break
+        if not any(p in w for p in pasos if p != "tel"):
+            # volver a tipo si ya no quedan filtros
+            pass
+        ESTADO.pop("esperando", None)
+    elif clave == "tel":
+        w["tel"] = envio_leads.normalizar_numero(valor)
+    elif clave == "tipo":
+        w["tipo"] = valor
+        # limpiar filtros de otros tipos
+        for k in ("prenda","especialidad","tipo_maquina","marca","zona","cantidad"):
+            w.pop(k, None)
+    elif clave == "prenda":
+        w["prenda"] = "" if valor == "*" else valor
+    elif clave == "esp":
+        w["especialidad"] = "" if valor == "*" else valor
+    elif clave == "maq":
+        w["tipo_maquina"] = "" if valor == "*" else valor
+    elif clave == "marca":
+        w["marca"] = "" if valor == "*" else valor
+        ESTADO.pop("esperando", None)
+    elif clave == "zona":
+        w["zona"] = "" if valor == "*" else valor
+        ESTADO.pop("esperando", None)
+    elif clave == "cant":
+        w["cantidad"] = int(valor) if valor.isdigit() else 10
+    w.pop("items", None)
+    guardar_estado()
+    lw_panel(chat, mid)
+
+
 COMANDOS_TEXTO = {
     "/start": cmd_menu,
     "/menu": cmd_menu,
@@ -1272,6 +1626,7 @@ COMANDOS_TEXTO = {
     "/progreso": cmd_progreso,
     "/actualizar": cmd_actualizar,
     "/lead": cmd_lead,
+    "/enviar": lw_inicio,
     "/buscar": cmd_buscar,
     "/fichas": cmd_fichas,
     "/avisos": cmd_avisos,
@@ -1291,6 +1646,7 @@ BOTONES_TEXTO = {
     "🔄 Actualizar": cmd_actualizar,
     "📈 Progreso": cmd_progreso,
     "➕ Cargar lead": cmd_lead,
+    "📤 Enviar leads": lw_inicio,
     "🔎 Buscar": cmd_buscar,
     "📁 Fichas": cmd_fichas,
     "📣 Avisos": cmd_avisos,

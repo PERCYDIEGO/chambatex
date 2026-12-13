@@ -1,4 +1,4 @@
-﻿# Trae a ChambaTex lo nuevo que juntó el buscador de Hipertex (talleres y servicios).
+# Trae a ChambaTex lo nuevo que juntó el buscador de Hipertex (talleres y servicios).
 # Lo corre la tarea programada «ChambaTex - sincronizar buscador» cada día; también se puede correr a mano.
 # Solo LEE la Central de Hipertex: no la reinicia ni toca sus archivos.
 # Sin "Stop": en Windows PowerShell 5.1 un aviso en stderr cortaría el script; se mira $LASTEXITCODE
@@ -37,7 +37,9 @@ function Progreso($porcentaje, $etapa, [switch]$siempre) {
     $cfg = @{}
     Get-Content $nube | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $cfg[$k] = $v }
     $anterior = $env:DATABASE_URL
-    $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
+    $dbHost = if ($cfg.PROD_REF) { "db.$($cfg.PROD_REF).supabase.co" } else { $cfg.PROD_POOLER }
+    $dbUser = "postgres"
+    $env:DATABASE_URL = "postgresql://${dbUser}:$($cfg.PROD_DB_PASSWORD)@${dbHost}:5432/postgres?sslmode=require&connect_timeout=15&keepalives=1&keepalives_idle=30&keepalives_interval=10&keepalives_count=5&options=-c%20statement_timeout%3D0"
     $env:PYTHONUTF8 = "1"
     try {
         & $pyChamba manage.py actualizacion progreso --id $env:CHAMBATEX_ACTUALIZACION_ID --porcentaje $porcentaje --etapa $etapa 2>&1 | Out-Null
@@ -49,9 +51,12 @@ function Progreso($porcentaje, $etapa, [switch]$siempre) {
 
 # 24-11-2026 (council): dos corridas a la vez se borraban el JSON una a la otra: candado de archivo
 $candado = Join-Path $raiz "datos\sincronizar.lock"
-if ((Test-Path $candado) -and ((Get-Item $candado).LastWriteTime -lt (Get-Date).AddHours(-1))) { Remove-Item $candado -Force }
-try { $lock = [IO.File]::Open($candado, 'CreateNew', 'Write', 'None') }
-catch { Anotar "OMITIDA | ya hay otra sincronización corriendo"; exit 0 }
+if (Test-Path $candado) {
+    $edadMin = ((Get-Date) - (Get-Item $candado).LastWriteTime).TotalMinutes
+    if ($edadMin -gt 50) { Remove-Item $candado -Force -ErrorAction SilentlyContinue; Anotar "LOCK viejo liberado (${edadMin} min)" }
+}
+try { $lock = [IO.File]::Open($candado, 'CreateNew', 'Write', 'None'); $b=[Text.Encoding]::ASCII.GetBytes("$PID $(Get-Date -Format o)"); $lock.Write($b,0,$b.Length); $lock.Flush() }
+catch { Anotar "OMITIDA | ya hay otra sincronizacion corriendo"; exit 0 }
 
 try {
     Set-Location $raiz -ErrorAction Stop
@@ -83,7 +88,9 @@ try {
     if (Test-Path $nube) {
         $cfg = @{}
         Get-Content $nube | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $cfg[$k] = $v }
-        $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
+        $dbHost = if ($cfg.PROD_REF) { "db.$($cfg.PROD_REF).supabase.co" } else { $cfg.PROD_POOLER }
+    $dbUser = "postgres"
+    $env:DATABASE_URL = "postgresql://${dbUser}:$($cfg.PROD_DB_PASSWORD)@${dbHost}:5432/postgres?sslmode=require&connect_timeout=15&keepalives=1&keepalives_idle=30&keepalives_interval=10&keepalives_count=5&options=-c%20statement_timeout%3D0"
         # fotos de anuncios al Storage de Supabase (18-11-2026): sin esto quedarían solo en la PC
         $env:SUPABASE_URL = $cfg.PROD_SUPABASE_URL
         $env:SUPABASE_SERVICE_KEY = $cfg.PROD_SUPABASE_SERVICE_KEY
@@ -92,23 +99,35 @@ try {
         # 19-11-2026: si la nube no tiene todas las migraciones del código local, importar fallaría: se omite y se anota
         $null = & $pyChamba manage.py migrate --check --skip-checks 2>&1
         if ($LASTEXITCODE -ne 0) { Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY; Anotar "NUBE OMITIDA | faltan migraciones en la nube: aplicarlas y desplegar"; return }
-        $lineasSub = @()
-        # aquí la BD ya es la de la web: el importador anota el avance él mismo (sin abrir otro Python)
-        $env:CHAMBATEX_PROGRESO_NUBE = "62:34"
-        & $pyChamba manage.py importar_hipertex --dias $DIAS --dias-largos $DIAS_LARGOS --saltar-iguales 2>&1 | ForEach-Object {
-            $lineasSub += [string]$_
-            if ("$_" -match '^PROGRESO\|(\d+)\|(.+)$') { Progreso ([int]([int]$Matches[1] * 35 / 100 + 62)) $Matches[2] }
+        function Invocar-Nube([string]$nombre, [string[]]$cmdArgs) {
+            $salida = @()
+            for ($i = 1; $i -le 3; $i++) {
+                $salida = @()
+                & $pyChamba @cmdArgs 2>&1 | ForEach-Object {
+                    $linea = [string]$_
+                    $salida += $linea
+                    if ($linea -match '^PROGRESO\|(\d+)\|(.+)$') { Progreso ([int]([int]$Matches[1] * 35 / 100 + 62)) $Matches[2] }
+                }
+                if ($LASTEXITCODE -eq 0) { return ,@($true, $salida) }
+                $ult = ($salida | Where-Object { $_ -and $_ -notmatch 'RequestsDependencyWarning|charset_normalizer|warnings\.warn' } | Select-Object -Last 1)
+                Anotar "REINTENTO nube $nombre ($i/3) | $ult"
+                Start-Sleep -Seconds 20
+            }
+            return ,@($false, $salida)
         }
-        $codigo = $LASTEXITCODE
+
+        $lineasSub = @()
+        # aqui la BD ya es la de la web: el importador anota el avance el mismo (sin abrir otro Python)
+        $env:CHAMBATEX_PROGRESO_NUBE = "62:34"
+        $r = Invocar-Nube "hipertex" @('manage.py','importar_hipertex','--dias',"$DIAS",'--dias-largos',"$DIAS_LARGOS",'--saltar-iguales')
+        $okSub = $r[0]; $lineasSub = @($r[1])
+        $codigo = if ($okSub) { 0 } else { 1 }
         Remove-Item Env:CHAMBATEX_PROGRESO_NUBE -ErrorAction SilentlyContinue
         if ($codigo -eq 0) {
             Progreso 96 "Subiendo avisos a la web" -siempre
-            $sub2 = & $pyChamba manage.py importar_avisos_personal --dias $DIAS_LARGOS 2>&1
-            if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos personal | $($sub2 | Select-Object -Last 1)" }
-            $sub3 = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS_CLIENTES 2>&1
-            if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube pedidos clientes | $($sub3 | Select-Object -Last 1)" }
-            $sub4 = & $pyChamba manage.py importar_avisos_leads --dias $DIAS_LARGOS 2>&1
-            if ($LASTEXITCODE -ne 0) { Anotar "ERROR nube avisos leads | $($sub4 | Select-Object -Last 1)" }
+            $r2 = Invocar-Nube "avisos personal" @('manage.py','importar_avisos_personal','--dias',"$DIAS_LARGOS"); if (-not $r2[0]) { Anotar "ERROR nube avisos personal | $(($r2[1] | Where-Object { $_ -notmatch 'RequestsDependencyWarning|charset_normalizer|warnings\.warn' } | Select-Object -Last 1))" }
+            $r3 = Invocar-Nube "pedidos clientes" @('manage.py','importar_pedidos_clientes','--dias',"$DIAS_CLIENTES"); if (-not $r3[0]) { Anotar "ERROR nube pedidos clientes | $(($r3[1] | Where-Object { $_ -notmatch 'RequestsDependencyWarning|charset_normalizer|warnings\.warn' } | Select-Object -Last 1))" }
+            $r4 = Invocar-Nube "avisos leads" @('manage.py','importar_avisos_leads','--dias',"$DIAS_LARGOS"); if (-not $r4[0]) { Anotar "ERROR nube avisos leads | $(($r4[1] | Where-Object { $_ -notmatch 'RequestsDependencyWarning|charset_normalizer|warnings\.warn' } | Select-Object -Last 1))" }
         }
         Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY
         if ($codigo -ne 0) { Anotar "ERROR nube | $($lineasSub | Select-Object -Last 1)" }

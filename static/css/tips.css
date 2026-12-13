@@ -1,0 +1,23 @@
+/* Cintillo de tips de costura en video (07-12-2026) */
+.tips-strip{background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:14px 0 18px}
+.tips-strip-inner{display:flex;flex-direction:column;gap:10px}
+.tips-strip-head{display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap}
+.tips-strip-kicker{margin:0;font:800 14px/1.2 "Bricolage Grotesque",sans-serif;color:var(--accent-soft-fg);display:inline-flex;align-items:center;gap:8px}
+.tips-strip-kicker i{font-size:18px;color:var(--accent)}
+.tips-strip-sub{margin:0;font-size:13px;color:var(--text-2)}
+.tips-strip-rail{display:grid;grid-auto-flow:column;grid-auto-columns:min(42vw,168px);gap:14px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.tips-strip-rail:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:12px}
+.tip-card{margin:0;scroll-snap-align:start}
+.tip-card-play{display:block;position:relative;width:100%;aspect-ratio:9/16;padding:0;border:0;border-radius:18px;overflow:hidden;background:#1B1E29;cursor:pointer;box-shadow:0 10px 24px -14px rgba(27,30,41,.45);transition:transform .18s ease,box-shadow .18s ease}
+.tip-card-play:hover{transform:translateY(-2px);box-shadow:0 16px 30px -16px rgba(27,30,41,.5)}
+.tip-card-play:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.tip-card-poster,.tip-card-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.tip-card-video{opacity:0;transition:opacity .2s ease;background:#000}
+.tip-card.is-playing .tip-card-video{opacity:1}
+.tip-card.is-playing .tip-card-poster{opacity:0}
+.tip-card-badge{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(27,30,41,.72);color:#fff;font:700 12px/1 "Instrument Sans",sans-serif;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.tip-card-badge i{font-size:16px;color:#fff}
+.tip-card.is-playing .tip-card-badge{background:rgba(46,61,143,.88)}
+.tip-card-title{margin:8px 2px 0;font:700 13px/1.35 "Instrument Sans",sans-serif;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:900px){.tips-strip-rail{grid-auto-columns:170px;gap:16px}.tips-strip{padding:16px 0 20px}}
+@media (prefers-reduced-motion:reduce){.tip-card-play,.tip-card-video{transition:none}}

@@ -1,4 +1,4 @@
-﻿# Crea (o rehace) la tarea «ChambaTex - actualizar leads»: corre vigilar_actualizacion.ps1 cada 5 minutos (01-12-2026; antes 10)
+# Crea (o rehace) la tarea «ChambaTex - actualizar leads»: corre vigilar_actualizacion.ps1 cada 5 minutos (01-12-2026; antes 10)
 # mientras la sesión de Percy está abierta. Correr una vez: powershell -ExecutionPolicy Bypass -File registrar_tarea_actualizar.ps1
 $script = Join-Path $PSScriptRoot "vigilar_actualizacion.ps1"
 $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory (Split-Path -Parent $PSScriptRoot) `

@@ -51,13 +51,15 @@ y los planes pagados (avisos, destacados) sostienen el negocio.
 - Calidad como la Central de Hipertex (`D:\proyectos\hipertex\_ui-system\GUIA_DISENO.md` §9): montos `S/ 1,500.00`,
   filtros con botón + chips + conteos, errores junto al campo, Deshacer, glifo oficial de WhatsApp, objetivos de 44 px,
   claro/oscuro, datos editables en el admin.
-- Antes de entregar: pasan las pruebas (`manage.py test tests`), se prueba en el navegador (escritorio, celular, oscuro)
-  y se revisa con el council.
+- Antes de entregar: pasan las pruebas (`manage.py test tests`), se prueba en el navegador (escritorio, celular, oscuro),
+  se revisa con el council y se manda a **@Pc_percy_bot** la captura ANTES y DESPUÉS con el cambio marcado,
+  más comparación y zoom si es pequeño o hay varios, en 1440×900 y 390×844 (también texto/CSS).
+  Usa `python D:\proyectos\herramientas\enviar_telegram.py ... --comparar --zoom`. Sin captura no está terminado.
 - El celular nunca va en el HTML; los datos personales siguen la Ley 29733.
 - Corre en http://127.0.0.1:8100 (`INICIAR_CHAMBATEX.bat`).
 
 ## Coordinación entre agentes (OBLIGATORIO)
-Claude y Hermes trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
+Claude, Hermes y OpenCode trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
 1. Lee `.agentes\en_curso.md` y el final de `.agentes\bitacora.md`. Si otro agente está con los mismos archivos
    (menos de 3 h), no los toques: pregunta a Percy.
 2. Anota tu línea en `en_curso.md`, deja respaldo `.bak.AAAAMMDD` antes de editar y no reviertas ni reinicies

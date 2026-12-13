@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChambaTex · 10 variantes de la tarjeta Denim</title>
+<!-- Claude 08-12-2026 · Percy eligió el modelo 1 (Denim) y pidió «más como la primera». 10 variantes, taller + maquinista. -->
+<link rel="stylesheet" href="../../static/vendor/fuentes/fuentes.css">
+<link rel="stylesheet" href="../../static/vendor/phosphor/iconos.css">
+<style>
+:root{
+  --indigo:#2E3D8F; --indigo-900:#1A2463; --hilo:#F0B34A; --hilo-o:#C98A1E;
+  --bg:#F4F1E8; --linea:rgb(46 61 143/.045); --surface:#FFFDF8; --surface-2:#EDE8DB;
+  --text:#1B1E29; --text-2:#4F5565; --text-3:#6A6F7E; --borde:#E0DACB;
+  --c-taller:#2E3D8F; --c-maq:#B9770E; --p-taller:#2E3D8F; --p-maq:#9A630B;
+  --soft-taller:#E6E9F7; --soft-maq:#FCEFD6;
+  --wa:#0F7A53; --wa-fg:#fff; --ok:#22693F; --kraft:#D9C09A; --papel:#F7EBD3; --tinta:#2E2410;
+  --sombra:0 1px 1px rgb(26 36 99/.06),0 10px 30px -12px rgb(26 36 99/.28);
+  --sombra-alta:0 2px 2px rgb(26 36 99/.08),0 24px 50px -18px rgb(26 36 99/.45);
+  --f-head:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif;
+  --grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sarga:repeating-linear-gradient(115deg,rgb(255 255 255/.08) 0 1.5px,transparent 1.5px 4.5px);
+}
+[data-theme="dark"]{
+  --bg:#0F1118; --linea:rgb(142 156 245/.05); --surface:#181B25; --surface-2:#222634;
+  --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC; --borde:#2C303C;
+  --c-taller:#8E9CF5; --c-maq:#F0B34A; --p-taller:#27357F; --p-maq:#7E520B; --soft-taller:#1F2747; --soft-maq:#33280F;
+  --wa:#1FA855; --wa-fg:#05200F; --ok:#6BC891;
+  --sombra:0 1px 1px rgb(0 0 0/.4),0 12px 30px -12px rgb(0 0 0/.7); --sombra-alta:0 24px 50px -18px rgb(0 0 0/.85);
+}
+[data-theme="rosado"]{--indigo:#8E3B6E;--c-taller:#8E3B6E;--p-taller:#8E3B6E;--soft-taller:#F7E3EE;--bg:#FBF1F4;--surface:#FFFBFC;--surface-2:#F5E4EA;--borde:#EED5DE;--hilo:#F4B6C8;--linea:rgb(142 59 110/.05)}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--f-body);color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;background:var(--bg);
+  background-image:repeating-linear-gradient(0deg,var(--linea) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,var(--linea) 0 1px,transparent 1px 4px)}
+h1,h2,h3,h4{font-family:var(--f-head);margin:0;line-height:1.08;letter-spacing:-.015em}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* cabecera de la galería */
+.cab{padding:40px 0 10px}
+.cab h1{font-size:clamp(30px,4vw,46px)}
+.cab p{color:var(--text-2);font-size:17px;max-width:720px}
+.indice{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.indice a{font-weight:700;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--borde)}
+.indice a:hover{box-shadow:inset 0 0 0 1.5px var(--indigo)}
+.temas{position:fixed;z-index:60;right:16px;bottom:16px;display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--surface);box-shadow:var(--sombra-alta);border:1px solid var(--borde);font:700 13px var(--f-body)}
+.temas button{border:0;border-radius:999px;padding:8px 12px;background:none;color:var(--text-2);font:inherit;cursor:pointer}
+.temas button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+
+/* bloque de cada modelo */
+.modelo{padding:44px 0 8px;border-bottom:2px dashed var(--borde);scroll-margin-top:10px}
+.modelo-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+.num{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 24px var(--f-head);color:#fff;background:var(--indigo);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--hilo)}
+.modelo-cab h2{font-size:26px}
+.modelo-cab p{margin:4px 0 0;color:var(--text-2)}
+.modelo-cab .ideal{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--text-3)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:26px;align-items:start}
+.par.ancho{grid-template-columns:minmax(0,560px)}
+.etq{font:800 12px var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 8px}
+
+/* piezas comunes */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;font:700 15px var(--f-body);border:0;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn-wa{background:var(--wa);color:var(--wa-fg)}
+.btn-sec{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--borde)}
+.btn-pri{background:var(--indigo);color:#fff}
+.estr{color:#C98A1E;font-weight:800;white-space:nowrap}
+.verif{display:inline-flex;align-items:center;gap:4px;font:800 11.5px var(--f-head);text-transform:uppercase;letter-spacing:.04em;color:var(--ok)}
+.disp{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;color:var(--ok)}
+.disp::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-2)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--text-2)}
+.taller{--c:var(--c-taller);--p:var(--p-taller);--soft:var(--soft-taller)}
+.maq{--c:var(--c-maq);--p:var(--p-maq);--soft:var(--soft-maq)}
+.dib{width:100%;height:100%}
+.hover-sube{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.hover-sube:hover{transform:translateY(-5px);box-shadow:var(--sombra-alta)}
+
+@media(max-width:820px){.par{grid-template-columns:1fr}.temas{bottom:auto;top:12px}}
+:focus-visible{outline:3px solid var(--hilo);outline-offset:3px}
+
+.num{width:64px;height:64px;font-size:20px}
+/* ===== base Denim ===== */
+.d{position:relative;border-radius:18px;background:var(--surface);box-shadow:var(--sombra);overflow:hidden}
+.d .por{position:relative;height:140px;background-color:var(--p);background-image:var(--grano),var(--sarga),radial-gradient(90% 120% at 100% 0,rgb(255 255 255/.18),transparent 60%);background-blend-mode:overlay,normal,normal;color:#fff;overflow:hidden}
+.d .por::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;border-bottom:2px dashed var(--hilo)}
+.d .por svg{position:absolute;right:16px;bottom:10px;width:118px;height:118px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.d:hover .por svg{transform:translateY(-4px) rotate(-4deg)}
+.d .por .chips{position:absolute;left:14px;top:14px;max-width:62%}.d .por .chips span{background:rgb(255 255 255/.16);color:#fff;backdrop-filter:blur(3px)}
+.d .ava{position:absolute;left:16px;top:110px;width:60px;height:60px;border-radius:18px;background:var(--surface);display:grid;place-items:center;font:800 21px var(--f-head);color:var(--c);box-shadow:0 0 0 4px var(--surface),var(--sombra);z-index:2}
+.d .tag{position:absolute;right:14px;top:-4px;z-index:3;padding:12px 9px 7px;background:var(--hilo);color:#2A1D05;font:800 11px var(--f-head);text-transform:uppercase;letter-spacing:.04em;border-radius:0 0 8px 8px;box-shadow:0 6px 12px -6px rgb(0 0 0/.5)}
+.d .tag::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:7px;background:inherit;clip-path:polygon(0 0,50% 100%,100% 0)}
+.d .cu{padding:38px 16px 16px}.d h3{font-size:20px}.d .meta{margin:6px 0 12px}
+.d .fila{display:flex;gap:8px}.d .fila .btn{flex:1}
+
+/* 1.1 original */
+/* 1.2 avatar centrado y números */
+.v2 .por{height:120px}.v2 .ava{left:50%;margin-left:-38px;top:82px;width:76px;height:76px;border-radius:50%;font-size:26px}
+.v2 .cu{text-align:center;padding-top:46px}.v2 .meta{justify-content:center}
+.v2 .nums{display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 14px;padding:10px 0;border-top:1px dashed var(--borde);border-bottom:1px dashed var(--borde)}
+.v2 .nums b{display:block;font:800 19px var(--f-head);color:var(--c)}.v2 .nums span{font-size:12px;color:var(--text-2)}
+/* 1.3 horizontal */
+.v3{display:grid;grid-template-columns:150px 1fr}.v3 .por{height:auto;min-height:100%}
+.v3 .por::after{left:auto;right:10px;top:10px;bottom:10px;border-bottom:0;border-right:2px dashed var(--hilo)}
+.v3 .por svg{left:14px;right:auto;bottom:auto;top:50%;margin-top:-56px;width:112px;height:112px}
+.v3 .cu{padding:16px}.v3 .ava{display:none}.v3 .tag{right:auto;left:14px}
+/* 1.4 bolsillo trasero arriba */
+.v4 .por{height:150px}.v4 .por .bolsa{position:absolute;left:50%;top:20px;width:120px;height:110px;margin-left:-60px}
+.v4 .por .bolsa::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 110'%3E%3Cpath d='M2 2H118V80L60 108 2 80Z' fill='rgba(255,255,255,.07)' stroke='%23F0B34A' stroke-width='2' stroke-dasharray='6 5'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.v4 .por .bolsa svg{position:absolute;left:18px;top:8px;width:84px;height:84px}
+.v4 .por .chips{max-width:30%}
+.v4 .barra{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13.5px;color:var(--text-2)}
+.v4 .barra i{flex:1;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;font-style:normal}
+.v4 .barra i b{display:block;height:100%;width:var(--v);background:repeating-linear-gradient(90deg,var(--c) 0 8px,color-mix(in srgb,var(--c) 70%,#fff) 8px 10px)}
+/* 1.5 marbete de dato colgando */
+.v5 .colg{position:absolute;right:20px;top:118px;z-index:3;transform-origin:50% -16px;transition:transform .6s cubic-bezier(.3,1.6,.5,1);background:var(--papel);color:var(--tinta);padding:8px 12px 8px 20px;border-radius:5px 8px 8px 5px;font:800 13px var(--f-head);clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);box-shadow:0 8px 14px -6px rgb(0 0 0/.4)}
+.v5 .colg small{display:block;font:700 10.5px var(--f-body);opacity:.7}
+.v5:hover .colg{transform:rotate(-6deg)}
+.v5 .btn-wa{width:100%}
+/* 1.6 compacta para celular */
+.v6{display:grid;grid-template-columns:88px 1fr auto;align-items:center;gap:12px;padding:10px}
+.v6 .por{height:88px;border-radius:14px}.v6 .por::after{left:6px;right:6px;bottom:6px}
+.v6 .por svg{right:6px;bottom:6px;width:76px;height:76px}.v6 .cu{padding:0}.v6 h3{font-size:17px}.v6 .meta{margin:3px 0 0;font-size:13px}
+.v6 .ir{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--wa);color:var(--wa-fg);font-size:22px}
+.v6 .ava,.v6 .tag{display:none}.v6 .mini-v{color:var(--ok);font-size:16px;vertical-align:-2px}
+/* 1.7 destacado premium */
+.v7{box-shadow:0 0 0 2px var(--hilo),var(--sombra-alta)}
+.v7::before{content:"";position:absolute;inset:6px;border:1.6px dashed var(--hilo);border-radius:14px;z-index:4;pointer-events:none}
+.v7 .por{background-image:var(--grano),var(--sarga),linear-gradient(115deg,transparent 30%,rgb(255 230 170/.35) 50%,transparent 70%);background-size:auto,auto,250% 100%;animation:brillo 4s ease-in-out infinite}
+@keyframes brillo{0%,100%{background-position:0 0,0 0,120% 0}50%{background-position:0 0,0 0,-20% 0}}
+.v7 .cinta{position:absolute;left:-34px;top:18px;z-index:5;transform:rotate(-40deg);background:var(--hilo);color:#2A1D05;font:800 11px var(--f-head);text-transform:uppercase;letter-spacing:.08em;padding:5px 40px}
+/* 1.8 galería en la portada */
+.v8 .por{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:3px;background:var(--surface);height:150px}
+.v8 .por::after{display:none}
+.v8 .por .g{position:relative;background-color:var(--p);background-image:var(--grano),var(--sarga);background-blend-mode:overlay,normal;overflow:hidden}
+.v8 .por .g:first-child{grid-row:span 2}.v8 .por .g svg{position:absolute;inset:12%;width:76%;height:76%;right:auto;bottom:auto}
+.v8 .por .g:nth-child(2){filter:brightness(.88)}.v8 .por .g:nth-child(3){filter:brightness(.75)}
+.v8 .por .mas{position:absolute;inset:0;display:grid;place-items:center;font:800 18px var(--f-head);background:rgb(0 0 0/.35)}
+.v8 .ava{top:120px}
+/* 1.9 disponibilidad al frente (maquinistas) */
+.v9 .por{height:150px}
+.v9 .vivo{position:absolute;left:14px;bottom:20px;display:inline-flex;align-items:center;gap:7px;background:var(--surface);color:var(--text);font:800 13px var(--f-head);padding:6px 11px;border-radius:999px;box-shadow:var(--sombra)}
+.v9 .vivo::before{content:"";width:9px;height:9px;border-radius:50%;background:#2FBF71;animation:latido 1.8s infinite;box-shadow:0 0 0 0 rgb(47 191 113/.7)}
+@keyframes latido{70%{box-shadow:0 0 0 9px rgb(47 191 113/0)}100%{box-shadow:0 0 0 0 rgb(47 191 113/0)}}
+.v9 .ava{display:none}.v9 .cu{padding-top:14px}
+.v9 .ofi{display:flex;gap:8px;margin:8px 0 12px}.v9 .ofi span{flex:1;text-align:center;padding:8px 4px;border-radius:12px;background:var(--soft);color:var(--c);font:800 14px var(--f-head)}
+/* 1.10 denim completa */
+.v10{min-height:330px;color:#fff;background-color:var(--p);background-image:var(--grano),var(--sarga),radial-gradient(100% 80% at 100% 0,rgb(255 255 255/.2),transparent 60%);background-blend-mode:overlay,normal,normal}
+.v10::before{content:"";position:absolute;inset:9px;border:2px dashed var(--hilo);border-radius:13px;pointer-events:none}
+.v10 svg.big{position:absolute;right:-6px;top:14px;width:170px;height:170px;opacity:.9;transition:transform .5s}
+.v10:hover svg.big{transform:rotate(-5deg) scale(1.04)}
+.v10 .cu{position:absolute;left:0;right:0;bottom:0;padding:18px 20px 20px;background:linear-gradient(transparent,rgb(0 0 0/.45))}
+.v10 h3{font-size:24px}.v10 .meta{color:rgb(255 255 255/.85)}.v10 .estr{color:var(--hilo)}
+.v10 .chips{position:absolute;left:20px;top:22px}.v10 .chips span{background:rgb(255 255 255/.16);color:#fff}
+.v10 .btn-sec{background:rgb(255 255 255/.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.4)}
+.v10 .disp{color:#7BE3A6}
+@media (prefers-reduced-motion:reduce){.v7 .por,.v9 .vivo::before{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="polo" viewBox="0 0 120 120"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M38 22 22 32 14 52l16 6v44h60V58l16-6-8-20-16-10c-3 8-10 12-22 12s-19-4-22-12Z" fill="rgb(255 255 255/.12)"/><path d="M30 58v44M90 58v44" stroke-dasharray="3 5" stroke="#F0B34A"/></g></symbol>
+  <symbol id="recta" viewBox="0 0 120 120"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 92h84" /><path d="M26 92V40a12 12 0 0 1 12-12h46a12 12 0 0 1 12 12v12H54v40" fill="rgb(255 255 255/.12)"/><path d="M84 52v18M80 70h8"/><circle cx="96" cy="36" r="6"/><path d="M30 100h60" stroke="#F0B34A" stroke-dasharray="4 5"/></g></symbol>
+</svg>
+<div class="temas" role="group" aria-label="Tema">
+  <button type="button" data-tema="light" aria-pressed="true">Claro</button>
+  <button type="button" data-tema="dark" aria-pressed="false">Oscuro</button>
+  <button type="button" data-tema="rosado" aria-pressed="false">Rosado</button>
+</div>
+<div class="wrap">
+  <header class="cab">
+    <h1>10 variantes de la tarjeta Denim</h1>
+    <p>Todas son del modelo 1 que elegiste: trama de jean, costura ámbar y el dibujo del oficio. Cambia la forma y lo que se destaca. Pasa el mouse para ver la animación y dime el número (o mezcla).</p>
+    <nav class="indice" aria-label="Variantes"><a href="#v1">1.1 Original</a><a href="#v2">1.2 Centrada</a><a href="#v3">1.3 Horizontal</a><a href="#v4">1.4 Bolsillo</a><a href="#v5">1.5 Marbete</a><a href="#v6">1.6 Compacta</a><a href="#v7">1.7 Destacada</a><a href="#v8">1.8 Galería</a><a href="#v9">1.9 Disponible</a><a href="#v10">1.10 Toda denim</a></nav>
+  </header>
+
+  <section class="modelo" id="v1"><div class="modelo-cab"><span class="num">1.1</span><div><h2>Original</h2><p>La que elegiste, tal cual.</p><span class="ideal">Directorio general</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d taller hover-sube"><div class="por"><div class="chips"><span>Polos</span><span>Poleras</span></div><svg><use href="#polo"/></svg></div><span class="tag">✓ Verificado</span><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>San Juan de Lurigancho</span><span>12 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d maq hover-sube"><div class="por"><div class="chips"><span>Recta</span><span>Remalle</span></div><svg><use href="#recta"/></svg></div><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span>8 años</span><span class="disp">Disponible hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v2"><div class="modelo-cab"><span class="num">1.2</span><div><h2>Centrada con números</h2><p>Avatar redondo al centro y 3 números grandes: se compara de un vistazo.</p><span class="ideal">Portada y «mejor calificados»</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v2 taller hover-sube"><div class="por"><svg><use href="#polo"/></svg></div><span class="tag">✓ Verificado</span><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span>San Juan de Lurigancho</span></div><div class="nums"><div><b>★ 4.9</b><span>23 reseñas</span></div><div><b>12</b><span>personas</span></div><div><b>3 000</b><span>por semana</span></div></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v2 maq hover-sube"><div class="por"><svg><use href="#recta"/></svg></div><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span>Ate</span><span class="disp">Disponible hoy</span></div><div class="nums"><div><b>★ 4.8</b><span>9 reseñas</span></div><div><b>8</b><span>años</span></div><div><b>2</b><span>máquinas</span></div></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v3"><div class="modelo-cab"><span class="num">1.3</span><div><h2>Horizontal</h2><p>La tela va al costado: ocupa menos alto y se leen más resultados.</p><span class="ideal">Listas en computadora y tablet</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v3 taller hover-sube"><div class="por"><svg><use href="#polo"/></svg><span class="tag">✓ Verif.</span></div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span>12 pers.</span></div><div class="chips" style="margin-bottom:12px"><span>Polos</span><span>Poleras</span><span>Hoodies</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v3 maq hover-sube"><div class="por"><svg><use href="#recta"/></svg></div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span class="disp">Hoy</span></div><div class="chips" style="margin-bottom:12px"><span>Recta</span><span>Remalle</span><span>8 años</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v4"><div class="modelo-cab"><span class="num">1.4</span><div><h2>Con bolsillo y capacidad</h2><p>El dibujo va dentro de un bolsillo trasero cosido, con barra de capacidad o agenda.</p><span class="ideal">Talleres que quieren mostrar cuánto producen</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v4 taller hover-sube"><div class="por"><div class="chips"><span>Polos</span></div><div class="bolsa"><svg><use href="#polo"/></svg></div></div><span class="tag">✓ Verificado</span><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span>12 personas</span></div><div class="barra">Capacidad <i><b style="--v:78%"></b></i> 3 000/sem</div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v4 maq hover-sube"><div class="por"><div class="chips"><span>Recta</span></div><div class="bolsa"><svg><use href="#recta"/></svg></div></div><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span>8 años</span></div><div class="barra">Agenda <i><b style="--v:20%"></b></i> Libre hoy</div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v5"><div class="modelo-cab"><span class="num">1.5</span><div><h2>Con marbete de dato</h2><p>Un marbete cuelga de la portada con el dato que más vende (mínimo de pedido o pago). Se mueve al pasar.</p><span class="ideal">Clientes que buscan taller rápido</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v5 taller hover-sube"><div class="por"><div class="chips"><span>Polos</span><span>Poleras</span></div><svg><use href="#polo"/></svg></div><span class="tag">✓ Verificado</span><div class="ava">PE</div><span class="colg"><small>Desde</small>300 prendas</span><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span>12 personas</span></div><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Pedir cotización</a></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v5 maq hover-sube"><div class="por"><div class="chips"><span>Recta</span><span>Remalle</span></div><svg><use href="#recta"/></svg></div><div class="ava">JQ</div><span class="colg"><small>Pago</small>Destajo</span><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span class="disp">Hoy</span></div><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribirle</a></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v6"><div class="modelo-cab"><span class="num">1.6</span><div><h2>Compacta (celular)</h2><p>Mini portada denim a la izquierda y WhatsApp a un toque. Caben 6 por pantalla.</p><span class="ideal">Resultados de búsqueda en celular</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v6 taller hover-sube"><div class="por"><svg><use href="#polo"/></svg></div><div class="cu"><h3>Punta con Estilo <i class="ph ph-seal-check mini-v" aria-label="Verificado"></i></h3><div class="meta"><span class="estr">★ 4.9</span><span>SJL</span><span>Polos</span></div></div><a class="ir" href="#" aria-label="Escribir por WhatsApp"><i class="ph ph-whatsapp-logo"></i></a></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v6 maq hover-sube"><div class="por"><svg><use href="#recta"/></svg></div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8</span><span>Ate</span><span class="disp">Hoy</span></div></div><a class="ir" href="#" aria-label="Escribir por WhatsApp"><i class="ph ph-whatsapp-logo"></i></a></article></div>
+    </div></section>
+
+  <section class="modelo" id="v7"><div class="modelo-cab"><span class="num">1.7</span><div><h2>Destacada (pagada)</h2><p>Borde y costura dorada, cinta «Destacado» y un brillo que cruza la tela. Solo para fichas con plan.</p><span class="ideal">Lo que se vende como destacado</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v7 taller hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Polos</span><span>Poleras</span></div><svg style="right:auto;left:22%"><use href="#polo"/></svg></div><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span class="verif"><i class="ph ph-seal-check"></i>Verificado</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v7 maq hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Recta</span><span>Remalle</span></div><svg style="right:auto;left:22%"><use href="#recta"/></svg></div><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span class="disp">Disponible</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v8"><div class="modelo-cab"><span class="num">1.8</span><div><h2>Con galería</h2><p>La portada se parte en 3 fotos de su trabajo (aquí dibujos) y «+5». Cuando suban fotos, luce mucho.</p><span class="ideal">Fichas con fotos</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v8 taller hover-sube"><div class="por"><div class="g"><svg><use href="#polo"/></svg></div><div class="g"><svg><use href="#polo"/></svg></div><div class="g"><span class="mas">+5</span></div></div><span class="tag">✓ Verificado</span><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span>12 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver fotos</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v8 maq hover-sube"><div class="por"><div class="g"><svg><use href="#recta"/></svg></div><div class="g"><svg><use href="#polo"/></svg></div><div class="g"><span class="mas">+2</span></div></div><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span class="disp">Hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver trabajos</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v9"><div class="modelo-cab"><span class="num">1.9</span><div><h2>Disponible ahora</h2><p>Lo primero que se ve es si puede trabajar hoy (punto verde que late) y sus oficios en grande.</p><span class="ideal">Maquinistas y talleres que buscan pedidos ya</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v9 taller hover-sube"><div class="por"><span class="vivo">Recibe pedidos esta semana</span><svg><use href="#polo"/></svg></div><span class="tag">✓ Verificado</span><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>SJL</span></div><div class="ofi"><span>Polos</span><span>Poleras</span><span>Hoodies</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v9 maq hover-sube"><div class="por"><span class="vivo">Disponible hoy</span><svg><use href="#recta"/></svg></div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span>8 años</span></div><div class="ofi"><span>Recta</span><span>Remalle</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <section class="modelo" id="v10"><div class="modelo-cab"><span class="num">1.10</span><div><h2>Toda denim</h2><p>Toda la tarjeta es tela de jean con costura alrededor; el texto va encima. La más llamativa.</p><span class="ideal">Portada, banners y publicidad</span></div></div>
+    <div class="par">
+      <div><p class="etq">Taller</p><article class="d v10 taller hover-sube"><div class="chips"><span>Polos</span><span>Poleras</span></div><svg class="big"><use href="#polo"/></svg><span class="tag" style="top:auto;bottom:auto;right:auto;left:20px;top:56px;border-radius:6px;padding:6px 9px">✓ Verificado</span><div class="cu"><h3>Punta con Estilo</h3><div class="meta" style="margin-bottom:14px"><span class="estr">★ 4.9 (23)</span><span>SJL</span><span>12 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+      <div><p class="etq">Maquinista</p><article class="d v10 maq hover-sube"><div class="chips"><span>Recta</span><span>Remalle</span></div><svg class="big"><use href="#recta"/></svg><div class="cu"><h3>Juan Quispe</h3><div class="meta" style="margin-bottom:14px"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span class="disp">Disponible hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+    </div></section>
+
+  <p style="padding:30px 0 90px;color:var(--text-2)">Dime el número (por ejemplo «1.2 para la portada y 1.6 para el celular») y lo paso a la maqueta.</p>
+</div>
+<script>
+(function(){var r=document.documentElement;function t(v){r.setAttribute("data-theme",v);document.querySelectorAll("[data-tema]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.tema===v)})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-tema]");if(b)t(b.dataset.tema)});var q=new URLSearchParams(location.search).get("tema");if(q)t(q)})();
+</script>
+</body>
+</html>

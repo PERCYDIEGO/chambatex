@@ -1,4 +1,4 @@
-﻿"""Lanza la publicidad de ChambaTex a Facebook y WhatsApp con el publicador de Hipertex.
+"""Lanza la publicidad de ChambaTex a Facebook y WhatsApp con el publicador de Hipertex.
 
 Elige uno de los 5 videos (uno por público):
 - En WhatsApp, antes de enviar a cada grupo, LEE sus mensajes recientes y manda el

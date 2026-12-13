@@ -3,7 +3,7 @@
 Responde en español. Contexto del proyecto: `CLAUDE.md` y `README.md`. No es Hipertex.
 
 ## Coordinación entre agentes (OBLIGATORIO)
-Claude y Hermes trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
+Claude, Hermes y OpenCode trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
 1. Lee `.agentes\en_curso.md` y el final de `.agentes\bitacora.md`. Si otro agente está con los mismos archivos
    (menos de 3 h), no los toques: pregunta a Percy.
 2. Anota tu línea en `en_curso.md`, deja respaldo `.bak.AAAAMMDD` antes de editar y no reviertas ni reinicies
@@ -12,10 +12,17 @@ Claude y Hermes trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\
 
 ## Regla oficial de verificación visual (OBLIGATORIA)
 Ningún cambio de la web se considera terminado hasta tener captura de pantalla que demuestre que quedó corregido.
-1. Tomar como mínimo una captura móvil (`390×844`) y una de escritorio (`1440×900`).
-2. Guardarlas en `capturas/AAAAMMDD-descripcion-movil.png` y `capturas/AAAAMMDD-descripcion-desktop.png`.
-3. Entregar las capturas (o su ruta exacta) en la respuesta final, junto con una frase de qué se ve corregido.
-4. Si no hay captura, el cambio no está terminado y no se despliega.
+1. Tomar **ANTES** y **DESPUÉS** de la vista donde se hizo el cambio, siempre móvil (`390×844`) y
+   escritorio (`1440×900`). Aplica a todo cambio web visible, también texto, CSS y espaciados.
+2. Guardarlas en `capturas/AAAAMMDD-descripcion-{antes,despues}-{movil,desktop}.png`.
+3. Marcar el cambio en la captura DESPUÉS con un recuadro rojo y la etiqueta `CAMBIO` (varios: `CAMBIO 1`,
+   `CAMBIO 2`…). Añade flecha, subrayado o zoom si ayuda a ubicarlo.
+4. Enviar `ANTES` y `DESPUÉS` marcado a **@Pc_percy_bot**, más una **lámina comparativa** y **zoom** si el cambio
+   es pequeño o hay varios, con
+   `python D:\proyectos\herramientas\enviar_telegram.py --texto "..." --antes ... --despues ... --marca x,y,ancho,alto --comparar --zoom`
+   (repite `--marca`). El script lee el token de `C:\claude-telegram\config.json`; no lo imprimas.
+5. Entregar las capturas (o su ruta exacta) en la respuesta final, junto con una frase de qué se ve corregido.
+6. Sin captura (y sin envío a Telegram) el cambio no está terminado y no se despliega.
 
 ## Deploy a producción: push NO es deploy (OBLIGATORIO)
 - `git push` a main **no publica nada**: el proyecto Vercel no tiene Git conectado. La única vía es

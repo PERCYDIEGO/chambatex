@@ -288,7 +288,7 @@ class Busqueda:
         return salida
 
     def chips(self, grupos):
-        """Filtros activos como chips «Grupo: valor ×»."""
+        """Filtros activos como chips «Grupo: valor ׻."""
         chips = []
         for g in grupos:
             for o in g.opciones:

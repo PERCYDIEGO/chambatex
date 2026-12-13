@@ -1,0 +1,23 @@
+{% load static %}
+{% if tips_videos %}
+<section class="tips-strip" aria-label="Tips de costura en video" data-tips-strip>
+  <div class="wrap tips-strip-inner">
+    <div class="tips-strip-head">
+      <p class="tips-strip-kicker"><i class="ph ph-lightbulb" aria-hidden="true"></i> Tips de costura</p>
+      <p class="tips-strip-sub">Videos cortos para el taller</p>
+    </div>
+    <div class="tips-strip-rail" tabindex="0">
+      {% for t in tips_videos %}
+      <article class="tip-card" data-tip-card>
+        <button class="tip-card-play" type="button" data-tip-play aria-label="Reproducir: {{ t.titulo }}" aria-pressed="false">
+          <img class="tip-card-poster" src="{% static t.poster %}" alt="" width="720" height="1280" loading="lazy" decoding="async">
+          <video class="tip-card-video" preload="none" playsinline webkit-playsinline loop data-src="{% static t.video %}"></video>
+          <span class="tip-card-badge"><i class="ph ph-play-fill" aria-hidden="true"></i><span class="tip-card-badge-txt">Ver tip</span></span>
+        </button>
+        <p class="tip-card-title">{{ t.titulo }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}

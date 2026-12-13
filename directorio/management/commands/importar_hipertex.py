@@ -82,7 +82,7 @@ RE_CORTE = re.compile(
     # comentario («… villa flores 19 min Algún número»); no corta «a 20 min de la estación» ni «cada 8 h»
     r"|\bParticipante anónimo\b|\b[A-Z][a-z]+[A-Z][a-z]+\d{2,5}\b|\b[\w\-]*\d\s+\d{1,2}\s?(?:min|h)\b"
     r"|(?<!\ba)(?<!\bde)(?<!\bcada)\s\d{1,2}\s?min\b"
-    r"|(?<!\ba)(?<!\bde)(?<!\bcada)(?<!\blas)\s\d{1,2}\s?h\b(?=\s+[A-ZÁÉÍÓÚÑ¿¡]|\s*$)")
+    r"|(?<!\ba)(?<!\bde)(?<!\bcada)(?<!\blas)\s\d{1,2}\s?h\b(?=\s+[A-ZÁÉÍÓÚѿ¡]|\s*$)")
 
 
 # Council privacidad 19-11-2026: nombres que quedaban. «Jesus Chavez Rafael ha publicado en ANUNCIOS DEL 5 DE …»

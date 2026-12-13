@@ -1,4 +1,4 @@
-﻿# Percy 26-11-2026: guardia de deploy. Nunca publicar con migraciones pendientes.
+# Percy 26-11-2026: guardia de deploy. Nunca publicar con migraciones pendientes.
 #   powershell -ExecutionPolicy Bypass -File scripts\verificar_predeploy.ps1                  → solo verifica
 #   ... -File scripts\verificar_predeploy.ps1 -Aplicar                                        → respalda y migra
 #   ... -File scripts\verificar_predeploy.ps1 -Aplicar -Desplegar                             → migra y publica

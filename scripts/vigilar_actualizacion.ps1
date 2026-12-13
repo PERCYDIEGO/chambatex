@@ -1,4 +1,4 @@
-﻿# Percy 24-11-2026: la tarea «ChambaTex - actualizar leads» corre esto cada 5 minutos (antes 10; 01-12-2026)
+# Percy 24-11-2026: la tarea «ChambaTex - actualizar leads» corre esto cada 5 minutos (antes 10; 01-12-2026)
 # (se crea con scripts\registrar_tarea_actualizar.ps1).
 # 1) Avisa a la web que la PC está prendida y pregunta si toca actualizar (botón del admin / Telegram, o pasó la frecuencia elegida en Telegram ⏱️ o en el admin: 15 min a 1 día).
 # 2) Si toca, corre sincronizar_hipertex.ps1 (buscador de Hipertex → PC → web), con 45 min como máximo,
@@ -24,7 +24,9 @@ function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-
 function Con-Nube([scriptblock]$bloque) {
     $cfg = @{}
     Get-Content $nube | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $cfg[$k] = $v }
-    $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
+    $dbHost = if ($cfg.PROD_REF) { "db.$($cfg.PROD_REF).supabase.co" } else { $cfg.PROD_POOLER }
+    $dbUser = "postgres"
+    $env:DATABASE_URL = "postgresql://${dbUser}:$($cfg.PROD_DB_PASSWORD)@${dbHost}:5432/postgres?sslmode=require&connect_timeout=15&keepalives=1&keepalives_idle=30&keepalives_interval=10&keepalives_count=5&options=-c%20statement_timeout%3D0"
     $env:PYTHONUTF8 = "1"
     try { & $bloque } finally { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue }
 }

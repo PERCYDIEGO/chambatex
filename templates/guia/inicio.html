@@ -12,7 +12,7 @@
 <section class="den-hero" aria-labelledby="h-hero">
   <div class="den-hero-grid">
     <div class="den-hero-txt">
-      {% if n_chamba %}<p class="den-eyebrow"><span class="punto-vivo" aria-hidden="true"></span>{{ n_chamba|intcomma }} talleres buscan personal</p>{% endif %}
+      {% if n_chamba %}<p class="den-eyebrow"><span class="punto-vivo" aria-hidden="true"></span>{{ n_chamba|intcomma }} avisos de talleres que buscan personal</p>{% endif %}
       <h1 id="h-hero">La chamba textil del Perú, <em>al toque<svg viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 10 Q 75 2 150 9 T 298 7"/></svg></em></h1>
       <p class="den-lema">Te conectamos. Tú cierras el trato, <b>sin comisión</b>.</p>
       <p class="den-lead">Talleres, maquinistas, servicios y máquinas, ordenados para que encuentres al toque.</p>
@@ -29,7 +29,7 @@
       <span class="den-remache" style="left:4px;top:4px" aria-hidden="true"></span><span class="den-remache" style="right:4px;top:4px" aria-hidden="true"></span>
       <span class="den-marbete" aria-hidden="true">Hecho en Perú</span>
       <p class="den-dato"><b data-contar>{{ n_clientes|default:pedidos_resumen.total|default:0|intcomma }}</b><span>clientes buscan taller</span></p>
-      <p class="den-dato"><b data-contar>{{ n_chamba|default:0|intcomma }}</b><span>talleres buscan personal</span></p>
+      <p class="den-dato"><b data-contar>{{ n_chamba|default:0|intcomma }}</b><span>avisos buscan personal</span></p>
       <p class="den-dato"><b data-contar>{{ n_maquinas|default:0|intcomma }}</b><span>máquinas en venta</span></p>
     </div>
   </div>
@@ -41,7 +41,7 @@
   <div class="den-sec-cab"><div><h2 id="h-puertas">¿Qué necesitas hoy?</h2></div></div>
   <nav class="den-puertas" aria-label="Qué quieres hacer">
     <a class="den-puerta p-taller" href="{% url 'directorio:explorar' 'talleres' %}" data-tour="taller"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-factory"></i></span><b>Busco taller</b><small>Confección de polos, jeans, bebé y más</small><span class="n">Ver talleres</span></a>
-    <a class="den-puerta p-chamba" href="{% url 'avisos:lista' %}?tipo=personal" data-tour="chamba"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span><b>Busco chamba</b><small>Talleres que buscan rectista, remalle, ayudante</small><span class="n">{% if n_chamba %}{{ n_chamba|intcomma }} talleres{% else %}Ver avisos{% endif %}</span></a>
+    <a class="den-puerta p-chamba" href="{% url 'avisos:lista' %}?tipo=personal&amp;fecha=14d" data-tour="chamba"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span><b>Busco chamba</b><small>Talleres que buscan rectista, remalle, ayudante</small><span class="n">{% if n_chamba %}{{ n_chamba|intcomma }} avisos{% else %}Ver avisos{% endif %}</span></a>
     <a class="den-puerta p-servicio" href="{% url 'directorio:explorar' 'proveedores' %}" data-tour="mas-servicios"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-scissors"></i></span><b>Servicios</b><small>Bordado, estampado, corte, ojal y botón</small><span class="n">Ver servicios</span></a>
     <a class="den-puerta p-maquina" href="{% url 'avisos:lista' %}?tipo=venta&amp;categoria=maquina"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-gear"></i></span><b>Busco máquina</b><small>Rectas, remalladoras y repuestos</small><span class="n">{% if n_maquinas >= 3 %}{{ n_maquinas|intcomma }} en venta{% else %}Ver máquinas{% endif %}</span></a>
     <a class="den-puerta p-cliente" href="{% url 'avisos:lista' %}?tipo=taller"><span class="atajo-ico" aria-hidden="true"><i class="ph-fill ph-storefront"></i></span><b>Clientes</b><small>Para talleres: marcas que buscan quién les confeccione</small><span class="n">{% if n_clientes >= 3 %}{{ n_clientes|intcomma }} pedidos{% else %}Ver pedidos{% endif %}</span></a>
@@ -72,20 +72,20 @@
     <template data-pizarra-reserva>{% for perfil in chamba %}{% if forloop.counter > 8 %}<li class="cartel">{% include "guia/_cartel.html" with show_avatar=True %}</li>{% endif %}{% endfor %}</template>
   </aside>
   <div class="den-tablero">
-    <p class="den-tab-cifra"><b>{{ n_chamba|intcomma }}</b><span>talleres buscan personal<small>en los últimos 14 días</small></span></p>
+    <p class="den-tab-cifra"><b>{{ n_chamba|intcomma }}</b><span>avisos de talleres que buscan personal<small>en los últimos 14 días</small></span></p>
     {% if chamba_oficios %}{% with tope=chamba_oficios.0.n %}
     <h3 class="den-tab-t">Lo que más piden</h3>
     <ul class="den-oficios" role="list">
-      {% for o in chamba_oficios %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;oficio={{ o.slug }}"><span class="den-of-n">{{ o.nombre }}</span><span class="den-of-barra" aria-hidden="true"><span style="width:{% widthratio o.n tope 100 %}%"></span></span><b>{{ o.n|intcomma }}</b><span class="sr-only"> talleres</span></a></li>{% endfor %}
+      {% for o in chamba_oficios %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;oficio={{ o.valor }}&amp;fecha=14d"><span class="den-of-n">{{ o.etiqueta }}</span><span class="den-of-barra" aria-hidden="true"><span style="width:{% widthratio o.n tope 100 %}%"></span></span><b>{{ o.n|intcomma }}</b><span class="sr-only"> avisos</span></a></li>{% endfor %}
     </ul>
     {% endwith %}{% endif %}
     {% if chamba_zonas %}
     <h3 class="den-tab-t">Dónde buscan</h3>
-    <ul class="den-zonas" role="list">{% for z in chamba_zonas %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;zona={{ z.slug }}"><i class="ph-fill ph-map-pin" aria-hidden="true"></i>{{ z.nombre }} <b>{{ z.n }}</b></a></li>{% endfor %}</ul>
+    <ul class="den-zonas" role="list">{% for z in chamba_zonas %}<li><a href="{% url 'avisos:lista' %}?tipo=personal&amp;zona={{ z.valor }}&amp;fecha=14d"><i class="ph-fill ph-map-pin" aria-hidden="true"></i>{{ z.etiqueta }} <b>{{ z.n|intcomma }}</b><span class="sr-only"> avisos</span></a></li>{% endfor %}</ul>
     {% endif %}
     <p class="den-tab-nota">{% icono_whatsapp %}<span><b>¿Buscas chamba?</b> Toca un aviso y escribe directo al taller. Gratis y sin intermediarios.</span></p>
     <div class="den-tab-acciones">
-      <a class="btn den-btn-hilo" href="{% url 'avisos:lista' %}?tipo=personal">Ver todos los avisos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      <a class="btn den-btn-hilo" href="{% url 'avisos:lista' %}?tipo=personal&amp;fecha=14d">Ver todos los avisos <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
       <a class="btn den-btn-sec" href="{% url 'avisos:nuevo' %}?tipo=personal"><i class="ph ph-plus" aria-hidden="true"></i>Tengo taller: busco personal</a>
     </div>
   </div>

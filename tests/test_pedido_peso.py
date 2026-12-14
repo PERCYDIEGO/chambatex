@@ -86,3 +86,36 @@ class NovedadesPesoTests(TestCase):
     def test_oferta_sin_medios_sigue_diciendo_clientes(self):
         a = servicios.AccesoPedidos(True, "", 2, None, None, True)
         self.assertEqual(a.queda_txt, "Te quedan 2 clientes")
+
+
+class RepetidosTests(TestCase):
+    def mk(self, ref, horas, **kw):
+        base = {"prendas": "polos", "cantidad": 800, "facebook": "https://www.facebook.com/profile.php?id=1000123456789",
+                "publicado": timezone.now() - timedelta(hours=horas)}
+        base.update(kw)
+        return PedidoVisto.objects.create(ref=ref, **base)
+
+    def test_mismo_cliente_en_dos_grupos_queda_uno(self):
+        a, b = self.mk("a", 3), self.mk("b", 2)
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 1)
+        a.refresh_from_db(); b.refresh_from_db()
+        self.assertFalse(a.oculto)
+        self.assertTrue(b.oculto)
+
+    def test_distinta_cantidad_o_dia_distinto_no_se_oculta(self):
+        self.mk("a", 3)
+        self.mk("b", 2, cantidad=500)
+        self.mk("c", 40)  # otro día: nadie lo marca repetido
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
+
+    def test_si_ya_lo_contactaron_no_se_oculta(self):
+        self.mk("a", 3)
+        b = self.mk("b", 2)
+        u = Usuario.objects.create_user("961000777", "T", password="Costura2026", rol="taller")
+        PedidoContacto.objects.create(pedido=b, usuario=u)
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
+
+    def test_sin_contacto_no_se_agrupa(self):
+        self.mk("a", 3, facebook="")
+        self.mk("b", 2, facebook="")
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)

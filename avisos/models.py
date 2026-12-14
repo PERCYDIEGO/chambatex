@@ -343,6 +343,24 @@ class PedidoVisto(models.Model):
                 .select_related("zona"))
 
     @classmethod
+    def ocultar_repetidos(cls, horas=24):
+        """Percy 14-12-2026 (pedidos 571 y 573): el mismo cliente publicó lo mismo en dos grupos y salía dos veces.
+        Queda el primero; los demás (mismo contacto, prendas y cantidad, dentro de `horas`) se ocultan. Solo los que
+        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó."""
+        vistos, repetidos = {}, []
+        for p in cls.recientes().order_by("publicado", "pk"):
+            autor = p.whatsapp or p.facebook
+            if not autor:
+                continue
+            clave = (autor, p.prendas, p.cantidad)
+            primero = vistos.get(clave)
+            if primero is not None and p.publicado - primero < timedelta(hours=horas):
+                repetidos.append(p.pk)
+            else:
+                vistos[clave] = p.publicado
+        return cls.objects.filter(pk__in=repetidos, contactos__isnull=True).update(oculto=True)
+
+    @classmethod
     def contactables(cls):
         """Pedidos recientes con WhatsApp, enlace o Facebook Messenger disponible."""
         return cls.recientes().exclude(whatsapp="", enlace="", facebook="")

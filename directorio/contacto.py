@@ -212,7 +212,9 @@ def _tomar_pedido(request, p):
     volver = f"/avisos/pedido/{p.pk}/"
     with transaction.atomic():
         # bloquea al usuario (dos pedidos a la vez no gastan dos veces el mismo cupo) y al pedido (máx. 5 talleres)
-        get_user_model().objects.select_for_update().filter(pk=request.user.pk).first()
+        # (y a todas las cuentas de este dispositivo, que comparten el cupo: dos clics a la vez no se lo saltan)
+        list(get_user_model().objects.select_for_update().filter(
+            pk__in=avisos_srv._cuentas_del_dispositivo(request, request.user)).order_by("pk").values_list("pk", flat=True))
         PedidoVisto.objects.select_for_update().get(pk=p.pk)
         if p.contactos.filter(usuario=request.user).exists():  # ya es suyo: volver a abrirlo no gasta nada
             return None

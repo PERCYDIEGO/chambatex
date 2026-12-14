@@ -10,7 +10,7 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(d.title || "ChambaTex", {
     body: d.body || "Tienes novedades para ti.",
     icon: "/static/icons/icon-192.png",
-    badge: "/static/icons/icon-192.png",
+    badge: "/static/icons/badge-96.png",
     tag: "chambatex-novedades",   // un aviso nuevo reemplaza al anterior: nunca se apilan
     renotify: true, vibrate: [200, 100, 200],
     data: { url },

@@ -1,0 +1,22 @@
+{% comment %}Percy 13-12-2026: saludo al entrar con el diseño de la portada (denim, pespunte y hilo ámbar). Va en la página, no
+   flotando: no tapa nada ni se borra solo. En Inicio va cosido al hero y ofrece el siguiente paso según el rol; en otra página
+   es una sola línea. Sin nombre («Usuario 123») no sale: ahí base.html ya pide «Cuéntanos quién eres».
+   Council: los negocios se saludan con su nombre completo («Confecciones Rosa», no «Confecciones»).{% endcomment %}
+{% url 'avisos:lista' as u_avisos %}{% url 'avisos:nuevo' as u_nuevo %}{% with r=user.rol inicio=request.resolver_match.url_name %}
+<section class="den-saludo{% if inicio != 'inicio' %} den-saludo-mini{% endif %}" aria-labelledby="saludo-t" data-saludo>
+  <span class="den-saludo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span>
+  <div class="den-saludo-txt">
+    <p class="den-saludo-t" id="saludo-t">¡Hola, <em>{% if r == "taller" or r == "proveedor" or r == "tienda" or r == "marca" %}{{ user.nombre|truncatechars:24 }}{% else %}{{ user.primer_nombre|truncatechars:16 }}{% endif %}</em>!{% if inicio != "inicio" %} <span class="den-saludo-ya">Ya entraste.</span>{% endif %}</p>
+    {% if inicio == "inicio" %}<p class="den-saludo-l">{% if aviso_en_espera %}Qué bueno verte de nuevo.{% elif r == "taller" %}Mira qué clientes buscan quién les confeccione.{% elif r == "proveedor" %}Publica tu servicio y te escriben talleres y marcas.{% elif r == "maquinista" %}Mira qué talleres buscan personal.{% elif r == "tienda" %}Publica lo que vendes y te escriben los compradores.{% elif r == "particular" %}Publica lo que vendes o mira lo que hay en venta.{% else %}Cuenta qué necesitas y los talleres te escriben.{% endif %}</p>{% endif %}
+  </div>
+  {% if inicio == "inicio" and not aviso_en_espera %}
+  <div class="den-saludo-acc">
+    {% if r == "taller" %}<a class="btn den-btn-hilo" href="{{ u_avisos }}?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i>Ver clientes</a><a class="btn den-saludo-sec" href="{{ u_nuevo }}?tipo=personal">Pedir personal</a>
+    {% elif r == "proveedor" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=servicio"><i class="ph ph-scissors" aria-hidden="true"></i>Publicar servicio</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=taller">Ver pedidos</a>
+    {% elif r == "maquinista" %}<a class="btn den-btn-hilo" href="{{ u_avisos }}?tipo=personal&amp;fecha=14d"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver chamba</a><a class="btn den-saludo-sec" href="{{ u_nuevo }}?tipo=trabajo">Ofrecer trabajo</a>
+    {% elif r == "tienda" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i>Publicar venta</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=compra">Quién compra</a>
+    {% elif r == "particular" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i>Publicar venta</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=venta">Ver en venta</a>
+    {% else %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Publicar pedido</a><a class="btn den-saludo-sec" href="{% url 'directorio:explorar' 'talleres' %}">Ver talleres</a>{% endif %}
+  </div>{% endif %}
+  <button class="den-saludo-x" type="button" data-saludo-cerrar hidden aria-label="Cerrar saludo"><i class="ph ph-x" aria-hidden="true"></i></button>
+</section>{% endwith %}

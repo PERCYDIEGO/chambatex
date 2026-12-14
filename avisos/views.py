@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Case, F, IntegerField, Q, When
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import urlencode
@@ -177,6 +178,22 @@ class PagoForm(forms.ModelForm):
 def lista(request):
     if request.GET.get("mios") and not request.user.is_authenticated:
         return redirect(f"/cuenta/entrar/?next={request.get_full_path()}")
+    from . import buscador
+    tipo_dicho, resto = buscador.interpretar((request.GET.get("q") or "")[:80])
+    if tipo_dicho and not any(request.GET.get(k) for k in ("mios", "conteo", "b")):  # b: ya se interpretó, un solo salto
+        # Percy 13-12-2026: escribir «busco personal» es lo mismo que tocar esa pastilla (y se ve marcada)
+        get = request.GET.copy()
+        if get.get("tipo") != tipo_dicho:  # los filtros del tipo anterior (marca, oficio…) no pasan al nuevo
+            get = QueryDict(mutable=True)
+            if request.GET.get("orden"):
+                get["orden"] = request.GET["orden"]
+        get["tipo"] = tipo_dicho
+        get.pop("q", None)
+        get.pop("pagina", None)
+        if resto:
+            get["q"] = resto
+        get["b"] = "1"  # vino de una frase: la lista explica qué está viendo y ofrece el otro lado
+        return redirect(f"{request.path}?{get.urlencode()}")
     avisos = Aviso.vigentes().select_related("perfil", "zona", "autor", "autor__verificacion_cuenta").prefetch_related("adjuntos")
     tipo = request.GET.get("tipo")
     if tipo in Aviso.Tipo.values:
@@ -186,7 +203,7 @@ def lista(request):
                   .exclude(estado=Aviso.Estado.OCULTO).select_related("perfil", "zona"))
     q = (request.GET.get("q") or "").strip()[:80]
     if q:
-        avisos = avisos.filter(Q(titulo__icontains=q) | Q(detalle__icontains=q))
+        avisos = buscador.filtrar(avisos, q)
     # Percy 07-12-2026: filtros laterales que cambian según el tipo (máquinas, personal, servicios, clientes…)
     from . import filtros as filtros_av
     tipo_f = tipo if tipo in Aviso.Tipo.values else None
@@ -251,6 +268,9 @@ def lista(request):
                                                   "n_resultados": pagina.paginator.count + len(ids_pedidos or []),
                                                   "filtros_titulo": " · ".join(c["texto"].split(": ", 1)[1] for c in filtros_chips),
                                                   "url_todos": "?" + urlencode({"q": q}) if q else "?",
+                                                  "tipo_nombre": next((t["etiqueta"] for t in tipos_lateral if t["valor"] == tipo), ""),
+                                                  "explicar": request.GET.get("b") == "1" and not request.GET.get("mios"),
+                                                  "sugerencia": buscador.sugerir(q) if q and not (pagina.paginator.count or ids_pedidos) else "",
                                                   # council 07-12-2026: limpiar filtros conserva tipo y búsqueda
                                                   "url_limpiar": "?" + urlencode({k: val for k, val in (("tipo", tipo), ("q", q)) if val}),
                                                   # URLs con filtros no se indexan (evita texto ajeno en Google)
@@ -303,7 +323,7 @@ def contexto_pedidos(request, modo, ids=None):
         pedidos = pedidos_anotados(u, ids=ids)[:40]
     rol = getattr(u, "rol", "") if u.is_authenticated else ""
     acceso = servicios.acceso_pedidos(u, request)  # Ilimitado: todos; paquete/prueba: 3 por semana; sin plan: 1
-    return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "max_talleres": PedidoVisto.MAX_TALLERES,
+    return {"resumen": PedidoVisto.resumen(), "modo": modo, "pedidos": pedidos, "n_pedidos": len(ids) if ids is not None else None, "max_talleres": PedidoVisto.MAX_TALLERES,
             "acceso": acceso, "gratis_semana": servicios.pedidos_gratis_semana(),
             "beneficios_contactos": Beneficio.disponibles(u, Beneficio.Tipo.CONTACTOS) if u.is_authenticated else 0,
             "es_taller": rol in ("taller", "proveedor"), "es_maquinista": rol == "maquinista", "es_visitante": not u.is_authenticated,

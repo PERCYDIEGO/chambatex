@@ -58,7 +58,7 @@
     {% endif %}
     {% if not request.GET.mios %}
     <div class="bar av-bar">
-      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %} para «{{ q }}»{% endif %}</h2>
+      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %}{% if tipo_nombre and tipo != "taller" %} en {{ tipo_nombre }}{% endif %} para «{{ q }}»{% endif %}</h2>
       <div class="bar-right">
         {% if filtros_grupos %}<button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</button>{% endif %}
         <form class="ordenar" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos">
@@ -73,13 +73,21 @@
     </div>
     {% if filtros_chips %}<div class="chips" role="group" aria-label="Filtros activos">{% for c in filtros_chips %}<a class="chip" href="{{ c.quitar }}" aria-label="Quitar {{ c.texto }}">{{ c.texto }} <i class="ph ph-x" aria-hidden="true"></i></a>{% endfor %}<a class="btn-link chips-limpiar" href="{{ url_limpiar }}">Limpiar filtros</a></div>{% endif %}
     {% endif %}
+    {# council UX 13-12-2026: la frase escrita pasó a ser un tipo de aviso; se dice qué es y cómo ir al otro lado #}
+    {% if explicar and tipo == "personal" %}<p class="small busq-nota">Son talleres que contratan. ¿Quieres contratar? <a href="?tipo=trabajo">Ver quién ofrece su trabajo</a> o <a href="{% url 'avisos:nuevo' %}?tipo=personal">pedir personal</a>.</p>
+    {% elif explicar and tipo == "taller" %}<p class="small busq-nota">Son clientes que piden confección. ¿Necesitas un taller? <a href="{% url 'directorio:explorar' 'talleres' %}">Ver talleres</a> o <a href="{% url 'avisos:nuevo' %}?tipo=taller">publicar tu pedido</a>.</p>{% endif %}
     <div class="list">{% for a in pagina %}
       {% include "avisos/_aviso_item.html" with enlazar=True %}
     {% empty %}
+      {% if not n_resultados and not request.GET.mios and q or not n_resultados and not request.GET.mios and filtros_chips %}<div class="empty" role="status"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>{% if q %}No encontramos «{{ q }}»{% if tipo_nombre %} en {{ tipo_nombre }}{% endif %}.{% else %}Nada coincide con esos filtros.{% endif %}</p>
+        {% if sugerencia %}<p>¿Quisiste decir <a href="?{% if tipo %}tipo={{ tipo|urlencode }}&amp;{% endif %}q={{ sugerencia|urlencode }}"><b>{{ sugerencia }}</b></a>?</p>{% endif %}
+        {% if filtros_chips %}<a class="btn btn-primary" href="{{ url_limpiar }}">Quitar filtros</a>{% elif tipo_nombre %}<a class="btn btn-primary" href="?tipo={{ tipo|urlencode }}">Ver todo en {{ tipo_nombre }}</a>{% else %}<a class="btn btn-primary" href="?">Ver todos los avisos</a>{% endif %}
+        {% if q and tipo_nombre %}<a class="btn" href="{{ url_todos }}">Buscar en todos los avisos</a>{% endif %}</div>
+      {% else %}
       {% if tipo == "taller" and not request.GET.mios %}{% if resumen.total %}{% else %}<div class="empty" role="status"><i class="ph ph-storefront" aria-hidden="true"></i><p>Todavía ningún cliente publicó su pedido en ChambaTex esta semana.</p>{% if not es_taller %}<a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo=taller"><i class="ph ph-plus" aria-hidden="true"></i>Publicar mi pedido gratis</a>{% endif %}</div>{% endif %}
-      {% else %}<div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if q %}No hay avisos que coincidan con «{{ q }}». Prueba otra palabra.{% elif request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>{% endif %}
+      {% else %}<div class="empty"><i class="ph ph-megaphone" aria-hidden="true"></i><p>{% if q %}No hay avisos que coincidan con «{{ q }}». Prueba otra palabra.{% elif request.GET.mios %}Todavía no publicaste avisos.{% elif tipo %}No hay avisos de este tipo por ahora.{% else %}Todavía no hay avisos. Publica el primero: es gratis.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>{% endif %}{% endif %}
     {% endfor %}</div>
-    {% if tipo == "taller" and not request.GET.mios %}{% include "includes/pedidos_vistos.html" %}{% endif %}
+    {% if tipo == "taller" and not request.GET.mios %}{% if pedidos or not q and not filtros_chips %}{% include "includes/pedidos_vistos.html" %}{% endif %}{% endif %}
     {% include "includes/paginacion.html" with con_cuenta=True %}
   </div>
   <aside class="avisos-derecha" aria-label="Publicar y ayuda">

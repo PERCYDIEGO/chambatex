@@ -154,6 +154,14 @@
     }
     document.addEventListener("focusin", alUsar); document.addEventListener("pointerdown", alUsar);
   });
+  document.querySelectorAll("[data-saludo-cerrar]").forEach(function (b) { b.hidden = false; }); // sin JS no se ofrece cerrar
+  /* saludo al entrar (includes/saludo.html): se queda hasta que lo cierran o cambian de página */
+  document.addEventListener("click", function (e) {
+    var s = e.target.closest("[data-saludo-cerrar]");
+    if (!s) return;
+    s.closest("[data-saludo]").remove();
+    document.getElementById("contenido").focus();
+  });
   document.addEventListener("click", function (e) {
     var x = e.target.closest(".toast .cerrar");
     if (!x) return;
@@ -988,7 +996,7 @@
     var pendiente = null;
     try { pendiente = localStorage.getItem(PENDIENTE); localStorage.removeItem(PENDIENTE); } catch (e) {}
     if (pendiente === "ficha" && !marcado("ficha")) { ultimo = document.getElementById("contenido"); iniciar("ficha"); }
-  } else if (activo && !leido() && window.location.pathname === "/") {
+  } else if (activo && !leido() && window.location.pathname === "/" && !document.querySelector("[data-saludo]")) {
     ultimo = document.activeElement;
     abrir();
   }

@@ -885,3 +885,65 @@ body:has(.wa-fija) .btn-arriba{bottom:calc(150px + env(safe-area-inset-bottom))}
   :root:not([data-theme="light"]) .marbete-tag i{color:var(--den-hilo)}
   :root:not([data-theme="light"]) .list>.item.aviso-destacado{border-color:var(--den-hilo)!important}}
 @media (forced-colors:active){.marbete{transform:none}.marbete-tag{border-color:CanvasText}}
+
+/* ===== Saludo al entrar (Percy 13-12-2026: «tipo landing principal») ===== */
+.den-saludo{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 20px;margin:12px 0;padding:28px 72px 28px 32px;
+  border-radius:24px;color:#fff;background-color:var(--den-fondo);box-shadow:var(--den-sombra);
+  background-image:var(--den-grano),radial-gradient(120% 140% at 85% 0,rgb(255 255 255/.16),transparent 55%),repeating-linear-gradient(115deg,rgb(255 255 255/.07) 0 1.5px,transparent 1.5px 4.5px);
+  background-blend-mode:overlay,normal,normal}
+.den-saludo::before{content:"";position:absolute;inset:8px;z-index:-1;border:2px dashed var(--den-hilo);border-radius:17px;opacity:.85;pointer-events:none}
+.den-saludo-ico{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--den-hilo);color:#1B1E29;font-size:30px}
+.den-saludo-t{margin:0;font:800 clamp(26px,3vw,36px)/1.1 var(--f-head);letter-spacing:-.02em;color:#fff;overflow-wrap:anywhere}
+.den-saludo-t em{font-style:normal;color:var(--den-hilo);text-decoration:underline dashed 2.5px var(--den-hilo);text-underline-offset:6px;text-decoration-skip-ink:none}
+.den-saludo-l{margin:12px 0 0;font-size:17px;line-height:1.4;color:rgb(255 255 255/.9)}
+.den-saludo-acc{display:flex;flex-wrap:wrap;gap:8px}
+.den-saludo-acc .btn{min-height:48px}
+.den-saludo .den-saludo-sec{background:transparent;color:#fff;border:1.5px solid rgb(255 255 255/.6);border-radius:999px;box-shadow:none}
+.den-saludo .den-saludo-sec:hover{background:rgb(255 255 255/.12);color:#fff}
+.den-saludo-x{position:absolute;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.den-saludo-x[hidden]{display:none}
+.den-saludo-x:hover{background:rgb(255 255 255/.12)}
+.den-saludo :is(a,button):focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ /* chambatex.css fuerza el anillo índigo: invisible sobre la tela */
+  .den-saludo :is(a,button):focus-visible{outline-color:#fff!important}
+  .den-saludo .btn:focus-visible{border-radius:999px!important}
+}
+@media (min-width:900px){
+  .den-saludo:not(.den-saludo-mini){padding:28px 84px 28px 56px}
+  .den-saludo-x{top:50%;right:24px;transform:translateY(-50%)}
+}
+@media (max-width:899px){
+  .den-saludo{grid-template-columns:1fr;gap:12px;padding:20px 22px 24px}
+  .den-saludo:not(.den-saludo-mini) .den-saludo-ico{display:none}
+  .den-saludo-t{font-size:22px;line-height:1.2} .den-saludo-t em{text-decoration:none} .den-saludo-l{margin-top:8px;font-size:16px}
+  .den-saludo-txt{padding-right:40px}
+  .den-saludo-acc .btn{flex:1 1 auto;justify-content:center;padding-inline:12px;white-space:nowrap}
+}
+@media (max-width:899px){.den-saludo .den-btn-hilo{background:#fff;color:#1B1E29;box-shadow:none}} /* el ámbar queda para «Buscar» */
+@media (max-width:480px){.den-saludo-acc .btn i{display:none}}
+/* en Inicio va cosido al hero, como la pretina al pantalón; al cerrarlo el hero recupera sus esquinas */
+.den-saludo:has(+.den-hero){margin-bottom:0;border-radius:28px 28px 0 0;box-shadow:none;border-bottom:1px solid rgb(0 0 0/.35)}
+.den-saludo:has(+.den-hero)::before{inset:12px 12px 8px;border-radius:20px 20px 4px 4px}
+.den-saludo+.den-hero{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+.den-saludo+.den-hero::before{top:0;border-top:0;border-radius:0 0 20px 20px;animation:none;clip-path:none}
+@media (max-width:899px){.den-saludo+.den-hero::before{border-radius:0 0 16px 16px}}
+@media (max-width:899px){
+  .den-saludo:has(+.den-hero){margin:8px -6px 0;border-radius:22px 22px 0 0}
+  .den-saludo:has(+.den-hero)::before{inset:8px;border-radius:16px 16px 4px 4px}
+}
+/* en otra página: una sola línea, sin marco */
+.den-saludo.den-saludo-mini{grid-template-columns:auto 1fr;gap:12px;padding:12px 60px 12px 16px;border-radius:16px}
+.den-saludo-mini::before{inset:auto 12px 5px;border-width:0 0 2px;border-radius:0}
+.den-saludo-mini .den-saludo-ico{width:36px;height:36px;font-size:20px;border-radius:10px}
+.den-saludo-mini .den-saludo-txt{padding-right:0;min-width:0}
+.den-saludo-mini .den-saludo-t{font-size:18px;letter-spacing:0;line-height:1.25}
+.den-saludo-mini .den-saludo-t em{text-decoration:none}
+.den-saludo-ya{font:500 16px var(--f-body);color:rgb(255 255 255/.9)}
+.den-saludo-mini .den-saludo-x{top:50%;right:8px;transform:translateY(-50%)}
+/* otro mensaje a la vez: abajo, para no tapar el saludo */
+body:has(.den-saludo) .toasts{top:auto;bottom:24px}
+@media (max-width:899px){body:has(.den-saludo) .toasts{bottom:calc(88px + env(safe-area-inset-bottom))}}
+@media (forced-colors:active){.den-saludo{border:2px solid CanvasText}}
+@media (max-width:480px){.den-saludo-mini .den-saludo-ya{display:none}}
+.busq-nota{margin:0 0 16px;font-size:16px;line-height:1.5;color:var(--text-2)}
+.busq-nota a{font-weight:600;color:var(--accent);text-decoration:underline}

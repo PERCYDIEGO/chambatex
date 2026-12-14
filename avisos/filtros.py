@@ -184,6 +184,10 @@ def pedidos_filtrados(get, excepto=None, base=None):
     if "prenda" in sel and excepto != "prenda":
         quiero = set(sel["prenda"])
         filas = [p for p in filas if _slugs_prenda(p, prendas) & quiero]
+    q = (get.get("q") or "").strip()[:80]
+    if q:  # Percy 13-12-2026: en Clientes el buscador no filtraba nada
+        from .buscador import coincide_pedido
+        filas = [p for p in filas if coincide_pedido(p, q)]
     return filas, prendas
 
 

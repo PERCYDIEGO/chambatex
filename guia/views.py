@@ -6,6 +6,7 @@ from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import urlencode
 
 from avisos.models import Aviso
 from comunidad.models import Post, Respuesta, rango_precios
@@ -306,7 +307,23 @@ def buscar(request):
     q = (request.GET.get("q") or "").strip()[:80]
     if not q:
         return redirect("directorio:explorar", ruta="talleres")
+    # Percy 13-12-2026: «busco personal» / «busco chamba» aquí abrían Talleres con 0 resultados; ahora, sus avisos
+    from avisos import buscador
+    tipo_dicho, resto = buscador.interpretar(q)
+    if tipo_dicho in ("personal", "trabajo", "compra") and not buscador.nombra_persona(q):
+        destino = {"tipo": tipo_dicho, **({"q": resto} if resto else {}), "b": "1"}
+        return redirect(f"{reverse('avisos:lista')}?{urlencode(destino)}")
     get = QueryDict(mutable=True)
+    get["q"] = resto if tipo_dicho == "personal" and resto else q
+    if tipo_dicho == "personal":  # «busco costurera»: quien la ofrece en el Directorio; si no hay nadie, los avisos
+        if Busqueda(Tipo.MAQUINISTA, get).contar():
+            return redirect(f"/{RUTA_TIPO[Tipo.MAQUINISTA]}/?{get.urlencode()}")
+        return redirect(f"{reverse('avisos:lista')}?{urlencode({'tipo': 'personal', 'q': resto, 'b': '1'})}")
+    if tipo_dicho == "taller" and resto:  # «busco taller que haga polos» → Talleres con «polos»
+        limpio = " ".join(buscador.palabras_pedido(resto))
+        get["q"] = limpio or q
+        if limpio:
+            return redirect(f"/{RUTA_TIPO[Tipo.TALLER]}/?{get.urlencode()}")
     get["q"] = q
     conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
     # Percy 27-11-2026: las máquinas tienen su sección; «juki» o «recta automática» llevan a /maquinas/
@@ -349,6 +366,8 @@ def buscar(request):
     if servicio and not persona and (not mejor[0] or mejor[2] == "maquinas"):
         # «ojales y botones»: nombra un servicio; antes ganaban las máquinas porque algún anuncio decía «botones»
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + f"?servicio={servicio.slug}")
+    if not mejor[0] and buscador.sugerir(q):  # error de tipeo: Avisos pregunta «¿Quisiste decir…?»
+        return redirect(f"{reverse('avisos:lista')}?{urlencode({'q': q})}")
     ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)
     return redirect(f"/{ruta}/?{get.urlencode()}")
 

@@ -4,7 +4,7 @@
   <div class="pedidos-head">
     <i class="ph ph-chart-bar" aria-hidden="true"></i>
     <div>
-      <h2 id="pedidos-titulo"><span class="pedidos-num">{{ resumen.total }}</span> cliente{{ resumen.total|pluralize }} buscando taller en los últimos 7 días</h2>
+      <h2 id="pedidos-titulo"><span class="pedidos-num">{{ resumen.total }}</span> cliente{{ resumen.total|pluralize }} buscando taller en los últimos 14 días</h2>
       <p class="small muted pedidos-bajada">Lo publicaron en grupos de confección. {% if es_visitante %}Entra gratis para ver su publicación o escribirle.{% elif es_taller %}Escríbele o mira su publicación.{% endif %} A cada cliente le pueden escribir hasta {{ max_talleres }} talleres; después ya no se puede.</p>
     </div>
   </div>
@@ -70,7 +70,7 @@
     </li>
     {% endfor %}
   </ul>
-  {% if resumen.total > pedidos|length %}<p class="small muted">Se muestran los {{ pedidos|length }} más nuevos de {{ resumen.total }}.</p>{% endif %}
+  {% if n_pedidos > pedidos|length %}<p class="small muted">Se muestran los {{ pedidos|length }} más nuevos de {{ n_pedidos }}.</p>{% endif %}
   <p class="small muted"><i class="ph ph-info" aria-hidden="true"></i> Tomado de publicaciones en grupos. ¿Es tu pedido? <a href="{% url 'privacidad' %}#pedidos">Pide que lo quitemos</a></p>
   {% endif %}
 </section>

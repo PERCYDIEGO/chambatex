@@ -5,5 +5,4 @@
 2026-12-09 20:45 | claude (deploy pendiente) | Desplegar commits en main no publicados: 66cade5, 2d0b29c (y todo lo posterior a 263ba16 que aún no está en prod). Stash de cambios sin commit de otras sesiones durante el deploy. | — | .agentes/en_curso.md.bak.20261209
 2026-12-10 06:35 | claude | Auditoría completa 10/10 (funciones + recorridos + council + diseño/enganche), SOLO LECTURA, copia local en puerto de prueba | — (sin editar código)
 2026-12-13 19:41 | claude (página de Facebook) | Convertir la página Productopia en ChambaTex (pedido de Percy): perfil, portada, publicaciones y textos | publicidad/pagina_facebook/ (carpeta nueva)
-2026-12-13 20:10 | claude (subir y desplegar todo) | Percy: «sube todo a github y deploya a prod todo» | commit de lo pendiente, avisos/filtros.py (PALABRAS_SABE), push y deploy
 2026-12-13 20:05 | claude | Portada y Avisos con el mismo número (total vigente, sin periodo de 14 días) y «vendo mi remalladora» en Inicio | guia/views.py, templates/guia/inicio.html, templates/includes/saludo.html, avisos/filtros.py, tests/test_portada_numeros.py

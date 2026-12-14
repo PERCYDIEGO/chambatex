@@ -325,6 +325,9 @@ class Novedad(models.Model):
     whatsapp_avisado = models.DateTimeField("último aviso por WhatsApp", null=True, blank=True)
     # Percy 07-12-2026: recordatorio semanal (campanita + celular) a quien tiene la ficha incompleta
     ficha_recordada = models.DateTimeField("último recordatorio de completar la ficha", null=True, blank=True)
+    # Percy 14-12-2026 («parece que te muestra todo»): qué busca quien no tiene ficha de su tipo (cliente, marca…).
+    # {"rol": "cliente", "op": [pk], "prenda": [pk], "zona": pk}; se ignora si cambió de rol. Ver novedades.gustos_de
+    gustos = models.JSONField("qué quiere ver en «Para ti»", null=True, blank=True)
 
     class Meta:
         verbose_name = "novedades de la cuenta"

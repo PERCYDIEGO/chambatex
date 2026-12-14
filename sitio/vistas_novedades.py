@@ -45,51 +45,80 @@ def para_ti(request):
 
 
 def lo_mio(usuario, perfil):
-    """Opciones para decir qué hace sin salir de «Para ti»: oficios (maquinista) o prendas (taller)."""
-    if not perfil or not perfil.activo or perfil.tipo != usuario.rol or perfil.tipo not in ("maquinista", "taller"):
+    """La pregunta que filtra «Para ti»: oficios (maquinista), prendas (taller, proveedor) o qué busca (cliente, marca).
+    Se guarda en su ficha si es de su mismo tipo; si no, en Novedad.gustos. Tienda y particular: casi no hay compradores
+    publicados (3 el 14-12-2026), no hay qué filtrar."""
+    from directorio.models import Especialidad, Prenda, Servicio, Zona
+    if usuario.rol not in ("maquinista", "taller", "proveedor", "cliente", "marca"):
         return None
-    from directorio.models import Especialidad, Prenda
-    if perfil.tipo == "maquinista":
-        modelo, marcadas = Especialidad, set(perfil.otros_oficios.values_list("pk", flat=True)) | ({perfil.especialidad_id} - {None})
-        pregunta, ayuda = "¿Qué oficio haces?", "Marca todos los que sabes hacer."
+    g = novedades.gustos_de(usuario, perfil)
+    propia = novedades.ficha_propia(usuario, perfil)
+
+    def opciones(modelo, marcadas):
+        return [{"pk": o.pk, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]
+    prendas, d = {p.pk for p in g.prendas}, {"propia": propia}
+    if usuario.rol == "maquinista":
+        mios = {e.nombre: e.pk for e in Especialidad.objects.filter(nombre__in=g.oficios)}
+        d |= {"pregunta": "¿Qué oficio haces?", "ayuda": "Marca todos los que sabes hacer.", "cambiar": "Cambiar mis oficios",
+              "elige_principal": True, "principal": mios.get(g.oficios[0]) if g.oficios else None,
+              "opciones": opciones(Especialidad, set(mios.values()))}
+    elif usuario.rol in ("taller", "proveedor"):
+        d |= {"pregunta": "¿Qué prendas haces?", "ayuda": "Marca todas las que confeccionas.", "cambiar": "Cambiar mis prendas",
+              "opciones": opciones(Prenda, prendas)}
     else:
-        modelo, marcadas = Prenda, set(perfil.prendas.values_list("pk", flat=True))
-        pregunta, ayuda = "¿Qué prendas haces?", "Marca todas las que confeccionas."
-    return {"pregunta": pregunta, "ayuda": ayuda, "vacio": not marcadas, "principal": perfil.especialidad_id,
-            "elige_principal": perfil.tipo == "maquinista",
-            "opciones": [{"pk": o.pk, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]}
+        d |= {"pregunta": "¿Qué buscas?", "ayuda": "Marca uno o más servicios.", "cambiar": "Cambiar lo que busco",
+              "opciones": opciones(Servicio, {x.pk for x in g.servicios}), "prendas": opciones(Prenda, prendas), "con_prendas": bool(prendas)}
+    d["vacio"] = not any(o["si"] for o in d["opciones"] + d.get("prendas", []))
+    if not propia or not perfil.zona_id:  # la zona de la ficha se cambia en la ficha
+        d["zonas"] = [{"pk": z.pk, "nombre": z.nombre, "si": bool(g.zona and z.pk == g.zona.pk)} for z in Zona.objects.filter(activo=True)]
+    d["elegidas"] = ([o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
+                     + ([g.zona.nombre] if g.zona and "zonas" in d else []))
+    return d
 
 
 @login_required
 @require_POST
 def guardar_lo_mio(request):
-    """Guarda en su ficha los oficios o prendas marcados en «Para ti» (Percy 14-12-2026)."""
+    """Guarda lo marcado en «Para ti» (Percy 14-12-2026)."""
     from django.core.cache import cache
 
     from directorio.models import Especialidad, Prenda
     perfil = novedades.perfil_de(request.user)
     datos = lo_mio(request.user, perfil)
     if not datos:
-        return redirect("directorio:mi_ficha")
-    validos = {str(o["pk"]): o["pk"] for o in datos["opciones"]}
-    elegidos = [validos[v] for v in dict.fromkeys(request.POST.getlist("op")) if v in validos]
-    if not elegidos:
+        return redirect("para_ti")
+
+    def elegidos_de(campo, lista):
+        validos = {str(o["pk"]): o["pk"] for o in lista}
+        return [validos[v] for v in dict.fromkeys(request.POST.getlist(campo)) if v in validos]
+    elegidos, prendas = elegidos_de("op", datos["opciones"]), elegidos_de("prenda", datos.get("prendas", []))
+    zona = next(iter(elegidos_de("zona", datos.get("zonas", []))), None)
+    if not elegidos and not prendas:
         return redirect(f"{reverse('para_ti')}?lo_mio=vacio#lo-mio")
-    if perfil.tipo == "maquinista":
-        principal = validos.get(request.POST.get("principal", ""))
-        if principal and principal not in elegidos:
-            elegidos.append(principal)
-        principal = principal or (perfil.especialidad_id if perfil.especialidad_id in elegidos else elegidos[0])
-        if perfil.especialidad_id != principal:
-            perfil.especialidad = Especialidad.objects.get(pk=principal)
-            perfil.save(update_fields=["especialidad"])
-        perfil.otros_oficios.set([pk for pk in elegidos if pk != perfil.especialidad_id])
+    if datos.get("elige_principal"):
+        principal = next(iter(elegidos_de("principal", datos["opciones"])), None) or (
+            datos["principal"] if datos["principal"] in elegidos else elegidos[0])
+        elegidos = [principal] + [pk for pk in elegidos if pk != principal]
+    gustos = None
+    if not datos["propia"]:
+        es_prenda = request.user.rol in ("taller", "proveedor")
+        gustos = {"rol": request.user.rol, "op": [] if es_prenda else elegidos, "prenda": elegidos if es_prenda else prendas, "zona": zona}
     else:
-        perfil.prendas.set(Prenda.objects.filter(pk__in=elegidos))
+        if request.user.rol == "maquinista":
+            if perfil.especialidad_id != elegidos[0]:
+                perfil.especialidad = Especialidad.objects.get(pk=elegidos[0])
+                perfil.save(update_fields=["especialidad"])
+            perfil.otros_oficios.set(elegidos[1:])
+        else:
+            perfil.prendas.set(Prenda.objects.filter(pk__in=elegidos))
+        if zona and not perfil.zona_id:
+            perfil.zona_id = zona
+            perfil.save(update_fields=["zona"])
     # que vea desde ya lo suyo de la semana, no solo lo que llegue después
-    Novedad.objects.filter(usuario=request.user).update(vistas_en=timezone.now() - timedelta(days=novedades.DIAS_MAX))
+    Novedad.objects.update_or_create(usuario=request.user, defaults={
+        "vistas_en": timezone.now() - timedelta(days=novedades.DIAS_MAX), **({"gustos": gustos} if gustos else {})})
     cache.delete(f"novedades:n:{request.user.pk}")
-    messages.success(request, "Listo. Ahora te mostramos lo tuyo primero.")
+    messages.success(request, "Listo. Ahora te mostramos solo lo tuyo.")
     return redirect("para_ti")
 
 

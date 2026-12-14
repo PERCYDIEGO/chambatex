@@ -6,6 +6,8 @@ Medido en producción ese día: 7 de 9 maquinistas sin oficio marcado veían tod
 Reglas:
 - Oficio: manda lo que DICE el aviso. La ficha del taller solo cuenta si el texto no nombra ningún oficio.
 - Orden: puntos por zona (la misma > la misma parte de Lima) y por prenda, menos medio punto por día de antigüedad.
+- Servicios (clientes y marcas): solo los que pidió; un taller que nombra otras prendas no sale.
+- Poco y bueno: si hay SUFICIENTES cerca no se mezcla lo lejano, y los avisos que no dicen qué buscan solo rellenan.
 - Repetidos: del mismo taller y los mismos oficios queda el más nuevo.
 """
 import re
@@ -147,3 +149,57 @@ _SERVICIO = re.compile(r"\bservici|\bofrezco\b|\bconfecci|\btaller\b|\bmantenimi
 def es_servicio(aviso):
     t = plano(aviso.titulo)
     return not _VENTA.search(t) and (not _MAQUINA.search(t) or bool(_SERVICIO.search(t)))
+
+
+# slug de Servicio → cómo lo ofrecen en los grupos. «Taller libre» a secas = confección (ver servicios_de_texto)
+CONFECCION = "confeccion-completa-maquila"
+PATRONES_SERVICIO = {slug: re.compile(p) for slug, p in {
+    CONFECCION: r"\bconfecc|\bmaquila|\bservicio de costura|\btodo tipo de prendas",
+    "corte": r"\bcorte\b(?! laser)|\btizad|\btendido",
+    "bordado": r"\bbordad(?!ora)",
+    "estampado": r"\bestamp|\bdtf\b|\bdtf[a-z]|\bsublim|\bserigraf|\bplastisol",
+    "ojal-y-boton": r"\bojal|\bboton",
+    "patronaje-y-moldes": r"\bpatronaj|\bpatronist|\bmoldes?\b|\bmolderia|\bescalado",
+    "remalle-y-recubierto": r"\bremall|\brecubr|\brecubier",
+    "pretinado-y-multiaguja": r"\bpretinad|\bpretinar|\bmultiaguj",
+    "tapete-y-collareta": r"\btapete|\btapeter|\bcollaret",
+    "atraque": r"\batraque|\batracad",
+    "planchado-y-acabado": r"\bplanchad|\bacabados?\b|\bvaporizad",
+    "lavanderia-y-tenido": r"\blavander|\blavado|\bte[nñ]ido",
+    "tecnico-de-maquinas": r"\btecnicos?\b|\bmantenimiento|\breparacion|\breparo\b|\breparamos",
+    "diseno-y-ficha-tecnica": r"\bdise[nñ]ador|\bdise[nñ]o (?:de moda|textil|grafico)|\bfichas? tecnicas?",
+    "cursos-de-costura": r"\bcursos?\b|\bclases\b",
+}.items()}
+_TALLER = re.compile(r"\btaller")
+
+
+def servicios_de_texto(texto, extra=None):
+    t = plano(texto)
+    slugs = {slug for slug, rx in {**PATRONES_SERVICIO, **(extra or {})}.items() if rx.search(t)}
+    return slugs or ({CONFECCION} if _TALLER.search(t) else set())
+
+
+def servicios_de_aviso(aviso, extra=None):
+    """Manda el título; si no nombra ninguno, el detalle, y al final lo que dice la ficha."""
+    slugs = servicios_de_texto(aviso.titulo, extra) or servicios_de_texto(aviso.detalle, extra)
+    if slugs or not aviso.perfil_id:
+        return slugs
+    return {s.slug for s in aviso.perfil.servicios.all()}
+
+
+def patrones_servicio(servicios):
+    """Servicios agregados desde el Admin que aún no tienen patrón: por el comienzo de su nombre."""
+    raices = {s.slug: plano(s.nombre)[:7] for s in servicios if s.slug not in PATRONES_SERVICIO}
+    return {k: re.compile(rf"\b{re.escape(r)}") for k, r in raices.items() if len(r) >= 4}
+
+
+SUFICIENTES = 6
+
+
+def lo_mejor(items):
+    """De la lista ya ordenada: si hay SUFICIENTES cerca, solo esos; lo general únicamente para completar."""
+    suyos = [i for i in items if not i.get("general")]
+    cerca = [i for i in suyos if i["cerca"]]
+    if len(cerca) >= SUFICIENTES:
+        return cerca
+    return suyos + [i for i in items if i.get("general")][:max(0, SUFICIENTES - len(suyos))]

@@ -11,14 +11,20 @@
     {% if lo_mio %}
     {# Percy 14-12-2026: sin oficio o prendas no hay qué recomendar; se dice aquí mismo, sin ir a la ficha #}
     <details class="item lo-mio" id="lo-mio"{% if lo_mio.vacio or lo_mio_error %} open{% endif %}>
-      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% elif lo_mio.elige_principal %}Cambiar mis oficios{% else %}Cambiar mis prendas{% endif %}</b><span class="small muted">{% if lo_mio.vacio %}Dinos y te mostramos primero lo tuyo.{% else %}{% for o in lo_mio.opciones %}{% if o.si %}<span class="lo-mio-si">{{ o.nombre }}</span> {% endif %}{% endfor %}{% endif %}</span></span></summary>
+      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% else %}{{ lo_mio.cambiar }}{% endif %}</b><span class="small muted">{% if lo_mio.vacio %}Dinos y te mostramos solo lo tuyo.{% else %}{% for n in lo_mio.elegidas %}<span class="lo-mio-si">{{ n }}</span> {% endfor %}{% endif %}</span></span></summary>
       <form method="post" action="{% url 'para_ti_lo_mio' %}">{% csrf_token %}
         {% if lo_mio_error %}<p class="note" role="alert" id="lo-mio-error"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>Marca al menos una opción.</span></p>{% endif %}
         <fieldset{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><legend class="small muted"><span class="sr-only">{{ lo_mio.pregunta }} </span>{{ lo_mio.ayuda }}</legend>
           <div class="lo-mio-ops">{% for o in lo_mio.opciones %}<label><input type="checkbox" name="op" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
         </fieldset>
+        {% if lo_mio.prendas %}<details class="lo-mio-sub"{% if lo_mio.con_prendas %} open{% endif %}><summary>¿Para qué prendas? <span class="muted">(opcional)</span></summary>
+          <fieldset><legend class="sr-only">¿Para qué prendas?</legend>
+          <div class="lo-mio-ops">{% for o in lo_mio.prendas %}<label><input type="checkbox" name="prenda" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
+        </fieldset></details>{% endif %}
         {% if lo_mio.elige_principal %}<label class="lo-mio-principal"><span class="small"><b>¿Cuál haces más?</b></span>
           <select name="principal"><option value="">El primero que marqué</option>{% for o in lo_mio.opciones %}<option value="{{ o.pk }}"{% if o.pk == lo_mio.principal %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></label>{% endif %}
+        {% if lo_mio.zonas %}<label class="lo-mio-principal"><span class="small"><b>¿En qué zona?</b></span>
+          <select name="zona"><option value="">Toda Lima</option>{% for z in lo_mio.zonas %}<option value="{{ z.pk }}"{% if z.si %} selected{% endif %}>{{ z.nombre }}</option>{% endfor %}</select></label>{% endif %}
         <button class="btn btn-primary" type="submit">Guardar y ver lo mío</button>
       </form>
     </details>

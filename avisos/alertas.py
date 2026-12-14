@@ -54,11 +54,10 @@ def plan_en_venta():
 
 def oficio_de(usuario, perfil=None):
     """El oficio principal: de ese sale su resumen (una sola lista, para no repetirle el mensaje). "" si ya no aplica."""
-    from sitio.novedades import perfil_de
+    from sitio.novedades import gustos_de
     if usuario.rol != "maquinista":
         return ""
-    perfil = perfil or perfil_de(usuario)
-    return perfil.oficios[0] if perfil and perfil.oficios else ""
+    return next(iter(gustos_de(usuario, perfil).oficios), "")
 
 
 def chambas_de(oficio, desde):

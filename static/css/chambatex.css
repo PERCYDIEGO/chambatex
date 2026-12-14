@@ -3119,3 +3119,7 @@ body{font-size:17px;line-height:1.55}
 .badge-cand{background:var(--accent-soft);color:var(--accent-soft-fg)}
 .btn-cand{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--accent-soft-fg);color:var(--accent-soft-fg);font-weight:700}
 .curso-bloq{opacity:.9}
+
+/* Impulso de Cursos (14-12-2026): etiqueta «Nuevo» en su botón del menú */
+.pill-nuevo{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;background:var(--brand-2);color:var(--brand-2-fg);font-size:11px;font-weight:800;line-height:16px;letter-spacing:.02em;text-transform:uppercase;flex:none}
+.nav a .pill-nuevo{margin-left:-2px}

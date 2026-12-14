@@ -375,6 +375,17 @@ class Curso(models.Model):
         from django.urls import reverse
         return reverse("cursos:detalle", args=[self.slug])
 
+    # fotos CC0 en static/img/cursos (origen: docs/fotos_cursos.md); un curso nuevo sin foto usa su ícono
+    _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca"}
+
+    @property
+    def foto(self):
+        return f"img/cursos/{self.slug}.webp" if self.slug in self._CON_FOTO else ""
+
+    @property
+    def foto_proyecto(self):
+        return f"img/cursos/{self.slug}-2.webp" if self.slug in self._CON_FOTO else ""
+
     @staticmethod
     def _lineas(texto):
         return [linea.strip() for linea in (texto or "").splitlines() if linea.strip()]

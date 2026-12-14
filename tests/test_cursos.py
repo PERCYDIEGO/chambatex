@@ -110,3 +110,12 @@ class CursosTests(TestCase):
     def test_sitemap_y_enlaces(self):
         self.assertContains(self.client.get("/sitemap.xml"), self.url)
         self.assertContains(self.client.get("/guias/"), 'href="/cursos/"')
+
+    def test_fotos_existen_y_un_curso_nuevo_sin_foto_no_falla(self):
+        from django.contrib.staticfiles import finders
+        for c in Curso.objects.all():
+            for ruta in (c.foto, c.foto_proyecto):
+                self.assertTrue(finders.find(ruta), ruta)
+        nuevo = Curso.objects.create(nombre="Bordado", slug="bordado", gancho="x", aprenderas="a", temario="# M\nclase", proyecto="p")
+        self.assertEqual(self.client.get(nuevo.get_absolute_url()).status_code, 200)
+        self.assertContains(self.client.get("/cursos/"), "Bordado")

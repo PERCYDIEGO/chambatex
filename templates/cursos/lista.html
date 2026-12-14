@@ -1,16 +1,18 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block titulo %}Cursos de costura, taller y marca de ropa{% endblock %}
 {% block descripcion %}Aprende a coser, ordena tu taller o crea tu marca de ropa. Mira el temario y te avisamos cuando abra cada curso.{% endblock %}
 {% block contenido %}
 {% include "guia/_subnav.html" %}
-<div class="page-head den-cab den-cab-sola">
-  <h1>Cursos</h1>
-  <p>Aún no abren. Mira qué vas a aprender y pide que te avisemos.</p>
+<div class="page-head den-cab den-cab-sola curso-cab">
+  <div><h1>Cursos</h1>
+  <p>Aún no abren. Mira qué vas a aprender y pide que te avisemos.</p></div>
+  <img src="{% static 'img/cursos/portada.webp' %}" alt="" width="900" height="600">
 </div>
 <ul class="cursos-grid" role="list">
   {% for c in cursos %}
   <li class="item guia-card guia-vis curso-card">
-    <span class="guia-banda"><span class="badge">Aún no abre</span><i class="ph-fill {{ c.icono }}" aria-hidden="true"></i></span>
+    {% if c.foto %}<span class="curso-foto"><img src="{% static c.foto %}" alt="" width="1024" height="576"{% if not forloop.first %} loading="lazy"{% endif %}><span class="badge">Aún no abre</span></span>
+    {% else %}<span class="guia-banda"><span class="badge">Aún no abre</span><i class="ph-fill {{ c.icono }}" aria-hidden="true"></i></span>{% endif %}
     <div class="guia-cuerpo">
       <h2><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h2>
       <p>{{ c.gancho }}</p>

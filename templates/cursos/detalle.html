@@ -1,12 +1,14 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block titulo %}{{ curso.nombre }}: curso y temario{% endblock %}
 {% block descripcion %}{{ curso.gancho }} {{ curso.n_clases }} clases en {{ curso.modulos|length }} módulos. Te avisamos cuando abra.{% endblock %}
+{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% if curso.foto %}{% static curso.foto %}{% else %}{% static "icons/og-chambatex.png" %}{% endif %}{% endblock %}
 {% block contenido %}
 <a class="back" href="{% url 'cursos:lista' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todos los cursos</a>
-<div class="page-head den-cab den-cab-sola">
-  <h1>{{ curso.nombre }}</h1>
+<div class="page-head den-cab den-cab-sola curso-cab curso-cab-detalle">
+  <div><h1>{{ curso.nombre }}</h1>
   <p>{{ curso.gancho }}</p>
-  <p class="curso-datos"><span class="badge">Aún no abre</span> {{ curso.nivel }} · {{ curso.modulos|length }} módulos · {{ curso.n_clases }} clases</p>
+  <p class="curso-datos"><span class="badge">Aún no abre</span> {{ curso.nivel }} · {{ curso.modulos|length }} módulos · {{ curso.n_clases }} clases</p></div>
+  {% if curso.foto %}<img src="{% static curso.foto %}" alt="" width="1024" height="576">{% endif %}
 </div>
 <div class="curso-cols">
   <aside class="curso-caja" id="avisame" tabindex="-1" aria-labelledby="h-avisame">
@@ -64,7 +66,7 @@
     {% if curso.proyecto %}
     <section aria-labelledby="h-proyecto">
       <h2 id="h-proyecto">Tu proyecto final</h2>
-      <p class="curso-proyecto"><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>{{ curso.proyecto }}</span></p>
+      <div class="curso-proyecto">{% if curso.foto_proyecto %}<img src="{% static curso.foto_proyecto %}" alt="" width="800" height="533" loading="lazy">{% endif %}<p><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>{{ curso.proyecto }}</span></p></div>
     </section>
     {% endif %}
     {% if otros %}

@@ -983,11 +983,25 @@ body:has(.den-saludo) .toasts{top:auto;bottom:24px}
 .curso-mod{flex:1;display:grid} .curso-mod small,.curso-otros small{color:var(--text-2);font-size:14px}
 .curso-temario details[open] summary>i{transform:rotate(180deg)}
 .curso-temario ul{margin:0;padding:2px 20px 16px 82px;display:grid;gap:8px}
-.curso-proyecto{display:flex;gap:12px;align-items:center;padding:16px;border-radius:18px;background:var(--den-papel);color:var(--den-papel-fg);font-weight:600}
+.curso-proyecto p{display:flex;gap:12px;align-items:center;padding:16px 20px;margin:0}
+.curso-proyecto img{width:100%;height:100%;min-height:120px;max-height:220px;object-fit:cover}
+@media(min-width:600px){.curso-proyecto{grid-template-columns:240px 1fr;align-items:center} .curso-proyecto p{font-size:18px}}
+.curso-proyecto{display:grid;overflow:hidden;border-radius:18px;background:var(--den-papel);color:var(--den-papel-fg);font-weight:600}
 .curso-proyecto i{font-size:28px;flex:none}
 .curso-necesitas{margin:0;padding-left:20px;display:grid;gap:6px}
 .curso-otros a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none}
 .curso-otros a:hover{background:var(--surface-2)} .curso-otros a span{flex:1;display:grid} .curso-otros a>i:first-child{font-size:26px;color:var(--accent)}
+.curso-foto{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-bottom:3px dashed var(--den-hilo)}
+.curso-foto img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.curso-foto .badge{position:absolute;left:12px;top:12px;background:rgb(20 26 62/.88);color:#fff;border-color:transparent}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.curso-card:hover .curso-foto img{transform:scale(1.04)}}
+.curso-cab{display:grid;gap:16px;align-items:center}
+.curso-cab>*{position:relative;min-width:0} .curso-cab img{width:100%;height:120px;object-fit:cover;border-radius:12px}
+.curso-cab-detalle img{order:-1;height:84px}
+@media(min-width:760px){
+  .curso-cab{grid-template-columns:1fr minmax(280px,38%);gap:32px}
+  .curso-cab img{height:170px;order:0} .curso-cab-detalle img{height:220px;order:0}
+}
 /* pestañas de información: las 4 caben en el celular y el desvanecido sale solo si falta contenido (.hay-mas) */
 .tabs.fade-x:not(.hay-mas),.pills.fade-x:not(.hay-mas){-webkit-mask-image:none;mask-image:none}
 @media(max-width:559px){.info-tabs{gap:0;justify-content:space-between}.info-tabs .tab{padding:12px 6px}.info-tabs .tab i{display:none}}

@@ -69,3 +69,28 @@ class RegresionesCouncilTests(TestCase):
         self.assertIsNone(huerfana.dueno_id)
         self.assertFalse(es_admin(huerfana))
         self.assertFalse(es_admin(None))
+
+
+class NombresUnicosTests(TestCase):
+    def test_nombre_repetido_se_rechaza_sin_importar_mayusculas(self):
+        Usuario.objects.create_user(celular="955000701", password="clave-segura-7", nombre="Taller Los Andes", rol="taller")
+        otro = Usuario.objects.create_user(celular="955000702", password="clave-segura-8", nombre="Usuario 702", rol="taller")
+        self.client.force_login(otro)
+        r = self.client.post(reverse("cuentas:nombre"), {"nombre": "  taller   los andes "})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "ya lo usa otra cuenta")
+        otro.refresh_from_db()
+        self.assertEqual(otro.nombre, "Usuario 702")
+
+    def test_puedes_guardar_tu_propio_nombre_otra_vez(self):
+        u = Usuario.objects.create_user(celular="955000703", password="clave-segura-9", nombre="Rosa Quispe", rol="taller")
+        self.client.force_login(u)
+        r = self.client.post(reverse("cuentas:nombre"), {"nombre": "Rosa Quispe"})
+        self.assertEqual(r.status_code, 302)
+
+    def test_nombre_provisional_no_se_repite(self):
+        # dos celulares que terminan igual: el segundo «Usuario» usa más dígitos
+        Usuario.objects.create_user(celular="955000123", password="clave-segura-0", nombre="Usuario 123", rol="taller")
+        from cuentas.forms import nombre_en_uso
+        self.assertTrue(nombre_en_uso("usuario 123"))
+        self.assertFalse(nombre_en_uso("Usuario 5123"))

@@ -62,7 +62,7 @@ def registrar(cliente, cel, rol=None, nombre="Prueba", clave=CLAVE, sig=""):
     url = reverse("cuentas:registro") + (f"?next={sig}" if sig else "")
     r = cliente.post(url, {"celular": cel, "clave": clave, "acepto": "on"})
     if rol and r.status_code == 302:
-        r = cliente.post(r["Location"], {"nombre": nombre, "rol": rol})
+        r = cliente.post(r["Location"], {"nombre": f"{nombre} {cel}" if nombre == "Prueba" else nombre, "rol": rol})
     return r
 
 

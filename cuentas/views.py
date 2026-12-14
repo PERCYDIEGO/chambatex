@@ -144,7 +144,9 @@ def registro(request):
             elif Usuario.objects.filter(celular=cel).exists():
                 form.add_error("celular", "Ese celular ya tiene cuenta. Toca «Entrar» abajo y usa tu contraseña, o «Olvidé mi contraseña».")
             else:
-                usuario = Usuario.objects.create_user(cel, f"Usuario {cel[-3:]}", password=form.cleaned_data["clave"],
+                provisional = next((f"Usuario {cel[-n:]}" for n in range(3, 10)
+                                    if not Usuario.objects.filter(nombre__iexact=f"Usuario {cel[-n:]}").exists()), f"Usuario {cel}")
+                usuario = Usuario.objects.create_user(cel, provisional, password=form.cleaned_data["clave"],
                                                       acepto_privacidad=timezone.now(), privacidad_version=POLITICA_VERSION,
                                                       ofertas_pendientes=True,
                                                       invitado_por=invitacion.invitador if invitacion else None)
@@ -237,7 +239,7 @@ def nombre(request):
     """Mi nombre (Claude 27-11-2026): cambia solo el nombre de la cuenta; la ficha no se toca.
     Percy 14-12-2026: al guardar la acción termina y vuelve a donde estabas (?next=), o al inicio."""
     sig = _siguiente(request)
-    form = NombreForm(request.POST or None, initial={"nombre": request.user.nombre})
+    form = NombreForm(request.POST or None, initial={"nombre": request.user.nombre}, usuario=request.user)
     if request.method == "POST" and form.is_valid():
         request.user.nombre = form.cleaned_data["nombre"]
         request.user.save(update_fields=["nombre"])
@@ -270,7 +272,7 @@ def bienvenida(request):
     rol_inicial = None if request.user.nombre.startswith("Usuario ") else request.user.rol  # cuenta nueva: que elija
     if rol_inicial == "taller" and Aviso.objects.filter(autor=request.user, tipo="personal").exists():
         rol_inicial = "taller_personal"  # vuelve a marcar «Tengo un taller y busco personal» (council UX 25-11)
-    form = BienvenidaForm(request.POST or None, initial={"nombre": "" if request.user.nombre.startswith("Usuario ") else request.user.nombre,
+    form = BienvenidaForm(request.POST or None, usuario=request.user, initial={"nombre": "" if request.user.nombre.startswith("Usuario ") else request.user.nombre,
                                                           "rol": rol_inicial})
     # cuenta recién creada (o que vuelve atrás desde el paso 3): sigue en el alta de 3 pasos (council UX)
     alta = request.user.nombre.startswith("Usuario ") or bool(request.session.get("alta"))

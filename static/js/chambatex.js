@@ -1015,7 +1015,10 @@
   if (!lista || !boton) return;
   // Claude 06-12-2026 (Percy: «post-its con esos datos nada más para que existan más post-its»): el servidor manda 7
   // visibles; con post-its chicos caben más: hasta 12 en escritorio y 9 en celular, sacados de la reserva.
-  var meta = window.matchMedia && matchMedia("(min-width: 700px)").matches ? 12 : 9;
+  // Percy 14-12-2026: en escritorio cabía una fila más: 4 filas (escritorio) o 3 (celular) × las columnas reales.
+  var escritorio = window.matchMedia && matchMedia("(min-width: 700px)").matches;
+  var columnas = Math.max(1, getComputedStyle(lista).gridTemplateColumns.split(" ").length);
+  var meta = columnas * (escritorio ? 4 : 3);
   while (reserva && lista.children.length < meta && reserva.content.firstElementChild) {
     lista.appendChild(reserva.content.firstElementChild);
   }

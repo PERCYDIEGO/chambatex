@@ -89,3 +89,5 @@ user_data*/
 */Default/
 Cookies
 Cookies-journal
+# envios de leads por WhatsApp: llevan el celular de la persona
+telegram_bot/envios_wa/

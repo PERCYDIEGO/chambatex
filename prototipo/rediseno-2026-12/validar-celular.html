@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChambaTex · validar tarjetas en celular</title>
+<!-- Claude 08-12-2026 · Percy: «original con destacada para mobile; destacado dorado y verificado si lo tuviese». Validación. -->
+<link rel="stylesheet" href="../../static/vendor/fuentes/fuentes.css">
+<link rel="stylesheet" href="../../static/vendor/phosphor/iconos.css">
+<style>
+:root{
+  --indigo:#2E3D8F; --indigo-900:#1A2463; --hilo:#F0B34A; --hilo-o:#C98A1E;
+  --bg:#F4F1E8; --linea:rgb(46 61 143/.045); --surface:#FFFDF8; --surface-2:#EDE8DB;
+  --text:#1B1E29; --text-2:#4F5565; --text-3:#6A6F7E; --borde:#E0DACB;
+  --c-taller:#2E3D8F; --c-maq:#B9770E; --p-taller:#2E3D8F; --p-maq:#9A630B;
+  --soft-taller:#E6E9F7; --soft-maq:#FCEFD6;
+  --wa:#0F7A53; --wa-fg:#fff; --ok:#22693F; --kraft:#D9C09A; --papel:#F7EBD3; --tinta:#2E2410;
+  --sombra:0 1px 1px rgb(26 36 99/.06),0 10px 30px -12px rgb(26 36 99/.28);
+  --sombra-alta:0 2px 2px rgb(26 36 99/.08),0 24px 50px -18px rgb(26 36 99/.45);
+  --f-head:"Bricolage Grotesque",system-ui,sans-serif; --f-body:"Instrument Sans",system-ui,sans-serif;
+  --grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sarga:repeating-linear-gradient(115deg,rgb(255 255 255/.08) 0 1.5px,transparent 1.5px 4.5px);
+}
+[data-theme="dark"]{
+  --bg:#0F1118; --linea:rgb(142 156 245/.05); --surface:#181B25; --surface-2:#222634;
+  --text:#ECEAE4; --text-2:#B4B8C4; --text-3:#9A9FAC; --borde:#2C303C;
+  --c-taller:#8E9CF5; --c-maq:#F0B34A; --p-taller:#27357F; --p-maq:#7E520B; --soft-taller:#1F2747; --soft-maq:#33280F;
+  --wa:#1FA855; --wa-fg:#05200F; --ok:#6BC891;
+  --sombra:0 1px 1px rgb(0 0 0/.4),0 12px 30px -12px rgb(0 0 0/.7); --sombra-alta:0 24px 50px -18px rgb(0 0 0/.85);
+}
+[data-theme="rosado"]{--indigo:#8E3B6E;--c-taller:#8E3B6E;--p-taller:#8E3B6E;--soft-taller:#F7E3EE;--bg:#FBF1F4;--surface:#FFFBFC;--surface-2:#F5E4EA;--borde:#EED5DE;--hilo:#F4B6C8;--linea:rgb(142 59 110/.05)}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--f-body);color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;background:var(--bg);
+  background-image:repeating-linear-gradient(0deg,var(--linea) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,var(--linea) 0 1px,transparent 1px 4px)}
+h1,h2,h3,h4{font-family:var(--f-head);margin:0;line-height:1.08;letter-spacing:-.015em}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* cabecera de la galería */
+.cab{padding:40px 0 10px}
+.cab h1{font-size:clamp(30px,4vw,46px)}
+.cab p{color:var(--text-2);font-size:17px;max-width:720px}
+.indice{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.indice a{font-weight:700;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--borde)}
+.indice a:hover{box-shadow:inset 0 0 0 1.5px var(--indigo)}
+.temas{position:fixed;z-index:60;right:16px;bottom:16px;display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--surface);box-shadow:var(--sombra-alta);border:1px solid var(--borde);font:700 13px var(--f-body)}
+.temas button{border:0;border-radius:999px;padding:8px 12px;background:none;color:var(--text-2);font:inherit;cursor:pointer}
+.temas button[aria-pressed="true"]{background:var(--indigo);color:#fff}
+
+/* bloque de cada modelo */
+.modelo{padding:44px 0 8px;border-bottom:2px dashed var(--borde);scroll-margin-top:10px}
+.modelo-cab{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+.num{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 24px var(--f-head);color:#fff;background:var(--indigo);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--hilo)}
+.modelo-cab h2{font-size:26px}
+.modelo-cab p{margin:4px 0 0;color:var(--text-2)}
+.modelo-cab .ideal{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--text-3)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:26px;align-items:start}
+.par.ancho{grid-template-columns:minmax(0,560px)}
+.etq{font:800 12px var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);margin:0 0 8px}
+
+/* piezas comunes */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;font:700 15px var(--f-body);border:0;cursor:pointer;transition:transform .15s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn-wa{background:var(--wa);color:var(--wa-fg)}
+.btn-sec{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--borde)}
+.btn-pri{background:var(--indigo);color:#fff}
+.estr{color:#C98A1E;font-weight:800;white-space:nowrap}
+.verif{display:inline-flex;align-items:center;gap:4px;font:800 11.5px var(--f-head);text-transform:uppercase;letter-spacing:.04em;color:var(--ok)}
+.disp{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;color:var(--ok)}
+.disp::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--surface-2);color:var(--text-2)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--text-2)}
+.taller{--c:var(--c-taller);--p:var(--p-taller);--soft:var(--soft-taller)}
+.maq{--c:var(--c-maq);--p:var(--p-maq);--soft:var(--soft-maq)}
+.dib{width:100%;height:100%}
+.hover-sube{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.hover-sube:hover{transform:translateY(-5px);box-shadow:var(--sombra-alta)}
+
+@media(max-width:820px){.par{grid-template-columns:1fr}.temas{bottom:auto;top:12px}}
+:focus-visible{outline:3px solid var(--hilo);outline-offset:3px}
+
+.num{width:64px;height:64px;font-size:20px}
+/* ===== base Denim ===== */
+.d{position:relative;border-radius:18px;background:var(--surface);box-shadow:var(--sombra);overflow:hidden}
+.d .por{position:relative;height:140px;background-color:var(--p);background-image:var(--grano),var(--sarga),radial-gradient(90% 120% at 100% 0,rgb(255 255 255/.18),transparent 60%);background-blend-mode:overlay,normal,normal;color:#fff;overflow:hidden}
+.d .por::after{content:"";position:absolute;left:10px;right:10px;bottom:10px;border-bottom:2px dashed var(--hilo)}
+.d .por svg{position:absolute;right:16px;bottom:10px;width:118px;height:118px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.d:hover .por svg{transform:translateY(-4px) rotate(-4deg)}
+.d .por .chips{position:absolute;left:14px;top:14px;max-width:62%}.d .por .chips span{background:rgb(255 255 255/.16);color:#fff;backdrop-filter:blur(3px)}
+.d .ava{position:absolute;left:16px;top:110px;width:60px;height:60px;border-radius:18px;background:var(--surface);display:grid;place-items:center;font:800 21px var(--f-head);color:var(--c);box-shadow:0 0 0 4px var(--surface),var(--sombra);z-index:2}
+.d .tag{position:absolute;right:14px;top:-4px;z-index:3;padding:12px 9px 7px;background:var(--hilo);color:#2A1D05;font:800 11px var(--f-head);text-transform:uppercase;letter-spacing:.04em;border-radius:0 0 8px 8px;box-shadow:0 6px 12px -6px rgb(0 0 0/.5)}
+.d .tag::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:7px;background:inherit;clip-path:polygon(0 0,50% 100%,100% 0)}
+.d .cu{padding:38px 16px 16px}.d h3{font-size:20px}.d .meta{margin:6px 0 12px}
+.d .fila{display:flex;gap:8px}.d .fila .btn{flex:1}
+
+/* 1.7 destacado premium */
+.v7{box-shadow:0 0 0 2px var(--hilo),var(--sombra-alta)}
+.v7::before{content:"";position:absolute;inset:6px;border:1.6px dashed var(--hilo);border-radius:14px;z-index:4;pointer-events:none}
+.v7 .por{background-image:var(--grano),var(--sarga),linear-gradient(115deg,transparent 30%,rgb(255 230 170/.35) 50%,transparent 70%);background-size:auto,auto,250% 100%;animation:brillo 4s ease-in-out infinite}
+@keyframes brillo{0%,100%{background-position:0 0,0 0,120% 0}50%{background-position:0 0,0 0,-20% 0}}
+.v7 .cinta{position:absolute;left:-34px;top:18px;z-index:5;transform:rotate(-40deg);background:var(--hilo);color:#2A1D05;font:800 11px var(--f-head);text-transform:uppercase;letter-spacing:.08em;padding:5px 40px}
+
+
+/* === con foto: la foto reemplaza el dibujo; la costura y las etiquetas se quedan === */
+.d .por.foto{background:#333}
+.d .por.foto .img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.d .por.foto::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgb(0 0 0/.35),transparent 40%,transparent 60%,rgb(0 0 0/.45))}
+.d .por.foto::after,.d .por.foto .chips{z-index:2}
+.d .por.foto .ftxt{position:absolute;z-index:2;right:12px;bottom:18px;font-size:11px;font-weight:700;color:rgb(255 255 255/.8)}
+.v7 .por.foto .ftxt{display:none}
+.d .ava.logo{padding:0;overflow:hidden}.d .ava.logo img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+/* === pantalla de validación (celular) === */
+body{background-attachment:fixed}
+.telefono{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);background-image:inherit;position:relative;padding-bottom:96px}
+@media(min-width:600px){body{padding:24px 0}.telefono{border-radius:40px;box-shadow:0 0 0 10px #1B1E29,0 30px 80px -20px rgb(0 0 0/.5);min-height:880px;overflow:hidden}}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 14px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--borde)}
+.top b{font:800 19px var(--f-head);flex:1}.top .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--borde);font-size:20px}
+.cab2{padding:14px 14px 6px}.cab2 h1{font-size:26px}.cab2 p{margin:4px 0 0;color:var(--text-2);font-size:14.5px}
+.buscar{display:flex;gap:8px;margin:12px 14px 0;padding:6px;border-radius:999px;background:var(--surface);box-shadow:var(--sombra)}
+.buscar span{flex:1;display:flex;align-items:center;gap:8px;padding-left:12px;color:var(--text-3)}.buscar .btn{min-height:42px}
+.filtros{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;scrollbar-width:none}
+.filtros a{flex:none;font-weight:700;font-size:14px;padding:9px 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--borde)}
+.filtros a.on{background:var(--indigo);color:#fff;box-shadow:none}
+.res{padding:0 14px;color:var(--text-2);font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+.lista{display:grid;gap:18px;padding:12px 14px}
+.grupo{margin:8px 14px -4px;font:800 12px var(--f-head);text-transform:uppercase;letter-spacing:.08em;color:var(--text-3)}
+.leyenda{margin:6px 14px 0;font-size:12.5px;color:var(--text-3);font-weight:700}
+/* verificado: VERDE (el dorado queda solo para lo pagado) */
+.d .tag.v{background:#1F7A4A;color:#fff}
+[data-theme="dark"] .d .tag.v{background:#2E9E62;color:#04140A}
+/* destacada encima de la original */
+.v7 .cu{padding-bottom:18px}
+.abajo{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(410px,calc(100% - 20px));z-index:30;display:grid;grid-template-columns:repeat(5,1fr);height:64px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(14px);box-shadow:var(--sombra-alta);border:1px solid var(--borde)}
+.abajo a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700;color:var(--text-2)}.abajo a i{font-size:23px}.abajo a.on{color:var(--indigo)}
+.abajo .mas i{width:54px;height:54px;margin-top:-26px;border-radius:50%;display:grid;place-items:center;background:var(--indigo);color:#fff;box-shadow:0 0 0 5px var(--bg)}
+.temas{top:14px;bottom:auto}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="polo" viewBox="0 0 120 120"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M38 22 22 32 14 52l16 6v44h60V58l16-6-8-20-16-10c-3 8-10 12-22 12s-19-4-22-12Z" fill="rgb(255 255 255/.12)"/><path d="M30 58v44M90 58v44" stroke-dasharray="3 5" stroke="#F0B34A"/></g></symbol>
+  <symbol id="recta" viewBox="0 0 120 120"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 92h84" /><path d="M26 92V40a12 12 0 0 1 12-12h46a12 12 0 0 1 12 12v12H54v40" fill="rgb(255 255 255/.12)"/><path d="M84 52v18M80 70h8"/><circle cx="96" cy="36" r="6"/><path d="M30 100h60" stroke="#F0B34A" stroke-dasharray="4 5"/></g></symbol>
+</svg>
+<div class="temas" role="group" aria-label="Tema"><button type="button" data-tema="light" aria-pressed="true">Claro</button><button type="button" data-tema="dark" aria-pressed="false">Oscuro</button><button type="button" data-tema="rosado" aria-pressed="false">Rosado</button></div>
+<section id="t"><div class="telefono">
+<header class="top"><b>ChambaTex</b><span class="ic"><i class="ph ph-moon"></i></span><span class="ic"><i class="ph ph-user-circle"></i></span></header>
+<div class="cab2"><h1>Talleres de todo el Perú</h1><p>Los destacados salen primero.</p></div>
+<div class="buscar"><span><i class="ph ph-magnifying-glass"></i>Polos, Ate, recta…</span><a class="btn btn-pri" href="#">Buscar</a></div>
+<nav class="filtros"><a class="on" href="#t">Talleres</a><a class="" href="#m">Maquinistas</a><a href="#">Servicios</a><a href="#">Máquinas</a><a href="#"><i class="ph ph-sliders-horizontal"></i> Filtros</a></nav>
+<div class="res"><span>Resultados</span><span>Mejor calificados</span></div>
+<div class="lista"><p class="leyenda">Destacado + verificado</p><article class="d taller v7 hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Polos</span><span>Poleras</span></div><svg style="right:auto;left:22%"><use href="#polo"/></svg></div><span class="tag v">✓ Verificado</span><div class="ava">PE</div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>San Juan de Lurigancho</span><span>12 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Destacado sin verificar</p><article class="d taller v7 hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Jeans</span><span>Pantalones</span></div><svg style="right:auto;left:22%"><use href="#polo"/></svg></div><div class="ava">CR</div><div class="cu"><h3>Confecciones Rosita</h3><div class="meta"><span class="estr">★ 4.6 (7)</span><span>La Victoria</span><span>6 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Normal verificado</p><article class="d taller hover-sube"><div class="por"><div class="chips"><span>Bebé</span><span>Shorts</span></div><svg><use href="#polo"/></svg></div><span class="tag v">✓ Verificado</span><div class="ava">TT</div><div class="cu"><h3>Taller Torres</h3><div class="meta"><span class="estr">★ 4.7 (11)</span><span>Arequipa</span><span>8 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Normal sin verificar</p><article class="d taller hover-sube"><div class="por"><div class="chips"><span>Polos</span></div><svg><use href="#polo"/></svg></div><div class="ava">TH</div><div class="cu"><h3>Textil Huamán</h3><div class="meta"><span>Sin reseñas aún</span><span>Comas</span><span>4 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="grupo">Si suben fotos</p><p class="leyenda">Destacado + verificado, con foto del local y logo</p><article class="d taller v7 hover-sube"><span class="cinta">Destacado</span><div class="por foto"><img class="img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9d2c3'/%3E%3Cstop offset='1' stop-color='%23a89f8c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='200' fill='url(%23a)'/%3E%3Crect y='120' width='400' height='80' fill='%237a6f5c'/%3E%3Crect x='30' y='30' width='90' height='60' fill='%23f3efe6' opacity='.8'/%3E%3Crect x='150' y='30' width='90' height='60' fill='%23f3efe6' opacity='.8'/%3E%3Cg fill='%232b2f3a'%3E%3Crect x='40' y='100' width='70' height='26' rx='4'/%3E%3Crect x='160' y='100' width='70' height='26' rx='4'/%3E%3Crect x='280' y='100' width='70' height='26' rx='4'/%3E%3C/g%3E%3Cg fill='%23e8e2d4'%3E%3Crect x='30' y='126' width='90' height='8'/%3E%3Crect x='150' y='126' width='90' height='8'/%3E%3Crect x='270' y='126' width='90' height='8'/%3E%3C/g%3E%3Cg fill='%232E3D8F'%3E%3Crect x='60' y='150' width='40' height='30' rx='3'/%3E%3Crect x='180' y='150' width='40' height='30' rx='3' fill='%23c95b4a'/%3E%3Crect x='300' y='150' width='40' height='30' rx='3' fill='%23e9c46a'/%3E%3C/g%3E%3C/svg%3E" alt="Foto de Punta con Estilo"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Polos</span><span>Poleras</span></div><span class="ftxt">foto del local</span></div><span class="tag v">✓ Verificado</span><div class="ava logo"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' fill='%23111'/%3E%3Ctext x='30' y='38' font-family='Georgia' font-size='22' font-weight='700' fill='%23F0B34A' text-anchor='middle'%3EPE%3C/text%3E%3Ccircle cx='30' cy='30' r='24' fill='none' stroke='%23F0B34A' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3C/svg%3E" alt="Logo de Punta con Estilo"></div><div class="cu"><h3>Punta con Estilo</h3><div class="meta"><span class="estr">★ 4.9 (23)</span><span>San Juan de Lurigancho</span><span>12 personas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Normal sin verificar, con foto de trabajos (sin logo: iniciales)</p><article class="d taller hover-sube"><div class="por foto"><img class="img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Crect width='400' height='200' fill='%23cfc6b4'/%3E%3Cg%3E%3Cpath d='M60 40h80l20 30-20 10v90H60V80L40 70z' fill='%232E3D8F'/%3E%3Cpath d='M170 40h80l20 30-20 10v90h-80V80l-20-10z' fill='%23f2efe8'/%3E%3Cpath d='M280 40h80l20 30-20 10v90h-80V80l-20-10z' fill='%23263238'/%3E%3C/g%3E%3Cg stroke='%23F0B34A' stroke-width='2' stroke-dasharray='4 4' fill='none'%3E%3Cpath d='M70 80v88M130 80v88M180 80v88M240 80v88M290 80v88M350 80v88'/%3E%3C/g%3E%3C/svg%3E" alt="Foto de Textil Huamán"><div class="chips"><span>Polos</span></div><span class="ftxt">trabajos hechos</span></div><div class="ava">TH</div><div class="cu"><h3>Textil Huamán</h3><div class="meta"><span>Sin reseñas aún</span><span>Comas</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver ficha</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+</div></section>
+<div style="height:40px"></div>
+<section id="m"><div class="telefono">
+<header class="top"><b>ChambaTex</b><span class="ic"><i class="ph ph-moon"></i></span><span class="ic"><i class="ph ph-user-circle"></i></span></header>
+<div class="cab2"><h1>Maquinistas</h1><p>Personal con experiencia, listo para chambear.</p></div>
+<div class="buscar"><span><i class="ph ph-magnifying-glass"></i>Polos, Ate, recta…</span><a class="btn btn-pri" href="#">Buscar</a></div>
+<nav class="filtros"><a class="" href="#t">Talleres</a><a class="on" href="#m">Maquinistas</a><a href="#">Servicios</a><a href="#">Máquinas</a><a href="#"><i class="ph ph-sliders-horizontal"></i> Filtros</a></nav>
+<div class="res"><span>Resultados</span><span>Mejor calificados</span></div>
+<div class="lista"><p class="leyenda">Destacado + verificado</p><article class="d maq v7 hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Recta</span><span>Remalle</span></div><svg style="right:auto;left:22%"><use href="#recta"/></svg></div><span class="tag v">✓ Verificado</span><div class="ava">JQ</div><div class="cu"><h3>Juan Quispe</h3><div class="meta"><span class="estr">★ 4.8 (9)</span><span>Ate</span><span>8 años</span><span class="disp">Disponible hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Destacado sin verificar</p><article class="d maq v7 hover-sube"><span class="cinta">Destacado</span><div class="por"><div class="chips" style="left:auto;right:14px;top:auto;bottom:22px"><span>Recubridora</span></div><svg style="right:auto;left:22%"><use href="#recta"/></svg></div><div class="ava">RM</div><div class="cu"><h3>Rosa Mamani</h3><div class="meta"><span class="estr">★ 4.5 (4)</span><span>SJL</span><span>5 años</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Normal verificado</p><article class="d maq hover-sube"><div class="por"><div class="chips"><span>Recta</span></div><svg><use href="#recta"/></svg></div><span class="tag v">✓ Verificado</span><div class="ava">LF</div><div class="cu"><h3>Luis Flores</h3><div class="meta"><span class="estr">★ 4.9 (15)</span><span>Trujillo</span><span>12 años</span><span class="disp">Disponible hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="leyenda">Normal sin verificar</p><article class="d maq hover-sube"><div class="por"><div class="chips"><span>Remalle</span><span>Ojal</span></div><svg><use href="#recta"/></svg></div><div class="ava">CR</div><div class="cu"><h3>Carmen Ríos</h3><div class="meta"><span>Sin reseñas aún</span><span>Huancayo</span><span>2 años</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article><p class="grupo">Si sube fotos</p><p class="leyenda">Normal verificado, con foto de sus trabajos</p><article class="d maq hover-sube"><div class="por foto"><img class="img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 200'%3E%3Crect width='400' height='200' fill='%23cfc6b4'/%3E%3Cg%3E%3Cpath d='M60 40h80l20 30-20 10v90H60V80L40 70z' fill='%232E3D8F'/%3E%3Cpath d='M170 40h80l20 30-20 10v90h-80V80l-20-10z' fill='%23f2efe8'/%3E%3Cpath d='M280 40h80l20 30-20 10v90h-80V80l-20-10z' fill='%23263238'/%3E%3C/g%3E%3Cg stroke='%23F0B34A' stroke-width='2' stroke-dasharray='4 4' fill='none'%3E%3Cpath d='M70 80v88M130 80v88M180 80v88M240 80v88M290 80v88M350 80v88'/%3E%3C/g%3E%3C/svg%3E" alt="Foto de Luis Flores"><div class="chips"><span>Recta</span></div><span class="ftxt">sus trabajos</span></div><span class="tag v">✓ Verificado</span><div class="ava">LF</div><div class="cu"><h3>Luis Flores</h3><div class="meta"><span class="estr">★ 4.9 (15)</span><span>Trujillo</span><span class="disp">Disponible hoy</span></div><div class="fila"><a class="btn btn-sec" href="#">Ver perfil</a><a class="btn btn-wa" href="#"><i class="ph ph-whatsapp-logo"></i>Escribir</a></div></div></article></div>
+</div></section>
+<nav class="abajo" aria-label="Accesos"><a class="on" href="#"><i class="ph ph-house"></i>Inicio</a><a href="#"><i class="ph ph-magnifying-glass"></i>Buscar</a><a class="mas" href="#" aria-label="Publicar"><i class="ph ph-plus"></i></a><a href="#"><i class="ph ph-megaphone"></i>Avisos</a><a href="#"><i class="ph ph-user-circle"></i>Cuenta</a></nav>
+<script>
+(function(){var r=document.documentElement;function t(v){r.setAttribute("data-theme",v);document.querySelectorAll("[data-tema]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.tema===v)})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-tema]");if(b)t(b.dataset.tema)});var q=new URLSearchParams(location.search).get("tema");if(q)t(q)})();
+</script>
+</body>
+</html>

@@ -21,11 +21,11 @@ MEDIR = """() => {
   const chicos = [...document.querySelectorAll('a,button,input,select,textarea,summary,[role=button],label')]
     .filter(vis).filter(e => { const r = e.getBoundingClientRect();
       return (r.height < 44 || r.width < 44) && getComputedStyle(e).display !== 'inline' && !e.closest('p'); })
-    .map(e => (e.getAttribute('aria-label') || e.innerText || e.name || e.tagName).trim().slice(0, 28) + ' ' +
+    .map(e => ((e.getAttribute('aria-label') || e.innerText || e.name || e.tagName) + '').trim().slice(0, 28) + ' ' +
       Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
   const letra = [...document.querySelectorAll('body *')].filter(e => e.childNodes.length && [...e.childNodes]
       .some(n => n.nodeType === 3 && n.textContent.trim())).filter(vis)
-    .filter(e => parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.innerText.trim().slice(0, 24));
+    .filter(e => parseFloat(getComputedStyle(e).fontSize) < 13).map(e => (e.innerText + '').trim().slice(0, 24));
   const h1 = document.querySelector('h1'); const r = h1 && h1.getBoundingClientRect();
   return {desborde: document.documentElement.scrollWidth > innerWidth, alto_pagina: document.documentElement.scrollHeight,
           botones_chicos: [...new Set(chicos)].slice(0, 10), n_chicos: chicos.length,

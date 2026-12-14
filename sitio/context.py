@@ -91,7 +91,6 @@ def sitio(request):
             "qr_yape_repo": _qr_repo(), "turnstile_site_key": _turnstile_key(request)}
 
 
-
 def _novedades(u):
     """Campanita «Para ti» (Percy 03-12-2026): cuántas cosas nuevas hay para esta cuenta (caché de 5 min)."""
     from .novedades import contar_cache

@@ -109,19 +109,20 @@ def _portada_real():
         from avisos.models import PedidoVisto
         foto_cliente = _foto_aviso_cliente()
 
-        # Claude 08-12-2026 (Percy «el mural se puede aprovechar más, sobre todo en desktop»): qué puestos y zonas piden más
-        from directorio.models import Especialidad
-        ids_chamba = list(chamba_qs.values_list("pk", flat=True)[:2000])
-        chamba_oficios = list(Especialidad.objects.filter(talleres_que_buscan__in=ids_chamba)
-                              .exclude(nombre__icontains="habilitador")
-                              .annotate(n=Count("talleres_que_buscan", distinct=True)).order_by("-n", "nombre")[:8])
-        chamba_zonas = list(Zona.objects.filter(perfiles__in=ids_chamba)
-                            .annotate(n=Count("perfiles", distinct=True)).order_by("-n", "nombre")[:8])
+        # Claude 08-12-2026 (Percy «el mural se puede aprovechar más, sobre todo en desktop»): qué puestos y zonas piden más.
+        # Percy 13-12-2026 («¿la cantidad es de acuerdo a los leads y linkea bien?»): se cuentan AVISOS con los mismos filtros
+        # de /avisos/, así cada número es exactamente lo que se ve al tocarlo (antes: talleres de 7 días y enlace por texto).
+        from avisos import filtros as filtros_av
+        periodo = QueryDict("fecha=14d")
+        personal = Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL)
+        grupos = {g["clave"]: g["opciones"] for g in filtros_av.grupos(personal, periodo, Aviso.Tipo.PERSONAL)}
+        chamba_oficios = [o for o in grupos.get("oficio", []) if "habilitador" not in o["etiqueta"].lower()][:8]
+        chamba_zonas = grupos.get("zona", [])[:8]
 
         return {
             "chamba_oficios": chamba_oficios,
             "chamba_zonas": chamba_zonas,
-            "n_chamba": chamba_qs.count(),
+            "n_chamba": filtros_av.aplicar(personal, periodo, Aviso.Tipo.PERSONAL).count(),
             "n_clientes": (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
                            + PedidoVisto.resumen()["total"]),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
@@ -159,7 +160,7 @@ def _portada_real():
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),
         }
-    return cache.get_or_set("guia:portada_real:v2", calcular, 300)
+    return cache.get_or_set("guia:portada_real:v3", calcular, 300)
 
 
 def _mas_para_tu_taller():

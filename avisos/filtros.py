@@ -16,7 +16,8 @@ from django.utils.text import slugify
 
 from .models import Aviso
 
-FECHAS = [("hoy", "Hoy", 0), ("3d", "Últimos 3 días", 2), ("7d", "Últimos 7 días", 6)]
+FECHAS = [("hoy", "Hoy", 0), ("3d", "Últimos 3 días", 2), ("7d", "Últimos 7 días", 6),
+          ("14d", "Últimos 14 días", 13)]  # Percy 13-12-2026: la portada cuenta y enlaza este mismo periodo
 # clave → (título, campo del valor, campo de la etiqueta | dict de etiquetas, varias)
 GRUPOS = {
     "categoria": ("Qué es", "categoria", dict(Aviso.Categoria.choices), False),
@@ -256,7 +257,7 @@ def grupos(base, get, tipo):
             if con_pedidos:
                 _sumar_pedidos("fecha", cuenta, get, fechas=True)
             opciones = [{"valor": v, "etiqueta": e, "n": cuenta[v], "activa": v in activos}
-                        for v, e, _ in FECHAS if cuenta[v] or v in activos]
+                        for v, e, _ in FECHAS if v in activos or (cuenta[v] and not (v == "14d" and cuenta[v] == cuenta["7d"]))]
             if opciones:
                 salida.append({"clave": clave, "titulo": "Publicado", "varias": False, "neutro": NEUTRO["fecha"],
                                "opciones": opciones, "hay_activa": bool(activos), "extra": 0})

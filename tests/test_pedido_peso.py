@@ -73,3 +73,16 @@ class PesoCupoTests(TestCase):
     def test_pagina_dice_cuanto_cuesta(self):
         self.assertContains(self.client.get(f"/avisos/pedido/{self.msg[0].pk}/"), "Gasta medio cliente")
         self.assertContains(self.client.get(f"/avisos/pedido/{self.wa.pk}/"), "Gasta 1 de tus clientes")
+
+
+class NovedadesPesoTests(TestCase):
+    def test_nota_cupo_singular_con_medio(self):
+        from sitio.novedades import _nota_cupo
+        a = servicios.AccesoPedidos(True, "", servicios._cupo_texto(1), 1, None, False, None, 1)
+        self.assertIn("Te queda ½ cliente esta semana", _nota_cupo(a))
+        a = servicios.AccesoPedidos(True, "", servicios._cupo_texto(3), 3, None, False, None, 3)
+        self.assertIn("Te quedan 1½ clientes", _nota_cupo(a))
+
+    def test_oferta_sin_medios_sigue_diciendo_clientes(self):
+        a = servicios.AccesoPedidos(True, "", 2, None, None, True)
+        self.assertEqual(a.queda_txt, "Te quedan 2 clientes")

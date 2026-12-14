@@ -225,10 +225,11 @@ class AccesoPedidos:
     @property
     def queda_txt(self) -> str:
         """«Te queda ½ cliente» / «Te queda 1 cliente» / «Te quedan 1½ clientes» (½ y 1 van en singular)."""
-        if not self.medios:
-            return ""
         n = self.restantes
-        return f"Te queda {n} cliente" if self.medios <= 2 else f"Te quedan {n} clientes"
+        if not n:
+            return ""
+        medios = self.medios if self.medios is not None else int(n) * 2  # oferta: cuenta clientes enteros
+        return f"Te queda {n} cliente" if medios <= 2 else f"Te quedan {n} clientes"
 
 
 def _cuentas_del_dispositivo(request, usuario) -> list[int]:

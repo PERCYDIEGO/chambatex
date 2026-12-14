@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load chambatex humanize %}
 {% block titulo %}Talleres, servicios y tiendas textiles por zona de Lima{% endblock %}
 {% block descripcion %}Cuántos talleres, maquinistas, servicios y tiendas textiles hay en Gamarra, La Victoria, San Juan de Lurigancho, Ate y cada zona de Lima.{% endblock %}
 {% block contenido %}
@@ -10,9 +10,9 @@
 <div class="zonas-lista">
   {% for f in filas %}{% if f.total %}
   <section class="zona-card" aria-labelledby="z-{{ f.zona.slug }}">
-    <h2 id="z-{{ f.zona.slug }}"><i class="ph ph-map-pin" aria-hidden="true"></i>{{ f.zona.nombre }} <span class="muted small">{{ f.total|intcomma }} ficha{{ f.total|pluralize }}</span></h2>
+    <h2 id="z-{{ f.zona.slug }}"><i class="ph ph-map-pin" aria-hidden="true"></i>{{ f.zona.nombre }} <span class="muted small">{{ f.total|miles }} ficha{{ f.total|pluralize }}</span></h2>
     <ul class="zona-cuentas">
-      {% for c in f.cuentas %}{% if c.n %}<li><a href="/{{ c.ruta }}/?zona={{ f.zona.slug }}"><i class="ph {{ c.icono }}" aria-hidden="true"></i>{{ c.titulo }} <b>{{ c.n|intcomma }}</b></a></li>{% endif %}{% endfor %}
+      {% for c in f.cuentas %}{% if c.n %}<li><a href="/{{ c.ruta }}/?zona={{ f.zona.slug }}"><i class="ph {{ c.icono }}" aria-hidden="true"></i>{{ c.titulo }} <b>{{ c.n|miles }}</b></a></li>{% endif %}{% endfor %}
     </ul>
   </section>
   {% endif %}{% endfor %}

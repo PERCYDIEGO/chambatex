@@ -275,13 +275,16 @@ def inicio(request):
     portada["mas_taller"] = [a for a in (portada.get("mas_taller") or []) if a.get("clave") != "servicios"]
     from sitio.models import Curso
     # Percy 14-12-2026: «solo pa el admin» el número de usuarios activos (cuentas activas, sin el personal del sitio)
-    n_usuarios = None
+    n_usuarios = n_en_linea = None
     if request.user.is_authenticated and request.user.is_staff:
         from django.contrib.auth import get_user_model
         n_usuarios = get_user_model().objects.filter(is_active=True, is_staff=False).count()
+        from sitio.visitas import usuarios_en_linea
+        n_en_linea = usuarios_en_linea()
     return render(request, "guia/inicio.html", {
         **portada,
-        "n_usuarios_admin": n_usuarios, "presenciales": Curso.objects.filter(activo=True, presencial=True).select_related("requisito")[:2],
+        "n_usuarios_admin": n_usuarios,
+        "n_en_linea": n_en_linea, "presenciales": Curso.objects.filter(activo=True, presencial=True).select_related("requisito")[:2],
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],

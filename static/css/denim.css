@@ -1049,6 +1049,9 @@ body:has(.den-saludo) .toasts{top:auto;bottom:24px}
 /* pestañas de información: las 4 caben en el celular y el desvanecido sale solo si falta contenido (.hay-mas) */
 .tabs.fade-x:not(.hay-mas),.pills.fade-x:not(.hay-mas){-webkit-mask-image:none;mask-image:none}
 @media(max-width:559px){.info-tabs{gap:0;justify-content:space-between}.info-tabs .tab{padding:12px 6px}.info-tabs .tab i{display:none}}
-/* Percy 14-12-2026: usuarios activos, solo se pinta para el admin; visible también en el celular */
-.den-eyebrow-admin{margin-top:8px;background:rgb(0 0 0/.28)}.den-eyebrow-admin small{font-weight:400;opacity:.8}
-@media(max-width:599px){.den-eyebrow-admin{display:inline-flex}}
+/* Percy 14-12-2026: en línea y cuentas activas, solo se pinta para el admin; visible también en el celular */
+.den-eyebrow-admin{margin-top:8px;flex-wrap:wrap;gap:6px 10px;background:rgb(0 0 0/.3);font-weight:500}
+.den-eyebrow-admin b{font-weight:800;font-variant-numeric:tabular-nums}
+.den-admin-tag{padding:2px 8px;border-radius:999px;background:rgb(255 255 255/.18);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.den-admin-sep{opacity:.6}
+@media(max-width:599px){.den-eyebrow-admin{display:inline-flex;font-size:13px}}

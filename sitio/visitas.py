@@ -213,3 +213,40 @@ def resumen_del_dia(fecha=None) -> dict:
         "excluidos_equipo": del_dia.count() - total,
         "embudo": [[c, e, n] for c, e, n in embudo_del_dia(fecha, redes_equipo)],
     }
+
+
+# Percy 14-12-2026 («¿esos usuarios están usando la web en este momento?»): cuentas con actividad en los últimos 5 min.
+EN_LINEA_MIN = 5
+
+
+def _en_linea_dict():
+    return cache.get("en_linea") or {}
+
+
+def usuarios_en_linea():
+    """Cantidad de cuentas (no staff) que abrieron una página en los últimos EN_LINEA_MIN minutos."""
+    corte = timezone.now().timestamp() - EN_LINEA_MIN * 60
+    return sum(1 for t in _en_linea_dict().values() if t >= corte)
+
+
+class RegistrarEnLinea:
+    """Anota la última actividad de cada cuenta (como mucho una vez por minuto). Sin IP, sin tabla nueva."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        try:
+            u = getattr(request, "user", None)
+            if (u and u.is_authenticated and not u.is_staff and request.method == "GET"
+                    and not request.path.startswith(SALTAR) and response.status_code < 400):
+                ahora = timezone.now().timestamp()
+                datos = _en_linea_dict()
+                if ahora - datos.get(u.pk, 0) >= 60:
+                    datos = {k: t for k, t in datos.items() if t >= ahora - EN_LINEA_MIN * 60}
+                    datos[u.pk] = ahora
+                    cache.set("en_linea", datos, 3600)
+        except Exception:  # nunca debe tumbar una página
+            pass
+        return response

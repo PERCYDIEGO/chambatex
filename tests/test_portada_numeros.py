@@ -57,4 +57,5 @@ class UsuariosActivosSoloAdminTest(TestCase):
     def test_admin_lo_ve(self):
         self.client.force_login(self.admin)
         h = self.client.get("/").content.decode()
-        self.assertRegex(h, r"3 usuarios activos")
+        self.assertRegex(h, r"<b>3</b> cuentas activas")
+        self.assertRegex(h, r"<b>\d+</b> en línea ahora")

@@ -274,8 +274,14 @@ def inicio(request):
     # council UX 08-12-2026: «Servicios» ya es una puerta de la portada; no se repite en «También en ChambaTex»
     portada["mas_taller"] = [a for a in (portada.get("mas_taller") or []) if a.get("clave") != "servicios"]
     from sitio.models import Curso
+    # Percy 14-12-2026: «solo pa el admin» el número de usuarios activos (cuentas activas, sin el personal del sitio)
+    n_usuarios = None
+    if request.user.is_authenticated and request.user.is_staff:
+        from django.contrib.auth import get_user_model
+        n_usuarios = get_user_model().objects.filter(is_active=True, is_staff=False).count()
     return render(request, "guia/inicio.html", {
-        **portada, "presenciales": Curso.objects.filter(activo=True, presencial=True).select_related("requisito")[:2],
+        **portada,
+        "n_usuarios_admin": n_usuarios, "presenciales": Curso.objects.filter(activo=True, presencial=True).select_related("requisito")[:2],
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],

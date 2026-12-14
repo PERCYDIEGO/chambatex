@@ -614,9 +614,12 @@ class Perfil(models.Model):
         prendas = ", ".join(p.nombre.lower() for p in list(self.prendas.all())[:2])
         if prendas:
             return f"Taller de {prendas}{donde}"
-        # sin prendas: las máquinas lo distinguen de los demás «Taller de confección en Ate»
+        # sin prendas: las máquinas lo distinguen de los demás «Taller con recta y remalle en Ate»
         maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
-        return f"Taller con {maquinas}{donde}" if maquinas else f"Taller de confección{donde}"
+        # Council 12-12-2026: título por defecto ahora indica que no hay datos de prenda
+        # antes: return f"Taller de confección{donde}"
+        # después: título claro para usuario - indica que taller no tiene prendas registradas
+        return f"Taller sin categoría{donde}" if not maquinas else f"Taller con {maquinas}{donde}"
 
     @property
     def dimensiones(self):

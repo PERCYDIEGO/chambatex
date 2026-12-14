@@ -113,3 +113,24 @@ class OficiosEscasos14DiasTests(TestCase):
         self.assertIn(muestrista.pk, ids)
         self.assertIn(rectista.pk, ids)
         self.assertNotIn(muy_viejo.pk, ids)
+
+
+class PalabrasSabeTests(TestCase):
+    """13-12-2026: cada oficio de «Busco trabajo» filtra por sus palabras, no por letras sueltas."""
+
+    def test_claves_reales_y_tuplas(self):
+        from avisos.filtros import PALABRAS_SABE
+        from directorio.models import Especialidad
+        for slug, palabras in PALABRAS_SABE.items():
+            self.assertIsInstance(palabras, tuple, slug)
+            self.assertTrue(Especialidad.objects.filter(slug=slug).exists(), slug)
+
+    def test_planchador_no_trae_a_todos(self):
+        ahora = timezone.now()
+        for t in ("Busco trabajo de planchador", "Busco trabajo de rectista"):
+            p = Perfil.objects.create(tipo=Tipo.MAQUINISTA, nombre="Sin oficio", origen=Perfil.Origen.IMPORTADO)
+            Aviso.objects.create(tipo=Aviso.Tipo.TRABAJO, origen=Aviso.Origen.IMPORTADO, perfil=p, titulo=t, detalle=t,
+                                 creado=ahora, vence=ahora + timedelta(days=14), estado=Aviso.Estado.ACTIVO)
+        r = self.client.get("/avisos/?tipo=trabajo&sabe=planchador")
+        self.assertContains(r, "Busco trabajo de planchador")
+        self.assertNotContains(r, "Busco trabajo de rectista")

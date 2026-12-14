@@ -45,6 +45,21 @@ TODOS = ["zona", "fecha"]
 # Percy 07-12-2026 («¿nadie busca ayudante o habilitador?»): oficios que se piden sin nombrar máquina. El taller los
 # tiene en busca_personal, pero solo cuentan los avisos que los NOMBRAN (si no, salen todos los avisos del taller).
 PALABRAS_OFICIO = {"ayudante-de-costura": ("habilit", "ayudant"), "muestrista": ("muestrist",)}
+# Percy 12-12-2026: oficios que ofrecen los maquinistas (tipo TRABAJO) - muchos avisos importados no tienen perfil
+# así que buscamos en el texto del aviso: rectista, remallador, muestrista, habilitador, overlock, planchador, corte...
+# 13-12-2026: las claves son slugs reales de Especialidad (si no, salían opciones repetidas o con el slug a la vista) y
+# siempre tuplas: ("planchad") sin coma es un texto, se recorre letra por letra y el filtro traía todos los avisos.
+PALABRAS_SABE = {
+    "rectista": ("rectist", " recta"),
+    "remalladora": ("remallad", "overlock"),
+    "muestrista": ("muestrist",),
+    "ayudante-de-costura": ("habilitad", "ayudant"),
+    "planchador": ("planchad",),
+    "cortador": ("cortador",),
+    "bordador": ("bordador",),
+    "control-de-calidad": ("control de calidad",),
+    "encargado-de-taller": ("encargad", "jefe de taller"),
+}
 
 
 def _q_texto(slug):
@@ -59,6 +74,17 @@ def _q_oficio(valores):
     q = Q()
     for v in valores:
         q |= _q_texto(v) if v in PALABRAS_OFICIO else Q(perfil__busca_personal__slug=v)
+    return q
+
+
+def _q_sabe(valores):
+    """Oficios que ofrece maquinista (tipo TRABAJO): muchos avisos importados no tienen perfil,
+    así que buscamos en el texto del aviso igual que PALABRAS_OFICIO."""
+    q = Q()
+    for v in valores:
+        q |= Q(perfil__especialidad__slug=v) | Q(perfil__otros_oficios__slug=v)
+        for palabra in PALABRAS_SABE.get(v, ()):
+            q |= Q(titulo__icontains=palabra) | Q(detalle__icontains=palabra)
     return q
 VISIBLES = 6  # opciones a la vista por grupo; el resto tras «Ver más» (mismo panel del Directorio)
 
@@ -139,8 +165,8 @@ def _filtrar(qs, clave, valores):
         return qs.filter(Q(tipo_maquina__slug__in=padres) | Q(tipo_maquina__padre__slug__in=padres) | Q(tipo_maquina__slug__in=solos))
     if clave == "oficio":
         return qs.filter(_q_oficio(valores)).distinct()
-    if clave == "sabe":  # oficio principal u otro oficio que también hace
-        return qs.filter(Q(perfil__especialidad__slug__in=valores) | Q(perfil__otros_oficios__slug__in=valores)).distinct()
+    if clave == "sabe":  # oficio principal u otro oficio que también hace; busca también en texto (avisos importados sin perfil)
+        return qs.filter(_q_sabe(valores)).distinct()
     if clave == "marca":
         q = Q()
         for v in valores:
@@ -273,7 +299,17 @@ def grupos(base, get, tipo):
             for oficios in por_aviso.values():
                 for o in oficios:
                     cuenta[o] = cuenta.get(o, 0) + 1
+            # Percy 12-12-2026: los avisos importados de maquinistas (TRABAJO) casi no tienen perfil: contar también
+            # por el texto del aviso (rectista, remallador, muestrista...). Un aviso sin perfil solo cuenta en el
+            # oficio que nombra; uno con perfil sigue contando en el suyo (no se duplica).
+            slugs_sabe = set(PALABRAS_SABE) | set(cuenta) | set(activos)
+            for slug in slugs_sabe:
+                n = qs.filter(_q_sabe([slug])).distinct().count()
+                if n:
+                    cuenta[slug] = n
             nombres = dict(Especialidad.objects.filter(slug__in=list(cuenta) + list(activos)).values_list("slug", "nombre"))
+            for v in activos:  # un oficio filtrado que no salió sigue visible con 0
+                nombres.setdefault(v, v.replace("-", " ").capitalize())
         else:
             filas = (qs.exclude(**{campo: ""}).exclude(**{f"{campo}__isnull": True}).values(campo)
                      .annotate(n=Count("id", distinct=True)))

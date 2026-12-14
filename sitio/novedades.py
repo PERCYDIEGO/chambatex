@@ -90,7 +90,8 @@ def _seccion(clave, titulo, icono, items, url_todos, texto_todos, vacio, nota=""
     for i in items:
         i.setdefault("nuevo", True)  # 14-12-2026: sin esto la página ponía «Reciente» a todas las chambas nuevas
     # La campanita (contar) solo suma items "nuevos"; los fallback (nuevo=False) se muestran pero no cuentan.
-    n_nuevos = sum(1 for i in items if i.get("nuevo", True))
+    # Tampoco los generales («se necesita personal»): se ven al final, pero no son de su oficio.
+    n_nuevos = sum(1 for i in items if i.get("nuevo", True) and not i.get("general"))
     return {"clave": clave, "titulo": titulo, "icono": icono, "n": n_nuevos, "items": items[:MAX_ITEMS],
             "url_todos": url_todos, "texto_todos": texto_todos, "vacio": vacio, "nota": nota, "con_filtro": con_filtro}
 
@@ -112,7 +113,7 @@ def _nota_cupo(usuario):
     return "Ya usaste tus contactos gratis de esta semana. Con el plan Ilimitado les escribes a todos hoy."
 
 
-def _pedidos_clientes(desde, perfil, usuario=None):
+def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
     from avisos.models import PedidoVisto
     from . import recomendar
     prendas = list(perfil.prendas.all()) if perfil else []
@@ -131,7 +132,7 @@ def _pedidos_clientes(desde, perfil, usuario=None):
         items = [item(p, True) for p in PedidoVisto.contactables().filter(publicado__gt=desde).order_by("-publicado")[:200]
                  if _coincide(p.prendas, raices)]
     # 2. Respaldo para que la página no quede vacía: primero los de sus prendas que ya vio; si no hay, los recientes.
-    respaldo = not items
+    respaldo = con_respaldo and not items
     de_lo_suyo = False
     if respaldo:
         recientes = list(PedidoVisto.contactables().order_by("-publicado")[:200])
@@ -157,9 +158,10 @@ def _pedidos_clientes(desde, perfil, usuario=None):
                     nota=nota, con_filtro=bool(raices))
 
 
-def chambas_para(oficios, desde, zona=None, raices=(), excluir_autor=None):
+def chambas_para(oficios, desde, zona=None, raices=(), excluir_autor=None, generales=False):
     """Avisos «busco personal» de esos oficios, sin repetidos y con lo más útil primero. Lo usan «Para ti» y el resumen
-    diario de «Alerta al toque» (avisos/alertas.py). Sin oficios devuelve todos."""
+    diario de «Alerta al toque» (avisos/alertas.py). Sin oficios devuelve todos.
+    generales=True suma, más abajo, los que buscan gente sin decir el oficio («se necesita maquinistas»)."""
     from avisos.models import Aviso
 
     from . import recomendar
@@ -169,23 +171,37 @@ def chambas_para(oficios, desde, zona=None, raices=(), excluir_autor=None):
         qs = qs.exclude(autor=excluir_autor)
     items, extra = [], recomendar.patrones_de(oficios)
     for a in recomendar.sin_repetidos(qs[:500]):
-        if oficios and not (recomendar.oficios_de_aviso(a, extra) & oficios):
-            continue
+        general = False
+        if oficios:
+            de_aviso = recomendar.oficios_de_aviso(a, extra)
+            general = generales and not de_aviso and recomendar.es_generico(a)
+            if not (de_aviso & oficios or general):
+                continue
         z = recomendar.zona_de(a)
         cerca = recomendar.cercania(z, zona)
         prenda = bool(raices) and _coincide(f"{a.titulo} {a.detalle}", raices)
         items.append({"titulo": a.titulo, "sub": f"{a.pago + ' · ' if a.pago else ''}{_sub_zona(cerca, z)}", "cuando": a.creado,
-                      "url": f"/avisos/{a.pk}/", "puntos": recomendar.puntos(cerca, prenda, a.creado)})
+                      "url": f"/avisos/{a.pk}/", "general": general,
+                      "puntos": recomendar.puntos(cerca, prenda, a.creado) - (4 if general else 0)})
     return recomendar.ordenar(items)
 
 
-def _chambas(desde, perfil, usuario=None):
+def _chambas(desde, perfil, usuario=None, con_respaldo=True):
     from . import recomendar
     mis = recomendar.oficios_de_perfil(perfil)
     raices = _raices([p.nombre for p in perfil.prendas.all()]) if perfil else set()
-    items = chambas_para(mis, desde, perfil.zona if perfil else None, raices, usuario)
+    zona = perfil.zona if perfil else None
+    items = chambas_para(mis, desde, zona, raices, usuario, generales=True)
+    respaldo = con_respaldo and not items
+    if respaldo:  # ya vio todo: antes la segunda visita salía vacía. No cuentan para la campanita.
+        semana = timezone.now() - timedelta(days=DIAS_MAX)
+        items = [{**i, "nuevo": False} for i in chambas_para(mis, semana, zona, raices, usuario, generales=True)[:15]]
     oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else ""
-    nota = "" if mis or not items else "Todavía no sabemos tu oficio: estas son chambas de todo tipo."
+    nota = ""
+    if items and not mis:
+        nota = "Todavía no sabemos tu oficio: estas son chambas de todo tipo."
+    elif items and respaldo:
+        nota = "No hay chambas nuevas desde tu última visita. Estas son las de la semana."
     return _seccion("chambas", f"Talleres que buscan {oficio or 'personal'}", "ph-hand-waving", items,
                     "/avisos/?tipo=personal", "Ver todas las chambas",
                     "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis))
@@ -211,9 +227,9 @@ def _compradores(desde):
 def _ofertas_taller(desde):
     from avisos.models import Aviso
     from . import recomendar
-    avisos = recomendar.sin_repetidos(
+    avisos = recomendar.sin_repetidos(llave=lambda a: recomendar.plano(a.titulo), avisos=[
         a for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=desde).select_related("zona", "perfil")
-        .prefetch_related("perfil__busca_personal").order_by("-creado")[:150] if recomendar.es_servicio(a))
+        .order_by("-creado")[:150] if recomendar.es_servicio(a)])
     items = [{"titulo": a.titulo, "sub": a.zona.nombre if a.zona_id else "Lima", "cuando": a.creado, "url": f"/avisos/{a.pk}/"}
              for a in avisos[:60]]
     return _seccion("ofertas", "Talleres y servicios que se ofrecen", "ph-storefront", items, "/talleres/",
@@ -276,16 +292,17 @@ def _confianza(usuario, perfil):
     return sec
 
 
-def secciones(usuario, desde=None):
+def secciones(usuario, desde=None, con_respaldo=True):
+    """con_respaldo=False: solo lo nuevo (la campanita se calcula en cualquier página y no necesita lo ya visto)."""
     if not usuario.is_authenticated:
         return []
     desde = desde or desde_para(usuario)
     perfil = perfil_de(usuario)
     rol = usuario.rol
     if rol in ("taller", "proveedor"):
-        salida = [_pedidos_clientes(desde, perfil, usuario)]
+        salida = [_pedidos_clientes(desde, perfil, usuario, con_respaldo)]
     elif rol == "maquinista":
-        salida = [_chambas(desde, perfil, usuario)]
+        salida = [_chambas(desde, perfil, usuario, con_respaldo)]
     elif rol in ("tienda", "particular"):
         salida = [_compradores(desde)]
     else:
@@ -299,7 +316,7 @@ def secciones(usuario, desde=None):
 
 def contar(usuario, desde=None):
     """Total de novedades (para la campanita y para el aviso al celular)."""
-    return sum(s["n"] for s in secciones(usuario, desde))
+    return sum(s["n"] for s in secciones(usuario, desde, con_respaldo=False))
 
 
 def contar_cache(usuario):

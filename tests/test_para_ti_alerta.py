@@ -35,6 +35,12 @@ class OficioDelTextoTests(SimpleTestCase):
             ("Para todos los que quieran trabajar", set()),  # «todos» no es «todista»
             ("Taller busca personal en San Martín de Porres", set()),
             ("correcta presentación", set()),
+            ("Costureras con experiencia en remalladora", {"remalladora"}),
+            ("Costureros (as) remalladores", {"remalladora"}),
+            ("Busco remayadora", {"remalladora"}),
+            ("Calle recta 120 busco planchador", {"planchador"}),
+            ("Ayudante de estampado", set()),
+            ("Se necesita maquinistas con experiencia en polos", set()),
         ]:
             self.assertEqual(recomendar.oficios_de_texto(texto), esperado, texto)
 
@@ -42,7 +48,9 @@ class OficioDelTextoTests(SimpleTestCase):
         for t in ("En venta recta comodo 550 soles", "SE VENDE MÁQUINA BORDADORA", "BUSCO EMPLEO DE MEDIO TIEMPO",
                   "Máquina de coser Singer 316", "Algún taller libre en Gamarra para camisas"):
             self.assertFalse(recomendar.es_servicio(mock.Mock(titulo=t)), t)
-        for t in ("Realizo servicio de ojal y botón", "Técnico en bordadoras computarizadas", "Taller disponible en santa Anita"):
+        for t in ("Realizo servicio de ojal y botón", "Técnico en bordadoras computarizadas", "Taller disponible en santa Anita",
+                  "Servicio de costura con máquina recta y remalladora", "Taller con máquinas industriales ofrece servicio",
+                  "Mantenimiento de máquinas de coser", "Servicio de bordado, se busca clientes"):
             self.assertTrue(recomendar.es_servicio(mock.Mock(titulo=t)), t)
 
 
@@ -89,6 +97,15 @@ class FiltroTests(Base):
         self.client.force_login(self.m)
         self.assertContains(self.client.get("/para-ti/"), "Comas (tu zona)")
 
+    def test_los_generales_se_ven_al_final_y_no_cuentan(self):
+        self.aviso("Se necesita maquinistas con experiencia", self.comas, 1)
+        self.aviso("Busco remalladora", self.ves, 5)
+        self.aviso("Busco cortador", self.comas, 1)
+        s = novedades.secciones(self.m)[0]
+        self.assertEqual([i["titulo"] for i in s["items"]], ["Busco remalladora", "Se necesita maquinistas con experiencia"])
+        self.assertEqual(s["n"], 1)
+        self.assertEqual(len(alertas.chambas_de("Remalladora", timezone.now() - timedelta(days=1))), 1)  # lo pagado: solo su oficio
+
     def test_no_repite_el_mismo_aviso(self):
         t = self.taller(1)
         self.aviso("Busco remalladora", perfil=t, horas=1)
@@ -102,6 +119,15 @@ class FiltroTests(Base):
         r = self.client.get("/para-ti/")
         self.assertContains(r, "Busco remalladora")
         self.assertNotContains(r, "nov-badge-ant")
+
+    def test_la_segunda_visita_no_sale_vacia(self):
+        self.aviso("Busco remalladora")
+        self.client.force_login(self.m)
+        self.client.get("/para-ti/")
+        r = self.client.get("/para-ti/")
+        self.assertContains(r, "Busco remalladora")
+        self.assertContains(r, "Estas son las de la semana")
+        self.assertEqual(novedades.secciones(self.m)[0]["n"], 0)  # la campanita no las vuelve a contar
 
     def test_ficha_del_mismo_tipo_que_su_rol(self):
         Perfil.objects.filter(pk=self.perfil.pk).delete()
@@ -139,7 +165,11 @@ class LoMioTests(Base):
         self.perfil.refresh_from_db()
         self.assertEqual(self.perfil.especialidad, self.remalle)
         self.assertEqual(list(self.perfil.otros_oficios.all()), [self.recta])
-        self.client.post("/para-ti/lo-mio/", {})
+        self.client.post("/para-ti/lo-mio/", {"op": [self.recta.pk, self.remalle.pk], "principal": self.recta.pk})
+        self.perfil.refresh_from_db()
+        self.assertEqual(self.perfil.especialidad, self.recta)
+        self.client.post("/para-ti/lo-mio/", {"op": [self.remalle.pk]})
+        self.assertContains(self.client.post("/para-ti/lo-mio/", {}, follow=True), "Marca al menos una opción.")
         self.perfil.refresh_from_db()
         self.assertEqual(self.perfil.especialidad, self.remalle)
 
@@ -163,6 +193,13 @@ class AlertaTests(Base):
         p = Pago.objects.create(usuario=usuario or self.m, plan=self.plan, monto=5, captura="pagos/x.webp")
         return servicios.aprobar_pago(p)
 
+    def test_el_numero_prende_y_apaga_el_plan(self):
+        self.assertFalse(self.plan.activo)  # así la web anterior no lo vende mientras se publica la nueva
+        for numero, activo in (("999888777", True), ("", False)):
+            self.abrir(numero)
+            self.plan.refresh_from_db()
+            self.assertEqual(self.plan.activo, activo)
+
     def test_sin_numero_no_se_vende_solo_se_anota(self):
         self.client.force_login(self.m)
         r = self.client.get("/para-ti/")
@@ -174,14 +211,24 @@ class AlertaTests(Base):
     def test_con_numero_se_vende_solo_al_maquinista_con_oficio(self):
         self.abrir()
         self.client.force_login(self.m)
-        self.assertContains(self.client.get("/para-ti/"), "Activar por S/ 5.00")
+        r = self.client.get("/para-ti/")
+        self.assertNotContains(r, "Activar por")  # de su oficio no salió nada esta semana: no se cobra
+        self.assertRedirects(self.client.get("/avisos/planes/alerta-al-toque/pagar/"), "/para-ti/")
+        self.aviso("Busco remalladora")
+        r = self.client.get("/para-ti/")
+        self.assertContains(r, "Activar por S/ 5.00")
+        self.assertContains(r, "Tienes que guardar nuestro número")
         r = self.client.get("/avisos/planes/alerta-al-toque/pagar/")
-        self.assertContains(r, "1 resumen al día por WhatsApp")
+        self.assertContains(r, "las chambas de Remalladora")
+        self.assertContains(r, "Guarda nuestro número")
         self.assertNotContains(r, "0 avisos")
+        Usuario.objects.filter(pk=self.m.pk).update(celular_verificado=False)
+        self.assertIn("verificar", self.client.get("/avisos/planes/alerta-al-toque/pagar/")["Location"])
+        Usuario.objects.filter(pk=self.m.pk).update(celular_verificado=True)
         self.assertContains(self.client.get("/avisos/planes/"), "Alerta al toque")
         Perfil.objects.filter(pk=self.perfil.pk).update(especialidad=None)
         self.assertRedirects(self.client.get("/avisos/planes/alerta-al-toque/pagar/"), "/para-ti/")
-        t = Usuario.objects.create_user("955300009", "Taller", rol="taller")
+        t = Usuario.objects.create_user("955300009", "Taller", rol="taller", celular_verificado=True)
         self.client.force_login(t)
         self.assertNotContains(self.client.get("/avisos/planes/"), "Alerta al toque")
         self.assertRedirects(self.client.get("/avisos/planes/alerta-al-toque/pagar/"), "/para-ti/")
@@ -207,6 +254,8 @@ class AlertaTests(Base):
         self.assertContains(r, "999 888 777")
         self.assertContains(r, "Activa hasta el")
         self.assertNotContains(r, "Renovar por")
+        self.assertIn("+51999888777", self.client.get("/para-ti/chambatex.vcf").content.decode())
+        self.aviso("Busco remalladora")
         Suscripcion.objects.update(vence=timezone.now() + timedelta(days=2))
         self.assertContains(self.client.get("/para-ti/"), "Renovar por S/ 5.00")
 
@@ -228,7 +277,7 @@ class AlertaTests(Base):
         self.assertEqual(enviar.call_count, 2)  # cabecera + lista de remalladoras
         cabecera, lista = (c[0][0] for c in enviar.call_args_list)
         self.assertIn("Remalladora: 1 persona(s), 1 chamba(s)", cabecera)
-        self.assertIn("Agregar a las listas: 1", cabecera)
+        self.assertIn("Agregar a su lista: 1", cabecera)
         self.assertIn("Busco remalladora en taller (Comas)", lista)
         self.assertNotIn("rectista", lista)
         self.assertNotIn("955300001", cabecera + lista)
@@ -238,4 +287,52 @@ class AlertaTests(Base):
         self.pagar()
         self.client.force_login(Usuario.objects.create_superuser("955300010", "Equipo", password="x-clave-larga-1"))
         r = self.client.get(f"/{settings.ADMIN_RUTA}/avisos/suscripcion/?plan__codigo=alerta-al-toque")
-        self.assertContains(r, "Remalladora · 955300001")
+        self.assertContains(r, "AGREGAR a Remalladora · 955300001")
+
+    def accion(self, nombre, *subs):
+        from django.conf import settings
+        self.client.force_login(Usuario.objects.filter(is_superuser=True).first()
+                                or Usuario.objects.create_superuser("955300010", "Equipo", password="x-clave-larga-1"))
+        self.client.post(f"/{settings.ADMIN_RUTA}/avisos/suscripcion/", {"action": nombre, "_selected_action": [s.pk for s in subs]})
+
+    def test_listas_agregar_cambiar_renovar_baja_y_sacar(self):
+        s1 = self.pagar()
+        self.assertEqual(alertas.tareas()["agregar"], 1)
+        self.accion("ya_agregado", s1)
+        self.assertEqual(alertas.tareas()["agregar"], 0)
+        # renovó: hereda la lista, y cuando vence el plan viejo NADIE dice que lo saquen
+        s2 = self.pagar()
+        self.assertEqual(s2.lista, "Remalladora")
+        Suscripcion.objects.filter(pk=s1.pk).update(vence=timezone.now() - timedelta(days=1))
+        self.assertEqual({k: v for k, v in alertas.tareas().items() if v}, {})
+        # cambió de oficio principal
+        Perfil.objects.filter(pk=self.perfil.pk).update(especialidad=self.recta)
+        self.assertEqual(alertas.tareas()["cambiar"], 1)
+        # dejó de ser maquinista: se avisa, no se esconde
+        Usuario.objects.filter(pk=self.m.pk).update(rol="taller")
+        self.assertEqual(alertas.tareas()["revisar"], 1)
+        Usuario.objects.filter(pk=self.m.pk).update(rol="maquinista")
+        self.accion("pidio_baja", s2)
+        self.assertEqual(alertas.tareas()["sacar"], 1)
+        self.assertEqual(alertas.resumen(timezone.now() - timedelta(days=1)), {})
+        self.accion("ya_sacado", s2)
+        self.assertEqual(alertas.tareas()["sacar"], 0)
+
+    def test_pago_rechazado_se_ve_en_para_ti(self):
+        self.abrir()
+        p = Pago.objects.create(usuario=self.m, plan=self.plan, monto=5, captura="pagos/x.webp")
+        servicios.rechazar_pago(p)
+        self.client.force_login(self.m)
+        self.assertContains(self.client.get("/para-ti/"), "no pagues otra vez")
+
+    def test_si_telegram_falla_el_comando_falla_y_reintenta(self):
+        import tempfile
+        from pathlib import Path
+
+        from django.core.management.base import CommandError
+        self.pagar()
+        with tempfile.TemporaryDirectory() as d, self.settings(BASE_DIR=Path(d)), \
+                mock.patch("sitio.notificaciones.avisar_telegram", return_value=False):
+            with self.assertRaises(CommandError):
+                call_command("resumen_alertas", "--forzar", stdout=io.StringIO())
+            self.assertFalse((Path(d) / "datos" / "resumen_alertas.txt").exists())

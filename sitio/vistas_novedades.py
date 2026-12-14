@@ -27,8 +27,8 @@ def para_ti(request):
     perfil = novedades.perfil_de(request.user)
     from avisos import alertas
     respuesta = render(request, "sitio/para_ti.html", {
-        "lo_mio": lo_mio(request.user, perfil),
-        "alerta": alertas.estado(request.user, perfil) if request.user.rol == "maquinista" else None,
+        "lo_mio": lo_mio(request.user, perfil), "lo_mio_error": request.GET.get("lo_mio") == "vacio",
+        "alerta": alertas.estado(request.user, perfil),
         "secciones": secciones, "total": sum(s["n"] for s in secciones), "desde": desde,
         "ficha": novedades.mi_ficha_semana(perfil) if request.user.tiene_ficha_propia else None,
         "vapid_publico": settings.VAPID_PUBLICO, "push_beneficio": novedades.beneficio_push(request.user),
@@ -54,7 +54,8 @@ def lo_mio(usuario, perfil):
     else:
         modelo, marcadas = Prenda, set(perfil.prendas.values_list("pk", flat=True))
         pregunta, ayuda = "¿Qué prendas haces?", "Marca todas las que confeccionas."
-    return {"pregunta": pregunta, "ayuda": ayuda, "vacio": not marcadas,
+    return {"pregunta": pregunta, "ayuda": ayuda, "vacio": not marcadas, "principal": perfil.especialidad_id,
+            "elige_principal": perfil.tipo == "maquinista",
             "opciones": [{"pk": o.pk, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]}
 
 
@@ -72,11 +73,14 @@ def guardar_lo_mio(request):
     validos = {str(o["pk"]): o["pk"] for o in datos["opciones"]}
     elegidos = [validos[v] for v in dict.fromkeys(request.POST.getlist("op")) if v in validos]
     if not elegidos:
-        messages.error(request, "Marca al menos una opción.")
-        return redirect("para_ti")
+        return redirect(f"{reverse('para_ti')}?lo_mio=vacio#lo-mio")
     if perfil.tipo == "maquinista":
-        if perfil.especialidad_id not in elegidos:  # el principal se conserva si sigue marcado
-            perfil.especialidad = Especialidad.objects.get(pk=elegidos[0])
+        principal = validos.get(request.POST.get("principal", ""))
+        if principal and principal not in elegidos:
+            elegidos.append(principal)
+        principal = principal or (perfil.especialidad_id if perfil.especialidad_id in elegidos else elegidos[0])
+        if perfil.especialidad_id != principal:
+            perfil.especialidad = Especialidad.objects.get(pk=principal)
             perfil.save(update_fields=["especialidad"])
         perfil.otros_oficios.set([pk for pk in elegidos if pk != perfil.especialidad_id])
     else:
@@ -152,6 +156,19 @@ def avisos_whatsapp(request):
     Novedad.objects.update_or_create(usuario=request.user, defaults={"whatsapp_si": timezone.now() if si else None})
     messages.success(request, "Listo: te avisaremos por WhatsApp." if si else "Listo: ya no te avisaremos por WhatsApp.")
     return redirect(reverse("para_ti") + "#avisos-whatsapp")
+
+
+@login_required
+def contacto_alertas(request):
+    """Tarjeta de contacto del número que manda los resúmenes: sin guardarlo, la lista de difusión no llega."""
+    from avisos.alertas import numero_alertas
+    numero = numero_alertas()
+    if not numero:
+        return redirect("para_ti")
+    r = HttpResponse(f"BEGIN:VCARD\r\nVERSION:3.0\r\nN:;ChambaTex;;;\r\nFN:ChambaTex\r\nTEL;TYPE=CELL:+51{numero}\r\nEND:VCARD\r\n",
+                     content_type="text/vcard; charset=utf-8")
+    r["Content-Disposition"] = 'attachment; filename="ChambaTex.vcf"'
+    return r
 
 
 def service_worker(request):

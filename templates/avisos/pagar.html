@@ -28,7 +28,7 @@
 </style>
 <div class="form-page pago-page">
   <a class="back" href="{% if es_alerta %}{% url 'para_ti' %}{% else %}{% url 'avisos:planes' %}{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a {% if es_alerta %}Para ti{% else %}planes{% endif %}</a>
-  <div class="page-head den-cab den-cab-mini"><h1>Pagar {{ plan.nombre }}</h1><p>{% if es_alerta %}1 resumen al día por WhatsApp con las chambas de tu oficio · {% elif plan.avisos is None %}Avisos sin límite · {% else %}{{ plan.avisos }} avisos · {% endif %}{{ plan.dias }} días · pago único, no se renueva</p></div>
+  <div class="page-head den-cab den-cab-mini"><h1>Pagar {{ plan.nombre }}</h1><p>{% if es_alerta %}1 resumen al día por WhatsApp con las chambas de {{ alerta.oficio }}, los días que haya nuevas · {% elif plan.avisos is None %}Avisos sin límite · {% else %}{{ plan.avisos }} avisos · {% endif %}{{ plan.dias }} días · pago único, no se renueva</p></div>
 
   {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr or qr_yape_repo %}
   <div class="pago-layout">
@@ -36,7 +36,8 @@
       <ol class="pasos">
         <li><b>Paga exactamente {{ plan.precio|soles }}</b> desde Yape o Plin. Copia el número en tu celular; si pagas desde otra pantalla, escanea el QR.{% if sitio.pago_titular %} En la app verás a <b>{{ sitio.pago_titular }}</b> como titular.{% endif %}</li>
         <li><b>Guarda la captura</b> donde salgan el monto, la fecha y el número de operación.</li>
-        <li><b>Sube la captura aquí.</b> Revisamos el pago de {{ sitio.horario_activacion }} y activamos tu plan. Verás el estado en la confirmación y en «Mi plan».</li>
+        <li><b>Sube la captura aquí.</b> Revisamos el pago de {{ sitio.horario_activacion }} y activamos tu plan. Verás el estado en la confirmación y en «{% if es_alerta %}Para ti{% else %}Planes{% endif %}».</li>
+        {% if es_alerta %}<li><b>Guarda nuestro número</b> {{ alerta.numero|celular }} en tus contactos. Si no lo guardas, WhatsApp no te entrega los resúmenes. Los avisos del celular los activas en «Para ti».</li>{% endif %}
       </ol>
 
       <div class="yape pago-qr">

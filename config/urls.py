@@ -34,6 +34,7 @@ urlpatterns = [
     path("armado/", include("armado.urls")),
     path("para-ti/", vistas_novedades.para_ti, name="para_ti"),
     path("para-ti/lo-mio/", vistas_novedades.guardar_lo_mio, name="para_ti_lo_mio"),
+    path("para-ti/chambatex.vcf", vistas_novedades.contacto_alertas, name="contacto_alertas"),
     path("avisos-celular/activar/", vistas_novedades.push_suscribir, name="push_suscribir"),
     path("avisos-celular/quitar/", vistas_novedades.push_quitar, name="push_quitar"),
     path("avisos-whatsapp/", vistas_novedades.avisos_whatsapp, name="avisos_whatsapp"),

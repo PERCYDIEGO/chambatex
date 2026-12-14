@@ -63,6 +63,8 @@ class Configuracion(models.Model):
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
+        from avisos.alertas import prender_plan
+        prender_plan(bool(self.whatsapp_alertas))  # sin número no se puede cumplir: no se vende
         cache.delete("sitio:config")
 
     @classmethod

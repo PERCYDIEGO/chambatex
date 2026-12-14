@@ -74,13 +74,41 @@ class SuscripcionAdmin(admin.ModelAdmin):
     def lookup_allowed(self, lookup, value, request=None):  # enlace del resumen diario: ?plan__codigo=alerta-al-toque
         return lookup == "plan__codigo" or super().lookup_allowed(lookup, value, request)
 
+    actions = ["ya_agregado", "ya_sacado", "pidio_baja"]
+
     @admin.display(description="Lista de WhatsApp")
     def lista_difusion(self, obj):
-        from .alertas import PLAN_ALERTA, lista_de
-        if obj.plan.codigo != PLAN_ALERTA:
+        from . import alertas
+        if obj.plan.codigo != alertas.PLAN_ALERTA:
             return "—"
-        vencido = not obj.vence or obj.vence <= timezone.now()
-        return f"{lista_de(obj.usuario)} · {obj.usuario.celular}" + (" (vencido: sácalo)" if vencido else "")
+        s = alertas.personas().get(obj.usuario_id)
+        if s is None or s.pk != obj.pk:
+            return "Renovó: mira su plan más nuevo"
+        hacer = {"agregar": f"AGREGAR a {s.oficio}", "cambiar": f"CAMBIAR de {s.lista} a {s.oficio}", "sacar": f"SACAR de {s.lista}",
+                 "revisar": "REVISAR: pagó y no tiene oficio"}.get(s.tarea, f"En {s.lista}" if s.lista else "Fuera de las listas")
+        return f"{hacer} · {obj.usuario.celular}"
+
+    @staticmethod
+    def _de_alerta(qs):
+        from . import alertas
+        ultimas = alertas.personas()
+        return [ultimas[o.usuario_id] for o in qs.filter(plan__codigo=alertas.PLAN_ALERTA) if ultimas[o.usuario_id].pk == o.pk]
+
+    @admin.action(description="Alerta: ya lo puse en la lista de su oficio")
+    def ya_agregado(self, request, qs):
+        n = sum(Suscripcion.objects.filter(pk=s.pk).update(lista=s.oficio) for s in self._de_alerta(qs) if s.sigue and s.oficio)
+        self.message_user(request, f"{n} en su lista.", messages.SUCCESS)
+
+    @admin.action(description="Alerta: ya lo saqué de la lista")
+    def ya_sacado(self, request, qs):
+        n = sum(Suscripcion.objects.filter(usuario_id=s.usuario_id, plan_id=s.plan_id).update(lista="") and 1
+                for s in self._de_alerta(qs) if not s.sigue)
+        self.message_user(request, f"{n} fuera de las listas.", messages.SUCCESS)
+
+    @admin.action(description="Alerta: respondió BAJA")
+    def pidio_baja(self, request, qs):
+        n = sum(Suscripcion.objects.filter(pk=s.pk).update(baja=timezone.now()) for s in self._de_alerta(qs))
+        self.message_user(request, f"{n} con BAJA. Sácalo de la lista de WhatsApp.", messages.WARNING)
 
 
 @admin.register(Aviso)

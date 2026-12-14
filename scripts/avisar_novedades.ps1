@@ -14,6 +14,15 @@ $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSW
 $env:PYTHONUTF8 = "1"
 # Avisos por WhatsApp (Meta): si .env.nube tiene WHATSAPP_TOKEN, WHATSAPP_PHONE_ID y WHATSAPP_PLANTILLA_NOVEDADES
 foreach ($k in @("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_PLANTILLA_NOVEDADES")) { if ($cfg[$k]) { Set-Item -Path "Env:$k" -Value $cfg[$k] } }
+# 14-12-2026: el resumen de «Alerta al toque» sale por Telegram; el token vive en telegram_bot\.env (no en .env)
+$env:SITIO_URL = "https://www.chambatex.pe"
+$telegramEnv = Join-Path $raiz "telegram_bot\.env"
+if (Test-Path $telegramEnv) {
+    Get-Content $telegramEnv | Where-Object { $_ -match "^TELEGRAM_TOKEN=|^OWNER_ID=" } | ForEach-Object {
+        $k, $v = $_ -split "=", 2
+        Set-Item -Path $(if ($k -eq "OWNER_ID") { "Env:TELEGRAM_CHAT_ID" } else { "Env:$k" }) -Value $v.Trim().Trim('"').Trim("'")
+    }
+}
 Set-Location $raiz
 try {
     $salida = & $py manage.py novedades enviar 2>&1 | Select-Object -Last 1
@@ -22,5 +31,5 @@ try {
     $salida = & $py manage.py resumen_alertas 2>&1 | Select-Object -Last 1
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $salida" | Add-Content -Path $log -Encoding utf8
 } finally {
-    Remove-Item Env:DATABASE_URL, Env:WHATSAPP_TOKEN, Env:WHATSAPP_PHONE_ID, Env:WHATSAPP_PLANTILLA_NOVEDADES -ErrorAction SilentlyContinue
+    Remove-Item Env:DATABASE_URL, Env:WHATSAPP_TOKEN, Env:WHATSAPP_PHONE_ID, Env:WHATSAPP_PLANTILLA_NOVEDADES, Env:TELEGRAM_TOKEN, Env:TELEGRAM_CHAT_ID, Env:SITIO_URL -ErrorAction SilentlyContinue
 }

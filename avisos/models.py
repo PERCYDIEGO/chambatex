@@ -56,6 +56,9 @@ class Suscripcion(models.Model):
     avisos_restantes = models.PositiveIntegerField(null=True, blank=True, help_text="Vacío = sin límite")
     vence = models.DateTimeField(null=True, blank=True)
     es_prueba = models.BooleanField("prueba gratis", default=False, db_default=False)
+    # «Alerta al toque» (council 14-12-2026): en qué lista de WhatsApp lo puso el equipo de verdad, y si pidió BAJA
+    lista = models.CharField("está en la lista de", max_length=60, blank=True, default="", db_default="")
+    baja = models.DateTimeField("pidió BAJA", null=True, blank=True)
     creado = models.DateTimeField(default=timezone.now)
 
     class Meta:

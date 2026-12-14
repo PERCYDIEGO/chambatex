@@ -1,28 +1,35 @@
-{% load chambatex %}{# «Alerta al toque» del maquinista (Percy 14-12-2026): activa · pago en revisión · en venta · anotarse #}
+{% load chambatex %}{# «Alerta al toque» del maquinista (Percy 14-12-2026): activa · en revisión · en venta · anotarse #}
 {% if alerta.vigente %}
 <p class="estado-chip ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Activa hasta el {{ alerta.vigente.vence|date:"d/m/Y" }}</p>
-<p class="small">Te llega 1 resumen al día con las chambas de tu oficio al celular terminado en {{ celular_fin }}.</p>
-{% if alerta.numero %}<p class="small"><b>Guarda el {{ alerta.numero|celular }} en tus contactos</b> como «ChambaTex». Si no lo guardas, WhatsApp no te entrega los resúmenes.</p>{% endif %}
+{% if alerta.oficio %}<p class="small">Te llega 1 resumen al día con las chambas de <b>{{ alerta.oficio }}</b>, los días que haya nuevas, al celular terminado en {{ celular_fin }}.</p>
+{% else %}<p class="small"><b>Falta tu oficio</b> para poder mandarte tus chambas. <a href="{% if lo_mio %}#lo-mio{% else %}{% url 'directorio:mi_ficha' %}{% endif %}">Ponlo aquí</a></p>{% endif %}
+{% if alerta.numero %}{% include "sitio/_guardar_numero.html" with numero=alerta.numero %}{% endif %}
+{% if not push_activo %}<p class="small"><i class="ph ph-info" aria-hidden="true"></i> Te falta activar los avisos en este celular. Hazlo aquí abajo.</p>{% endif %}
 {% if alerta.pago %}<p class="small"><i class="ph ph-hourglass" aria-hidden="true"></i> Tu renovación está en revisión.</p>
-{% elif alerta.renovar and alerta.plan %}<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Renovar por {{ alerta.plan.precio|soles }}</a>
+{% elif alerta.renovar and alerta.semana %}<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Renovar por {{ alerta.plan.precio|soles }}</a>
 <p class="small muted">Los 30 días se suman a los que te quedan.</p>{% endif %}
 {% elif alerta.pago %}
 <p class="estado-chip alerta"><i class="ph ph-hourglass" aria-hidden="true"></i>Pago en revisión</p>
-<p class="small">Revisamos tu captura de {{ sitio.horario_activacion }} y activamos «Alerta al toque». <a href="{% url 'avisos:pago_recibido' alerta.pago.pk %}">Ver mi pago</a></p>
+<p class="small">Revisamos tu captura de {{ sitio.horario_activacion }} <a href="{% url 'avisos:pago_recibido' alerta.pago.pk %}">Ver mi pago</a></p>
+{% if alerta.numero %}{% include "sitio/_guardar_numero.html" with numero=alerta.numero %}{% endif %}
 {% elif alerta.plan %}
-<p class="small"><b>Alerta al toque: {{ alerta.plan.precio|soles }} al mes.</b> Un resumen al día por WhatsApp con las chambas de tu oficio y avisos en tu celular durante el día. Postular sigue gratis.</p>
-{% if alerta.tiene_oficio %}<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Activar por {{ alerta.plan.precio|soles }}</a>
-<p class="small muted">Pagas con Yape o Plin. Dura 30 días y no se renueva solo.</p>
-{% else %}<p class="small muted">Primero marca tu oficio en esta página, para mandarte solo lo tuyo.</p>{% endif %}
+{% if alerta.rechazado %}<p class="note"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>No pudimos revisar tu última captura. <b>Si ya pagaste, no pagues otra vez:</b> <a href="{% url 'avisos:pago_recibido' alerta.rechazado.pk %}">escríbenos</a>.</span></p>{% endif %}
+<p class="small"><b>Alerta al toque: {{ alerta.plan.precio|soles }} al mes.</b> 1 resumen al día por WhatsApp{% if alerta.oficio %} con las chambas de <b>{{ alerta.oficio }}</b>{% endif %}, los días que haya nuevas. Además, avisos en tu celular durante el día si los activas. Postular sigue gratis.</p>
+{% if not alerta.oficio %}<p class="small">Primero dinos tu oficio, para mandarte solo lo tuyo.</p>
+<a class="btn btn-block" href="{% if lo_mio %}#lo-mio{% else %}{% url 'directorio:mi_ficha' %}{% endif %}">Poner mi oficio</a>
+{% elif not alerta.semana %}<p class="small muted">Esta semana no salieron chambas de {{ alerta.oficio }}, así que todavía no te la vendemos.</p>
+{% else %}<p class="small">En los últimos 7 días salieron <b>{{ alerta.semana }} chamba{{ alerta.semana|pluralize }}</b> de {{ alerta.oficio }}.</p>
+<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Activar por {{ alerta.plan.precio|soles }}</a>
+<p class="small muted">Tienes que guardar nuestro número en tus contactos para que te llegue. Pagas con Yape o Plin, dura 30 días y no se renueva solo.</p>{% endif %}
 {% elif whatsapp_si %}
 <p class="estado-chip ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Quedaste anotado</p>
-<p class="small">Te avisamos cuando empiece «Alerta al toque». Todavía no pagues nada.</p>
+<p class="small">Cuando empiece «Alerta al toque» lo verás aquí. Todavía no pagues nada.</p>
 <form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="no">
   <button class="btn-link link-apagar" type="submit">Ya no quiero</button></form>
 {% else %}
 <p class="estado-chip">Muy pronto</p>
-<p class="small"><b>Alerta al toque{% if alerta.precio %}: {{ alerta.precio|soles }} al mes{% endif %}.</b> Un resumen al día por WhatsApp con las chambas de tu oficio. Postular sigue gratis.</p>
+<p class="small"><b>Alerta al toque{% if alerta.precio %}: {{ alerta.precio|soles }} al mes{% endif %}.</b> 1 resumen al día por WhatsApp con las chambas de tu oficio, los días que haya nuevas. Postular sigue gratis.</p>
 <form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="si">
   <button class="btn btn-primary btn-block" type="submit">Anótame</button></form>
-<p class="small muted">No pagas nada ahora. Te avisamos cuando empiece.</p>
+<p class="small muted">No pagas nada ahora. Cuando empiece, lo verás aquí.</p>
 {% endif %}

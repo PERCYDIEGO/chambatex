@@ -1,0 +1,6 @@
+{% load chambatex %}{# numero: el que manda los resúmenes. Sin guardarlo, WhatsApp no entrega la lista de difusión #}
+<div class="guarda-num">
+  <p class="small"><b>Guarda este número o no te llegará:</b> {{ numero|celular }}</p>
+  <a class="btn btn-block" href="{% url 'contacto_alertas' %}" download><i class="ph ph-user-plus" aria-hidden="true"></i>Guardar contacto</a>
+  <a class="btn btn-block" href="https://wa.me/51{{ numero }}?text=Hola%20ChambaTex%2C%20ya%20guard%C3%A9%20tu%20n%C3%BAmero." target="_blank" rel="noopener">{% icono_whatsapp %}Ya lo guardé, avisarles<span class="sr-only"> (abre WhatsApp)</span></a>
+</div>

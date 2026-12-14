@@ -97,7 +97,9 @@ def aprobar_pago(pago: Pago, admin=None) -> Suscripcion:
     from .alertas import PLAN_ALERTA, alerta_vigente
     if plan.codigo == PLAN_ALERTA and plan.dias and (actual := alerta_vigente(pago.usuario)):
         vence = actual.vence + timedelta(days=plan.dias)  # renovó antes de que venza: no pierde días
-    sus = Suscripcion.objects.create(usuario=pago.usuario, plan=plan, avisos_restantes=plan.avisos, vence=vence)
+    anterior = Suscripcion.objects.filter(usuario=pago.usuario, plan=plan).exclude(lista="").order_by("-vence").first()
+    sus = Suscripcion.objects.create(usuario=pago.usuario, plan=plan, avisos_restantes=plan.avisos, vence=vence,
+                                     lista=anterior.lista if anterior else "")  # sigue en su lista de WhatsApp
     pago.estado, pago.suscripcion, pago.revisado_por, pago.revisado_en = Pago.Estado.APROBADO, sus, admin, ahora
     pago.save(update_fields=["estado", "suscripcion", "revisado_por", "revisado_en"])
     if plan.dias_destacado:

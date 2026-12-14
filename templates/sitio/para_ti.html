@@ -9,12 +9,15 @@
   <div class="list">
     {% if lo_mio %}
     {# Percy 14-12-2026: sin oficio o prendas no hay qué recomendar; se dice aquí mismo, sin ir a la ficha #}
-    <details class="item lo-mio"{% if lo_mio.vacio %} open{% endif %}>
-      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% elif user.rol == "maquinista" %}Cambiar mis oficios{% else %}Cambiar mis prendas{% endif %}</b>{% if lo_mio.vacio %}<span class="small muted">Dinos y te mostramos primero lo tuyo.</span>{% endif %}</span></summary>
+    <details class="item lo-mio" id="lo-mio"{% if lo_mio.vacio or lo_mio_error %} open{% endif %}>
+      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% elif lo_mio.elige_principal %}Cambiar mis oficios{% else %}Cambiar mis prendas{% endif %}</b><span class="small muted">{% if lo_mio.vacio %}Dinos y te mostramos primero lo tuyo.{% else %}{% for o in lo_mio.opciones %}{% if o.si %}<span class="lo-mio-si">{{ o.nombre }}</span> {% endif %}{% endfor %}{% endif %}</span></span></summary>
       <form method="post" action="{% url 'para_ti_lo_mio' %}">{% csrf_token %}
-        <fieldset><legend class="small muted">{{ lo_mio.ayuda }}</legend>
+        {% if lo_mio_error %}<p class="note" role="alert" id="lo-mio-error"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>Marca al menos una opción.</span></p>{% endif %}
+        <fieldset{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><legend class="small muted"><span class="sr-only">{{ lo_mio.pregunta }} </span>{{ lo_mio.ayuda }}</legend>
           <div class="lo-mio-ops">{% for o in lo_mio.opciones %}<label><input type="checkbox" name="op" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
         </fieldset>
+        {% if lo_mio.elige_principal %}<label class="lo-mio-principal"><span class="small"><b>¿Cuál haces más?</b></span>
+          <select name="principal"><option value="">El primero que marqué</option>{% for o in lo_mio.opciones %}<option value="{{ o.pk }}"{% if o.pk == lo_mio.principal %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></label>{% endif %}
         <button class="btn btn-primary" type="submit">Guardar y ver lo mío</button>
       </form>
     </details>
@@ -31,6 +34,7 @@
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
       <a class="btn-link nov-todos" href="{{ s.url_todos }}">{% if s.n > s.items|length %}Ver los {{ s.n }} nuevos y el resto{% else %}{{ s.texto_todos }}{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </section>
+    {% if forloop.first and alerta %}<a class="alerta-atajo" href="#avisos-whatsapp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span>{% if alerta.renovar %}Tu alerta vence el {{ alerta.vigente.vence|date:"d/m" }}: renuévala{% elif alerta.vigente %}Alerta activa hasta el {{ alerta.vigente.vence|date:"d/m" }}{% elif alerta.pago %}Tu pago está en revisión{% else %}Recibe estas chambas por WhatsApp{% endif %}</span><i class="ph ph-caret-down" aria-hidden="true"></i></a>{% endif %}
     {% if forloop.first and opinion_tarjeta %}{% include "opiniones/_tarjeta.html" %}{% endif %}
     {% endfor %}
   </div>
@@ -58,7 +62,7 @@
 
       {% if vapid_publico %}
       <details class="avisos-cel"{% if not whatsapp_listo or push_activo %} open{% endif %}>
-        <summary>{% include "includes/icono_campana.svg" %}<span>{% if alerta %}Avisos en este celular (gratis){% elif whatsapp_listo %}También en este celular (opcional){% else %}Mientras tanto: avisos en este celular{% endif %}</span></summary>
+        <summary>{% include "includes/icono_campana.svg" %}<span>{% if alerta.vigente %}Avisos en este celular durante el día{% elif alerta %}Avisos en este celular: 1 al día, gratis{% elif whatsapp_listo %}También en este celular (opcional){% else %}Mientras tanto: avisos en este celular{% endif %}</span></summary>
         <div data-push data-clave="{{ vapid_publico }}" data-activo="{{ push_activo|yesno:'1,0' }}"
              data-url-activar="{% url 'push_suscribir' %}" data-url-quitar="{% url 'push_quitar' %}">{% csrf_token %}
           <p class="estado-chip" data-push-chip>Revisando este celular…</p>

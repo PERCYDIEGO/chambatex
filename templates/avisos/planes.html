@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load chambatex %}
 {% block titulo %}Planes para talleres, maquinistas y proveedores{% endblock %}
 {% block contenido %}
-<div class="page-head den-cab den-cab-sola"><h1>Planes</h1><p>Empieza gratis. Si pagas con Yape o Plin, revisamos tu captura y activamos el plan de {{ sitio.horario_activacion }}.</p></div>
+<div class="page-head den-cab den-cab-sola"><h1>Planes</h1><p>Empieza gratis. Si pagas con Yape o Plin, revisamos tu captura y activamos el plan de {{ sitio.horario_activacion }}</p></div>
 {% if cupo and not cupo.puede %}<div class="note info" style="margin:8px 0 16px"><i class="ph ph-info" aria-hidden="true"></i><span>{{ cupo.texto }} <b>Para publicar otro, pausa el actual o elige un paquete.</b></span></div>{% endif %}
 {% if pendiente %}<div class="note" style="margin:8px 0 16px"><i class="ph ph-hourglass" aria-hidden="true"></i><span>Tu pago de {{ pendiente.monto|soles }} por <b>{{ pendiente.plan.nombre }}</b> está en revisión. <a href="{% url 'avisos:pago_recibido' pendiente.pk %}">Ver estado de mi pago</a>.</span></div>{% endif %}
 {% if rechazado %}<div class="note" style="margin:8px 0 16px;background:var(--danger-soft)"><i class="ph ph-warning-circle" style="color:var(--danger)" aria-hidden="true"></i><span>No pudimos revisar tu última captura{% if rechazado.nota %}: {{ rechazado.nota|cut:'.' }}{% else %}.{% endif %} Si ya pagaste, escríbenos por WhatsApp; si no, vuelve a «Ver pago».</span></div>{% endif %}

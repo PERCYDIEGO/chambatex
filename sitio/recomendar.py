@@ -19,20 +19,22 @@ def plano(texto):
 
 # slug de Especialidad → cómo lo escriben en los grupos (sobre texto «plano»: minúsculas y sin tildes)
 PATRONES_OFICIO = {slug: re.compile(p) for slug, p in {
-    # «costurera» sola = recta; «costureros remalladores» es una remalladora, no dos oficios
-    "rectista": r"\brect(?:a|as|ista|istas|er[oa]?s?)\b|\bcosturer[a-z]*\b(?! (?:s )?(?:remall|recubr|recubier))",
-    "remalladora": r"\br?remall|\boverl?ock|\boverlok",
+    "rectista": r"(?<!calle )\brect(?:a|as|ista|istas|er[oa]?s?)\b",  # «costurera» aparte: ver oficios_de_texto
+    "remalladora": r"\br?rem[ae](?:ll|y)a|\br?remalle|\boverl?ock|\boverlok",
     "recubierto": r"\brecubr|\brecubier",
     "tapetera-collareta": r"\btapeter|\btapete\b|\bcollaret",
     "cortador": r"\bcortador|\b(?:personal|ayudante|operario) (?:de|para|en) (?:el )?(?:area de )?corte\b",
     "todista": r"\btodistas?\b|\bmaquinistas? complet|\btodas las maquinas\b",
-    "ayudante-de-costura": r"\bayudant|\bhabilit",
+    "ayudante-de-costura": r"\bayudant[a-z]*\b(?! (?:de |en |para )?(?:estampad|bordad|corte|cocina|almacen))|\bhabilit",
     "planchador": r"\bplanchador|\b(?:personal|ayudante) (?:de|para) planch",
-    "bordador": r"\bbordador(?:es)?\b",
+    "bordador": r"\bbordador(?:a|as|es)?\b",
     "encargado-de-taller": r"\bencargad[oa] de (?:taller|produccion|costura)|\bjef[ea] de taller|\bsupervisor",
     "control-de-calidad": r"\bcontrol de calidad\b",
     "muestrista": r"\bmuestrist",
 }.items()}
+_COSTURERA = re.compile(r"\bcosturer")
+_COSTURERA_APARTE = re.compile(r"\b(?:y|e|o) costurer|\bcosturer[a-z]* (?:y|e|o) ")
+_GENERICO = re.compile(r"\bmaquinistas?\b|\boperari[oa]s?\b|\bpersonal\b|\bdestajer|\bcosturer")
 TODISTA_SABE = {"rectista", "remalladora", "recubierto"}  # quien maneja todas las máquinas sirve para esos avisos
 
 
@@ -49,7 +51,17 @@ def patrones_de(slugs):
 def oficios_de_texto(texto, extra=None):
     """Slugs de los oficios que NOMBRA el texto del aviso."""
     t = plano(texto)
-    return {slug for slug, rx in {**PATRONES_OFICIO, **(extra or {})}.items() if rx.search(t)}
+    slugs = {slug for slug, rx in {**PATRONES_OFICIO, **(extra or {})}.items() if rx.search(t)}
+    # «costurera» sola = recta; «costureros remalladores» o «costurera con experiencia en remalle» es UNA remalladora;
+    # «remallador y costurero» son dos personas
+    if _COSTURERA.search(t) and (not slugs & {"remalladora", "recubierto"} or _COSTURERA_APARTE.search(t)):
+        slugs.add("rectista")
+    return slugs
+
+
+def es_generico(aviso):
+    """«Se necesita maquinistas», «personal de costura», «destajero para bastas»: busca gente sin decir el oficio."""
+    return bool(_GENERICO.search(plano(f"{aviso.titulo} {aviso.detalle or ''}")))
 
 
 def oficios_de_aviso(aviso, extra=None):
@@ -104,14 +116,16 @@ def zona_de(aviso):
     return aviso.zona or (aviso.perfil.zona if aviso.perfil_id else None)
 
 
-def sin_repetidos(avisos):
+def sin_repetidos(avisos, llave=None):
     """Del mismo taller y los mismos oficios, solo el más nuevo (la lista llega del más nuevo al más viejo). También los
-    que copian el mismo texto largo. «Se busca rectista» de dos talleres distintos NO es repetido."""
+    que copian el mismo texto largo. «Se busca rectista» de dos talleres distintos NO es repetido. `llave`: con qué se
+    compara dentro del mismo taller (en servicios, el título: «estampado» y «corte» no son el mismo aviso)."""
+    llave = llave or (lambda a: frozenset(oficios_de_aviso(a)))
     vistos, salida = set(), []
     for a in avisos:
         llaves = set()
         if a.perfil_id:
-            llaves.add((a.perfil_id, frozenset(oficios_de_aviso(a))))
+            llaves.add((a.perfil_id, llave(a)))
         detalle = plano(a.detalle)
         if len(detalle) > 40:
             llaves.add(detalle[:90])
@@ -123,11 +137,13 @@ def sin_repetidos(avisos):
 
 
 # Lo que entra como «Ofrezco servicio» pero no es un taller ni un servicio (a un cliente no le sirve)
-NO_ES_SERVICIO = re.compile(
-    r"\bse venden?\b|\bvendo\b|\ben venta\b|\bmaquinas? (?:de coser|singer|industrial|recta|remalladora)|\bsinger\b|\bjuki\b|"
-    r"\bsemi ?industrial\b|\bbusco (?:empleo|trabajo|chamba)\b|\bdestajer|\balgun(?:os)? taller|\bnecesito\b|"
-    r"\bse (?:necesita|busca|requiere)|\baprende\b")
+_VENTA = re.compile(r"\bse venden?\b|\bvendo\b|\ben venta\b|\bremat[oe]\b|\bbusco (?:empleo|trabajo|chamba)\b|\baprende\b|"
+                    r"\bdestajer|\balgun(?:os)? taller|"
+                    r"\b(?:necesito|se (?:necesita|busca|requiere)) (?:un |una |taller|personal|costurer|maquinista|operari|remall|rect)")
+_MAQUINA = re.compile(r"^(?:maquina|recubridora|remalladora|recta|bordadora|cortadora)s?\b")  # el título empieza por la máquina
+_SERVICIO = re.compile(r"\bservici|\bofrezco\b|\bconfecci|\btaller\b|\bmantenimiento\b|\brepar|\btecnic")
 
 
 def es_servicio(aviso):
-    return not NO_ES_SERVICIO.search(plano(aviso.titulo))
+    t = plano(aviso.titulo)
+    return not _VENTA.search(t) and (not _MAQUINA.search(t) or bool(_SERVICIO.search(t)))

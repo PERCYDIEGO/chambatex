@@ -6,8 +6,10 @@
 
 Lo llama scripts/avisar_novedades.ps1 (cada hora). Si nadie tiene el plan, no manda nada. Nunca incluye celulares.
 """
+from datetime import datetime, timedelta
+
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 HORA_DESDE = 8
@@ -25,26 +27,38 @@ class Command(BaseCommand):
         from sitio.notificaciones import avisar_telegram, enlace_admin
         ahora = timezone.localtime()
         marca = settings.BASE_DIR / "datos" / "resumen_alertas.txt"
-        hoy = ahora.date().isoformat()
-        if not (simular or forzar):
-            if ahora.hour < HORA_DESDE or (marca.exists() and marca.read_text(encoding="utf-8").strip() == hoy):
-                self.stdout.write("resumen: hoy no toca todavía o ya salió")
-                return
-        listas, c = alertas.resumen(), alertas.cambios()
-        if not listas and not c["sacar"]:
+        anterior = _leer(marca)
+        if not (simular or forzar) and (ahora.hour < HORA_DESDE or (anterior and timezone.localtime(anterior).date() == ahora.date())):
+            self.stdout.write("resumen: hoy no toca todavía o ya salió")
+            return
+        # desde el último que salió (si la PC estuvo apagada no se pierde nada), máximo 3 días
+        desde = max(anterior or ahora - timedelta(days=1), ahora - timedelta(days=3))
+        listas, t = alertas.resumen(desde), alertas.tareas()
+        if not listas and not any(t.values()):
             self.stdout.write("resumen: nadie tiene la alerta")
             return
         panel = enlace_admin("avisos", "suscripcion", 0).replace("/0/change/", f"/?plan__codigo={alertas.PLAN_ALERTA}")
         partes = [f"{o}: {d['personas']} persona(s), " + (f"{d['chambas']} chamba(s)" if d["chambas"] else "hoy sin chambas nuevas")
                   for o, d in listas.items()]
+        pendientes = [f"{n}: {t[k]}" for k, n in (("agregar", "Agregar a su lista"), ("cambiar", "Cambiar de lista"), ("sacar", "Sacar"),
+                                                  ("revisar", "⚠️ Pagaron y no tienen oficio"),
+                                                  ("por_vencer", f"Vencen en {alertas.DIAS_RENOVAR} días")) if t[k]]
         cabecera = ("📋 Resumen de «Alerta al toque». Copia cada mensaje en la lista de difusión de su oficio.\n\n" + "\n".join(partes)
-                    + f"\n\nAgregar a las listas: {c['agregar']} · Sacar: {c['sacar']} · Vencen en {alertas.DIAS_RENOVAR} días: {c['por_vencer']}\n{panel}")
+                    + ("\n\n" + "\n".join(pendientes) if pendientes else "") + f"\n\n{panel}")
         mensajes = [cabecera] + [d["texto"] for d in listas.values() if d["texto"]]
         if simular:
             self.stdout.write("\n\n-----\n\n".join(mensajes))
             return
         salieron = sum(bool(avisar_telegram(m)) for m in mensajes)
-        if salieron == len(mensajes):
-            marca.parent.mkdir(exist_ok=True)
-            marca.write_text(hoy, encoding="utf-8")
-        self.stdout.write(f"resumen: {salieron} de {len(mensajes)} mensajes")
+        if salieron < len(mensajes):  # no se marca: la siguiente hora lo reintenta
+            raise CommandError(f"resumen: solo salieron {salieron} de {len(mensajes)} mensajes. Revisa TELEGRAM_TOKEN y TELEGRAM_CHAT_ID.")
+        marca.parent.mkdir(exist_ok=True)
+        marca.write_text(ahora.isoformat(), encoding="utf-8")
+        self.stdout.write(f"resumen: {salieron} mensajes")
+
+
+def _leer(marca):
+    try:
+        return datetime.fromisoformat(marca.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None

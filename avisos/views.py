@@ -542,16 +542,16 @@ def planes(request):
 
 @login_required
 def pagar(request, codigo):
-    plan = get_object_or_404(Plan, codigo=codigo, activo=True, precio__gt=0)
     from . import alertas
-    es_alerta = plan.codigo == alertas.PLAN_ALERTA
-    if es_alerta:  # no se cobra lo que no se puede cumplir: hace falta número, ser maquinista y tener un oficio
+    es_alerta = codigo == alertas.PLAN_ALERTA
+    plan = get_object_or_404(Plan.objects.filter(precio__gt=0), codigo=codigo, **({} if es_alerta else {"activo": True}))
+    alerta = None
+    if es_alerta:
         from sitio.novedades import perfil_de
-        e = alertas.estado(request.user, perfil_de(request.user))
-        falta = ("«Alerta al toque» es para maquinistas." if request.user.rol != "maquinista" else
-                 "Todavía no abrimos «Alerta al toque». Anótate y te avisamos." if not e["plan"] else
-                 "Tu pago ya está en revisión." if e["pago"] else
-                 "Primero dinos tu oficio, para mandarte solo lo tuyo." if not e["tiene_oficio"] else "")
+        if not celular_verificado(request.user):  # el resumen va a ese celular: un dígito mal y le llega a otro
+            return pedir_verificacion(request, "Confirma tu celular: ahí te llegarán las chambas.")
+        alerta = alertas.estado(request.user, perfil_de(request.user))
+        falta = alertas.falta_para_pagar(request.user, alerta)
         if falta:
             messages.info(request, falta)
             return redirect("para_ti")
@@ -568,7 +568,7 @@ def pagar(request, codigo):
                 form.add_error("captura", e)
             else:
                 return redirect("avisos:pago_recibido", pk=pago.pk)
-    return render(request, "avisos/pagar.html", {"plan": plan, "form": form, "es_alerta": es_alerta})
+    return render(request, "avisos/pagar.html", {"plan": plan, "form": form, "es_alerta": es_alerta, "alerta": alerta})
 
 
 @login_required

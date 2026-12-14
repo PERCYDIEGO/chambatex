@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Para ti{% endblock %}
-{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/para_ti.css' %}?v=1">{% endblock %}
 {% block contenido %}
 {# Claude 03-12-2026 — Percy «ok»: lo nuevo que le sirve a cada cuenta desde su última visita + avisos al celular (council aplicado) #}
 <div class="page-head den-cab den-cab-sola"><h1>Para ti</h1>
@@ -27,12 +28,18 @@
       <h2 id="nov-{{ s.clave }}"><i class="ph-fill {{ s.icono }}" aria-hidden="true"></i>{{ s.titulo }}</h2>
       {% if s.nota %}<p class="small nov-nota{% if s.n == 0 and s.items %} nov-nota-fallback{% endif %}"><i class="ph {% if s.n == 0 and s.items %}ph-clock-counter-clockwise{% else %}ph-info{% endif %}" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
       {% if s.items %}
+      {% if s.primeras %}{# Claude 14-12-2026 (Percy): cards con foto; los datos de cada una salen de sitio/tarjetas.py #}
+      <ul class="rec-grid">{% for i in s.primeras %}{% include "sitio/_rec_card.html" %}{% endfor %}</ul>
+      {% if s.resto %}<details class="rec-mas"><summary><span class="rec-mas-txt">Ver {{ s.resto|length }} más</span><span class="rec-menos">Ver menos</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+        <ul class="rec-grid">{% for i in s.resto %}{% include "sitio/_rec_card.html" %}{% endfor %}</ul></details>{% endif %}
+      {% else %}
       <ul class="nov-lista">
-        {% for i in s.items %}{% if s.clave != "confianza" or forloop.counter <= 3 %}<li class="{% if not i.nuevo and s.clave != 'confianza' %}nov-item-anterior{% endif %}"><a href="{{ i.url }}"><span class="nov-tit">{% if not i.nuevo and s.clave != 'confianza' %}<span class="nov-badge-ant">Reciente</span>{% endif %}{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }}{% if s.clave != "confianza" %}{% if i.sub %} · {% endif %}<time datetime="{{ i.cuando|date:'c' }}">{{ i.hace }}</time>{% endif %}</span></a></li>{% endif %}{% endfor %}
-        {% if s.clave == "confianza" and s.items|length > 3 %}<li class="nov-mas small muted">y {{ s.items|length|add:"-3" }} dato{{ s.items|length|add:"-3"|pluralize }} más</li>{% endif %}
+        {% for i in s.items|slice:":3" %}<li><a href="{{ i.url }}"><span class="nov-tit">{{ i.titulo }}</span><span class="nov-sub small muted">{{ i.sub }}</span></a></li>{% endfor %}
+        {% if s.items|length > 3 %}<li class="nov-mas small muted">y {{ s.items|length|add:"-3" }} dato{{ s.items|length|add:"-3"|pluralize }} más</li>{% endif %}
       </ul>
+      {% endif %}
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
-      <a class="btn-link nov-todos" href="{{ s.url_todos }}">{% if s.n > s.items|length %}Ver los {{ s.n }} nuevos y el resto{% else %}{{ s.texto_todos }}{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+      <a class="btn-link nov-todos" href="{{ s.url_todos }}">{{ s.texto_todos }}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </section>
     {% if forloop.first and alerta %}<a class="alerta-atajo" href="#avisos-whatsapp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span>{% if alerta.renovar %}Tu alerta vence el {{ alerta.vigente.vence|date:"d/m" }}: renuévala{% elif alerta.vigente %}Alerta activa hasta el {{ alerta.vigente.vence|date:"d/m" }}{% elif alerta.pago %}Tu pago está en revisión{% else %}Recibe estas chambas por WhatsApp{% endif %}</span><i class="ph ph-caret-down" aria-hidden="true"></i></a>{% endif %}
     {% if forloop.first and opinion_tarjeta %}{% include "opiniones/_tarjeta.html" %}{% endif %}

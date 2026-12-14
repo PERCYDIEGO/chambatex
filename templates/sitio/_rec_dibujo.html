@@ -1,0 +1,11 @@
+{# Dibujos de las cards de «Para ti», mismo trazo que includes/dibujo_oficio.html (que pone polo, jean, recta, bordado y tienda) #}
+{% if clave == "polera" or clave == "short" or clave == "vestido" or clave == "casaca" or clave == "camisa" or clave == "boton" or clave == "corte" or clave == "plancha" %}<svg class="den-dibujo" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+{% if clave == "short" %}<path d="M28 28h64l8 58H68L60 60 52 86H20Z" fill="rgb(255 255 255/.12)"/><path d="M27 40h66"/><path d="M22 76h30M68 76h30" class="den-hilo"/>
+{% elif clave == "vestido" %}<path d="M44 12v14l-6 6 8 24-20 48h68L74 56l8-24-6-6V12c-4 12-28 12-32 0Z" fill="rgb(255 255 255/.12)"/><path d="M46 56h28"/><path d="M32 94h56" class="den-hilo"/>
+{% elif clave == "polera" %}<path d="M42 28 24 36 12 82l14 4 6-20v40h56V66l6 20 14-4-12-46-18-8Z" fill="rgb(255 255 255/.12)"/><path d="M42 28c0-24 36-24 36 0-4 14-32 14-36 0Z"/><path d="M44 92l6-16h20l6 16Z" class="den-hilo"/>
+{% elif clave == "casaca" %}<path d="M42 18 24 28 12 78l14 4 6-22v44h56V60l6 22 14-4-12-50-18-10c-4 8-10 10-18 10s-14-2-18-10Z" fill="rgb(255 255 255/.12)"/><path d="M60 28v76"/><path d="M40 76h12M68 76h12M32 94h56" class="den-hilo"/>
+{% elif clave == "camisa" %}<path d="M42 16 22 28l-8 24 16 6v46h60V58l16-6-8-24-20-12-18 14Z" fill="rgb(255 255 255/.12)"/><path d="m42 16 8 24 10-10 10 10 8-24M60 30v74"/><path d="M70 56h12v12H70Z" class="den-hilo"/>
+{% elif clave == "boton" %}<circle cx="60" cy="60" r="42" fill="rgb(255 255 255/.12)"/><circle cx="60" cy="60" r="32" class="den-hilo"/><circle cx="51" cy="51" r="4"/><circle cx="69" cy="51" r="4"/><circle cx="51" cy="69" r="4"/><circle cx="69" cy="69" r="4"/>
+{% elif clave == "corte" %}<circle cx="34" cy="88" r="13" fill="rgb(255 255 255/.12)"/><circle cx="86" cy="88" r="13" fill="rgb(255 255 255/.12)"/><path d="M42 78 82 16M78 78 38 16"/><path d="M60 62v46" class="den-hilo"/>
+{% else %}<path d="M16 84h88c0-26-16-40-40-40H42" fill="rgb(255 255 255/.12)"/><path d="M42 44c0-12 4-16 14-16h26"/><path d="M16 94h88" class="den-hilo"/>
+{% endif %}</g></svg>{% else %}{% include "includes/dibujo_oficio.html" %}{% endif %}

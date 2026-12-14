@@ -45,7 +45,7 @@ class NovedadesTests(TestCase):
         html = self.client.get("/").content.decode()
         self.assertIn("Para ti: 1 novedad", html)
         r = self.client.get("/para-ti/")
-        self.assertContains(r, "Busca taller para polos")
+        self.assertContains(r, "Busca taller para </span>Polos", html=False)  # 14-12-2026: card; a la vista solo la prenda
         self.assertContains(r, "/avisos/pedido/")  # lleva al detalle del pedido
         self.assertContains(r, "nov-nota")  # avisa del cupo (o de completar la ficha) antes de tocar
         self.assertTrue(Novedad.objects.filter(usuario=self.u, vistas_en__isnull=False).exists())

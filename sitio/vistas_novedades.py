@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from django.urls import reverse
 
-from . import novedades, whatsapp
+from . import novedades, tarjetas, whatsapp
 from .limites import excede_usuario
 from .models import Novedad, SuscripcionPush
 
@@ -25,6 +25,7 @@ def para_ti(request):
     desde = novedades.desde_para(request.user)
     secciones = novedades.secciones(request.user, desde)
     perfil = novedades.perfil_de(request.user)
+    tarjetas.vestir(secciones, perfil)
     from avisos import alertas
     respuesta = render(request, "sitio/para_ti.html", {
         "lo_mio": lo_mio(request.user, perfil), "lo_mio_error": request.GET.get("lo_mio") == "vacio",

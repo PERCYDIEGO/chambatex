@@ -105,6 +105,7 @@ class BuscadorAvisosTest(TestCase):
         ir = lambda q: self.client.get("/buscar/", {"q": q})["Location"]
         self.assertEqual(ir("busco costurera"), "/avisos/?tipo=personal&q=costurera&b=1")
         self.assertEqual(ir("busco taller que haga polos"), "/talleres/?q=polos")
+        self.assertEqual(ir("vendo mi remalladora"), "/avisos/?tipo=venta&q=remalladora&b=1")
         self.assertEqual(ir("buco persnal"), "/avisos/?q=buco+persnal")
         rosa = Perfil.objects.create(nombre="Rosa costurera", slug="rosa-c", tipo="maquinista", origen="registro")
         if Perfil.objects.registrados().filter(pk=rosa.pk).exists():

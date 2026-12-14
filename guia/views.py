@@ -112,18 +112,19 @@ def _portada_real():
 
         # Claude 08-12-2026 (Percy «el mural se puede aprovechar más, sobre todo en desktop»): qué puestos y zonas piden más.
         # Percy 13-12-2026 («¿la cantidad es de acuerdo a los leads y linkea bien?»): se cuentan AVISOS con los mismos filtros
-        # de /avisos/, así cada número es exactamente lo que se ve al tocarlo (antes: talleres de 7 días y enlace por texto).
+        # de /avisos/, así cada número es exactamente lo que se ve al tocarlo. Todo lo vigente, sin recortar por fecha:
+        # con 14 días «Muestrista» decía 2 aquí y 11 en Avisos («que sea la totalidad, porque confunde»).
         from avisos import filtros as filtros_av
-        periodo = QueryDict("fecha=14d")
+        sin_filtros = QueryDict("")
         personal = Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL)
-        grupos = {g["clave"]: g["opciones"] for g in filtros_av.grupos(personal, periodo, Aviso.Tipo.PERSONAL)}
+        grupos = {g["clave"]: g["opciones"] for g in filtros_av.grupos(personal, sin_filtros, Aviso.Tipo.PERSONAL)}
         chamba_oficios = [o for o in grupos.get("oficio", []) if "habilitador" not in o["etiqueta"].lower()][:8]
         chamba_zonas = grupos.get("zona", [])[:8]
 
         return {
             "chamba_oficios": chamba_oficios,
             "chamba_zonas": chamba_zonas,
-            "n_chamba": filtros_av.aplicar(personal, periodo, Aviso.Tipo.PERSONAL).count(),
+            "n_chamba": personal.count(),
             "n_clientes": (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
                            + PedidoVisto.resumen()["total"]),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
@@ -161,7 +162,7 @@ def _portada_real():
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),
         }
-    return cache.get_or_set("guia:portada_real:v3", calcular, 300)
+    return cache.get_or_set("guia:portada_real:v4", calcular, 300)
 
 
 def _mas_para_tu_taller():
@@ -310,7 +311,7 @@ def buscar(request):
     # Percy 13-12-2026: «busco personal» / «busco chamba» aquí abrían Talleres con 0 resultados; ahora, sus avisos
     from avisos import buscador
     tipo_dicho, resto = buscador.interpretar(q)
-    if tipo_dicho in ("personal", "trabajo", "compra") and not buscador.nombra_persona(q):
+    if tipo_dicho in ("personal", "trabajo", "compra", "venta") and not buscador.nombra_persona(q):
         destino = {"tipo": tipo_dicho, **({"q": resto} if resto else {}), "b": "1"}
         return redirect(f"{reverse('avisos:lista')}?{urlencode(destino)}")
     get = QueryDict(mutable=True)

@@ -297,7 +297,7 @@
 .den-of-barra span{display:block;height:100%;min-width:6px;border-radius:3px;
   background:repeating-linear-gradient(90deg,rgb(58 42 10/.55) 0 1px,transparent 1px 6px),linear-gradient(#F0B34A,#E5A23A);
   transform-origin:left;animation:den-llena 1s .3s cubic-bezier(.2,.8,.2,1) both}
-.den-oficios b{font:800 16px var(--f-head);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}
+.den-oficios b{font:800 16px var(--f-head);font-variant-numeric:tabular-nums;min-width:5ch;text-align:right}
 .den-zonas{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .den-zonas a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:rgb(255 255 255/.12);color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .den-zonas a:hover{background:rgb(255 255 255/.22)} .den-zonas i{color:var(--den-hilo)} .den-zonas b{color:var(--den-hilo)}

@@ -18,7 +18,7 @@ class PortadaNumerosTest(TestCase):
                for s, n in (("remalladora", "Remalladora"), ("rectista", "Rectista"))]
         zonas = [Zona.objects.get_or_create(slug=s, defaults={"nombre": n})[0] for s, n in (("ate", "Ate"), ("comas", "Comas"))]
         ahora = timezone.now()
-        for i, dias in enumerate((0, 2, 5, 9, 12, 20)):  # el de 20 días sigue vigente pero queda fuera de la portada
+        for i, dias in enumerate((0, 2, 5, 9, 12, 20)):  # el de 20 días sigue vigente: también cuenta
             p = Perfil.objects.create(nombre=f"Taller {i}", slug=f"taller-num-{i}", tipo="taller", zona=zonas[i % 2], origen="importado",
                                       ultimo_anuncio=timezone.localdate() - timedelta(days=dias))
             p.busca_personal.add(ofs[i % 2])
@@ -29,10 +29,12 @@ class PortadaNumerosTest(TestCase):
     def test_cada_numero_es_lo_que_se_ve_al_tocarlo(self):
         h = self.client.get("/").content.decode()
         tablero = h[h.index('class="den-tablero"'):]
-        self.assertIn("<b>5</b><span>avisos de talleres que buscan personal", tablero)
-        enlaces = re.findall(r'<li><a href="([^"]+fecha=14d)">.*?<b>([\d,.]+)</b>', tablero, re.S)
+        self.assertIn("<b>6</b><span>avisos de talleres que buscan personal", tablero)
+        enlaces = re.findall(r'<li><a href="([^"]+)">.*?<b>([\d,.]+)</b>', tablero, re.S)
         self.assertEqual(len(enlaces), 4)
         for url, n in enlaces:
             url = html.unescape(url)
             self.assertEqual(self.client.get(url + "&conteo=1").json()["n"], int(n), url)
-        self.assertEqual(self.client.get("/avisos/?tipo=personal&fecha=14d&conteo=1").json()["n"], 5)
+        self.assertNotIn("fecha=", tablero)
+        # el enlace viejo con 14 días también da el total
+        self.assertEqual(self.client.get("/avisos/?tipo=personal&fecha=14d&conteo=1").json()["n"], 6)

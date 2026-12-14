@@ -13,7 +13,7 @@
   <div class="den-saludo-acc">
     {% if r == "taller" %}<a class="btn den-btn-hilo" href="{{ u_avisos }}?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i>Ver clientes</a><a class="btn den-saludo-sec" href="{{ u_nuevo }}?tipo=personal">Pedir personal</a>
     {% elif r == "proveedor" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=servicio"><i class="ph ph-scissors" aria-hidden="true"></i>Publicar servicio</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=taller">Ver pedidos</a>
-    {% elif r == "maquinista" %}<a class="btn den-btn-hilo" href="{{ u_avisos }}?tipo=personal&amp;fecha=14d"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver chamba</a><a class="btn den-saludo-sec" href="{{ u_nuevo }}?tipo=trabajo">Ofrecer trabajo</a>
+    {% elif r == "maquinista" %}<a class="btn den-btn-hilo" href="{{ u_avisos }}?tipo=personal"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Ver chamba</a><a class="btn den-saludo-sec" href="{{ u_nuevo }}?tipo=trabajo">Ofrecer trabajo</a>
     {% elif r == "tienda" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i>Publicar venta</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=compra">Quién compra</a>
     {% elif r == "particular" %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i>Publicar venta</a><a class="btn den-saludo-sec" href="{{ u_avisos }}?tipo=venta">Ver en venta</a>
     {% else %}<a class="btn den-btn-hilo" href="{{ u_nuevo }}?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Publicar pedido</a><a class="btn den-saludo-sec" href="{% url 'directorio:explorar' 'talleres' %}">Ver talleres</a>{% endif %}

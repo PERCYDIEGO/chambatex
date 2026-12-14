@@ -356,6 +356,11 @@ class PedidoVisto(models.Model):
         from directorio.models import PERFIL_FB
         return bool(PERFIL_FB.match(self.facebook or ""))
 
+    @property
+    def peso_cupo(self):
+        """Medios de cupo que cuesta escribirle: WhatsApp 2 (=1 cliente); solo Messenger o comentario 1 (=½)."""
+        return 2 if self.whatsapp else 1
+
     def texto_contacto(self):
         """Mismo mensaje para WhatsApp, Messenger y comentario (sin «te encontré en ChambaTex»: no publicó aquí)."""
         return (f"Hola, vi tu publicación buscando taller para {self.prendas}. "
@@ -388,6 +393,9 @@ class PedidoContacto(models.Model):
     creado = models.DateTimeField(default=timezone.now)
     gratis_sin_respuesta = models.BooleanField(default=False, db_default=False,
                                                help_text="Le escribió gratis porque nadie le había escrito en 48 h (no gasta su cupo)")
+    # Percy 14-12-2026: WhatsApp pesa 1 y Messenger o comentario ½ (en medios: 2 y 1). Los de antes quedan en 1.
+    peso = models.PositiveSmallIntegerField(default=2, db_default=2,
+                                            help_text="Medios de cupo que gastó: 2 = WhatsApp (1), 1 = Messenger o comentario (½)")
 
     class Meta:
         verbose_name = "contacto a un pedido"

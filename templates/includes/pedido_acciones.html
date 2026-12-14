@@ -21,7 +21,7 @@
     {% endif %}{% endif %}
     {% if not p.whatsapp and not p.libres and not p.ya_escribi and not user.is_superuser %}<span class="small muted pedido-lleno">Ya le escribieron {{ max_talleres }} talleres</span>{% endif %}{# 03-12-2026: antes los botones desaparecían sin decir por qué #}
     {% if es_equipo and p.whatsapp %}<form method="post" action="{% url 'directorio:pedido_invitar' p.pk %}" target="_blank" rel="noopener nofollow" class="inline-form">{% csrf_token %}<button class="btn btn-ghost" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i>{% if p.invitado %}Ya invitado{% else %}Invitar a ChambaTex{% endif %}<span class="badge badge-solo-admin">equipo</span><span class="sr-only"> (se abre en WhatsApp)</span></button></form>{% endif %}
-    {% if not p.ya_escribi and acceso.restantes is not None and p.libres %}<span class="small muted pedido-nota{% if not p.whatsapp %} pedido-nota-arriba{% endif %}">{% if p.sin_respuesta %}Nadie le escribió: es gratis, no gasta tu cupo{% else %}Usa 1 de tus clientes de la semana{% if not p.whatsapp %} (los dos botones cuentan 1 sola vez){% endif %}{% endif %}</span>{% endif %}
+    {% if not p.ya_escribi and acceso.restantes is not None and p.libres %}<span class="small muted pedido-nota{% if not p.whatsapp %} pedido-nota-arriba{% endif %}">{% if p.sin_respuesta %}Nadie le escribió: es gratis, no gasta tu cupo{% else %}{% if p.whatsapp %}Gasta 1 de tus clientes de la semana{% else %}Gasta medio cliente de la semana (Messenger y comentario juntos, una sola vez){% endif %}{% endif %}</span>{% endif %}
     {% endwith %}
   {% endif %}
 </span>

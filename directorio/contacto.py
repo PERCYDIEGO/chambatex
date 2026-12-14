@@ -237,6 +237,11 @@ def _tomar_pedido(request, p):
             messages.info(request, f"Ya usaste tus clientes de esta semana.{cuando} Con el plan Ilimitado les escribes "
                                    "a todos ahora y tu ficha sale primero.")
             return redirect("avisos:planes")
+        if (not sin_respuesta and not acceso.beneficio and acceso.medios is not None
+                and acceso.medios < p.peso_cupo):  # le queda ½ y este cliente tiene WhatsApp (cuenta 1)
+            messages.info(request, "Te queda medio cliente esta semana. Este cliente tiene WhatsApp y eso gasta 1. "
+                                   "Busca uno con Messenger o comentario (gasta medio) o pasa al plan Ilimitado.")
+            return redirect(volver)
         freno = _freno(request, volver)  # solo cuenta cuando de verdad toma un cliente nuevo
         if freno:
             return freno
@@ -247,7 +252,8 @@ def _tomar_pedido(request, p):
                 messages.info(request, "Tus ofertas ya se usaron. Con el plan Ilimitado les escribes a todos ahora.")
                 return redirect("avisos:planes")
         PedidoContacto.objects.get_or_create(pedido=p, usuario=request.user,
-                                             defaults={"gratis_sin_respuesta": sin_respuesta, "beneficio": beneficio})
+                                             defaults={"gratis_sin_respuesta": sin_respuesta, "beneficio": beneficio,
+                                                       "peso": p.peso_cupo})
     return None
 
 

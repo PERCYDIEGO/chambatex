@@ -1,0 +1,94 @@
+"""Sección /cursos/ (Percy 14-12-2026): temario de cada curso y «Avísame cuando abra». Aún no hay clases ni cobro."""
+from django.contrib import messages
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+
+from directorio.models import Perfil
+
+from .forms import InteresCursoForm
+from .limites import excede, excede_usuario, ip
+from .models import Curso, InteresCurso
+from .politica import POLITICA_VERSION
+from .turnstile import verificar as verificar_turnstile
+
+_SESION = "cursos_avisame"  # {slug: {"fin": últimos 3 dígitos, "id": la fila, solo si la creó este navegador}}
+
+
+def lista(request):
+    return render(request, "cursos/lista.html", {
+        "cursos": Curso.objects.filter(activo=True),
+        "hay_quien_ensena": Perfil.objects.registrados().filter(servicios__slug="cursos-de-costura").exists()})
+
+
+def _recordar(request, slug, dato=None):
+    anotados = dict(request.session.get(_SESION) or {})
+    anotados.pop(slug, None)
+    if dato:
+        anotados[slug] = dato
+    request.session[_SESION] = anotados
+
+
+def _suyos(curso, usuario):
+    """Pedidos que esta cuenta puede ver y quitar. Crear cuenta no prueba que el celular sea suyo: por número, solo
+    si está verificado (council 14-12-2026)."""
+    mios = Q(usuario=usuario)
+    if usuario.celular_verificado:
+        mios |= Q(celular=usuario.celular)
+    return InteresCurso.objects.filter(mios, curso=curso)
+
+
+def _anotar(request, curso, celular, usuario=None):
+    InteresCurso.limpiar()
+    interes, nuevo = InteresCurso.objects.get_or_create(
+        curso=curso, celular=celular, defaults={"usuario": usuario, "politica_version": POLITICA_VERSION})
+    # nunca decimos si el número ya estaba; y quien no creó la fila no la puede borrar
+    _recordar(request, curso.slug, {"fin": celular[-3:], "id": interes.pk if nuevo else None})
+
+
+def _quitar(request, curso, usuario=None):
+    dato = (request.session.get(_SESION) or {}).get(curso.slug) or {}
+    if dato.get("id"):
+        InteresCurso.objects.filter(pk=dato["id"], curso=curso).delete()
+    if usuario:
+        _suyos(curso, usuario).delete()
+    _recordar(request, curso.slug)
+
+
+def detalle(request, slug):
+    curso = get_object_or_404(Curso, slug=slug, activo=True)
+    usuario = request.user if request.user.is_authenticated else None
+    aqui = f"{curso.get_absolute_url()}#avisame"
+    accion = request.POST.get("accion") if request.method == "POST" else ""
+    if accion == "quitar":
+        _quitar(request, curso, usuario)
+        messages.success(request, "Quitamos el aviso que pediste desde aquí.")
+        return redirect(aqui)
+    if accion == "otro":  # otra persona usa el mismo celular o computadora
+        _recordar(request, curso.slug)
+        return redirect(aqui)
+
+    form = InteresCursoForm(request.POST if request.method == "POST" and not usuario else None)
+    error = ""
+    if request.method == "POST":
+        if usuario:
+            if excede_usuario(usuario, "curso", 15, 3600):
+                error = "Hiciste muchos pedidos seguidos. Intenta en una hora."
+            else:
+                _anotar(request, curso, usuario.celular, usuario)
+                return redirect(aqui)
+        elif form.is_valid():
+            # tope alto: en redes móviles muchas personas salen por la misma IP
+            if excede(f"curso:ip:{ip(request)}", 60, 3600):
+                form.add_error(None, "Recibimos muchos pedidos desde esta conexión. Intenta en una hora.")
+            elif not verificar_turnstile(request.POST.get("cf-turnstile-response"), ip(request), request.get_host()):
+                form.add_error(None, "No pudimos comprobar que eres una persona. Vuelve a intentarlo.")
+            else:
+                _anotar(request, curso, form.cleaned_data["celular"])
+                return redirect(aqui)
+
+    anotado = (request.session.get(_SESION) or {}).get(curso.slug)
+    if not anotado and usuario and _suyos(curso, usuario).exists():
+        anotado = {"fin": usuario.celular[-3:]}
+    return render(request, "cursos/detalle.html", {
+        "curso": curso, "form": form, "anotado": anotado, "error_usuario": error,
+        "otros": Curso.objects.filter(activo=True).exclude(pk=curso.pk)})

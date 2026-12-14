@@ -32,6 +32,7 @@ urlpatterns = [
     path("comunidad/", include("comunidad.urls")),
     path("chat/", include("chat.urls")),
     path("armado/", include("armado.urls")),
+    path("cursos/", include("sitio.urls_cursos")),
     path("para-ti/", vistas_novedades.para_ti, name="para_ti"),
     path("avisos-celular/activar/", vistas_novedades.push_suscribir, name="push_suscribir"),
     path("avisos-celular/quitar/", vistas_novedades.push_quitar, name="push_quitar"),

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}{{ curso.nombre }}: curso y temario{% endblock %}
+{% block descripcion %}{{ curso.gancho }} {{ curso.n_clases }} clases en {{ curso.modulos|length }} módulos. Te avisamos cuando abra.{% endblock %}
+{% block contenido %}
+<a class="back" href="{% url 'cursos:lista' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Todos los cursos</a>
+<div class="page-head den-cab den-cab-sola">
+  <h1>{{ curso.nombre }}</h1>
+  <p>{{ curso.gancho }}</p>
+  <p class="curso-datos"><span class="badge">Aún no abre</span> {{ curso.nivel }} · {{ curso.modulos|length }} módulos · {{ curso.n_clases }} clases</p>
+</div>
+<div class="curso-cols">
+  <aside class="curso-caja" id="avisame" tabindex="-1" aria-labelledby="h-avisame">
+    {% if anotado %}
+    <div role="status">
+      <h2 id="h-avisame"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Listo, te avisaremos</h2>
+      <p>Te escribiremos por WhatsApp al número que termina en <b>{{ anotado.fin }}</b> cuando abra este curso.</p>
+    </div>
+    <a class="btn btn-block" href="{% url 'guia:guias' %}">Mientras tanto, ver guías gratis</a>
+    <form method="post" class="curso-cambiar">{% csrf_token %}
+      <button class="btn-link" name="accion" value="quitar" type="submit">{% if user.is_authenticated %}Ya no quiero el aviso{% else %}Corregir número o quitar aviso{% endif %}</button>
+      {% if not user.is_authenticated %}<button class="btn-link" name="accion" value="otro" type="submit">Anotar a otra persona</button>{% endif %}
+    </form>
+    {% else %}
+    <h2 id="h-avisame">Te avisamos cuando abra</h2>
+    <p>Aún no definimos la fecha, el precio ni si será por internet o presencial. Pedir el aviso es gratis y no te obliga a nada.</p>
+    <form method="post" action="{{ curso.get_absolute_url }}" class="form" novalidate>{% csrf_token %}
+      {% if user.is_authenticated %}
+        {% if error_usuario %}<p class="form-error" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ error_usuario }}</p>{% endif %}
+        <button class="btn btn-primary btn-block btn-grande" type="submit">Avísame cuando abra</button>
+        <p class="small muted">Te escribiremos por WhatsApp al celular de tu cuenta (termina en {{ user.celular|slice:"-3:" }}), solo para este curso.</p>
+      {% else %}
+        {% include "includes/errores_form.html" %}
+        {% include "includes/campo.html" with campo=form.celular %}
+        {% include "includes/turnstile.html" %}
+        <button class="btn btn-primary btn-block btn-grande" type="submit">Avísame cuando abra</button>
+        <p class="small muted">Al enviarlo aceptas que te escribamos por WhatsApp solo para avisarte de este curso. <a class="link-tocable" href="{% url 'privacidad' %}#cursos">Cómo cuidamos tu número</a></p>
+      {% endif %}
+    </form>
+    {% endif %}
+  </aside>
+  <div class="curso-cuerpo">
+    <section aria-labelledby="h-aprenderas">
+      <h2 id="h-aprenderas">Qué aprenderás</h2>
+      <ul class="curso-logros" role="list">{% for x in curso.lista_aprenderas %}<li><i class="ph-fill ph-check-circle" aria-hidden="true"></i><span>{{ x }}</span></li>{% endfor %}</ul>
+    </section>
+    {% if curso.lista_necesitas %}
+    <section aria-labelledby="h-necesitas">
+      <h2 id="h-necesitas">Qué necesitas</h2>
+      <ul class="curso-necesitas">{% for x in curso.lista_necesitas %}<li>{{ x }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <section aria-labelledby="h-temario">
+      <h2 id="h-temario">Temario</h2>
+      <p class="muted">Es el plan inicial: puede cambiar antes de abrir.</p>
+      <div class="curso-temario">
+        {% for m in curso.modulos %}
+        <details{% if forloop.first %} open{% endif %}>
+          <summary><span class="curso-num" aria-hidden="true">{{ forloop.counter }}</span><span class="curso-mod"><b>{{ m.titulo }}</b><small>{{ m.clases|length }} clase{{ m.clases|length|pluralize }}</small></span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+          <ul>{% for c in m.clases %}<li>{{ c }}</li>{% endfor %}</ul>
+        </details>
+        {% endfor %}
+      </div>
+    </section>
+    {% if curso.proyecto %}
+    <section aria-labelledby="h-proyecto">
+      <h2 id="h-proyecto">Tu proyecto final</h2>
+      <p class="curso-proyecto"><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>{{ curso.proyecto }}</span></p>
+    </section>
+    {% endif %}
+    {% if otros %}
+    <section aria-labelledby="h-otros">
+      <h2 id="h-otros">Otros cursos</h2>
+      <ul class="curso-otros" role="list">{% for o in otros %}<li><a href="{{ o.get_absolute_url }}"><i class="ph-fill {{ o.icono }}" aria-hidden="true"></i><span><b>{{ o.nombre }}</b><small>{{ o.gancho }}</small></span><i class="ph ph-caret-right" aria-hidden="true"></i></a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

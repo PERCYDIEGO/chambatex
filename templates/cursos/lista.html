@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Cursos de costura, taller y marca de ropa{% endblock %}
+{% block descripcion %}Aprende a coser, ordena tu taller o crea tu marca de ropa. Mira el temario y te avisamos cuando abra cada curso.{% endblock %}
+{% block contenido %}
+{% include "guia/_subnav.html" %}
+<div class="page-head den-cab den-cab-sola">
+  <h1>Cursos</h1>
+  <p>Aún no abren. Mira qué vas a aprender y pide que te avisemos.</p>
+</div>
+<ul class="cursos-grid" role="list">
+  {% for c in cursos %}
+  <li class="item guia-card guia-vis curso-card">
+    <span class="guia-banda"><span class="badge">Aún no abre</span><i class="ph-fill {{ c.icono }}" aria-hidden="true"></i></span>
+    <div class="guia-cuerpo">
+      <h2><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h2>
+      <p>{{ c.gancho }}</p>
+      <p class="guia-pie"><span>{{ c.nivel }} · {{ c.n_clases }} clases</span><b aria-hidden="true">Ver temario<i class="ph ph-arrow-right"></i></b></p>
+    </div>
+  </li>
+  {% empty %}<li class="empty"><i class="ph ph-book-open" aria-hidden="true"></i><p>Todavía no hay cursos anunciados.</p><a class="btn" href="{% url 'guia:guias' %}">Ver guías gratis</a></li>
+  {% endfor %}
+</ul>
+<p class="cursos-pie">{% if hay_quien_ensena %}¿Quieres clases ya? <a class="link-tocable" href="{% url 'directorio:explorar' 'proveedores' %}?servicio=cursos-de-costura">Busca quien enseña costura</a>. {% endif %}¿Enseñas costura? <a class="link-tocable" href="{% url 'directorio:mi_ficha' %}">Crea tu ficha gratis</a>.</p>
+{% endblock %}

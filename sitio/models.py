@@ -1,4 +1,5 @@
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
@@ -344,3 +345,88 @@ class SuscripcionPush(models.Model):
 
     def __str__(self):
         return f"{self.usuario_id} · {self.navegador or 'navegador'}"
+
+
+class Curso(models.Model):
+    """Percy 14-12-2026: sección /cursos/ (3 rutas). Todavía no hay clases grabadas: la página muestra el temario y
+    anota a quién avisar cuando abra. Todo el texto se edita en el admin."""
+    nombre = models.CharField(max_length=60)
+    slug = models.SlugField("dirección en la web", max_length=60, unique=True)
+    gancho = models.CharField("frase corta", max_length=160, help_text="Va bajo el nombre del curso.")
+    nivel = models.CharField(max_length=40, default="Principiante")
+    icono = models.CharField("ícono Phosphor", max_length=40, default="ph-book-open")
+    aprenderas = models.TextField("qué aprenderás", help_text="Un punto por línea.")
+    necesitas = models.TextField("qué necesitas", blank=True, help_text="Un punto por línea.")
+    temario = models.TextField(help_text="Cada módulo empieza con «# ». Debajo, una clase por línea.")
+    proyecto = models.CharField("proyecto final", max_length=240, blank=True)
+    orden = models.PositiveSmallIntegerField(default=0)
+    activo = models.BooleanField("visible en la web", default=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "curso"
+        verbose_name_plural = "cursos"
+        ordering = ["orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse("cursos:detalle", args=[self.slug])
+
+    @staticmethod
+    def _lineas(texto):
+        return [linea.strip() for linea in (texto or "").splitlines() if linea.strip()]
+
+    @property
+    def lista_aprenderas(self):
+        return self._lineas(self.aprenderas)
+
+    @property
+    def lista_necesitas(self):
+        return self._lineas(self.necesitas)
+
+    @property
+    def modulos(self):
+        """[{"titulo": …, "clases": […]}] a partir del texto del temario."""
+        modulos = []
+        for linea in self._lineas(self.temario):
+            if linea.startswith("#"):
+                modulos.append({"titulo": linea.lstrip("# "), "clases": []})
+            else:
+                if not modulos:
+                    modulos.append({"titulo": "Clases", "clases": []})
+                modulos[-1]["clases"].append(linea)
+        return modulos
+
+    @property
+    def n_clases(self):
+        return sum(len(m["clases"]) for m in self.modulos)
+
+
+class InteresCurso(models.Model):
+    """«Avísame cuando abra»: un celular por curso. Solo lo ve el equipo en el admin (Ley 29733)."""
+    curso = models.ForeignKey(Curso, on_delete=models.CASCADE, related_name="interesados")
+    celular = models.CharField(max_length=9, validators=[celular_valido])
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
+                                related_name="cursos_interes")
+    creado = models.DateTimeField("pidió el aviso", default=timezone.now)
+    avisado = models.DateTimeField("se le avisó", null=True, blank=True)
+    politica_version = models.CharField("versión de privacidad aceptada", max_length=16, blank=True)
+
+    class Meta:
+        verbose_name = "interesado en un curso"
+        verbose_name_plural = "interesados en cursos"
+        ordering = ["-creado"]
+        constraints = [models.UniqueConstraint(fields=["curso", "celular"], name="interes_curso_unico")]
+
+    def __str__(self):
+        return f"{self.curso} · {self.creado:%d/%m/%Y}"
+
+    @classmethod
+    def limpiar(cls):
+        """Lo que promete la política: se borra 30 días después de avisar, o al año si el curso no abrió."""
+        ahora = timezone.now()
+        cls.objects.filter(models.Q(avisado__lt=ahora - timedelta(days=30))
+                           | models.Q(avisado=None, creado__lt=ahora - timedelta(days=365))).delete()

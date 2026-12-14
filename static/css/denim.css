@@ -947,3 +947,61 @@ body:has(.den-saludo) .toasts{top:auto;bottom:24px}
 @media (max-width:480px){.den-saludo-mini .den-saludo-ya{display:none}}
 .busq-nota{margin:0 0 16px;font-size:16px;line-height:1.5;color:var(--text-2)}
 .busq-nota a{font-weight:600;color:var(--accent);text-decoration:underline}
+
+/* ===== Cursos (Claude 14-12-2026): /cursos/ y el temario de cada uno ===== */
+.cursos-grid{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.cursos-grid{grid-template-columns:repeat(3,1fr);gap:20px}}
+.curso-card{position:relative;display:flex;flex-direction:column}
+.curso-card:hover{box-shadow:var(--den-sombra-alta)}
+.curso-card .guia-cuerpo{gap:8px;padding:16px 20px 20px} .curso-card h2{font-size:24px}
+.curso-card h2 a{color:var(--text);text-decoration:none}
+.curso-card h2 a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.curso-card h2 a:focus-visible{outline:none} .curso-card:has(a:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+.curso-card p{color:var(--text-2)} .curso-card .guia-pie{font-size:14px;padding-top:8px}
+.cursos-pie{margin:24px 0 48px;color:var(--text-2)}
+.den-cab .curso-datos{font-weight:700;font-size:15px;margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.curso-cols{display:grid;gap:24px;margin:24px 0 56px}
+.curso-cols>*{min-width:0}
+.curso-caja{display:grid;gap:16px;align-content:start;padding:24px;border-radius:18px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--den-sombra);scroll-margin-top:92px}
+.curso-caja h2{font-size:22px;display:flex;align-items:center;gap:8px;margin:0} .curso-caja h2 i{color:var(--ok)}
+.curso-caja>[role=status]{display:grid;gap:8px} .curso-caja:focus{outline:none}
+.curso-cambiar{display:flex;flex-wrap:wrap;gap:0 16px;margin-bottom:-12px}
+@media(min-width:900px){
+  .curso-cols{grid-template-columns:minmax(0,1fr) 340px;gap:40px}
+  .curso-caja{order:2;position:sticky;top:92px;align-self:start}
+}
+.curso-cuerpo{display:grid;gap:32px} .curso-cuerpo h2{font-size:24px;margin-bottom:12px}
+.curso-logros,.curso-otros{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+@media(min-width:600px){.curso-logros{grid-template-columns:1fr 1fr}}
+.curso-logros li{display:flex;gap:10px;align-items:flex-start} .curso-logros i{color:var(--ok);font-size:22px;flex:none}
+.curso-temario{margin-top:12px;border:1px solid var(--border);border-radius:18px;background:var(--surface);overflow:hidden}
+.curso-temario details+details{border-top:1px solid var(--border)}
+.curso-temario summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;cursor:pointer;list-style:none}
+.curso-temario summary::-webkit-details-marker{display:none}
+.curso-temario summary:hover{background:var(--surface-2)} .curso-temario summary:focus-visible{outline-offset:-3px}
+.curso-num{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:800}
+.curso-mod{flex:1;display:grid} .curso-mod small,.curso-otros small{color:var(--text-2);font-size:14px}
+.curso-temario details[open] summary>i{transform:rotate(180deg)}
+.curso-temario ul{margin:0;padding:2px 20px 16px 82px;display:grid;gap:8px}
+.curso-proyecto p{display:flex;gap:12px;align-items:center;padding:16px 20px;margin:0}
+.curso-proyecto img{width:100%;height:100%;min-height:120px;max-height:220px;object-fit:cover}
+@media(min-width:600px){.curso-proyecto{grid-template-columns:240px 1fr;align-items:center} .curso-proyecto p{font-size:18px}}
+.curso-proyecto{display:grid;overflow:hidden;border-radius:18px;background:var(--den-papel);color:var(--den-papel-fg);font-weight:600}
+.curso-proyecto i{font-size:28px;flex:none}
+.curso-necesitas{margin:0;padding-left:20px;display:grid;gap:6px}
+.curso-otros a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none}
+.curso-otros a:hover{background:var(--surface-2)} .curso-otros a span{flex:1;display:grid} .curso-otros a>i:first-child{font-size:26px;color:var(--accent)}
+.curso-foto{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-bottom:3px dashed var(--den-hilo)}
+.curso-foto img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.curso-foto .badge{position:absolute;left:12px;top:12px;background:rgb(20 26 62/.88);color:#fff;border-color:transparent}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.curso-card:hover .curso-foto img{transform:scale(1.04)}}
+.curso-cab{display:grid;gap:16px;align-items:center}
+.curso-cab>*{position:relative;min-width:0} .curso-cab img{width:100%;height:120px;object-fit:cover;border-radius:12px}
+.curso-cab-detalle img{order:-1;height:84px}
+@media(min-width:760px){
+  .curso-cab{grid-template-columns:1fr minmax(280px,38%);gap:32px}
+  .curso-cab img{height:170px;order:0} .curso-cab-detalle img{height:220px;order:0}
+}
+/* pestañas de información: las 4 caben en el celular y el desvanecido sale solo si falta contenido (.hay-mas) */
+.tabs.fade-x:not(.hay-mas),.pills.fade-x:not(.hay-mas){-webkit-mask-image:none;mask-image:none}
+@media(max-width:559px){.info-tabs{gap:0;justify-content:space-between}.info-tabs .tab{padding:12px 6px}.info-tabs .tab i{display:none}}

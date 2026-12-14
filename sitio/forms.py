@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import SolicitudDatos
+from .models import SolicitudDatos, celular_valido
 
 
 def solo_digitos(valor):
@@ -57,3 +57,14 @@ class SolicitudDatosForm(forms.ModelForm):
         if not cleaned.get("celular") and not cleaned.get("correo"):
             raise forms.ValidationError("Deja un celular o un correo para poder responderte.")
         return cleaned
+
+
+class InteresCursoForm(forms.Form):
+    celular = forms.CharField(label="Tu celular", max_length=20, error_messages={"required": "Escribe tu celular para avisarte."},
+                              widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel",
+                                                            "placeholder": "9XX XXX XXX"}))
+
+    def clean_celular(self):
+        celular = solo_digitos(self.cleaned_data["celular"])
+        celular_valido(celular)
+        return celular

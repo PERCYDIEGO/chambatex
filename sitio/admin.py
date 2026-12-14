@@ -1,6 +1,7 @@
 from django.contrib import admin
+from django.db.models import Count
 
-from .models import Configuracion, SolicitudDatos
+from .models import Configuracion, Curso, InteresCurso, SolicitudDatos
 
 
 @admin.register(Configuracion)
@@ -25,3 +26,35 @@ class SolicitudDatosAdmin(admin.ModelAdmin):
     list_filter = ["tipo", "atendido"]
     search_fields = ["nombre", "detalle", "correo", "celular"]
     readonly_fields = ["creado"]
+
+
+@admin.register(Curso)
+class CursoAdmin(admin.ModelAdmin):
+    list_display = ["nombre", "nivel", "clases", "interesados_n", "orden", "activo"]
+    list_editable = ["orden", "activo"]
+    prepopulated_fields = {"slug": ["nombre"]}
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(n_interesados=Count("interesados"))
+
+    @admin.display(description="clases")
+    def clases(self, obj):
+        return obj.n_clases
+
+    @admin.display(description="piden aviso", ordering="n_interesados")
+    def interesados_n(self, obj):
+        return obj.n_interesados
+
+
+@admin.register(InteresCurso)
+class InteresCursoAdmin(admin.ModelAdmin):
+    list_display = ["celular", "curso", "creado", "avisado"]
+    list_filter = ["curso", ("avisado", admin.EmptyFieldListFilter)]
+    search_fields = ["celular"]
+    raw_id_fields = ["usuario"]
+    list_select_related = ["curso"]
+    readonly_fields = ["politica_version"]
+
+    def changelist_view(self, request, extra_context=None):
+        InteresCurso.limpiar()
+        return super().changelist_view(request, extra_context)

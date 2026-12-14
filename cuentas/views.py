@@ -14,7 +14,7 @@ from django.utils.http import urlencode
 
 from sitio.embudo import corte_con_errores, es_lista
 from sitio.limites import bloqueado, excede, excede_usuario, ip
-from sitio.models import Beneficio, Configuracion, Invitacion
+from sitio.models import Beneficio, Configuracion, InteresCurso, Invitacion
 from sitio.politica import POLITICA_VERSION
 from sitio.turnstile import verificar as verificar_turnstile
 
@@ -469,6 +469,8 @@ def eliminar(request):
     if request.method == "POST" and request.POST.get("confirmar") == "ELIMINAR":
         u = request.user
         u.perfiles.update(dueno=None, tiene_dueno=False, activo=False)
+        if u.celular_verificado:  # también los avisos de cursos que pidió sin entrar; sin verificar, el número puede ser ajeno
+            InteresCurso.objects.filter(celular=u.celular).delete()
         logout(request)
         u.delete()
         messages.info(request, "Tu cuenta y tus datos fueron eliminados.")

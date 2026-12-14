@@ -35,9 +35,16 @@ class PaginasSitemap(Sitemap):
     def items(self):
         listados = [r for r, t in (("talleres", Tipo.TALLER), ("maquinistas", Tipo.MAQUINISTA), ("proveedores", Tipo.PROVEEDOR), ("tiendas", Tipo.TIENDA))
                     if Perfil.objects.registrados().filter(tipo=t).exists()]
-        return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes", "terminos"]
+        return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes", "terminos", "cursos:lista"] + self._cursos()
+
+    @staticmethod
+    def _cursos():
+        from sitio.models import Curso
+        return list(Curso.objects.filter(activo=True))
 
     def location(self, item):
+        if hasattr(item, "get_absolute_url"):  # cada curso tiene su página
+            return item.get_absolute_url()
         if item == "/":
             return "/"
         if item == "terminos":

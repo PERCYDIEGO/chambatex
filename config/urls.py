@@ -32,6 +32,7 @@ urlpatterns = [
     path("comunidad/", include("comunidad.urls")),
     path("chat/", include("chat.urls")),
     path("armado/", include("armado.urls")),
+    path("cursos/", include("sitio.urls_cursos")),
     path("para-ti/", vistas_novedades.para_ti, name="para_ti"),
     path("para-ti/lo-mio/", vistas_novedades.guardar_lo_mio, name="para_ti_lo_mio"),
     path("para-ti/chambatex.vcf", vistas_novedades.contacto_alertas, name="contacto_alertas"),

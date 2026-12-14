@@ -254,3 +254,16 @@ class CandadoTests(TestCase):
         self.assertContains(self.client.get("/cursos/"), "abre pronto")
         self.client.force_login(self.admin)
         self.assertNotContains(self.client.get("/cursos/"), "(abre pronto)")
+
+
+class FichaSinAnuncioTests(TestCase):
+    def test_sin_anuncios_muestra_la_hora_de_creacion(self):
+        from directorio.models import Perfil
+        p = Perfil.objects.filter(tipo="taller", ultimo_anuncio__isnull=True).first()
+        if p is None:
+            self.skipTest("no hay ficha sin anuncio en la base de prueba")
+        m = p.ultimo_anuncio_momento
+        if p.enlaces_vista or p.avisos.exists():
+            self.skipTest("la ficha tiene anuncios")
+        self.assertEqual(m["etiqueta"], "Ficha creada")
+        self.assertTrue(m["hora"])

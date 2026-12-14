@@ -516,7 +516,8 @@ class Perfil(models.Model):
         if mejor:
             return mejor
         if not self.ultimo_anuncio:
-            return None
+            # Sin ningún anuncio: se muestra cuándo se creó la ficha, con su hora real (14-12-2026).
+            return armado(timezone.localtime(self.creado), "Ficha creada") if self.creado else None
         corta = f"{self.ultimo_anuncio.day} {meses[self.ultimo_anuncio.month - 1]}"
         larga = f"{corta} {self.ultimo_anuncio.year}" if self.ultimo_anuncio.year != anio else corta
         return {"fecha": corta, "hora": "", "texto": larga, "iso": self.ultimo_anuncio.isoformat(),

@@ -95,7 +95,7 @@ class FiltroTests(Base):
         self.aviso("Remalladora en su zona", self.comas, 5)
         self.assertEqual(self.titulos(), ["Remalladora en su zona", "Remalladora cerca", "Remalladora lejos"])
         self.client.force_login(self.m)
-        self.assertContains(self.client.get("/para-ti/"), "Comas (tu zona)")
+        self.assertContains(self.client.get("/para-ti/"), 'Comas</span> <b class="rec-cerca">Tu zona</b>')
 
     def test_los_generales_se_ven_al_final_y_no_cuentan(self):
         self.aviso("Se necesita maquinistas con experiencia", self.comas, 1)

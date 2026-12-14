@@ -10,27 +10,38 @@
   <div class="list">
     {% if lo_mio %}
     {# Percy 14-12-2026: sin oficio o prendas no hay qué recomendar; se dice aquí mismo, sin ir a la ficha #}
-    <details class="item lo-mio" id="lo-mio"{% if lo_mio.vacio or lo_mio_error %} open{% endif %}>
-      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% else %}{{ lo_mio.cambiar }}{% endif %}</b>{% if lo_mio.vacio %}<span class="small muted">{{ lo_mio.ayuda }}</span>{% else %}<span class="small lo-mio-chips">{% for n in lo_mio.elegidas %}<span class="lo-mio-si">{{ n }}</span> {% endfor %}</span>{% endif %}</span></summary>
-      <form method="post" action="{% url 'para_ti_lo_mio' %}">{% csrf_token %}
+    <section class="item lo-mio" id="lo-mio" aria-labelledby="lo-mio-t">
+      <h2 id="lo-mio-t">{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% else %}{{ lo_mio.cambiar }}{% endif %}</h2>
+      <form method="post" action="{% url 'para_ti_lo_mio' %}" data-lo-mio>{% csrf_token %}
+        <div class="lm-barra">
+          <details class="lm-combo">
+            <summary{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><span class="lm-rot">{{ lo_mio.que|capfirst }}</span><span class="lm-val" data-vacio="Elige uno o más">{{ lo_mio.valor_op|default:"Elige uno o más" }}</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+            <div class="lm-panel"><fieldset><legend>{{ lo_mio.pregunta }} <small>{{ lo_mio.ayuda }}</small></legend>
+              {% for g in lo_mio.grupos.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}
+              {% for g in lo_mio.grupos.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}
+            </fieldset>{% include "sitio/_lo_mio_pie.html" %}</div>
+          </details>
+          {% if lo_mio.grupos_prendas %}<details class="lm-combo">
+            <summary><span class="lm-rot">Prendas</span><span class="lm-val" data-vacio="Todas">{{ lo_mio.valor_prenda|default:"Todas" }}</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+            <div class="lm-panel"><fieldset><legend>¿Para qué prendas? <small>Es opcional. Si no marcas ninguna, van todas.</small></legend>
+              {% for g in lo_mio.grupos_prendas.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
+              {% for g in lo_mio.grupos_prendas.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
+            </fieldset>{% include "sitio/_lo_mio_pie.html" %}</div>
+          </details>{% endif %}
+          {% if lo_mio.zonas %}<details class="lm-combo">
+            <summary><span class="lm-rot">Zona</span><span class="lm-val" data-vacio="Toda Lima">{{ lo_mio.valor_zona|default:"Toda Lima" }}</span><i class="ph ph-caret-down" aria-hidden="true"></i></summary>
+            <div class="lm-panel"><fieldset><legend>¿En qué zona? <small>Elige una.</small></legend>
+              <div class="lo-mio-ops"><label><input type="radio" name="zona" value=""{% if not lo_mio.valor_zona %} checked{% endif %}><span>Toda Lima</span></label>{% for z in lo_mio.zonas %}<label><input type="radio" name="zona" value="{{ z.pk }}"{% if z.si %} checked{% endif %}><span>{{ z.nombre }}</span></label>{% endfor %}</div>
+            </fieldset>{% include "sitio/_lo_mio_pie.html" %}</div>
+          </details>{% endif %}
+        </div>
         {% if lo_mio_error %}<p class="note" role="alert" id="lo-mio-error"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>Marca al menos una opción.</span></p>{% endif %}
-        {% if lo_mio.zonas %}<label class="lo-mio-fila"><span>¿En qué zona?</span>
-          <select name="zona"><option value="">Toda Lima</option>{% for z in lo_mio.zonas %}<option value="{{ z.pk }}"{% if z.si %} selected{% endif %}>{{ z.nombre }}</option>{% endfor %}</select></label>{% endif %}
-        <fieldset{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><legend class="sr-only">{{ lo_mio.pregunta }} {{ lo_mio.ayuda }}</legend>
-          {% for g in lo_mio.grupos.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}
-          {% if lo_mio.grupos.mas %}<details class="lo-mio-sub"{% if lo_mio.grupos.mas_abierto %} open{% endif %}><summary>Ver {{ lo_mio.grupos.n_mas }} {{ lo_mio.que }} más</summary>
-            {% for g in lo_mio.grupos.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}</details>{% endif %}
-        </fieldset>
-        {% if lo_mio.grupos_prendas %}<details class="lo-mio-sub"{% if lo_mio.con_prendas %} open{% endif %}><summary>¿Para qué prendas? <span class="muted">(opcional)</span></summary>
-          <fieldset><legend class="sr-only">¿Para qué prendas?</legend>
-            {% for g in lo_mio.grupos_prendas.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
-            {% for g in lo_mio.grupos_prendas.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
-          </fieldset></details>{% endif %}
-        {% if lo_mio.elige_principal %}<label class="lo-mio-fila"><span>¿Cuál haces más?</span>
+        <div class="lo-mio-chips" data-chips>{% for n in lo_mio.elegidas %}<span class="lo-mio-si">{{ n }}</span> {% endfor %}</div>
+        {% if lo_mio.elige_principal %}<label class="lo-mio-fila" data-principal><span>¿Cuál haces más?</span>
           <select name="principal"><option value="">El primero que marqué</option>{% for o in lo_mio.opciones %}<option value="{{ o.pk }}"{% if o.pk == lo_mio.principal %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></label>{% endif %}
-        <div class="lo-mio-pie"><button class="btn btn-primary" type="submit">Guardar y ver lo mío</button></div>
+        <div class="lo-mio-pie"><button class="btn btn-primary" type="submit">Ver resultados</button><span class="small muted" role="status" data-pendiente></span></div>
       </form>
-    </details>
+    </section>
     {% endif %}
     {# council 14-12-2026: iba tras 6 chambas y sin precio; nadie lo encontraba #}
     {% if alerta %}<a class="alerta-atajo" href="#avisos-whatsapp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span>{% if alerta.renovar %}Tu alerta vence el {{ alerta.vigente.vence|date:"d/m" }}: renuévala{% elif alerta.vigente %}Alerta activa hasta el {{ alerta.vigente.vence|date:"d/m" }}{% elif alerta.pago %}Tu pago está en revisión{% elif not alerta.plan and whatsapp_si %}Quedaste anotado para las chambas por WhatsApp{% else %}Chambas por WhatsApp{% if alerta.precio %}: {{ alerta.precio|soles }} al mes{% endif %}{% if not alerta.plan %} · Muy pronto{% endif %}{% endif %}</span><i class="ph ph-caret-down" aria-hidden="true"></i></a>{% endif %}
@@ -128,4 +139,65 @@
     {% endif %}
   </aside>
 </div>
+<script>
+(function(){
+  var f = document.querySelector("[data-lo-mio]"); if (!f) return;
+  document.documentElement.classList.add("lm-js");
+  var combos = [].slice.call(f.querySelectorAll(".lm-combo")), caja = f.querySelector("[data-chips]"),
+      fila = f.querySelector("[data-principal]"), aviso = f.querySelector("[data-pendiente]");
+  function nombre(i){ return i.closest("label").textContent.trim(); }
+  function marcadas(c){ return [].filter.call(c.querySelectorAll("input:checked"), function(i){ return i.value; }); }
+  function cerrar(c, foco){ if (!c || !c.open) return; c.open = false; if (foco) c.querySelector("summary").focus(); }
+  function abierto(){ return f.querySelector(".lm-combo[open]"); }
+  // los fijos de la ficha (servicios del proveedor) no son casillas: se quedan sin ×
+  var todas = [].slice.call(f.querySelectorAll(".lm-panel input"));
+  [].forEach.call(caja.querySelectorAll(".lo-mio-si"), function(s){
+    if (todas.some(function(i){ return nombre(i) === s.textContent.trim(); })) s.remove(); });
+
+  function pintar(){
+    [].forEach.call(caja.querySelectorAll(".lm-chip"), function(b){ b.remove(); });
+    combos.forEach(function(c){
+      var m = marcadas(c), v = c.querySelector(".lm-val");
+      v.textContent = m.length ? nombre(m[0]) + (m.length > 1 ? " y " + (m.length - 1) + " más" : "") : v.dataset.vacio;
+      m.forEach(function(i){
+        var b = document.createElement("button"), x = document.createElement("i");
+        b.type = "button"; b.className = "chip lm-chip"; b.textContent = nombre(i);
+        b.setAttribute("aria-label", "Quitar " + nombre(i));
+        x.className = "ph ph-x"; x.setAttribute("aria-hidden", "true"); b.appendChild(x);
+        b.addEventListener("click", function(){
+          var n = [].indexOf.call(caja.querySelectorAll(".lm-chip"), b);
+          if (i.type === "radio") c.querySelector('input[value=""]').checked = true; else i.checked = false;
+          pintar();
+          var q = caja.querySelectorAll(".lm-chip"); (q[Math.min(n, q.length - 1)] || combos[0].querySelector("summary")).focus();
+        });
+        caja.appendChild(b);
+      });
+    });
+    if (fila) {                                   // «¿Cuál haces más?» solo si marcó 2 o más, y solo con esos
+      var s = fila.querySelector("select"), ids = marcadas(combos[0]).map(function(i){ return i.value; });
+      fila.hidden = ids.length < 2;
+      [].forEach.call(s.options, function(o){ o.hidden = o.disabled = !!o.value && ids.indexOf(o.value) < 0; });
+      if (s.value && ids.indexOf(s.value) < 0) s.value = "";
+    }
+    var cambio = todas.some(function(i){ return i.checked !== i.defaultChecked; }), t = cambio ? "Toca «Ver resultados» para aplicar." : "";
+    if (aviso.textContent !== t) aviso.textContent = t;
+  }
+  f.addEventListener("change", pintar);
+  combos.forEach(function(c){
+    c.addEventListener("toggle", function(){
+      if (!c.open) return;
+      combos.forEach(function(o){ if (o !== c) o.open = false; });
+      var p = c.querySelector(".lm-panel"); p.scrollTop = 0;
+      if (innerWidth >= 900) p.scrollIntoView({block: "nearest"});
+    });
+    c.addEventListener("focusout", function(e){ if (e.relatedTarget && !c.contains(e.relatedTarget)) cerrar(c); });
+    c.addEventListener("click", function(e){      // «Listo» o tocar el fondo oscuro
+      if (e.target === c || e.target.closest("[data-lm-cerrar]")) cerrar(c, true); });
+  });
+  document.addEventListener("click", function(e){ var c = abierto(); if (c && !c.contains(e.target)) cerrar(c); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") cerrar(abierto(), true); });
+  window.addEventListener("pageshow", pintar);
+  pintar();
+})();
+</script>
 {% endblock %}

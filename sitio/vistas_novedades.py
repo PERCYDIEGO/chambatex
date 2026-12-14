@@ -76,8 +76,7 @@ def agrupar(modelo, lista, campo):
         ver, mas = mas, []
     for i, g in enumerate(ver + mas):
         g["id"] = f"lm-{campo}-{i}"
-    return {"ver": ver, "mas": mas, "n_mas": sum(len(g["opciones"]) for g in mas),
-            "mas_abierto": any(o["si"] for g in mas for o in g["opciones"])}
+    return {"ver": ver, "mas": mas}
 
 
 def aprende(usuario):
@@ -116,7 +115,7 @@ def lo_mio(usuario, perfil):
               "opciones": opciones(Prenda, prendas)}
     else:
         d |= {"pregunta": "¿Qué buscas?", "ayuda": "Marca uno o más servicios.", "cambiar": "Cambiar lo que busco",
-              "opciones": opciones(Servicio, {x.pk for x in g.servicios}), "prendas": opciones(Prenda, prendas), "con_prendas": bool(prendas)}
+              "opciones": opciones(Servicio, {x.pk for x in g.servicios}), "prendas": opciones(Prenda, prendas)}
     if usuario.rol == "proveedor":  # un bordador no confecciona
         d |= {"pregunta": "¿Para qué prendas trabajas?", "ayuda": "Marca las prendas a las que les das servicio."}
     servicios = [x.nombre for x in g.servicios] if usuario.rol == "proveedor" else []
@@ -130,6 +129,11 @@ def lo_mio(usuario, perfil):
     d["que"] = {"Especialidad": "oficios", "Prenda": "prendas", "Servicio": "servicios"}[modelo]
     if d.get("prendas"):
         d["grupos_prendas"] = agrupar("Prenda", d["prendas"], "prenda")
+
+    def resumen(ops):
+        n = [o["nombre"] for o in ops if o["si"]]
+        return "" if not n else n[0] + (f" y {len(n) - 1} más" if len(n) > 1 else "")
+    d |= {"valor_op": resumen(d["opciones"]), "valor_prenda": resumen(d.get("prendas", [])), "valor_zona": resumen(d.get("zonas", []))}
     return d
 
 

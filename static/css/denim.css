@@ -1024,6 +1024,28 @@ body:has(.den-saludo) .toasts{top:auto;bottom:24px}
 .curso-pausa{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:10px 46px 10px 16px;border-top:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:15px}
 .curso-pausa+details{border-top:1px solid var(--border)} .curso-pausa small{font-size:14px}
 .curso-temario details:not(:has(.curso-num)) ul{padding-left:36px}
+/* Clases con foto: la duración pasa a ser una etiqueta cosida sobre el borde de la foto */
+.clase-card.con-foto{display:flex;flex-direction:column}
+.clase-foto{display:block;aspect-ratio:16/9;overflow:hidden;border-bottom:3px dashed var(--den-hilo);background:var(--den-fondo)}
+.clase-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--foco,50% 50%)}
+.con-foto .clase-horas{display:flex;align-items:baseline;gap:6px;align-self:flex-start;position:relative;margin:-30px 0 0 16px;padding:6px 14px 8px;border:0;border-radius:var(--r-md);outline:2px dashed var(--den-hilo);outline-offset:-5px;box-shadow:var(--den-sombra);font-size:16px}
+.con-foto .clase-horas b{font-size:34px}
+.con-foto .clase-cuerpo{flex:1;padding:12px 20px 18px}
+@media(min-width:760px){.clase-foto{aspect-ratio:5/2}}
+@media(forced-colors:active){.con-foto .clase-horas{border:1px solid CanvasText}}
+/* Detalle presencial */
+.curso-cab-clase img{height:auto;aspect-ratio:2/1;object-position:var(--foco,50% 50%)}
+@media(min-width:760px){.curso-cab-clase img{height:auto;aspect-ratio:3/2}}
+.clase-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 0} .clase-cta small{font-size:14px}
+.den-cab a.den-btn-hilo{color:#1B1E29;text-decoration:none}
+.clase-dolores{list-style:none;margin:0;padding:0;display:grid;gap:10px} .clase-dolores li{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--surface)}
+.clase-dolores i{font-size:22px;color:var(--accent);flex:none}
+.clase-sales{padding:20px;border-radius:18px;background:var(--ok-soft)} .clase-sales h2{margin:0 0 6px} .clase-sales p{margin:0;font-size:18px;font-weight:600;line-height:1.4}
+.clase-preguntas p{margin:0;padding:0 16px 16px;color:var(--text-2)}
+@media(min-width:900px){
+  .curso-cols-clase{grid-template-rows:auto 1fr;row-gap:32px}
+  .curso-cols-clase>.curso-caja{grid-column:2;grid-row:1/3;order:0} .curso-cols-clase>.curso-cuerpo{grid-column:1}
+}
 /* pestañas de información: las 4 caben en el celular y el desvanecido sale solo si falta contenido (.hay-mas) */
 .tabs.fade-x:not(.hay-mas),.pills.fade-x:not(.hay-mas){-webkit-mask-image:none;mask-image:none}
 @media(max-width:559px){.info-tabs{gap:0;justify-content:space-between}.info-tabs .tab{padding:12px 6px}.info-tabs .tab i{display:none}}

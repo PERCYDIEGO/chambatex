@@ -15,9 +15,16 @@ from .turnstile import verificar as verificar_turnstile
 _SESION = "cursos_avisame"  # {slug: {"fin": últimos 3 dígitos, "id": la fila, solo si la creó este navegador}}
 
 
+def _abierto(request) -> bool:
+    """Solo el administrador ve los cursos completos; el público los ve con candado (Percy 14-12-2026)."""
+    u = request.user
+    return bool(u.is_authenticated and u.is_superuser)
+
+
 def lista(request):
     cursos = list(Curso.objects.filter(activo=True).select_related("requisito"))
     return render(request, "cursos/lista.html", {
+        "abierto": _abierto(request),
         "cursos": [c for c in cursos if not c.presencial], "presenciales": [c for c in cursos if c.presencial],
         "hay_quien_ensena": Perfil.objects.registrados().filter(servicios__slug="cursos-de-costura").exists()})
 
@@ -107,8 +114,12 @@ def detalle(request, slug):
     if suyo:
         anotado = {"fin": usuario.celular[-3:], "prefiere": _texto_prefiere({"horario": suyo.horario, "zona": suyo.zona})}
     siguiente = curso.siguientes.filter(activo=True).first()
+    abierto = _abierto(request)
+    # Al público solo le llegan los títulos de los módulos: el detalle de las clases no sale en el HTML.
+    modulos = curso.modulos if abierto else [{"titulo": m["titulo"], "dura": m.get("dura", ""), "clases": [], "n": len(m["clases"])}
+                                             for m in curso.modulos]
     return render(request, "cursos/detalle.html", {
-        "curso": curso, "form": form,
+        "curso": curso, "form": form, "abierto": abierto, "modulos": modulos,
         "prefiere": PreferenciaClaseForm(request.POST or None) if curso.presencial and not curso.fecha else None,
         "requisito": curso.requisito if curso.requisito and curso.requisito.activo else None,
         "siguiente": siguiente, "anotado": anotado, "error_usuario": error,

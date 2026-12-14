@@ -322,7 +322,6 @@ class AlertaTests(Base):
             g = agrupar(modelo.__name__, ops + [{"pk": 0, "slug": "nuevo", "nombre": "Nuevo", "si": True}], "op")
             vistas = [o["slug"] for x in g["ver"] + g["mas"] for o in x["opciones"]]
             self.assertEqual(sorted(vistas), sorted([o["slug"] for o in ops] + ["nuevo"]))
-            self.assertTrue(g["mas_abierto"])  # lo marcado nunca queda escondido
             self.assertEqual([x["titulo"] for x in g["mas"]][-1], "Otros")
             self.assertEqual(g["mas"][-1]["opciones"][0]["slug"], "nuevo")  # todo lo de hoy tiene grupo
             self.assertEqual(len(g["mas"][-1]["opciones"]), 1, GRUPOS_LO_MIO[modelo.__name__])

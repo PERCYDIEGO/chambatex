@@ -37,7 +37,7 @@ class CursoAdmin(admin.ModelAdmin):
         ("Clase presencial", {"fields": ["presencial", "duracion_min", "inicio", "lugar", "precio", "cupos", "docente", "requisito", "sin_requisito"],
                               "description": "Lo que dejes vacío sale en la web como «por definir». Antes de poner fecha, mira qué "
                                              "día y zona prefieren en «Interesados en cursos»."}),
-        ("Contenido", {"fields": ["aprenderas", "necesitas", "temario", "proyecto"]}),
+        ("Contenido", {"fields": ["dolores", "resultado", "preguntas", "aprenderas", "necesitas", "temario", "proyecto"]}),
     ]
     list_editable = ["orden", "activo"]
     prepopulated_fields = {"slug": ["nombre"]}

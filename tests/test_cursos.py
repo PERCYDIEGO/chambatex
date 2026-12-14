@@ -113,7 +113,7 @@ class CursosTests(TestCase):
 
     def test_fotos_existen_y_un_curso_nuevo_sin_foto_no_falla(self):
         from django.contrib.staticfiles import finders
-        for c in Curso.objects.filter(presencial=False):
+        for c in Curso.objects.all():
             for ruta in (c.foto, c.foto_proyecto):
                 self.assertTrue(finders.find(ruta), ruta)
         nuevo = Curso.objects.create(nombre="Bordado", slug="bordado", gancho="x", aprenderas="a", temario="# M\nclase", proyecto="p")
@@ -145,8 +145,12 @@ class ClasesPresencialesTests(TestCase):
 
     def test_lo_que_falta_se_dice_y_no_se_inventa(self):
         r = self.client.get(self.dos.get_absolute_url())
-        self.assertContains(r, "Falta definir la fecha, el lugar, el precio y quién la dicta.")
+        self.assertNotContains(r, "Falta definir")  # el público no ve la lista de pendientes
         self.assertNotContains(r, "S/ 0")
+        for texto in ("¿Te suena?", "Sales con esto listo", "¿Tengo que saber coser?"):
+            self.assertContains(r, texto)
+        html = r.content.decode()  # primero qué gana, después el formulario
+        self.assertLess(html.index('id="h-suena"'), html.index('id="avisame"'))
         self.assertNotContains(r, "¿Esta clase es para ti?")
 
     def test_con_datos_los_muestra_y_una_fecha_pasada_no(self):
@@ -157,13 +161,13 @@ class ClasesPresencialesTests(TestCase):
         self.assertNotContains(r, "Falta definir")
         self.assertNotContains(r, 'name="horario"')  # ya hay fecha: no se pregunta
         Curso.objects.filter(pk=self.dos.pk).update(inicio=timezone.now() - timedelta(days=1))
-        self.assertContains(self.client.get(self.dos.get_absolute_url()), "Falta definir la fecha.")
+        self.assertContains(self.client.get(self.dos.get_absolute_url()), "Anotarte es gratis")
 
     def test_la_de_5_horas_explica_el_requisito_sin_bloquear(self):
         r = self.client.get(self.cinco.get_absolute_url())
         self.assertContains(r, "¿Esta clase es para ti?")
         self.assertContains(r, self.dos.get_absolute_url())
-        self.assertContains(r, "Quiero ir, avísenme")
+        self.assertContains(r, "Avísame cuando abra")
         Curso.objects.filter(pk=self.dos.pk).update(activo=False)
         self.assertNotContains(self.client.get(self.cinco.get_absolute_url()), self.dos.get_absolute_url())
 
@@ -218,3 +222,35 @@ class ClasesPresencialesTests(TestCase):
         r = self.client.get(self.cinco.get_absolute_url())
         self.assertContains(r, "Gratis")
         self.assertContains(r, "hasta 1 persona<")
+
+
+class CandadoTests(TestCase):
+    """14-12-2026: el público ve los cursos con candado; el admin los ve completos."""
+
+    def setUp(self):
+        from cuentas.models import Usuario
+        self.curso = Curso.objects.filter(activo=True, presencial=False).first()
+        self.admin = Usuario.objects.create_superuser(celular="900000001", password="x12345678")
+
+    def test_publico_no_recibe_el_detalle_de_las_clases(self):
+        r = self.client.get(self.curso.get_absolute_url())
+        self.assertContains(r, "Abre pronto")
+        self.assertContains(r, "ph-lock-simple")
+        self.assertNotContains(r, "Qué aprenderás")
+        for m in self.curso.modulos:
+            self.assertContains(r, m["titulo"])
+            for clase in m["clases"]:
+                self.assertNotContains(r, clase)
+
+    def test_admin_lo_ve_completo(self):
+        self.client.force_login(self.admin)
+        r = self.client.get(self.curso.get_absolute_url())
+        self.assertContains(r, "Qué aprenderás")
+        for m in self.curso.modulos:
+            for clase in m["clases"]:
+                self.assertContains(r, clase)
+
+    def test_menu_con_candado_solo_para_el_publico(self):
+        self.assertContains(self.client.get("/cursos/"), "abre pronto")
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get("/cursos/"), "(abre pronto)")

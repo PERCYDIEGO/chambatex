@@ -24,6 +24,21 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name='curso',
+            name='dolores',
+            field=models.TextField(blank=True, db_default='', default='', help_text='Problemas que tiene quien la necesita. Uno por línea.', verbose_name='¿te suena?'),
+        ),
+        migrations.AddField(
+            model_name='curso',
+            name='resultado',
+            field=models.CharField(blank=True, db_default='', default='', max_length=200, verbose_name='sales con esto'),
+        ),
+        migrations.AddField(
+            model_name='curso',
+            name='preguntas',
+            field=models.TextField(blank=True, db_default='', default='', help_text='Una por línea: «¿Pregunta? | Respuesta».', verbose_name='preguntas frecuentes'),
+        ),
+        migrations.AddField(
+            model_name='curso',
             name='duracion_min',
             field=models.PositiveSmallIntegerField(blank=True, null=True, verbose_name='duración en minutos'),
         ),

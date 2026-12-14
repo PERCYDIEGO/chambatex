@@ -52,7 +52,7 @@
       <a title="Planes" class="nav-planes" href="{% url 'avisos:planes' %}" {% if s == "avisos" and u == "planes" %}aria-current="page"{% endif %}><i class="ph ph-sparkle" aria-hidden="true"></i><span class="nav-txt">Planes</span></a>
       <a title="Guías" href="{% url 'guia:guias' %}" {% if s == "guia" or s == "comunidad" %}aria-current="page"{% endif %}><i class="ph ph-book-open" aria-hidden="true"></i><span class="nav-txt">Guías</span></a>
       <a title="Armado" href="{% url 'armado:index' %}" {% if s == "armado" %}aria-current="page"{% endif %}><i class="ph ph-list-numbers" aria-hidden="true"></i><span class="nav-txt">Armado</span></a>
-      <a title="Cursos" href="{% url 'cursos:lista' %}" {% if s == "cursos" %}aria-current="page"{% endif %}><i class="ph ph-needle" aria-hidden="true"></i><span class="nav-txt">Cursos</span></a>
+      <a title="Cursos" href="{% url 'cursos:lista' %}" {% if s == "cursos" %}aria-current="page"{% endif %}><i class="ph ph-needle" aria-hidden="true"></i><span class="nav-txt">Cursos</span>{% if not user.is_superuser %}<i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i><span class="sr-only"> (abre pronto)</span>{% endif %}</a>
     </nav>
     {% endwith %}
     <div class="top-actions">
@@ -66,7 +66,7 @@
         <summary class="btn" data-tour="cuenta" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
         <div class="menu-list" id="menu-cuenta">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% elif user.rol == "cliente" or user.rol == "marca" %}<a href="{% url 'directorio:verificar' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Verificar mi cuenta</a>{% endif %}
-          <a class="only-sm" href="{% url 'cursos:lista' %}"><i class="ph ph-needle" aria-hidden="true"></i>Cursos</a>
+          <a class="only-sm" href="{% url 'cursos:lista' %}"><i class="ph ph-needle" aria-hidden="true"></i>Cursos{% if not user.is_superuser %}<i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i><span class="sr-only"> (abre pronto)</span>{% endif %}</a>
           <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
           <a href="{% url 'para_ti' %}">{% include "includes/icono_campana.svg" %}Para ti{% if novedades_n %} ({{ novedades_n }} novedad{{ novedades_n|add:0|pluralize:'es' }}){% endif %}</a>
           <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>

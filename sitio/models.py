@@ -380,6 +380,10 @@ class Curso(models.Model):
     lugar = models.CharField(max_length=160, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
     precio = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="Total en soles. Vacío = «por definir».")
     cupos = models.PositiveSmallIntegerField("tamaño del grupo", null=True, blank=True)
+    dolores = models.TextField("¿te suena?", blank=True, default="", db_default="", help_text="Problemas que tiene quien la necesita. Uno por línea.")
+    resultado = models.CharField("sales con esto", max_length=200, blank=True, default="", db_default="")
+    preguntas = models.TextField("preguntas frecuentes", blank=True, default="", db_default="",
+                                 help_text="Una por línea: «¿Pregunta? | Respuesta».")
     docente = models.CharField("quién la dicta", max_length=120, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
     orden = models.PositiveSmallIntegerField(default=0)
     activo = models.BooleanField("visible en la web", default=True)
@@ -430,11 +434,21 @@ class Curso(models.Model):
         return " y ".join([", ".join(falta[:-1]), falta[-1]] if len(falta) > 1 else falta)
 
     @property
+    def lista_dolores(self):
+        return self._lineas(self.dolores)
+
+    @property
+    def lista_preguntas(self):
+        """[{"p": …, "r": …}]; una línea sin respuesta no se muestra."""
+        pares = (linea.partition("|") for linea in self._lineas(self.preguntas))
+        return [{"p": p.strip(), "r": r.strip()} for p, _, r in pares if r.strip()]
+
+    @property
     def lista_sin_requisito(self):
         return self._lineas(self.sin_requisito)
 
     # fotos CC0 en static/img/cursos (origen: docs/fotos_cursos.md); un curso nuevo sin foto usa su ícono
-    _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca"}
+    _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca", "saca-tu-marca-primeros-pasos", "saca-tu-marca-a-producir"}
 
     @property
     def foto(self):

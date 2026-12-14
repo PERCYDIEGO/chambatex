@@ -59,6 +59,24 @@ class SolicitudDatosForm(forms.ModelForm):
         return cleaned
 
 
+class PreferenciaClaseForm(forms.Form):
+    """Para decidir dónde y cuándo dar una clase presencial. Todo opcional: un valor raro no impide anotarse."""
+    horario = forms.ChoiceField(label="¿Cuándo puedes?", required=False)
+    zona = forms.ModelChoiceField(label="¿Qué zona te queda cerca?", required=False, queryset=None, empty_label="Cualquier zona")
+
+    def __init__(self, *args, **kwargs):
+        from directorio.models import Zona
+
+        from .models import InteresCurso
+        super().__init__(*args, **kwargs)
+        self.fields["horario"].choices = [("", "Cualquier día"), *InteresCurso.HORARIOS]
+        self.fields["zona"].queryset = Zona.objects.filter(activo=True)
+
+    def elegidas(self):
+        self.is_valid()
+        return {"horario": self.cleaned_data.get("horario") or "", "zona": self.cleaned_data.get("zona")}
+
+
 class InteresCursoForm(forms.Form):
     celular = forms.CharField(label="Tu celular", max_length=20, error_messages={"required": "Escribe tu celular para avisarte."},
                               widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "inputmode": "tel",

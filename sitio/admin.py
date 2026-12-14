@@ -30,16 +30,20 @@ class SolicitudDatosAdmin(admin.ModelAdmin):
 
 @admin.register(Curso)
 class CursoAdmin(admin.ModelAdmin):
-    list_display = ["nombre", "nivel", "clases", "interesados_n", "orden", "activo"]
+    list_display = ["nombre", "presencial", "inicio", "lugar", "precio", "interesados_n", "orden", "activo"]
+    list_filter = ["presencial"]
+    fieldsets = [
+        (None, {"fields": ["nombre", "slug", "gancho", "nivel", "icono", "orden", "activo"]}),
+        ("Clase presencial", {"fields": ["presencial", "duracion_min", "inicio", "lugar", "precio", "cupos", "docente", "requisito", "sin_requisito"],
+                              "description": "Lo que dejes vacío sale en la web como «por definir». Antes de poner fecha, mira qué "
+                                             "día y zona prefieren en «Interesados en cursos»."}),
+        ("Contenido", {"fields": ["dolores", "resultado", "preguntas", "aprenderas", "necesitas", "temario", "proyecto"]}),
+    ]
     list_editable = ["orden", "activo"]
     prepopulated_fields = {"slug": ["nombre"]}
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(n_interesados=Count("interesados"))
-
-    @admin.display(description="clases")
-    def clases(self, obj):
-        return obj.n_clases
 
     @admin.display(description="piden aviso", ordering="n_interesados")
     def interesados_n(self, obj):
@@ -48,11 +52,11 @@ class CursoAdmin(admin.ModelAdmin):
 
 @admin.register(InteresCurso)
 class InteresCursoAdmin(admin.ModelAdmin):
-    list_display = ["celular", "curso", "creado", "avisado"]
-    list_filter = ["curso", ("avisado", admin.EmptyFieldListFilter)]
+    list_display = ["celular", "curso", "horario", "zona", "creado", "avisado"]
+    list_filter = ["curso", "horario", "zona", ("avisado", admin.EmptyFieldListFilter)]
     search_fields = ["celular"]
     raw_id_fields = ["usuario"]
-    list_select_related = ["curso"]
+    list_select_related = ["curso", "zona"]
     readonly_fields = ["politica_version"]
 
     def changelist_view(self, request, extra_context=None):

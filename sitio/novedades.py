@@ -14,9 +14,11 @@ Qué coincide y en qué orden: sitio/recomendar.py (14-12-2026).
 """
 from datetime import timedelta
 
+from django.db.models import F
 from django.utils import timezone
 
 DIAS_MAX = 7          # nunca se cuenta más atrás: es la misma ventana de todo lo traído del buscador
+EJEMPLOS = 3          # sin saber qué le sirve no se le muestra todo (Percy 14-12-2026): tres ejemplos y la pregunta
 MAX_ITEMS = 20        # por sección en la página (council: con 6 se perdían las demás al marcar visto)
 CACHE_SEG = 300       # contador de la campanita
 
@@ -54,6 +56,41 @@ def perfil_de(usuario):
         return None
     fichas = list(usuario.perfiles.select_related("zona", "especialidad").order_by("pk"))
     return min(fichas, key=lambda p: (not p.activo, p.tipo != usuario.rol), default=None)
+
+
+class Gustos:
+    """Con qué se filtra «Para ti»: prendas, servicios, oficios (nombres, el principal primero), slugs y zona."""
+
+    def __init__(self, prendas=(), servicios=(), oficios=(), slugs=(), zona=None):
+        self.prendas, self.servicios, self.oficios = list(prendas), list(servicios), list(oficios)
+        self.slugs, self.zona = set(slugs), zona
+
+
+def ficha_propia(usuario, perfil):
+    """¿Su ficha es de lo que es su cuenta? Si no (o si no tiene), lo que quiere ver se guarda en Novedad.gustos."""
+    return bool(perfil and perfil.activo and perfil.tipo == usuario.rol and usuario.rol in ("maquinista", "taller", "proveedor"))
+
+
+def gustos_de(usuario, perfil=None):
+    from directorio.models import Especialidad, Prenda, Servicio, Zona
+
+    from . import recomendar
+    from .models import Novedad
+    perfil = perfil or perfil_de(usuario)
+    zona = perfil.zona if perfil else None
+    if ficha_propia(usuario, perfil):
+        return Gustos(perfil.prendas.all(), perfil.servicios.all(), perfil.oficios, recomendar.oficios_de_perfil(perfil), zona)
+    g = Novedad.objects.filter(usuario=usuario).values_list("gustos", flat=True).first() or {}
+    if g.get("rol") != usuario.rol:
+        # taller con ficha de otro tipo: al menos las prendas que puso ahí
+        return Gustos(perfil.prendas.all() if perfil and usuario.rol in ("taller", "proveedor") else (), zona=zona)
+    zona = Zona.objects.filter(pk=g["zona"]).first() if g.get("zona") else None  # sin zona = eligió «Toda Lima»
+    op, prendas = g.get("op") or [], Prenda.objects.filter(pk__in=g.get("prenda") or [])
+    if usuario.rol == "maquinista":
+        mios = {e.pk: e for e in Especialidad.objects.filter(pk__in=op)}
+        mios = [mios[pk] for pk in op if pk in mios]
+        return Gustos(prendas, (), [e.nombre for e in mios], recomendar.ampliar({e.slug for e in mios}), zona)
+    return Gustos(prendas, Servicio.objects.filter(pk__in=op), zona=zona)
 
 
 def _sub_zona(cerca, zona):
@@ -111,24 +148,22 @@ def _nota_cupo(acceso, hay_gratis=False):
     if acceso.motivo == "ficha":
         return "Completa tu ficha para poder escribirles."
     if acceso.restantes:
-        return (f"Te queda{'n' if acceso.restantes != 1 else ''} {acceso.restantes} contacto{'s' if acceso.restantes != 1 else ''} "
-                f"esta semana.{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
+        return (f"{acceso.queda_txt} esta semana (WhatsApp gasta 1; Messenger o comentario, medio).{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
     if hay_gratis:
         return ("Ya usaste tus contactos de esta semana, pero a los marcados «Gratis» sí les puedes escribir. "
                 "Con el plan Ilimitado les escribes a todos hoy.")
     return "Ya usaste tus contactos gratis de esta semana. Con el plan Ilimitado les escribes a todos hoy."
 
 
-def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
+def _pedidos_clientes(desde, gustos, usuario=None, con_respaldo=True):
     from django.db.models import Count
 
     from avisos.models import PedidoContacto, PedidoVisto
     from avisos.servicios import HORAS_SIN_RESPUESTA
 
     from . import recomendar
-    prendas = list(perfil.prendas.all()) if perfil else []
-    raices = _raices([p.nombre for p in prendas] + [s.nombre for s in perfil.servicios.all()]) if perfil else set()
-    mia = perfil.zona if perfil else None
+    prendas, mia = gustos.prendas, gustos.zona
+    raices = _raices([p.nombre for p in prendas] + [s.nombre for s in gustos.servicios])
     acceso = _acceso(usuario)
     con_cupo = acceso is not None and acceso.restantes is not None
     sin_respuesta = timezone.now() - timedelta(hours=HORAS_SIN_RESPUESTA)
@@ -136,6 +171,9 @@ def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
     # council 14-12-2026: el que ya tiene sus 5 talleres no se recomienda ni suma en la campanita (salvo si ya le escribió)
     recientes = [p for p in PedidoVisto.contactables().annotate(n_contactos=Count("contactos")).order_by("-publicado")[:300]
                  if p.n_contactos < PedidoVisto.MAX_TALLERES or p.pk in mios][:200]
+    # Percy 14-12-2026: con solo medio cliente de cupo no se recomiendan los de WhatsApp (gastan 1 y se rechazarían)
+    if acceso is not None and acceso.medios is not None and acceso.medios < 2 and acceso.motivo != "cupo":
+        recientes = [p for p in recientes if p.peso_cupo <= acceso.medios or p.pk in mios]
 
     def item(p, nuevo):
         cerca = recomendar.cercania(p.zona, mia)
@@ -154,8 +192,10 @@ def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
     respaldo = con_respaldo and not items
     de_lo_suyo = respaldo and bool(suyos)
     if respaldo:
-        items = [item(p, False) for p in (suyos or recientes)[:15]]
-    items = sorted(recomendar.ordenar(items), key=lambda i: i["mio"])  # a quien ya le escribió, al final
+        items = [item(p, False) for p in suyos or recientes]
+    items = recomendar.ordenar(items)
+    items = recomendar.lo_mejor(items) if suyos else items[:EJEMPLOS]
+    items = sorted(items, key=lambda i: i["mio"])  # a quien ya le escribió, al final
 
     de_que = ", ".join(p.nombre.lower() for p in prendas[:2])
     nota = ""
@@ -163,9 +203,9 @@ def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
         if de_lo_suyo:
             nota = "No hay pedidos nuevos de lo que haces. Estos son los de los últimos días."
         elif raices:
-            nota = "Ahora no hay pedidos de lo que haces. Te mostramos otros pedidos recientes de Lima."
+            nota = "Ahora no hay pedidos de lo que haces. Estos son los más recientes de otras prendas."
         else:
-            nota = "Todavía no sabemos qué prendas haces: estos son pedidos recientes de todo tipo."
+            nota = "Marca qué prendas haces y te mostramos solo esos pedidos. Por ahora, 3 ejemplos."
     if items:  # council: el cupo se dice siempre, también junto a la nota de «no hay nuevos»
         nota = f"{nota} {_nota_cupo(acceso, any(i['gratis'] for i in items))}".strip()
     return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
@@ -217,25 +257,28 @@ def chambas_para(oficios, desde, zona=None, raices=(), excluir_autor=None, gener
     return recomendar.ordenar(items)
 
 
-def _chambas(desde, perfil, usuario=None, con_respaldo=True):
+def _chambas(desde, gustos, usuario=None, con_respaldo=True):
     from . import recomendar
-    mis = recomendar.oficios_de_perfil(perfil)
-    raices = _raices([p.nombre for p in perfil.prendas.all()]) if perfil else set()
-    zona = perfil.zona if perfil else None
-    items = chambas_para(mis, desde, zona, raices, usuario, generales=True)
+    mis, zona = gustos.slugs, gustos.zona
+    raices = _raices([p.nombre for p in gustos.prendas])
+
+    def buscar(d):
+        items = chambas_para(mis, d, zona, raices, usuario, generales=True)
+        return recomendar.lo_mejor(items) if mis else _ejemplos(items)
+    items = buscar(desde)
     respaldo = con_respaldo and not items
     if respaldo:  # ya vio todo: antes la segunda visita salía vacía. No cuentan para la campanita.
         semana = timezone.now() - timedelta(days=DIAS_MAX)
-        items = [{**i, "nuevo": False} for i in chambas_para(mis, semana, zona, raices, usuario, generales=True)[:15]]
-    oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else ""
+        items = [{**i, "nuevo": False} for i in buscar(semana)]
+    oficio = ", ".join(o.lower() for o in gustos.oficios)
     nota = ""
     if items and not mis:
-        nota = "Todavía no sabemos tu oficio: estas son chambas de todo tipo."
+        nota = "Marca tu oficio y te mostramos solo lo tuyo. Por ahora, 3 ejemplos."
     elif items and respaldo:
         nota = "No hay chambas nuevas desde tu última visita. Estas son las de la semana."
     return _seccion("chambas", f"Talleres que buscan {oficio or 'personal'}", "ph-hand-waving", items,
                     "/avisos/?tipo=personal", "Ver todas las chambas",
-                    "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis))
+                    "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis)) | {"mis": mis}
 
 
 def tiene_alerta(usuario):
@@ -256,19 +299,78 @@ def _compradores(desde, con_respaldo=True):
                     "Ver todo lo que buscan", "Aún no hay compradores nuevos. Te avisamos apenas llegue uno.", nota=nota)
 
 
-def _ofertas_taller(desde, con_respaldo=True):
+def _ejemplos(items):
+    """Sin saber qué le sirve: unos pocos, que no cuentan en la campanita ni disparan avisos (council 14-12-2026)."""
+    return [{**i, "nuevo": False} for i in items[:EJEMPLOS]]
+
+
+def _ofertas_taller(desde, con_respaldo=True, gustos=None, usuario=None):
+    """Talleres y servicios para quien los busca. Con lo que marcó (servicios, prendas, zona) sale SOLO eso."""
     from avisos.models import Aviso
+    from directorio.models import Prenda
+
     from . import recomendar
+    gustos = gustos or Gustos()
+    extra = recomendar.patrones_servicio(gustos.servicios)
+    quiere = {s.slug for s in gustos.servicios} or ({recomendar.CONFECCION} if gustos.prendas else set())
+    raices = _raices([p.nombre for p in gustos.prendas])
+    todas = _raices(Prenda.objects.values_list("nombre", flat=True)) if raices else set()
+
+    def encaja(a):
+        """(sale, qué le falta decir, nombra su prenda, servicios que ofrece de los que busca)"""
+        if not quiere:
+            return True, "", False, set()
+        ofrece = recomendar.servicios_de_aviso(a, extra)
+        if not ofrece:
+            return True, "No dice qué servicio", False, set()
+        texto = f"{a.titulo} {a.detalle}"
+        prenda = bool(raices) and _coincide(texto, raices)
+        comunes = ofrece & quiere
+        if comunes == {recomendar.CONFECCION} and raices and not prenda:  # confecciona otras prendas, o no dice cuáles
+            return not _coincide(texto, todas), "No dice qué prendas hace", False, comunes
+        return bool(comunes), "", prenda, comunes
 
     def buscar(d):
         avisos = recomendar.sin_repetidos(llave=lambda a: recomendar.plano(a.titulo), avisos=[
-            a for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=d).select_related("zona", "perfil__zona")
-            .order_by("-creado")[:150] if recomendar.es_servicio(a)])
-        return [{"titulo": a.titulo, "sub": a.zona.nombre if a.zona_id else "Lima", "cuando": a.creado, "url": f"/avisos/{a.pk}/", "obj": a}
-                for a in avisos[:60]]
+            a for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=d).exclude(autor_id=usuario.pk if usuario else 0)
+            .select_related("zona", "perfil__zona").prefetch_related("perfil__servicios")
+            .order_by("-creado")[:500] if recomendar.es_servicio(a)])
+        items = []
+        for a in avisos:
+            sale, falta, prenda, comunes = encaja(a)
+            if sale:
+                z = recomendar.zona_de(a)
+                cerca = recomendar.cercania(z, gustos.zona)
+                items.append({"titulo": a.titulo, "sub": _sub_zona(cerca, z), "cuando": a.creado, "url": f"/avisos/{a.pk}/", "obj": a,
+                              "cerca": cerca, "general": bool(falta), "falta": falta,
+                              # «Ofrezco servicio textil»: el título no explica por qué sale; la card lo dice
+                              "ofrece": [s.nombre.split(" (")[0] for s in gustos.servicios
+                                         if s.slug in comunes - recomendar.servicios_de_texto(a.titulo, extra)],
+                              "puntos": recomendar.puntos(cerca, prenda, a.creado) - (4 if falta else 0)})
+        # el mismo título en la misma zona es el mismo aviso importado dos veces; en otra zona puede ser otro taller
+        unicos = {}
+        for i in recomendar.ordenar(items):
+            t, z = recomendar.plano(i["titulo"]), recomendar.zona_de(i["obj"])
+            unicos.setdefault(i["obj"].pk if t == "ofrezco servicio textil" else (t, z.pk if z else None), i)
+        items = list(unicos.values())
+        return recomendar.lo_mejor(items) if quiere else _ejemplos(items)
     items, nota = _o_lo_reciente(buscar, desde, con_respaldo)
-    return _seccion("ofertas", "Talleres y servicios que se ofrecen", "ph-storefront", items, "/talleres/",
-                    "Ver todos los talleres", "Aún no hay ofertas nuevas. Mientras, compara los talleres.", nota=nota)
+    if not quiere:
+        nota = "Marca qué buscas y te mostramos solo eso. Por ahora, 3 ejemplos." if items else ""
+    de_que = ", ".join(x.nombre.split(" (")[0].lower() for x in gustos.servicios[:2])
+    prendas = ", ".join(p.nombre.lower() for p in gustos.prendas[:2])
+    titulo = (f"Quién ofrece {de_que}" + (f" para {prendas}" if prendas and quiere == {recomendar.CONFECCION} else "") if de_que
+              else f"Talleres que hacen {prendas}" if prendas else "Talleres y servicios que se ofrecen")
+    otro = next((x for x in gustos.servicios if x.slug != recomendar.CONFECCION), None)
+    if otro:
+        url, ver = f"/proveedores/?servicio={otro.slug}", f"Ver todos los que ofrecen {otro.nombre.split(' (')[0].lower()}"
+    elif gustos.prendas:
+        url, ver = f"/talleres/?prenda={gustos.prendas[0].slug}", f"Ver todos los talleres de {gustos.prendas[0].nombre.lower()}"
+    else:
+        url, ver = "/talleres/", "Ver todos los talleres"
+    return _seccion("ofertas", titulo, "ph-storefront", items, url, ver,
+                    "Esta semana nadie ofreció lo que buscas. Te avisamos apenas salga uno." if quiere
+                    else "Aún no hay ofertas nuevas. Mientras, compara los talleres.", nota=nota, con_filtro=bool(quiere))
 
 
 def mi_ficha_semana(perfil):
@@ -333,15 +435,15 @@ def secciones(usuario, desde=None, con_respaldo=True):
         return []
     desde = desde or desde_para(usuario)
     perfil = perfil_de(usuario)
-    rol = usuario.rol
+    rol, gustos = usuario.rol, gustos_de(usuario, perfil)
     if rol in ("taller", "proveedor"):
-        salida = [_pedidos_clientes(desde, perfil, usuario, con_respaldo)]
+        salida = [_pedidos_clientes(desde, gustos, usuario, con_respaldo)]
     elif rol == "maquinista":
-        salida = [_chambas(desde, perfil, usuario, con_respaldo)]
+        salida = [_chambas(desde, gustos, usuario, con_respaldo)]
     elif rol in ("tienda", "particular"):
         salida = [_compradores(desde, con_respaldo)]
     else:
-        salida = [_ofertas_taller(desde, con_respaldo)]
+        salida = [_ofertas_taller(desde, con_respaldo, gustos, usuario)]
     try:
         conf = _confianza(usuario, perfil)
     except Exception:  # noqa: BLE001 - el recordatorio nunca rompe «Para ti»
@@ -384,21 +486,24 @@ def marcar_vistas(usuario, momento=None, id_pedido=None):
     defaults = {"vistas_en": momento or timezone.now()}
     if toca_recordar(usuario) and pendientes_confianza(usuario):
         defaults["ficha_recordada"] = timezone.now()
-    Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
+    fila, _ = Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
+    Novedad.objects.filter(pk=fila.pk).update(vistas=F("vistas") + 1)
     cache.delete(f"novedades:n:{usuario.pk}")
 
 
 def beneficio_push(usuario):
     """«un cliente busque taller de polos»: lo que gana al activar avisos, dicho con lo suyo."""
-    perfil = perfil_de(usuario)
+    gustos = gustos_de(usuario)
     if usuario.rol in ("taller", "proveedor"):
-        prendas = ", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else ""
+        prendas = ", ".join(p.nombre.lower() for p in gustos.prendas[:2])
         return f"un cliente busque taller{' de ' + prendas if prendas else ''}"
     if usuario.rol == "maquinista":
-        oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else "tu oficio"
+        oficio = ", ".join(o.lower() for o in gustos.oficios) or "tu oficio"
         return f"salga una chamba de {oficio}"
     if usuario.rol in ("tienda", "particular"):
         return "alguien busque comprar máquinas o insumos"
+    if gustos.servicios:
+        return "alguien ofrezca " + ", ".join(x.nombre.split(" (")[0].lower() for x in gustos.servicios[:2])
     return "haya talleres o servicios nuevos"
 
 
@@ -417,4 +522,6 @@ def texto_aviso(usuario, n, secs=None):
         cuerpo += " Dinos qué prendas haces y te avisamos solo de las tuyas."
     elif usuario.rol == "maquinista" and secs and not secs[0].get("con_filtro"):
         cuerpo += " Dinos tu oficio y te avisamos solo de lo tuyo."
+    elif usuario.rol in ("cliente", "marca") and secs and not secs[0].get("con_filtro"):
+        cuerpo += " Dinos qué buscas y te avisamos solo de eso."
     return {"title": nombre, "body": cuerpo, "url": "/para-ti/"}

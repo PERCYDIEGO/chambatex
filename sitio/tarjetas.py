@@ -103,11 +103,13 @@ def vestir(secciones, perfil=None):
         nombres, mis = {}, set()
         if clave == "chambas":
             from directorio.models import Especialidad
-            nombres, mis = dict(Especialidad.objects.values_list("slug", "nombre")), recomendar.oficios_de_perfil(perfil)
+            nombres, mis = dict(Especialidad.objects.values_list("slug", "nombre")), s["mis"] if "mis" in s else recomendar.oficios_de_perfil(perfil)
         for i in s["items"]:
             card = _card_pedido(i) if clave == "clientes" else _card_aviso(clave, i["obj"], nombres, mis)
             if i.get("general"):  # busca gente sin decir el oficio: que lo pregunte antes de ir
-                card["datos"] = [*card["datos"][:1], ("ph-wrench", "No dice qué oficio")]
+                card["datos"] = [*card["datos"][:1], ("ph-wrench", i.get("falta") or "No dice qué oficio")]
+            elif i.get("ofrece"):
+                card["datos"] = [*card["datos"][:1], ("ph-wrench", "Ofrece: " + ", ".join(i["ofrece"][:2]).lower())]
             i["card"] = {**card, "cerca": {2: "Tu zona", 1: "Cerca de ti"}.get(i.get("cerca"), ""), "ver": _VER[clave],
                          "id": f"rec-{i['obj'].pk}"}
         s["primeras"], s["resto"] = s["items"][:VISIBLES], s["items"][VISIBLES:]

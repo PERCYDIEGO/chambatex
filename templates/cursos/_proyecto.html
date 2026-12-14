@@ -1,0 +1,6 @@
+{% load static %}{% if curso.proyecto %}
+    <section aria-labelledby="h-proyecto">
+      <h2 id="h-proyecto">{% if curso.presencial %}Te llevas{% else %}Tu proyecto final{% endif %}</h2>
+      <div class="curso-proyecto{% if not curso.foto_proyecto %} sin-foto{% endif %}">{% if curso.foto_proyecto %}<img src="{% static curso.foto_proyecto %}" alt="" width="800" height="533" loading="lazy">{% endif %}<p><i class="ph-fill ph-trophy" aria-hidden="true"></i><span>{{ curso.proyecto }}</span></p></div>
+    </section>
+    {% endif %}

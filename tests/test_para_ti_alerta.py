@@ -179,6 +179,105 @@ class LoMioTests(Base):
         self.assertEqual(self.client.get("/para-ti/lo-mio/").status_code, 405)
 
 
+class SinMostrarTodoTests(Base):
+    """Percy 14-12-2026: «el para ti que te muestra parece que te muestra todo»."""
+
+    def servicio(self, titulo, zona=None, detalle=""):
+        return Aviso.objects.create(tipo="servicio", titulo=titulo, detalle=detalle or titulo, zona=zona, perfil=self.taller(titulo), vence=timezone.now() + timedelta(days=7))
+
+    def cliente(self, rol="cliente"):
+        u = Usuario.objects.create_user("955300077", "Carla", rol=rol)
+        self.client.force_login(u)
+        return u
+
+    def items(self, u):
+        return [i["titulo"] for i in novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["items"]]
+
+    def test_servicios_de_texto(self):
+        C = recomendar.CONFECCION
+        for t, e in [("Realizo servicio de ojal y botón", {"ojal-y-boton"}), ("DTF TEXTIL POR METRO", {"estampado"}),
+                     ("Hola tengo taller en el 7 de mares", {C}), ("TALLER DE CORTE DISPONIBLE en Gamarra", {"corte"}),
+                     ("Técnico en bordadoras computarizadas", {"tecnico-de-maquinas"}), ("Ofrezco servicio textil", set()),
+                     ("Se realiza servicio de planchado de bolsillos de pretinas", {"planchado-y-acabado"}),
+                     ("Sublimacion y corte laser", {"estampado"}),
+                     ("Técnico en remalladoras y recubridoras", {"tecnico-de-maquinas"}),
+                     ("Mantenimiento de máquinas rectas, remalladoras y botoneras", {"tecnico-de-maquinas"}),
+                     ("Servicio de remalle y mantenimiento", {"remalle-y-recubierto", "tecnico-de-maquinas"}),
+                     ("Taller de confección de polos, buenos acabados", {C})]:
+            self.assertEqual(recomendar.servicios_de_texto(t), e, t)
+
+    def test_cliente_sin_decir_nada_ve_tres_ejemplos_y_la_pregunta(self):
+        u = self.cliente()
+        for n in range(8):
+            self.servicio(f"Servicio de bordado {n}")
+        self.assertEqual(len(self.items(u)), 3)
+        self.assertEqual(novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["n"], 0)  # ni campanita ni aviso al celular
+        r = self.client.get("/para-ti/")
+        self.assertContains(r, "¿Qué buscas?")
+        self.assertContains(r, "Por ahora, 3 ejemplos")
+
+    def test_cliente_marca_lo_que_busca_y_sale_solo_eso(self):
+        from directorio.models import Servicio
+        bordado = _cat(Servicio, "bordado", "Bordado")
+        u = self.cliente("marca")
+        for t in ("Servicio de bordado", "Servicio de corte", "Técnico en bordadoras", "Tengo taller libre"):
+            self.servicio(t)
+        r = self.client.post("/para-ti/lo-mio/", {"op": [bordado.pk, "x"], "zona": self.comas.pk}, follow=True)
+        self.assertContains(r, "Quién ofrece bordado")
+        self.assertContains(r, "Cambiar lo que busco")
+        self.assertEqual(self.items(u), ["Servicio de bordado"])
+        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
+        self.assertContains(r, "/proveedores/?servicio=bordado")
+        self.servicio("Servicio de bordado", self.comas)  # mismo título en otra zona: es otro taller, y el suyo va primero
+        s = novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["items"]
+        self.assertEqual([i["cerca"] for i in s], [2, 0])
+        Usuario.objects.filter(pk=u.pk).update(rol="cliente")  # cambió de rol: se vuelve a preguntar
+        self.assertEqual(novedades.gustos_de(Usuario.objects.get(pk=u.pk)).servicios, [])
+
+    def test_cliente_que_solo_marca_prendas_ve_talleres_de_esas_prendas(self):
+        polos = _cat(Prenda, "polos", "Polos")
+        _cat(Prenda, "jeans", "Jeans")
+        u = self.cliente()
+        for t in ("Taller libre para jeans", "Taller libre para polos", "Servicio de bordado", "Taller disponible"):
+            self.servicio(t)
+        self.client.post("/para-ti/lo-mio/", {"prenda": [polos.pk]})
+        self.servicio("Taller disponible")  # importado dos veces
+        self.assertEqual(self.items(u), ["Taller libre para polos", "Taller disponible"])
+        self.assertContains(self.client.get("/para-ti/"), "No dice qué prendas hace")
+
+    def test_taller_con_ficha_de_tienda_tambien_puede_decirlo(self):
+        polos = _cat(Prenda, "polos", "Polos")
+        u = self.cliente("taller")
+        ficha = Perfil.objects.create(tipo="tienda", nombre="T", dueno=u, zona=self.comas)
+        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
+        for i, pr in enumerate(("polos", "casacas", "shorts", "jeans", "blusas")):
+            PedidoVisto.objects.create(prendas=pr, whatsapp="987654321", publicado=timezone.now(), ref=f"y{i}")
+        self.assertEqual(len(self.items(u)), 3)
+        self.assertContains(self.client.get("/para-ti/"), "¿Qué prendas haces?")
+        self.client.post("/para-ti/lo-mio/", {"op": [polos.pk]})
+        self.assertEqual(self.items(u), ["Busca taller para polos"])
+        self.assertEqual(ficha.prendas.count(), 0)  # no toca la ficha de la tienda
+        self.assertIsNone(novedades.gustos_de(u).zona)  # eligió «Toda Lima»: no vuelve a la zona de la ficha
+
+    def test_al_proveedor_con_servicio_no_se_le_pregunta_que_confecciona(self):
+        from directorio.models import Servicio
+        u = self.cliente("proveedor")
+        p = Perfil.objects.create(tipo="proveedor", nombre="Bordados", dueno=u)
+        self.assertContains(self.client.get("/para-ti/"), "¿Para qué prendas trabajas?")
+        p.servicios.add(_cat(Servicio, "bordado", "Bordado"))
+        r = self.client.get("/para-ti/")
+        self.assertNotContains(r, "confeccionas")
+        self.assertContains(r, '<span class="lo-mio-si">Bordado</span>')
+
+    def test_con_suficientes_cerca_no_mezcla_lo_lejano(self):
+        for n in range(6):
+            self.aviso(f"Busco remalladora {n}", self.comas, perfil=self.taller(10 + n))
+        self.aviso("Busco remalladora lejos", self.ves)
+        self.aviso("Se necesita maquinistas")
+        self.assertEqual(len(self.titulos()), 6)
+        self.assertNotIn("Busco remalladora lejos", self.titulos())
+
+
 class AlertaTests(Base):
     def setUp(self):
         super().setUp()
@@ -206,7 +305,26 @@ class AlertaTests(Base):
         self.assertContains(r, "Anótame")
         self.assertNotContains(r, "/avisos/planes/alerta-al-toque/pagar/")
         self.assertRedirects(self.client.get("/avisos/planes/alerta-al-toque/pagar/"), "/para-ti/")
+        r = self.client.get("/avisos/planes/")  # council 14-12-2026: se anuncia, sin botón de pago
+        self.assertContains(r, "Muy pronto")
+        self.assertNotContains(r, "alerta-al-toque/pagar/")
+        self.assertContains(self.client.get("/para-ti/"), "S/ 5.00 al mes · Muy pronto")
+        self.client.force_login(Usuario.objects.create_user("955777001", "Cliente Uno", rol="cliente"))
         self.assertNotContains(self.client.get("/avisos/planes/"), "Alerta al toque")
+        self.client.logout()
+        self.assertContains(self.client.get("/avisos/planes/"), "¿Eres maquinista?")
+
+    def test_casillas_en_grupos_sin_perder_ninguna(self):
+        from directorio.models import Especialidad, Prenda, Servicio
+        from sitio.vistas_novedades import GRUPOS_LO_MIO, agrupar
+        for modelo in (Servicio, Especialidad, Prenda):
+            ops = [{"pk": o.pk, "slug": o.slug, "nombre": o.nombre, "si": False} for o in modelo.objects.filter(activo=True)]
+            g = agrupar(modelo.__name__, ops + [{"pk": 0, "slug": "nuevo", "nombre": "Nuevo", "si": True}], "op")
+            vistas = [o["slug"] for x in g["ver"] + g["mas"] for o in x["opciones"]]
+            self.assertEqual(sorted(vistas), sorted([o["slug"] for o in ops] + ["nuevo"]))
+            self.assertEqual([x["titulo"] for x in g["mas"]][-1], "Otros")
+            self.assertEqual(g["mas"][-1]["opciones"][0]["slug"], "nuevo")  # todo lo de hoy tiene grupo
+            self.assertEqual(len(g["mas"][-1]["opciones"]), 1, GRUPOS_LO_MIO[modelo.__name__])
 
     def test_con_numero_se_vende_solo_al_maquinista_con_oficio(self):
         self.abrir()

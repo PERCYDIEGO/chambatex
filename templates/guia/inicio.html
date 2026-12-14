@@ -57,6 +57,14 @@
   {% endif %}
 </section>
 
+{% if presenciales %}
+{# Percy 14-12-2026: impulsar los cursos. Sin fecha ni precio hasta que estén en el Admin #}
+<section class="den-sec" aria-labelledby="h-marca">
+  <div class="den-sec-cab"><div><h2 id="h-marca">¿Quieres tu marca de ropa y no sabes por dónde empezar?</h2><p>Clases presenciales: ven con tu idea o con tu prenda elegida y sal con los siguientes pasos por escrito.</p></div><a class="btn den-btn-sec" href="{% url 'cursos:lista' %}">Ver clases y cursos</a></div>
+  <ul class="clases-grid" role="list">{% for c in presenciales %}{% include "cursos/_clase.html" %}{% endfor %}</ul>
+</section>
+{% endif %}
+
 {% if chamba %}
 {# Claude 08-12-2026 (Percy: «el mural se puede aprovechar más, sobre todo en desktop»): corcho + tablero con lo que más piden y dónde #}
 <section class="den-sec den-mural" aria-labelledby="pz-t">

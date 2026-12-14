@@ -16,25 +16,18 @@ class MasParaTuTallerTests(TestCase):
 
     def test_portada_muestra_los_cuatro_accesos(self):
         r = self.client.get("/")
-        for texto in ["También en ChambaTex", "Busco máquina", "Técnico de máquinas", "Cursos de costura", "Hilos e insumos",
-                      "?servicio=tecnico-de-maquinas", "?servicio=cursos-de-costura", "Aprende o publica tu curso"]:
+        for texto in ["También en ChambaTex", "Busco máquina", "Técnico de máquinas", "Hilos e insumos",
+                      "?servicio=tecnico-de-maquinas", "Aprende a coser, ordena tu taller o saca tu marca", 'href="/cursos/"']:
             self.assertContains(r, texto)
         # Percy 01-12-2026: «Máquinas» no se repite: ya es el atajo «Busco máquina»
         self.assertNotContains(r, "<b>Máquinas<span")
-
-    def test_con_menos_de_3_invita_a_publicar(self):
-        zona = Zona.objects.first()
-        p = Perfil.objects.create(tipo="proveedor", nombre="Academia Lima", zona=zona)
-        p.servicios.set(Servicio.objects.filter(slug="cursos-de-costura"))
-        # con menos de 3 no se muestra el número (council UX): se invita a publicar
-        self.assertContains(self.client.get("/"), "Aprende o publica tu curso")
 
     def test_buscador_tecnico_curso_e_hilos(self):
         casos = {
             "técnico de remalladora": "/proveedores/?servicio=tecnico-de-maquinas",
             "reparación de máquina recta": "/proveedores/?servicio=tecnico-de-maquinas",
-            "curso de costura": "/proveedores/?servicio=cursos-de-costura",
-            "clases de corte": "/proveedores/?servicio=cursos-de-costura",
+            "curso de costura": "/cursos/",
+            "clases de corte": "/cursos/",
         }
         for q, destino in casos.items():
             self.assertEqual(self.client.get("/buscar/", {"q": q})["Location"], destino, q)
@@ -44,7 +37,7 @@ class MasParaTuTallerTests(TestCase):
         for q, parte in {"aprendiz de costura": "/maquinistas/", "se necesita mecánico": "", "ojales y botones": "/proveedores/",
                          "toda clase de polos": "/talleres/"}.items():
             loc = self.client.get("/buscar/", {"q": q})["Location"]
-            self.assertNotIn("cursos-de-costura", loc, q)
+            self.assertNotIn("/cursos/", loc, q)
             self.assertNotIn("tecnico-de-maquinas", loc, q)
             self.assertNotIn("/tiendas/", loc, q)
         # «hilos» va a tiendas cuando hay una que los vende

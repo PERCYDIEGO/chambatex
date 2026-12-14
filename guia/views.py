@@ -178,7 +178,7 @@ def _portada_real():
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),
         }
-    return cache.get_or_set("guia:portada_real:v5", calcular, 300)
+    return cache.get_or_set("guia:portada_real:v6", calcular, 300)
 
 
 def _mas_para_tu_taller():
@@ -190,9 +190,12 @@ def _mas_para_tu_taller():
     n_servicio = lambda slug: recientes.filter(tipo=Tipo.PROVEEDOR, servicios__slug=slug).distinct().count()
     insumos = Rubro.objects.filter(activo=True).exclude(slug__icontains="maquina").exclude(slug__icontains="repuesto")
     n_insumos = recientes.filter(tipo=Tipo.TIENDA, rubros__in=insumos).distinct().count()
-    hay = set(Servicio.objects.filter(activo=True, slug__in=["tecnico-de-maquinas", "cursos-de-costura"]).values_list("slug", flat=True))
+    hay = set(Servicio.objects.filter(activo=True, slug="tecnico-de-maquinas").values_list("slug", flat=True))
     # Claude 01-12-2026 (Percy: «hay 2 veces máquinas»): Máquinas ya es el atajo «Busco máquina»; su cuenta va ahí
     accesos = [
+        # Percy 14-12-2026: «queremos impulsar los cursos»; antes este acceso llevaba al directorio, no a /cursos/
+        {"clave": "cursos", "titulo": "Cursos y clases", "icono": "ph-book-open", "url": reverse("cursos:lista"), "n": 0, "cuenta": ("", ""),
+         "vacio": "Aprende a coser, ordena tu taller o saca tu marca"},
         # Percy 01-12-2026: el atajo de servicios pasó a «Busco personal»; servicios queda aquí, primero
         {"clave": "servicios", "titulo": "Servicios", "icono": "ph-scissors",
          "url": reverse("directorio:explorar", args=["proveedores"]),
@@ -202,10 +205,6 @@ def _mas_para_tu_taller():
          "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas",
          "n": n_servicio("tecnico-de-maquinas"), "cuenta": ("{n} repara y da mantenimiento", "{n} reparan y dan mantenimiento"), "vacio": "Reparación y mantenimiento",
          "solo_si": "tecnico-de-maquinas"},
-        {"clave": "cursos", "titulo": "Cursos de costura", "icono": "ph-book-open",
-         "url": reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura",
-         "n": n_servicio("cursos-de-costura"), "cuenta": ("{n} academia o instructor", "{n} academias e instructores"), "vacio": "Aprende o publica tu curso",
-         "solo_si": "cursos-de-costura"},
         {"clave": "insumos", "titulo": "Hilos e insumos", "icono": "ph-needle",
          "url": reverse("directorio:explorar", args=["tiendas"]) + "?" + "&".join(f"rubro={r}" for r in insumos.values_list("slug", flat=True)),
          "n": n_insumos, "cuenta": ("{n} proveedor de telas, hilos y avíos", "{n} proveedores de telas, hilos y avíos"), "vacio": "Telas, hilos y avíos: publica tu tienda"},
@@ -274,8 +273,9 @@ def inicio(request):
     portada = _portada_real()
     # council UX 08-12-2026: «Servicios» ya es una puerta de la portada; no se repite en «También en ChambaTex»
     portada["mas_taller"] = [a for a in (portada.get("mas_taller") or []) if a.get("clave") != "servicios"]
+    from sitio.models import Curso
     return render(request, "guia/inicio.html", {
-        **portada,
+        **portada, "presenciales": Curso.objects.filter(activo=True, presencial=True).select_related("requisito")[:2],
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],
@@ -357,7 +357,7 @@ def buscar(request):
     if not persona and re.search(r"\b(tecnicos?|mecanicos?)\b|\b(repar\w*|mantenimiento)\b.*\b(maquinas?|recta|remalladoras?|overlock)\b", p):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=tecnico-de-maquinas")
     if not persona and re.search(r"\b(cursos?|academias?)\b|\bclases?\b.*\b(costura|coser|corte|confeccion|moldes?|patronaje|bordado)\b", p):
-        return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?servicio=cursos-de-costura")
+        return redirect("cursos:lista")  # ahí mismo se enlaza a quien enseña
     if not persona and re.search(r"\bbordados?\b", p) and not re.search(r"\bbordadoras?\b", p):
         return redirect(reverse("directorio:explorar", args=["proveedores"]) + "?" + get.urlencode())
     # Claude 09-12-2026: «estampado», «ojal y botón» nombran el SERVICIO (antes iban a máquinas porque existe la

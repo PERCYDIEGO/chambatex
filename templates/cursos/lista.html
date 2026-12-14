@@ -1,26 +1,40 @@
 {% extends "base.html" %}{% load static %}
 {% block titulo %}Cursos de costura, taller y marca de ropa{% endblock %}
-{% block descripcion %}Aprende a coser, ordena tu taller o crea tu marca de ropa. Mira el temario y te avisamos cuando abra cada curso.{% endblock %}
+{% block descripcion %}Clases presenciales para sacar tu marca de ropa y cursos para coser u ordenar tu taller. Mira el temario y te avisamos cuando abran.{% endblock %}
 {% block contenido %}
-{% include "guia/_subnav.html" %}
 <div class="page-head den-cab den-cab-sola curso-cab">
-  <div><h1>Cursos</h1>
-  <p>Aún no abren. Mira qué vas a aprender y pide que te avisemos.</p></div>
+  <div>{% if presenciales %}<h1>Saca tu marca de ropa, paso a paso</h1>
+  <p>Elige tu prenda, calcula tu costo y aprende a pedirla a un taller. Clases presenciales.</p>
+  <p><a class="btn den-btn-hilo" href="#h-presenciales">Ver las clases</a></p>{% else %}<h1>Cursos</h1>
+  <p>Mira qué vas a aprender y pide que te avisemos cuando haya fecha.</p>{% endif %}</div>
   <img src="{% static 'img/cursos/portada.webp' %}" alt="" width="900" height="600">
 </div>
+{% if presenciales %}
+<section class="cursos-sec" aria-labelledby="h-presenciales">
+  <h2 id="h-presenciales">¿En qué punto estás?</h2>
+  {% if presenciales|length > 1 %}<p class="muted">¿Solo tienes la idea? Ve a la primera. ¿Ya tienes prenda y cliente? Ve a la segunda.</p>{% endif %}
+  <ul class="clases-grid" role="list">{% for c in presenciales %}{% include "cursos/_clase.html" %}{% endfor %}</ul>
+</section>
+{% endif %}
+{% if cursos or not presenciales %}
+<section class="cursos-sec" aria-labelledby="h-cursos">
+<h2 id="h-cursos">{% if presenciales %}Cursos completos, por clases{% else %}Elige tu curso{% endif %}</h2>
+{% if presenciales %}<p class="muted">Para cuando quieras dominar el oficio. Pide tu aviso y te escribimos apenas abran.</p>{% endif %}
 <ul class="cursos-grid" role="list">
   {% for c in cursos %}
   <li class="item guia-card guia-vis curso-card">
-    {% if c.foto %}<span class="curso-foto"><img src="{% static c.foto %}" alt="" width="1024" height="576"{% if not forloop.first %} loading="lazy"{% endif %}><span class="badge">Aún no abre</span></span>
-    {% else %}<span class="guia-banda"><span class="badge">Aún no abre</span><i class="ph-fill {{ c.icono }}" aria-hidden="true"></i></span>{% endif %}
+    {% if c.foto %}<span class="curso-foto"><img src="{% static c.foto %}" alt="" width="1024" height="576"{% if not forloop.first %} loading="lazy"{% endif %}><span class="badge badge-cand"><i class="ph-fill {% if abierto %}ph-lock-simple-open{% else %}ph-lock-simple{% endif %}" aria-hidden="true"></i>{% if abierto %}Solo tú lo ves completo{% else %}Abre pronto{% endif %}</span></span>
+    {% else %}<span class="guia-banda"><span class="badge badge-cand"><i class="ph-fill {% if abierto %}ph-lock-simple-open{% else %}ph-lock-simple{% endif %}" aria-hidden="true"></i>{% if abierto %}Solo tú lo ves completo{% else %}Abre pronto{% endif %}</span><i class="ph-fill {{ c.icono }}" aria-hidden="true"></i></span>{% endif %}
     <div class="guia-cuerpo">
-      <h2><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h2>
+      <h3><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h3>
       <p>{{ c.gancho }}</p>
-      <p class="guia-pie"><span>{{ c.nivel }} · {{ c.n_clases }} clases</span><b aria-hidden="true">Ver temario<i class="ph ph-arrow-right"></i></b></p>
+      <p class="guia-pie"><span>{{ c.nivel }} · {{ c.n_clases }} clases</span><b class="btn-cand" aria-hidden="true"><i class="ph ph-bell-ringing"></i>Avísame cuando abra</b></p>
     </div>
   </li>
   {% empty %}<li class="empty"><i class="ph ph-book-open" aria-hidden="true"></i><p>Todavía no hay cursos anunciados.</p><a class="btn" href="{% url 'guia:guias' %}">Ver guías gratis</a></li>
   {% endfor %}
 </ul>
+</section>
+{% endif %}
 <p class="cursos-pie">{% if hay_quien_ensena %}¿Quieres clases ya? <a class="link-tocable" href="{% url 'directorio:explorar' 'proveedores' %}?servicio=cursos-de-costura">Busca quien enseña costura</a>. {% endif %}¿Enseñas costura? <a class="link-tocable" href="{% url 'directorio:mi_ficha' %}">Crea tu ficha gratis</a>.</p>
 {% endblock %}

@@ -21,7 +21,6 @@ from directorio.management.commands import importar_hipertex
 from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_publicada, plano,
                                                               ref_privada, subir_foto)
 from directorio.models import DIAS_RECIENTES, PERFIL_FB, Zona
-from sitio.notificaciones import avisar_telegram, enlace_admin
 
 
 def momento(texto):
@@ -95,14 +94,10 @@ class Command(BaseCommand):
                     zona = datos["zona"].nombre if datos["zona"] else "zona sin decir"
                     nuevos_telegram.append((obj.pk, prendas, zona, cuando))
         repetidos = PedidoVisto.ocultar_repetidos()  # el mismo cliente en varios grupos: se muestra una vez
-        for pk, prendas, zona, cuando in nuevos_telegram[:10]:
-            avisar_telegram(f"🆕 Nuevo lead de cliente\n«{prendas}» · {zona} · {cuando:%d/%m/%Y %H:%M}\n"
-                            f"Ver en el panel: {enlace_admin('avisos', 'pedidovisto', pk)}")
-        if len(nuevos_telegram) > 10:
-            avisar_telegram(f"🆕 {len(nuevos_telegram) - 10} leads más no enviados por Telegram.")
+        # Percy 14-12-2026: ya no se avisa por Telegram cada lead de cliente nuevo (innecesario).
         cache.delete("pedidos_vistos:resumen")
         self.stdout.write(f"Pedidos de clientes: {nuevos} nuevos, {cambiados} al día, "
-                          f"{borrados} viejos borrados, {len(nuevos_telegram)} aviso(s) a Telegram")
+                          f"{borrados} viejos borrados")
         if repetidos:
             self.stdout.write(f"Repetidos ocultos: {repetidos}")
 

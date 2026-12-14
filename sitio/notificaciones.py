@@ -20,14 +20,22 @@ def enlace_admin(app_label, modelo, pk):
     return f"{base or 'http://127.0.0.1:8100'}{ruta}"
 
 
-def avisar_telegram(texto: str) -> bool:
-    """Aviso opcional al equipo (sin celulares ni datos personales). Si no hay token, no hace nada."""
+def avisar_telegram(texto: str, boton: tuple | None = None, html: bool = False) -> bool:
+    """Aviso opcional al equipo (sin celulares ni datos personales). Si no hay token, no hace nada.
+
+    html=True: el texto lleva <b>…</b>. boton=(etiqueta, url): botón bajo el mensaje; solo se pone si la URL es
+    https (Telegram rechaza el mensaje entero con un enlace a 127.0.0.1)."""
     token = getattr(settings, "TELEGRAM_TOKEN", "")
     chat = getattr(settings, "TELEGRAM_CHAT_ID", "")
     if not token or not chat or not texto:
         return False
     try:
-        datos = json.dumps({"chat_id": chat, "text": texto[:3800]}).encode("utf-8")
+        cuerpo = {"chat_id": chat, "text": texto[:3800], "disable_web_page_preview": True}
+        if html:
+            cuerpo["parse_mode"] = "HTML"
+        if boton and str(boton[1]).startswith("https://"):
+            cuerpo["reply_markup"] = {"inline_keyboard": [[{"text": boton[0], "url": boton[1]}]]}
+        datos = json.dumps(cuerpo).encode("utf-8")
         peticion = urllib.request.Request(
             f"https://api.telegram.org/bot{token}/sendMessage", datos,
             headers={"Content-Type": "application/json"})
@@ -42,13 +50,28 @@ def avisar_telegram(texto: str) -> bool:
         return False
 
 
+ICONO_ROL = {"taller": "🏭", "maquinista": "🧵", "proveedor": "🧰", "tienda": "🏪", "marca": "👗",
+             "cliente": "💰", "particular": "🛒"}
+
+
+def _ahora_texto() -> str:
+    from django.utils import timezone
+    return timezone.localtime().strftime("Hoy %H:%M")
+
+
 def avisar_cuenta_nueva(sender, instance, created, **kwargs):
+    """Tarjeta de cuenta nueva (Percy 14-12-2026: más clara, con botón al panel). Sin celular ni nombre."""
     if not created:
         return
-    rol = instance.get_rol_display() if hasattr(instance, "get_rol_display") else getattr(instance, "rol", "")
+    import html as _html
+    rol_clave = getattr(instance, "rol", "")
+    rol = instance.get_rol_display() if hasattr(instance, "get_rol_display") else rol_clave
+    icono = ICONO_ROL.get(rol_clave, "👤")
+    enlace = enlace_admin("cuentas", "usuario", instance.pk)
     texto = (
-        "Nueva cuenta creada en ChambaTex\n"
-        f"Cuenta #{instance.pk} · rol: {rol}\n"
-        f"Ver en el panel: {enlace_admin('cuentas', 'usuario', instance.pk)}"
+        "🎉 <b>Cuenta nueva en ChambaTex</b>\n"
+        f"{icono} <b>{_html.escape(str(rol).split(':')[0])}</b> · cuenta #{instance.pk}\n"
+        f"🕒 {_ahora_texto()}\n"
+        f"<a href=\"{_html.escape(enlace)}\">Abrir en el panel</a>"
     )
-    transaction.on_commit(lambda: avisar_telegram(texto))
+    transaction.on_commit(lambda: avisar_telegram(texto, boton=("Abrir en el panel", enlace), html=True))

@@ -32,7 +32,7 @@
     {% for s in secciones %}
     <section class="item novedades" aria-labelledby="nov-{{ s.clave }}">
       <h2 id="nov-{{ s.clave }}"><i class="ph-fill {{ s.icono }}" aria-hidden="true"></i>{{ s.titulo }}</h2>
-      {% if s.nota %}<p class="small nov-nota{% if s.n == 0 and s.items %} nov-nota-fallback{% endif %}"><i class="ph {% if s.n == 0 and s.items %}ph-clock-counter-clockwise{% else %}ph-info{% endif %}" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
+      {% if s.nota %}<p class="small nov-nota{% if s.n == 0 and s.items and s.con_filtro %} nov-nota-fallback{% endif %}"><i class="ph {% if s.n == 0 and s.items and s.con_filtro %}ph-clock-counter-clockwise{% else %}ph-info{% endif %}" aria-hidden="true"></i>{{ s.nota }}</p>{% endif %}
       {% if s.items %}
       {% if s.primeras %}{# Claude 14-12-2026 (Percy): cards con foto; los datos de cada una salen de sitio/tarjetas.py #}
       <ul class="rec-grid">{% for i in s.primeras %}{% include "sitio/_rec_card.html" %}{% endfor %}</ul>

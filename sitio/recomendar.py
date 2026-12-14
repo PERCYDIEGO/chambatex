@@ -164,17 +164,20 @@ PATRONES_SERVICIO = {slug: re.compile(p) for slug, p in {
     "pretinado-y-multiaguja": r"\bpretinad|\bpretinar|\bmultiaguj",
     "tapete-y-collareta": r"\btapete|\btapeter|\bcollaret",
     "atraque": r"\batraque|\batracad",
-    "planchado-y-acabado": r"\bplanchad|\bacabados?\b|\bvaporizad",
+    "planchado-y-acabado": r"\bplanchad|(?<!buenos )(?<!buen )(?<!finos )(?<!excelentes )\bacabados?\b|\bvaporizad",
     "lavanderia-y-tenido": r"\blavander|\blavado|\bte[nñ]ido",
     "tecnico-de-maquinas": r"\btecnicos?\b|\bmantenimiento|\breparacion|\breparo\b|\breparamos",
     "diseno-y-ficha-tecnica": r"\bdise[nñ]ador|\bdise[nñ]o (?:de moda|textil|grafico)|\bfichas? tecnicas?",
     "cursos-de-costura": r"\bcursos?\b|\bclases\b",
 }.items()}
 _TALLER = re.compile(r"\btaller")
+_MAQUINAS = re.compile(r"\b(?:remalladora|recubridora|botonera|ojaladora|atracadora|tapetera|collaretera|pretinadora|bordadora|cortadora)s?\b")
 
 
 def servicios_de_texto(texto, extra=None):
     t = plano(texto)
+    if PATRONES_SERVICIO["tecnico-de-maquinas"].search(t):
+        t = _MAQUINAS.sub(" ", t)  # «técnico en remalladoras» repara máquinas, no remalla
     slugs = {slug for slug, rx in {**PATRONES_SERVICIO, **(extra or {})}.items() if rx.search(t)}
     return slugs or ({CONFECCION} if _TALLER.search(t) else set())
 

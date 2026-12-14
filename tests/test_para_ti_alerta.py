@@ -199,7 +199,11 @@ class SinMostrarTodoTests(Base):
                      ("Hola tengo taller en el 7 de mares", {C}), ("TALLER DE CORTE DISPONIBLE en Gamarra", {"corte"}),
                      ("Técnico en bordadoras computarizadas", {"tecnico-de-maquinas"}), ("Ofrezco servicio textil", set()),
                      ("Se realiza servicio de planchado de bolsillos de pretinas", {"planchado-y-acabado"}),
-                     ("Sublimacion y corte laser", {"estampado"})]:
+                     ("Sublimacion y corte laser", {"estampado"}),
+                     ("Técnico en remalladoras y recubridoras", {"tecnico-de-maquinas"}),
+                     ("Mantenimiento de máquinas rectas, remalladoras y botoneras", {"tecnico-de-maquinas"}),
+                     ("Servicio de remalle y mantenimiento", {"remalle-y-recubierto", "tecnico-de-maquinas"}),
+                     ("Taller de confección de polos, buenos acabados", {C})]:
             self.assertEqual(recomendar.servicios_de_texto(t), e, t)
 
     def test_cliente_sin_decir_nada_ve_tres_ejemplos_y_la_pregunta(self):
@@ -207,6 +211,7 @@ class SinMostrarTodoTests(Base):
         for n in range(8):
             self.servicio(f"Servicio de bordado {n}")
         self.assertEqual(len(self.items(u)), 3)
+        self.assertEqual(novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["n"], 0)  # ni campanita ni aviso al celular
         r = self.client.get("/para-ti/")
         self.assertContains(r, "¿Qué buscas?")
         self.assertContains(r, "Por ahora, 3 ejemplos")
@@ -222,6 +227,10 @@ class SinMostrarTodoTests(Base):
         self.assertContains(r, "Cambiar lo que busco")
         self.assertEqual(self.items(u), ["Servicio de bordado"])
         self.assertEqual(novedades.gustos_de(u).zona, self.comas)
+        self.assertContains(r, "/proveedores/?servicio=bordado")
+        self.servicio("Servicio de bordado", self.comas)  # mismo título en otra zona: es otro taller, y el suyo va primero
+        s = novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["items"]
+        self.assertEqual([i["cerca"] for i in s], [2, 0])
         Usuario.objects.filter(pk=u.pk).update(rol="cliente")  # cambió de rol: se vuelve a preguntar
         self.assertEqual(novedades.gustos_de(Usuario.objects.get(pk=u.pk)).servicios, [])
 
@@ -239,7 +248,8 @@ class SinMostrarTodoTests(Base):
     def test_taller_con_ficha_de_tienda_tambien_puede_decirlo(self):
         polos = _cat(Prenda, "polos", "Polos")
         u = self.cliente("taller")
-        ficha = Perfil.objects.create(tipo="tienda", nombre="T", dueno=u)
+        ficha = Perfil.objects.create(tipo="tienda", nombre="T", dueno=u, zona=self.comas)
+        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
         for i, pr in enumerate(("polos", "casacas", "shorts", "jeans", "blusas")):
             PedidoVisto.objects.create(prendas=pr, whatsapp="987654321", publicado=timezone.now(), ref=f"y{i}")
         self.assertEqual(len(self.items(u)), 3)
@@ -247,6 +257,17 @@ class SinMostrarTodoTests(Base):
         self.client.post("/para-ti/lo-mio/", {"op": [polos.pk]})
         self.assertEqual(self.items(u), ["Busca taller para polos"])
         self.assertEqual(ficha.prendas.count(), 0)  # no toca la ficha de la tienda
+        self.assertIsNone(novedades.gustos_de(u).zona)  # eligió «Toda Lima»: no vuelve a la zona de la ficha
+
+    def test_al_proveedor_con_servicio_no_se_le_pregunta_que_confecciona(self):
+        from directorio.models import Servicio
+        u = self.cliente("proveedor")
+        p = Perfil.objects.create(tipo="proveedor", nombre="Bordados", dueno=u)
+        self.assertContains(self.client.get("/para-ti/"), "¿Para qué prendas trabajas?")
+        p.servicios.add(_cat(Servicio, "bordado", "Bordado"))
+        r = self.client.get("/para-ti/")
+        self.assertNotContains(r, "confeccionas")
+        self.assertContains(r, '<span class="lo-mio-si">Bordado</span>')
 
     def test_con_suficientes_cerca_no_mezcla_lo_lejano(self):
         for n in range(6):

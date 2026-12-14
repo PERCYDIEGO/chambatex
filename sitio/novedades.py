@@ -83,7 +83,7 @@ def gustos_de(usuario, perfil=None):
     if g.get("rol") != usuario.rol:
         # taller con ficha de otro tipo: al menos las prendas que puso ahí
         return Gustos(perfil.prendas.all() if perfil and usuario.rol in ("taller", "proveedor") else (), zona=zona)
-    zona = Zona.objects.filter(pk=g.get("zona")).first() or zona
+    zona = Zona.objects.filter(pk=g["zona"]).first() if g.get("zona") else None  # sin zona = eligió «Toda Lima»
     op, prendas = g.get("op") or [], Prenda.objects.filter(pk__in=g.get("prenda") or [])
     if usuario.rol == "maquinista":
         mios = {e.pk: e for e in Especialidad.objects.filter(pk__in=op)}
@@ -261,7 +261,7 @@ def _chambas(desde, gustos, usuario=None, con_respaldo=True):
 
     def buscar(d):
         items = chambas_para(mis, d, zona, raices, usuario, generales=True)
-        return recomendar.lo_mejor(items) if mis else items[:EJEMPLOS]
+        return recomendar.lo_mejor(items) if mis else _ejemplos(items)
     items = buscar(desde)
     respaldo = con_respaldo and not items
     if respaldo:  # ya vio todo: antes la segunda visita salía vacía. No cuentan para la campanita.
@@ -296,6 +296,11 @@ def _compradores(desde, con_respaldo=True):
                     "Ver todo lo que buscan", "Aún no hay compradores nuevos. Te avisamos apenas llegue uno.", nota=nota)
 
 
+def _ejemplos(items):
+    """Sin saber qué le sirve: unos pocos, que no cuentan en la campanita ni disparan avisos (council 14-12-2026)."""
+    return [{**i, "nuevo": False} for i in items[:EJEMPLOS]]
+
+
 def _ofertas_taller(desde, con_respaldo=True, gustos=None, usuario=None):
     """Talleres y servicios para quien los busca. Con lo que marcó (servicios, prendas, zona) sale SOLO eso."""
     from avisos.models import Aviso
@@ -327,14 +332,10 @@ def _ofertas_taller(desde, con_respaldo=True, gustos=None, usuario=None):
             a for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=d).exclude(autor_id=usuario.pk if usuario else 0)
             .select_related("zona", "perfil__zona").prefetch_related("perfil__servicios")
             .order_by("-creado")[:500] if recomendar.es_servicio(a)])
-        items, titulos = [], {recomendar.plano("Ofrezco servicio textil"): None}
+        items = []
         for a in avisos:
             sale, falta, prenda, comunes = encaja(a)
             if sale:
-                t = recomendar.plano(a.titulo)
-                if titulos.get(t):  # el mismo título importado dos veces
-                    continue
-                titulos.setdefault(t, 1)
                 z = recomendar.zona_de(a)
                 cerca = recomendar.cercania(z, gustos.zona)
                 items.append({"titulo": a.titulo, "sub": _sub_zona(cerca, z), "cuando": a.creado, "url": f"/avisos/{a.pk}/", "obj": a,
@@ -343,16 +344,28 @@ def _ofertas_taller(desde, con_respaldo=True, gustos=None, usuario=None):
                               "ofrece": [s.nombre.split(" (")[0] for s in gustos.servicios
                                          if s.slug in comunes - recomendar.servicios_de_texto(a.titulo, extra)],
                               "puntos": recomendar.puntos(cerca, prenda, a.creado) - (4 if falta else 0)})
-        items = recomendar.ordenar(items)
-        return recomendar.lo_mejor(items) if quiere else items[:EJEMPLOS]
+        # el mismo título en la misma zona es el mismo aviso importado dos veces; en otra zona puede ser otro taller
+        unicos = {}
+        for i in recomendar.ordenar(items):
+            t, z = recomendar.plano(i["titulo"]), recomendar.zona_de(i["obj"])
+            unicos.setdefault(i["obj"].pk if t == "ofrezco servicio textil" else (t, z.pk if z else None), i)
+        items = list(unicos.values())
+        return recomendar.lo_mejor(items) if quiere else _ejemplos(items)
     items, nota = _o_lo_reciente(buscar, desde, con_respaldo)
     if not quiere:
         nota = "Marca qué buscas y te mostramos solo eso. Por ahora, 3 ejemplos." if items else ""
     de_que = ", ".join(x.nombre.split(" (")[0].lower() for x in gustos.servicios[:2])
     prendas = ", ".join(p.nombre.lower() for p in gustos.prendas[:2])
-    titulo = (f"Quién ofrece {de_que}" + (f" para {prendas}" if prendas else "") if de_que
+    titulo = (f"Quién ofrece {de_que}" + (f" para {prendas}" if prendas and quiere == {recomendar.CONFECCION} else "") if de_que
               else f"Talleres que hacen {prendas}" if prendas else "Talleres y servicios que se ofrecen")
-    return _seccion("ofertas", titulo, "ph-storefront", items, "/talleres/", "Ver todos los talleres",
+    otro = next((x for x in gustos.servicios if x.slug != recomendar.CONFECCION), None)
+    if otro:
+        url, ver = f"/proveedores/?servicio={otro.slug}", f"Ver todos los que ofrecen {otro.nombre.split(' (')[0].lower()}"
+    elif gustos.prendas:
+        url, ver = f"/talleres/?prenda={gustos.prendas[0].slug}", f"Ver todos los talleres de {gustos.prendas[0].nombre.lower()}"
+    else:
+        url, ver = "/talleres/", "Ver todos los talleres"
+    return _seccion("ofertas", titulo, "ph-storefront", items, url, ver,
                     "Esta semana nadie ofreció lo que buscas. Te avisamos apenas salga uno." if quiere
                     else "Aún no hay ofertas nuevas. Mientras, compara los talleres.", nota=nota, con_filtro=bool(quiere))
 

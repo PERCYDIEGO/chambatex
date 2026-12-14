@@ -68,10 +68,13 @@ def lo_mio(usuario, perfil):
     else:
         d |= {"pregunta": "¿Qué buscas?", "ayuda": "Marca uno o más servicios.", "cambiar": "Cambiar lo que busco",
               "opciones": opciones(Servicio, {x.pk for x in g.servicios}), "prendas": opciones(Prenda, prendas), "con_prendas": bool(prendas)}
-    d["vacio"] = not any(o["si"] for o in d["opciones"] + d.get("prendas", []))
+    if usuario.rol == "proveedor":  # un bordador no confecciona
+        d |= {"pregunta": "¿Para qué prendas trabajas?", "ayuda": "Marca las prendas a las que les das servicio."}
+    servicios = [x.nombre for x in g.servicios] if usuario.rol == "proveedor" else []
+    d["vacio"] = not servicios and not any(o["si"] for o in d["opciones"] + d.get("prendas", []))
     if not propia or not perfil.zona_id:  # la zona de la ficha se cambia en la ficha
         d["zonas"] = [{"pk": z.pk, "nombre": z.nombre, "si": bool(g.zona and z.pk == g.zona.pk)} for z in Zona.objects.filter(activo=True)]
-    d["elegidas"] = ([o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
+    d["elegidas"] = (servicios + [o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
                      + ([g.zona.nombre] if g.zona and "zonas" in d else []))
     return d
 

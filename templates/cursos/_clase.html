@@ -1,0 +1,10 @@
+{% load chambatex %}{# Tarjeta de clase presencial: la duración es el dibujo. La usan /cursos/ y la portada #}
+<li class="item clase-card">
+  <p class="clase-horas"><b>{{ c.horas_n }}</b><span>hora{% if c.horas_n != "1" %}s{% endif %}</span></p>
+  <div class="clase-cuerpo">
+    <h3><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h3>
+    <p>{{ c.gancho }}</p>
+    <p class="clase-para"><i class="ph ph-check-circle" aria-hidden="true"></i><span>{% if c.lista_sin_requisito %}Para quien {% if c.requisito.activo %}llevó la de {{ c.requisito.horas }} o {% endif %}ya eligió su prenda y a quién venderle{% else %}{{ c.nivel }}{% endif %}</span></p>
+    <p class="clase-pie"><span>{% if c.fecha %}{{ c.fecha|date:"j \d\e F, g:i a" }}{% if c.precio is not None %} · {% if c.precio %}{{ c.precio|soles }}{% else %}Gratis{% endif %}{% endif %}{% else %}Fecha por definir{% endif %}</span><b aria-hidden="true">Ver la clase<i class="ph ph-arrow-right"></i></b></p>
+  </div>
+</li>

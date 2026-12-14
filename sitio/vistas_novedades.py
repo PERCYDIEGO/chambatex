@@ -28,7 +28,7 @@ def para_ti(request):
     tarjetas.vestir(secciones, perfil)
     from avisos import alertas
     respuesta = render(request, "sitio/para_ti.html", {
-        "lo_mio": lo_mio(request.user, perfil), "lo_mio_error": request.GET.get("lo_mio") == "vacio",
+        "lo_mio": lo_mio(request.user, perfil), "aprende": aprende(request.user), "lo_mio_error": request.GET.get("lo_mio") == "vacio",
         "alerta": alertas.estado(request.user, perfil),
         "secciones": secciones, "total": sum(s["n"] for s in secciones), "desde": desde,
         "ficha": novedades.mi_ficha_semana(perfil) if request.user.tiene_ficha_propia else None,
@@ -44,6 +44,55 @@ def para_ti(request):
     return respuesta
 
 
+# (título, slugs, visible de inicio). Council 14-12-2026: 15 casillas iguales en zigzag cansaban la vista.
+GRUPOS_LO_MIO = {
+    "Servicio": [
+        ("Hacer tu prenda", ["confeccion-completa-maquila", "corte", "patronaje-y-moldes", "diseno-y-ficha-tecnica"], True),
+        ("Decorar y terminar", ["bordado", "estampado", "ojal-y-boton", "planchado-y-acabado"], True),
+        ("Costura por partes", ["remalle-y-recubierto", "pretinado-y-multiaguja", "tapete-y-collareta", "atraque"], False),
+        ("Lavado, máquinas y cursos", ["lavanderia-y-tenido", "tecnico-de-maquinas", "cursos-de-costura"], False)],
+    "Especialidad": [
+        ("En máquina", ["rectista", "remalladora", "recubierto", "tapetera-collareta"], True),
+        ("Corte y acabado", ["cortador", "planchador", "bordador", "control-de-calidad"], True),
+        ("Apoyo y taller completo", ["todista", "ayudante-de-costura", "muestrista", "encargado-de-taller"], True)],
+    "Prenda": [
+        ("Punto y deporte", ["polos", "poleras-y-hoodies", "buzos", "ropa-deportiva"], True),
+        ("Jeans, camisas y casacas", ["jeans", "pantalones", "camisas", "casacas"], True),
+        ("Mujer y niños", ["blusas", "vestidos", "lenceria", "bebe-y-ninos"], False),
+        ("Otras prendas", ["shorts", "uniformes", "chompas-y-tejido", "gorras-y-accesorios"], False)],
+}
+
+
+def agrupar(modelo, lista, campo):
+    """Reparte las opciones en grupos. Lo que se cree después en el Admin cae en «Otros», nunca se pierde."""
+    quedan, ver, mas = {o["slug"]: o for o in lista}, [], []
+    for titulo, slugs, visible in GRUPOS_LO_MIO[modelo]:
+        ops = [quedan.pop(s) for s in slugs if s in quedan]
+        if ops:
+            (ver if visible else mas).append({"titulo": titulo, "opciones": ops})
+    if quedan:
+        mas.append({"titulo": "Otros", "opciones": list(quedan.values())})
+    if not ver:
+        ver, mas = mas, []
+    for i, g in enumerate(ver + mas):
+        g["id"] = f"lm-{campo}-{i}"
+    return {"ver": ver, "mas": mas, "n_mas": sum(len(g["opciones"]) for g in mas),
+            "mas_abierto": any(o["si"] for g in mas for o in g["opciones"])}
+
+
+def aprende(usuario):
+    """Un solo enlace a Cursos según la cuenta (Percy 14-12-2026: «queremos impulsar los cursos»)."""
+    from .models import Curso
+    if usuario.rol in ("cliente", "marca"):
+        clase = Curso.objects.filter(activo=True, presencial=True).first()
+        return clase and {"url": clase.get_absolute_url(), "titulo": "¿Quieres sacar tu marca de ropa?",
+                          "bajada": f"Clase presencial{f' de {clase.horas}' if clase.horas else ''}. Mira qué aprenderás."}
+    if usuario.rol == "taller":
+        c = Curso.objects.filter(activo=True, slug="tu-taller").first()
+        return c and {"url": c.get_absolute_url(), "titulo": "Curso: tu taller", "bajada": c.gancho}
+    return None
+
+
 def lo_mio(usuario, perfil):
     """La pregunta que filtra «Para ti»: oficios (maquinista), prendas (taller, proveedor) o qué busca (cliente, marca).
     Se guarda en su ficha si es de su mismo tipo; si no, en Novedad.gustos. Tienda y particular: casi no hay compradores
@@ -55,7 +104,7 @@ def lo_mio(usuario, perfil):
     propia = novedades.ficha_propia(usuario, perfil)
 
     def opciones(modelo, marcadas):
-        return [{"pk": o.pk, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]
+        return [{"pk": o.pk, "slug": o.slug, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]
     prendas, d = {p.pk for p in g.prendas}, {"propia": propia}
     if usuario.rol == "maquinista":
         mios = {e.nombre: e.pk for e in Especialidad.objects.filter(nombre__in=g.oficios)}
@@ -76,6 +125,11 @@ def lo_mio(usuario, perfil):
         d["zonas"] = [{"pk": z.pk, "nombre": z.nombre, "si": bool(g.zona and z.pk == g.zona.pk)} for z in Zona.objects.filter(activo=True)]
     d["elegidas"] = (servicios + [o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
                      + ([g.zona.nombre] if g.zona and "zonas" in d else []))
+    modelo = {"maquinista": "Especialidad", "taller": "Prenda", "proveedor": "Prenda"}.get(usuario.rol, "Servicio")
+    d["grupos"] = agrupar(modelo, d["opciones"], "op")
+    d["que"] = {"Especialidad": "oficios", "Prenda": "prendas", "Servicio": "servicios"}[modelo]
+    if d.get("prendas"):
+        d["grupos_prendas"] = agrupar("Prenda", d["prendas"], "prenda")
     return d
 
 

@@ -8,6 +8,7 @@
 {% if dias_prueba %}<div class="oferta" role="note"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><p><b>Pruébalo gratis {{ dias_prueba }} días.</b><span class="oferta-mas"> Si tienes ficha, añade una foto o una descripción: se activa sola la prueba del plan {{ plan_prueba.nombre }}, sin pagar y una sola vez por ficha. Después vuelves al gratis sin perder nada.</span><span class="oferta-corta"> Completa tu ficha y se activa {{ plan_prueba.nombre }} sin pagar.</span></p><a class="btn btn-primary" href="{% url 'directorio:mi_ficha' %}">Completar mi ficha</a></div>{% endif %}
 {% if alerta %}<div class="note ok" style="margin:8px 0 16px"><i class="ph ph-check-circle" aria-hidden="true"></i><span>Tienes activa <b>{{ alerta.plan.nombre }}</b> hasta el {{ alerta.vence|date:"j F Y" }}. <a href="{% url 'para_ti' %}#avisos-whatsapp">Ver en Para ti</a>.</span></div>{% endif %}
 {% for s in activos %}<div class="note ok" style="margin:8px 0 16px"><i class="ph ph-check-circle" aria-hidden="true"></i><span>{% if s.es_prueba %}Estás en tu <b>prueba gratis</b> de{% else %}Tienes activo{% endif %} <b>{{ s.plan.nombre }}</b>{% if s.avisos_restantes is not None %}: te quedan {{ s.avisos_restantes }} avisos{% endif %}{% if s.vence %}, vence el {{ s.vence|date:"j F Y" }}{% endif %}.</span></div>{% endfor %}
+{% if alerta_pronto %}<p><a class="link-tocable" href="#h-alerta">¿Eres maquinista? Mira el de {{ alerta_pronto.precio|soles }} (muy pronto)</a></p>{% endif %}
 <div class="plans">{% for p in planes %}
   <article class="plan {% if p.recomendado %}featured{% endif %}">
     {% if p.recomendado %}<span class="badge badge-brand plan-sello">Recomendado si publicas seguido</span>{% endif %}
@@ -23,6 +24,13 @@
     {% endif %}
   </article>{% endfor %}
 </div>
+{% if alerta_pronto %}
+<section class="item plan-pronto" aria-labelledby="h-alerta"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+  <div><h2 id="h-alerta">¿Eres maquinista? {{ alerta_pronto.nombre }}: {{ alerta_pronto.precio|soles }} al mes <span class="badge badge-accent">Muy pronto</span></h2>
+  <p>Te mandamos por WhatsApp las chambas de tu oficio. Postular sigue gratis.</p></div>
+  {% if user.rol == "maquinista" %}<a class="btn" href="{% url 'para_ti' %}#avisos-whatsapp">Ver mi alerta</a>{% elif not user.is_authenticated %}<a class="btn" href="{% url 'cuentas:entrar' %}?next={% url 'para_ti' %}">Crear cuenta gratis</a>{% endif %}
+</section>
+{% endif %}
 <section class="faq">
   <h2 style="font-size:22px;margin-bottom:8px">Preguntas frecuentes</h2>
   <details><summary>¿Cómo pago?</summary><p class="muted">Yapeas o pagas con Plin, subes la captura con el número de operación y activamos tu plan después de revisarla ({{ sitio.horario_activacion }}). Sin tarjeta.</p></details>

@@ -305,7 +305,27 @@ class AlertaTests(Base):
         self.assertContains(r, "Anótame")
         self.assertNotContains(r, "/avisos/planes/alerta-al-toque/pagar/")
         self.assertRedirects(self.client.get("/avisos/planes/alerta-al-toque/pagar/"), "/para-ti/")
+        r = self.client.get("/avisos/planes/")  # council 14-12-2026: se anuncia, sin botón de pago
+        self.assertContains(r, "Muy pronto")
+        self.assertNotContains(r, "alerta-al-toque/pagar/")
+        self.assertContains(self.client.get("/para-ti/"), "S/ 5.00 al mes · Muy pronto")
+        self.client.force_login(Usuario.objects.create_user("955777001", "Cliente Uno", rol="cliente"))
         self.assertNotContains(self.client.get("/avisos/planes/"), "Alerta al toque")
+        self.client.logout()
+        self.assertContains(self.client.get("/avisos/planes/"), "¿Eres maquinista?")
+
+    def test_casillas_en_grupos_sin_perder_ninguna(self):
+        from directorio.models import Especialidad, Prenda, Servicio
+        from sitio.vistas_novedades import GRUPOS_LO_MIO, agrupar
+        for modelo in (Servicio, Especialidad, Prenda):
+            ops = [{"pk": o.pk, "slug": o.slug, "nombre": o.nombre, "si": False} for o in modelo.objects.filter(activo=True)]
+            g = agrupar(modelo.__name__, ops + [{"pk": 0, "slug": "nuevo", "nombre": "Nuevo", "si": True}], "op")
+            vistas = [o["slug"] for x in g["ver"] + g["mas"] for o in x["opciones"]]
+            self.assertEqual(sorted(vistas), sorted([o["slug"] for o in ops] + ["nuevo"]))
+            self.assertTrue(g["mas_abierto"])  # lo marcado nunca queda escondido
+            self.assertEqual([x["titulo"] for x in g["mas"]][-1], "Otros")
+            self.assertEqual(g["mas"][-1]["opciones"][0]["slug"], "nuevo")  # todo lo de hoy tiene grupo
+            self.assertEqual(len(g["mas"][-1]["opciones"]), 1, GRUPOS_LO_MIO[modelo.__name__])
 
     def test_con_numero_se_vende_solo_al_maquinista_con_oficio(self):
         self.abrir()

@@ -528,6 +528,9 @@ def planes(request):
     planes_visibles = Plan.objects.filter(activo=True)
     if getattr(request.user, "rol", "") != "maquinista" or not alertas.plan_en_venta():  # «Alerta al toque» solo les sirve a ellos
         planes_visibles = planes_visibles.exclude(codigo=alertas.PLAN_ALERTA)
+    # council 14-12-2026: mientras no se venda se anuncia como «Muy pronto», solo a quien le sirve (y al equipo)
+    alerta_pronto = None if alertas.plan_en_venta() or not (
+        not request.user.is_authenticated or request.user.is_staff or request.user.rol == "maquinista") else alertas.plan_alerta()
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     # embudo: quien todavía no usó su prueba gratis ve que puede probar el plan completo
     from sitio.models import Configuracion
@@ -537,7 +540,7 @@ def planes(request):
                                               and not servicios.prueba_usada_en_dispositivo(request, request.user)))
     return render(request, "avisos/planes.html", {"planes": planes_visibles, "alerta": alertas.alerta_vigente(request.user), "pendiente": pendiente,
                                                    "rechazado": rechazado, "activos": activos, "cupo": cupo,
-                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
+                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba(), "alerta_pronto": alerta_pronto})
 
 
 @login_required

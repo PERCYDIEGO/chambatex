@@ -1,0 +1,4 @@
+<div class="lo-mio-grupo" role="group" aria-labelledby="{{ g.id }}">
+  <p id="{{ g.id }}">{{ g.titulo }}</p>
+  <div class="lo-mio-ops">{% for o in g.opciones %}<label><input type="checkbox" name="{{ campo }}" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
+</div>

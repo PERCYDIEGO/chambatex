@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static chambatex %}
 {% block titulo %}Para ti{% endblock %}
 {% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/para_ti.css' %}?v=1">{% endblock %}
 {% block contenido %}
@@ -11,24 +11,29 @@
     {% if lo_mio %}
     {# Percy 14-12-2026: sin oficio o prendas no hay qué recomendar; se dice aquí mismo, sin ir a la ficha #}
     <details class="item lo-mio" id="lo-mio"{% if lo_mio.vacio or lo_mio_error %} open{% endif %}>
-      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% else %}{{ lo_mio.cambiar }}{% endif %}</b><span class="small muted">{% if lo_mio.vacio %}Dinos y te mostramos solo lo tuyo.{% else %}{% for n in lo_mio.elegidas %}<span class="lo-mio-si">{{ n }}</span> {% endfor %}{% endif %}</span></span></summary>
+      <summary><span><b>{% if lo_mio.vacio %}{{ lo_mio.pregunta }}{% else %}{{ lo_mio.cambiar }}{% endif %}</b>{% if lo_mio.vacio %}<span class="small muted">{{ lo_mio.ayuda }}</span>{% else %}<span class="small lo-mio-chips">{% for n in lo_mio.elegidas %}<span class="lo-mio-si">{{ n }}</span> {% endfor %}</span>{% endif %}</span></summary>
       <form method="post" action="{% url 'para_ti_lo_mio' %}">{% csrf_token %}
         {% if lo_mio_error %}<p class="note" role="alert" id="lo-mio-error"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>Marca al menos una opción.</span></p>{% endif %}
-        <fieldset{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><legend class="small muted"><span class="sr-only">{{ lo_mio.pregunta }} </span>{{ lo_mio.ayuda }}</legend>
-          <div class="lo-mio-ops">{% for o in lo_mio.opciones %}<label><input type="checkbox" name="op" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
-        </fieldset>
-        {% if lo_mio.prendas %}<details class="lo-mio-sub"{% if lo_mio.con_prendas %} open{% endif %}><summary>¿Para qué prendas? <span class="muted">(opcional)</span></summary>
-          <fieldset><legend class="sr-only">¿Para qué prendas?</legend>
-          <div class="lo-mio-ops">{% for o in lo_mio.prendas %}<label><input type="checkbox" name="prenda" value="{{ o.pk }}"{% if o.si %} checked{% endif %}><span>{{ o.nombre }}</span></label>{% endfor %}</div>
-        </fieldset></details>{% endif %}
-        {% if lo_mio.elige_principal %}<label class="lo-mio-principal"><span class="small"><b>¿Cuál haces más?</b></span>
-          <select name="principal"><option value="">El primero que marqué</option>{% for o in lo_mio.opciones %}<option value="{{ o.pk }}"{% if o.pk == lo_mio.principal %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></label>{% endif %}
-        {% if lo_mio.zonas %}<label class="lo-mio-principal"><span class="small"><b>¿En qué zona?</b></span>
+        {% if lo_mio.zonas %}<label class="lo-mio-fila"><span>¿En qué zona?</span>
           <select name="zona"><option value="">Toda Lima</option>{% for z in lo_mio.zonas %}<option value="{{ z.pk }}"{% if z.si %} selected{% endif %}>{{ z.nombre }}</option>{% endfor %}</select></label>{% endif %}
-        <button class="btn btn-primary" type="submit">Guardar y ver lo mío</button>
+        <fieldset{% if lo_mio_error %} aria-describedby="lo-mio-error"{% endif %}><legend class="sr-only">{{ lo_mio.pregunta }} {{ lo_mio.ayuda }}</legend>
+          {% for g in lo_mio.grupos.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}
+          {% if lo_mio.grupos.mas %}<details class="lo-mio-sub"{% if lo_mio.grupos.mas_abierto %} open{% endif %}><summary>Ver {{ lo_mio.grupos.n_mas }} {{ lo_mio.que }} más</summary>
+            {% for g in lo_mio.grupos.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="op" %}{% endfor %}</details>{% endif %}
+        </fieldset>
+        {% if lo_mio.grupos_prendas %}<details class="lo-mio-sub"{% if lo_mio.con_prendas %} open{% endif %}><summary>¿Para qué prendas? <span class="muted">(opcional)</span></summary>
+          <fieldset><legend class="sr-only">¿Para qué prendas?</legend>
+            {% for g in lo_mio.grupos_prendas.ver %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
+            {% for g in lo_mio.grupos_prendas.mas %}{% include "sitio/_lo_mio_grupo.html" with campo="prenda" %}{% endfor %}
+          </fieldset></details>{% endif %}
+        {% if lo_mio.elige_principal %}<label class="lo-mio-fila"><span>¿Cuál haces más?</span>
+          <select name="principal"><option value="">El primero que marqué</option>{% for o in lo_mio.opciones %}<option value="{{ o.pk }}"{% if o.pk == lo_mio.principal %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}</select></label>{% endif %}
+        <div class="lo-mio-pie"><button class="btn btn-primary" type="submit">Guardar y ver lo mío</button></div>
       </form>
     </details>
     {% endif %}
+    {# council 14-12-2026: iba tras 6 chambas y sin precio; nadie lo encontraba #}
+    {% if alerta %}<a class="alerta-atajo" href="#avisos-whatsapp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span>{% if alerta.renovar %}Tu alerta vence el {{ alerta.vigente.vence|date:"d/m" }}: renuévala{% elif alerta.vigente %}Alerta activa hasta el {{ alerta.vigente.vence|date:"d/m" }}{% elif alerta.pago %}Tu pago está en revisión{% elif not alerta.plan and whatsapp_si %}Quedaste anotado para las chambas por WhatsApp{% else %}Chambas por WhatsApp{% if alerta.precio %}: {{ alerta.precio|soles }} al mes{% endif %}{% if not alerta.plan %} · Muy pronto{% endif %}{% endif %}</span><i class="ph ph-caret-down" aria-hidden="true"></i></a>{% endif %}
     {% for s in secciones %}
     <section class="item novedades" aria-labelledby="nov-{{ s.clave }}">
       <h2 id="nov-{{ s.clave }}"><i class="ph-fill {{ s.icono }}" aria-hidden="true"></i>{{ s.titulo }}</h2>
@@ -47,9 +52,9 @@
       {% else %}<p class="muted">{{ s.vacio }}</p>{% endif %}
       <a class="btn-link nov-todos" href="{{ s.url_todos }}">{{ s.texto_todos }}<i class="ph ph-arrow-right" aria-hidden="true"></i></a>
     </section>
-    {% if forloop.first and alerta %}<a class="alerta-atajo" href="#avisos-whatsapp"><i class="ph ph-whatsapp-logo" aria-hidden="true"></i><span>{% if alerta.renovar %}Tu alerta vence el {{ alerta.vigente.vence|date:"d/m" }}: renuévala{% elif alerta.vigente %}Alerta activa hasta el {{ alerta.vigente.vence|date:"d/m" }}{% elif alerta.pago %}Tu pago está en revisión{% else %}Recibe estas chambas por WhatsApp{% endif %}</span><i class="ph ph-caret-down" aria-hidden="true"></i></a>{% endif %}
-    {% if forloop.first and opinion_tarjeta %}{% include "opiniones/_tarjeta.html" %}{% endif %}
     {% endfor %}
+    {# council 14-12-2026: en medio de los avisos parecía un error; va al final y no a quien aún no dijo qué busca #}
+    {% if opinion_tarjeta and not lo_mio.vacio %}{% include "opiniones/_tarjeta.html" %}{% endif %}
   </div>
   <aside class="nov-lado">
     {% comment %}council 03-12-2026 (2.ª ronda UI/UX/a11y): UN panel. WhatsApp primero (un toque, llega siempre); el aviso del
@@ -103,6 +108,9 @@
       </details>
       {% endif %}
     </section>
+    {% if aprende %}
+    <a class="panel aprende-atajo" href="{{ aprende.url }}"><i class="ph-fill ph-needle" aria-hidden="true"></i><span><b>{{ aprende.titulo }}</b><span class="small muted">{{ aprende.bajada }}</span></span><i class="ph ph-caret-right" aria-hidden="true"></i></a>
+    {% endif %}
     {% if ficha %}
     <section class="panel novedades" aria-labelledby="nov-ficha">
       <h2 id="nov-ficha"><i class="ph-fill ph-identification-card" aria-hidden="true"></i>Tu ficha esta semana</h2>

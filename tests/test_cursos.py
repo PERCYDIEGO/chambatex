@@ -113,9 +113,108 @@ class CursosTests(TestCase):
 
     def test_fotos_existen_y_un_curso_nuevo_sin_foto_no_falla(self):
         from django.contrib.staticfiles import finders
-        for c in Curso.objects.all():
+        for c in Curso.objects.filter(presencial=False):
             for ruta in (c.foto, c.foto_proyecto):
                 self.assertTrue(finders.find(ruta), ruta)
         nuevo = Curso.objects.create(nombre="Bordado", slug="bordado", gancho="x", aprenderas="a", temario="# M\nclase", proyecto="p")
         self.assertEqual(self.client.get(nuevo.get_absolute_url()).status_code, 200)
         self.assertContains(self.client.get("/cursos/"), "Bordado")
+
+
+class ClasesPresencialesTests(TestCase):
+    """Percy 14-12-2026: 2 horas (introducción) y 5 horas (con requisito). Nada de fecha, lugar ni precio inventado."""
+
+    def setUp(self):
+        cache.clear()
+        self.dos = Curso.objects.get(slug="saca-tu-marca-primeros-pasos")
+        self.cinco = Curso.objects.get(slug="saca-tu-marca-a-producir")
+
+    def test_los_minutos_suman_la_duracion(self):
+        for c, minutos in ((self.dos, 120), (self.cinco, 300)):
+            self.assertEqual(c.duracion_min, minutos)
+            self.assertEqual(sum(int(m["dura"].split()[0]) for m in c.modulos), minutos, c.slug)
+
+    def test_salen_primero_en_cursos_y_en_la_portada(self):
+        for ruta in ("/", "/cursos/"):
+            r = self.client.get(ruta)
+            for c in (self.dos, self.cinco):
+                self.assertContains(r, c.get_absolute_url())
+        html = self.client.get("/cursos/").content.decode()
+        self.assertLess(html.index(self.cinco.get_absolute_url()), html.index("/cursos/aprende-a-coser/"))
+        self.assertContains(self.client.get("/guias/"), 'title="Cursos"')  # en el menú principal
+
+    def test_lo_que_falta_se_dice_y_no_se_inventa(self):
+        r = self.client.get(self.dos.get_absolute_url())
+        self.assertContains(r, "Falta definir la fecha, el lugar, el precio y quién la dicta.")
+        self.assertNotContains(r, "S/ 0")
+        self.assertNotContains(r, "¿Esta clase es para ti?")
+
+    def test_con_datos_los_muestra_y_una_fecha_pasada_no(self):
+        Curso.objects.filter(pk=self.dos.pk).update(inicio=timezone.now() + timedelta(days=9), lugar="Galería de prueba", precio=40, cupos=12, docente="Docente de prueba")
+        r = self.client.get(self.dos.get_absolute_url())
+        for t in ("Próxima clase", "Galería de prueba", "S/ 40.00", "hasta 12 personas", "La dicta Docente de prueba"):
+            self.assertContains(r, t)
+        self.assertNotContains(r, "Falta definir")
+        self.assertNotContains(r, 'name="horario"')  # ya hay fecha: no se pregunta
+        Curso.objects.filter(pk=self.dos.pk).update(inicio=timezone.now() - timedelta(days=1))
+        self.assertContains(self.client.get(self.dos.get_absolute_url()), "Falta definir la fecha.")
+
+    def test_la_de_5_horas_explica_el_requisito_sin_bloquear(self):
+        r = self.client.get(self.cinco.get_absolute_url())
+        self.assertContains(r, "¿Esta clase es para ti?")
+        self.assertContains(r, self.dos.get_absolute_url())
+        self.assertContains(r, "Quiero ir, avísenme")
+        Curso.objects.filter(pk=self.dos.pk).update(activo=False)
+        self.assertNotContains(self.client.get(self.cinco.get_absolute_url()), self.dos.get_absolute_url())
+
+    def test_guarda_dia_y_zona_y_un_valor_raro_no_impide_anotarse(self):
+        from directorio.models import Zona
+        zona = Zona.objects.filter(activo=True).first()
+        url = self.dos.get_absolute_url()
+        self.client.post(url, {"celular": "987654321", "horario": "sabado", "zona": zona.pk})
+        i = InteresCurso.objects.get()
+        self.assertEqual((i.horario, i.zona), ("sabado", zona))
+        self.client_class().post(url, {"celular": "987654321", "horario": "domingo"})  # otro navegador no lo pisa
+        i.refresh_from_db()
+        self.assertEqual(i.horario, "sabado")
+        self.client_class().post(url, {"celular": "987654322", "horario": "marte", "zona": "x"})
+        self.assertEqual(InteresCurso.objects.get(celular="987654322").horario, "")
+
+    def test_con_cuenta_tambien_guarda_la_preferencia(self):
+        u = Usuario.objects.create_user("987111222", "Rosa", "clave-larga-123", rol="cliente")
+        self.client.force_login(u)
+        r = self.client.post(self.cinco.get_absolute_url(), {"horario": "domingo"}, follow=True)
+        self.assertContains(r, "Anotamos: <b>Domingo</b>")
+        self.client.logout(); self.client.force_login(u)  # desde otro aparato lo ve igual y puede cambiarlo
+        self.client.post(self.cinco.get_absolute_url(), {"horario": "sabado"})
+        self.assertEqual(InteresCurso.objects.get().horario, "sabado")
+        self.client.post(self.cinco.get_absolute_url(), {"horario": "domingo"})
+        self.assertEqual(InteresCurso.objects.get().horario, "domingo")
+        self.assertContains(self.client.get("/para-ti/"), "¿Quieres sacar tu marca de ropa?")
+
+    def test_los_otros_cursos_no_preguntan_dia_ni_zona(self):
+        url = "/cursos/aprende-a-coser/"
+        self.assertNotContains(self.client.get(url), 'name="horario"')
+        self.client.post(url, {"celular": "987654321", "horario": "sabado"})
+        self.assertEqual(InteresCurso.objects.get().horario, "")
+
+    def test_quien_ya_fue_avisado_y_se_anota_otra_vez_vuelve_a_pendientes(self):
+        i = InteresCurso.objects.create(curso=self.dos, celular="987654321", avisado=timezone.now() - timedelta(days=5))
+        self.client.post(self.dos.get_absolute_url(), {"celular": "987654321", "horario": "sabado"})
+        i.refresh_from_db()
+        self.assertEqual((i.avisado, i.horario), (None, "sabado"))
+        self.client.post(self.dos.get_absolute_url(), {"accion": "quitar"})  # no la creó él: no la borra
+        self.assertEqual(InteresCurso.objects.count(), 1)
+
+    def test_casos_raros_del_admin(self):
+        from django.core.exceptions import ValidationError
+        self.dos.duracion_min = None
+        with self.assertRaises(ValidationError):
+            self.dos.full_clean()
+        self.assertEqual([Curso(duracion_min=m).horas_n for m in (120, 90, 75, 600, 630)], ["2", "1.5", "1.25", "10", "10.5"])
+        Curso.objects.filter(pk=self.dos.pk).update(activo=False)
+        self.assertNotContains(self.client.get("/cursos/"), "la de 2 horas")  # no manda a una clase oculta
+        Curso.objects.filter(pk=self.cinco.pk).update(precio=0, cupos=1)
+        r = self.client.get(self.cinco.get_absolute_url())
+        self.assertContains(r, "Gratis")
+        self.assertContains(r, "hasta 1 persona<")

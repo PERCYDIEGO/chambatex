@@ -366,8 +366,21 @@ class Curso(models.Model):
     icono = models.CharField("ícono Phosphor", max_length=40, default="ph-book-open")
     aprenderas = models.TextField("qué aprenderás", help_text="Un punto por línea.")
     necesitas = models.TextField("qué necesitas", blank=True, help_text="Un punto por línea.")
-    temario = models.TextField(help_text="Cada módulo empieza con «# ». Debajo, una clase por línea.")
+    temario = models.TextField(help_text="Cada módulo empieza con «# » (en presenciales, «# Título | 25 min»). Debajo, una clase por línea.")
     proyecto = models.CharField("proyecto final", max_length=240, blank=True)
+    # Percy 14-12-2026: clases presenciales. Lo que esté vacío sale como «por definir»: nunca se inventa.
+    # db_default: el deploy migra antes de publicar y la web vieja todavía inserta sin estas columnas.
+    presencial = models.BooleanField("es clase presencial", default=False, db_default=False)
+    duracion_min = models.PositiveSmallIntegerField("duración en minutos", null=True, blank=True)
+    requisito = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="siguientes",
+                                  verbose_name="clase que conviene llevar antes")
+    sin_requisito = models.TextField("también entra quien ya sabe", blank=True, default="", db_default="",
+                                     help_text="Un punto por línea: lo que debe saber quien no llevó la clase anterior.")
+    inicio = models.DateTimeField("fecha y hora", null=True, blank=True, help_text="Vacío = «por definir».")
+    lugar = models.CharField(max_length=160, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
+    precio = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="Total en soles. Vacío = «por definir».")
+    cupos = models.PositiveSmallIntegerField("tamaño del grupo", null=True, blank=True)
+    docente = models.CharField("quién la dicta", max_length=120, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
     orden = models.PositiveSmallIntegerField(default=0)
     activo = models.BooleanField("visible en la web", default=True)
     actualizado = models.DateTimeField(auto_now=True)
@@ -383,6 +396,42 @@ class Curso(models.Model):
     def get_absolute_url(self):
         from django.urls import reverse
         return reverse("cursos:detalle", args=[self.slug])
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.pk and self.requisito_id == self.pk:
+            raise ValidationError({"requisito": "Una clase no puede pedirse a sí misma."})
+        if self.presencial and not self.duracion_min:
+            raise ValidationError({"duracion_min": "Pon cuánto dura la clase, en minutos (2 horas = 120)."})
+
+    @property
+    def horas(self):
+        """«2 horas», «1 hora 30 min» o "" si no se definió."""
+        if not self.duracion_min:
+            return ""
+        h, m = divmod(self.duracion_min, 60)
+        return " ".join(x for x in (f"{h} hora{'s' if h != 1 else ''}" if h else "", f"{m} min" if m else "") if x)
+
+    @property
+    def horas_n(self):
+        """«2» o «1.5», para la tarjeta."""
+        return f"{(self.duracion_min or 0) / 60:.2f}".rstrip("0").rstrip(".")
+
+    @property
+    def fecha(self):
+        """La próxima fecha; una que ya pasó no se muestra."""
+        return self.inicio if self.inicio and self.inicio > timezone.now() else None
+
+    @property
+    def por_definir(self):
+        """«la fecha, el lugar, el precio y quién la dicta»: solo lo que falta."""
+        falta = [t for t, v in (("la fecha", self.fecha), ("el lugar", self.lugar), ("el precio", self.precio is not None),
+                                ("quién la dicta", self.docente)) if not v]
+        return " y ".join([", ".join(falta[:-1]), falta[-1]] if len(falta) > 1 else falta)
+
+    @property
+    def lista_sin_requisito(self):
+        return self._lineas(self.sin_requisito)
 
     # fotos CC0 en static/img/cursos (origen: docs/fotos_cursos.md); un curso nuevo sin foto usa su ícono
     _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca"}
@@ -413,7 +462,8 @@ class Curso(models.Model):
         modulos = []
         for linea in self._lineas(self.temario):
             if linea.startswith("#"):
-                modulos.append({"titulo": linea.lstrip("# "), "clases": []})
+                titulo, _, dura = linea.lstrip("# ").partition("|")  # «# Título | 25 min»
+                modulos.append({"titulo": titulo.strip(), "dura": dura.strip(), "clases": []})
             else:
                 if not modulos:
                     modulos.append({"titulo": "Clases", "clases": []})
@@ -434,6 +484,12 @@ class InteresCurso(models.Model):
     creado = models.DateTimeField("pidió el aviso", default=timezone.now)
     avisado = models.DateTimeField("se le avisó", null=True, blank=True)
     politica_version = models.CharField("versión de privacidad aceptada", max_length=16, blank=True)
+    # solo en presenciales sin fecha: para decidir dónde y cuándo darlas. Opcionales (Ley 29733: lo mínimo)
+    HORARIOS = [("semana-dia", "Lunes a viernes, de día"), ("semana-noche", "Lunes a viernes, de noche"),
+                ("sabado", "Sábado"), ("domingo", "Domingo")]
+    horario = models.CharField("horario que prefiere", max_length=14, choices=HORARIOS, blank=True, default="", db_default="")
+    zona = models.ForeignKey("directorio.Zona", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name="zona que le queda cerca")
 
     class Meta:
         verbose_name = "interesado en un curso"

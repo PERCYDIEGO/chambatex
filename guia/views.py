@@ -118,7 +118,7 @@ def _portada_real():
         sin_filtros = QueryDict("")
         personal = Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL)
         grupos = {g["clave"]: g["opciones"] for g in filtros_av.grupos(personal, sin_filtros, Aviso.Tipo.PERSONAL)}
-        chamba_oficios = [o for o in grupos.get("oficio", []) if "habilitador" not in o["etiqueta"].lower()][:8]
+        chamba_oficios = grupos.get("oficio", [])[:8]  # Percy 13-12-2026: también «Ayudante / habilitador» (la totalidad)
         chamba_zonas = grupos.get("zona", [])[:8]
 
         return {
@@ -162,7 +162,7 @@ def _portada_real():
             # Hero image: foto textil real (council 04-12-2026 BLOQUEANTE)
             "hero_img": _hero_imagen(),
         }
-    return cache.get_or_set("guia:portada_real:v4", calcular, 300)
+    return cache.get_or_set("guia:portada_real:v5", calcular, 300)
 
 
 def _mas_para_tu_taller():

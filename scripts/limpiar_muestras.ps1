@@ -1,4 +1,4 @@
-# 03-12-2026: borra cada día los videos de muestra subidos directo que nunca llegaron a un aviso (más de 24 h).
+﻿# 03-12-2026: borra cada día los videos de muestra subidos directo que nunca llegaron a un aviso (más de 24 h).
 Set-Location D:\proyectos\chambatex
 Get-Content .env.nube | % { if ($_ -match '^\s*([A-Z_]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2].Trim('"') } }
 $env:DATABASE_URL = "postgresql://postgres.$($env:PROD_REF):$($env:PROD_DB_PASSWORD)@$($env:PROD_POOLER):5432/postgres?sslmode=require"

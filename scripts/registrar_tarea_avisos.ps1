@@ -1,4 +1,4 @@
-# Crea (o rehace) la tarea «ChambaTex - avisos al celular»: corre avisar_novedades.ps1 cada hora a los :05, de 8:05 a 21:05.
+﻿# Crea (o rehace) la tarea «ChambaTex - avisos al celular»: corre avisar_novedades.ps1 cada hora a los :05, de 8:05 a 21:05.
 # Correr una vez: powershell -ExecutionPolicy Bypass -File registrar_tarea_avisos.ps1
 $script = Join-Path $PSScriptRoot "avisar_novedades.ps1"
 $accion = New-ScheduledTaskAction -Execute "powershell.exe" -WorkingDirectory (Split-Path -Parent $PSScriptRoot) `

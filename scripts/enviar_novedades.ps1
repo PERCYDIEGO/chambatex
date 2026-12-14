@@ -1,4 +1,4 @@
-# Percy 03-12-2026: avisos al celular (Web Push) de las novedades de «Para ti».
+﻿# Percy 03-12-2026: avisos al celular (Web Push) de las novedades de «Para ti».
 # La tarea «ChambaTex - avisos al celular» corre esto cada hora de 8 a 21 h contra la base de la web
 # (se crea con scripts\registrar_tarea_novedades.ps1).
 #   ... -Simular   → dice a quién avisaría, sin enviar nada

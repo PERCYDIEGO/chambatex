@@ -1,4 +1,4 @@
-# Percy 03-12-2026: avisos al celular de «Para ti». La tarea «ChambaTex - avisos al celular» corre esto cada hora
+﻿# Percy 03-12-2026: avisos al celular de «Para ti». La tarea «ChambaTex - avisos al celular» corre esto cada hora
 # (se crea con scripts\registrar_tarea_avisos.ps1). El comando decide a quién avisar: máximo 1 aviso cada 4 h,
 # de 8 a 21 h; el maquinista sin «Alerta al toque», un resumen al día desde las 17 h.
 # Es un proceso corto: no deja nada abierto. Usa la base de la web (.env.nube) y las claves VAPID de .env.

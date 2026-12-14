@@ -22,7 +22,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from avisos.management.commands.importar_avisos_personal import RE_REVISAR, limpiar_extra, momento, titulo_aviso
+from avisos.management.commands.importar_avisos_personal import (RE_REVISAR, avisos_guardados, limpiar_extra, momento,
+                                                                 sin_cambios, titulo_aviso)
 from avisos.models import Aviso
 from directorio import maquinas as M
 from directorio.models import Perfil, Tipo, TipoMaquina
@@ -82,6 +83,8 @@ class Command(BaseCommand):
         fotos_personal = set(Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO)
                              .exclude(foto="").values_list("foto", flat=True))
         vistos = set()
+        guardados = avisos_guardados("hxl:")
+        rubros_insumo = M.rubros_de_insumos()
         qs = (Perfil.objects.filter(activo=True, dueno__isnull=True, origen=Perfil.Origen.IMPORTADO)
               .exclude(enlaces=[]).select_related("zona").prefetch_related("rubros", "busca_personal"))
         if desde:
@@ -124,7 +127,7 @@ class Command(BaseCommand):
                         datos["estado_item"] = c["estado"] if c["estado"] in dict(Aviso.EstadoItem.choices) else ""
                         titulo = M.titulo_item(crudo, c, nombres) or ("Busco máquina" if c["compra"] else "Máquina en venta")
                     else:
-                        datos["rubro"] = M.rubro_del_texto(crudo, "insumo")
+                        datos["rubro"] = M.rubro_del_texto(crudo, "insumo", rubros_insumo)
                         titulo = _titulo_libre(p, texto, "Telas e insumos en venta")
                     if tipo == Aviso.Tipo.VENTA:
                         from sitio.templatetags.chambatex import precio_venta
@@ -143,15 +146,19 @@ class Command(BaseCommand):
                     titulo = _titulo_libre(p, texto, respaldo)
                 clave = url or img or crudo[:120]
                 ref = "hxl:" + hashlib.sha1(f"{p.pk}|{clave}".encode()).hexdigest()[:40]
-                listos.append((tipo, titulo[:90], texto, crudo, img, url, cuando, ref, datos))
+                base = {"autor": None, "tipo": tipo, "origen": Aviso.Origen.IMPORTADO, "perfil": p,
+                        "titulo": titulo[:90], "detalle": (texto or "Mira la foto del anuncio.")[:1200], "zona": p.zona,
+                        "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
+                        "enlace": url, "foto": img[:200], **datos}
+                g = guardados.get(ref)
+                if g and sin_cambios(g, base) and (img not in bloqueadas or g.estado == Aviso.Estado.OCULTO):
+                    n["sin_cambios"] += 1
+                    continue
+                listos.append((tipo, crudo, img, cuando, ref, base))
             if not listos:
                 continue
             with transaction.atomic():
-                for tipo, titulo, texto, crudo, img, url, cuando, ref, datos in listos:
-                    base = {"autor": None, "tipo": tipo, "origen": Aviso.Origen.IMPORTADO, "perfil": p,
-                            "titulo": titulo, "detalle": (texto or "Mira la foto del anuncio.")[:1200], "zona": p.zona,
-                            "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
-                            "enlace": url, "foto": img[:200], **datos}
+                for tipo, crudo, img, cuando, ref, base in listos:
                     aviso = Aviso.objects.filter(origen_ref=ref).first()
                     if aviso is None:
                         # council QA 07-12-2026: la clave cambia si la publicación gana foto después (o cambia el

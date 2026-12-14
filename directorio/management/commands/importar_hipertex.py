@@ -358,6 +358,14 @@ def _destino_bd():
     """Qué base de datos es (PC, web o dev): cada una tiene su propia lista de fichas ya al día."""
     from django.db import connection
     s = connection.settings_dict
+    # 13-12-2026: la misma base de Supabase entra por el pooler (postgres.<ref>@…pooler…) o directo (db.<ref>.supabase.co).
+    # Con la dirección en la clave, cambiar de una a otra borraba la lista y se volvía a subir TODO.
+    directo = re.match(r"db\.(\w+)\.supabase\.co$", s.get("HOST") or "")
+    pooler = re.match(r"postgres\.(\w+)$", s.get("USER") or "") if "pooler.supabase" in (s.get("HOST") or "") else None
+    if directo or pooler:
+        esquema = re.search(r"search_path=(\w+)", str((s.get("OPTIONS") or {}).get("options", "")))
+        clave = f"supabase|{(directo or pooler).group(1)}|{esquema.group(1) if esquema else 'public'}"
+        return hashlib.sha1(clave.encode()).hexdigest()[:12]
     clave = f"{s['ENGINE']}|{s.get('HOST')}|{s.get('PORT')}|{s.get('NAME')}|{(s.get('OPTIONS') or {}).get('options', '')}"
     return hashlib.sha1(clave.encode()).hexdigest()[:12]
 

@@ -1,4 +1,4 @@
-﻿"""Percy 24-11-2026: página «Actualizar leads» del admin.
+"""Percy 24-11-2026: página «Actualizar leads» del admin.
 
 - Estado de la PC que trae los leads del buscador de Hipertex (latido cada 10 min) y de las últimas cargas.
 - Botón «Actualizar ahora»: deja un pedido que la PC toma en su próxima vuelta.

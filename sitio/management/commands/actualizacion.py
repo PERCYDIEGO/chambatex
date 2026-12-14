@@ -1,4 +1,4 @@
-﻿"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
+"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
 
     manage.py actualizacion turno [--cada-horas 3]   → código 0 e imprime el id si toca actualizar ahora; 3 si no
     manage.py actualizacion terminar --id N --estado ok|error --archivo registro.txt
@@ -35,7 +35,7 @@ def resumir(lineas):
     m = [x for x in re.finditer(r"Avisos de personal: creados (\d+)", texto)]
     if m:
         partes.append(f"Avisos de personal: {m[-1].group(1)} nuevos")
-    if "ya hay otra sincronización corriendo" in texto:
+    if "ya hay otra sincronizaci" in texto:  # con o sin tilde
         partes.append("Se saltó: ya había otra corriendo")
     if "NUBE OMITIDA" in texto:
         partes.append("No se subió a la web: faltan migraciones en la nube")
@@ -195,7 +195,7 @@ class Command(BaseCommand):
             crudo = Path(o["archivo"]).read_text(encoding="utf-8-sig", errors="replace")
             lineas = [RE_NUMERO.sub("(oculto)", x.strip()) for x in crudo.splitlines()
                       if x.strip() and not x.strip().startswith("PROGRESO|")]
-        error = o["estado"] == "error" or any(" ERROR" in x or "NUBE OMITIDA" in x for x in lineas)
+        error = o["estado"] == "error" or any(" ERROR" in x or "OMITIDA |" in x for x in lineas)
         act.estado = Actualizacion.Estado.ERROR if error else Actualizacion.Estado.OK
         act.fin = timezone.now()
         act.progreso = 0 if error else 100

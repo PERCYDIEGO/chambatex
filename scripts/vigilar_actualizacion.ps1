@@ -6,6 +6,8 @@
 # Solo LEE la Central de Hipertex: no la reinicia ni toca sus archivos.
 $ErrorActionPreference = "Continue"
 $raiz = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "conexion_nube.ps1")
+try { [Console]::OutputEncoding = [Text.UTF8Encoding]::new() } catch { }   # Python escribe UTF-8; sin esto: «d├¡as»
 $telegramEnv = Join-Path $raiz "telegram_bot\.env"
 if (Test-Path $telegramEnv) {
     $telegram = @{}
@@ -22,9 +24,7 @@ $MAX_MINUTOS = 45
 function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $logVig -Encoding utf8 }
 
 function Con-Nube([scriptblock]$bloque) {
-    $cfg = @{}
-    Get-Content $nube | Where-Object { $_ -match "^[A-Z_]+=" } | ForEach-Object { $k, $v = $_ -split "=", 2; $cfg[$k] = $v }
-    $env:DATABASE_URL = "postgresql://postgres.$($cfg.PROD_REF):$($cfg.PROD_DB_PASSWORD)@$($cfg.PROD_POOLER):5432/postgres?sslmode=require"
+    $env:DATABASE_URL = Url-Nube (Leer-Nube $nube)
     $env:PYTHONUTF8 = "1"
     try { & $bloque } finally { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue }
 }
@@ -46,7 +46,7 @@ Con-Nube {
         $null = & $py manage.py actualizacion avisar --texto "Aviso ChambaTex: faltan migraciones en la web. La carga #$id actualizara la PC pero NO subira a la web." 2>&1
     }
 }
-$antes = if (Test-Path $logSync) { (Get-Content $logSync).Count } else { 0 }
+$antes = if (Test-Path $logSync) { (Get-Content $logSync -Encoding UTF8).Count } else { 0 }
 $estado = "error"
 try {
     $proc = Start-Process powershell.exe -PassThru -NoNewWindow -ArgumentList @(
@@ -65,7 +65,7 @@ try {
 }
 finally {
     $tmp = Join-Path $env:TEMP "chambatex_actualizacion_$id.txt"
-    if (Test-Path $logSync) { Get-Content $logSync | Select-Object -Skip $antes | Set-Content -Path $tmp -Encoding utf8 } else { "" | Set-Content $tmp }
+    if (Test-Path $logSync) { Get-Content $logSync -Encoding UTF8 | Select-Object -Skip $antes | Set-Content -Path $tmp -Encoding utf8 } else { "" | Set-Content $tmp }
     $res = ""
     foreach ($intento in 1..3) {   # un corte de red no debe dejar la fila «Actualizando…»
         Con-Nube { $script:res = (& $py manage.py actualizacion terminar --id $id --estado $estado --archivo $tmp 2>&1 | Select-Object -Last 1); $script:codTerm = $LASTEXITCODE }
@@ -74,5 +74,6 @@ finally {
     }
     Remove-Item $tmp -Force -ErrorAction SilentlyContinue
     Remove-Item Env:CHAMBATEX_ACTUALIZACION_ID -ErrorAction SilentlyContinue
-    Anotar "Actualización #${id}: $estado | $res"
+    if ($codTerm -eq 0) { Anotar "Actualización #${id}: $estado | $res" }
+    else { Anotar "Actualización #${id}: terminó ($estado) pero NO se pudo anotar en la web | $res" }
 }

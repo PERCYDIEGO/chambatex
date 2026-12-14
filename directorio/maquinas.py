@@ -697,17 +697,22 @@ def _resumen_compra(texto):
     return (t[:80].rsplit(" ", 1)[0] + "…") if len(t) > 80 else t
 
 
-def rubro_del_texto(texto, categoria="insumo"):
+def rubros_de_insumos():
+    from .models import Rubro
+    return list(Rubro.objects.filter(nombre__in=["Telas", "Hilos", "Avíos", "Cierres", "Botones", "Etiquetas"]))
+
+
+def rubro_del_texto(texto, categoria="insumo", rubros=None):
     """Deduce el rubro de un texto de publicación de tienda según los sinonimos del Rubro.
     Solo para insumos: busca palabras del texto en los sinonimos de rubros (telas, hilos, avíos, etc.).
     Percy 06-12-2026: las publicaciones de tiendas para insumos no tienen rubro asignado;
-    hay que inferirlo del texto para que los mosaicos de filtros funcionen correctamente."""
+    hay que inferirlo del texto para que los mosaicos de filtros funcionen correctamente.
+    `rubros` = rubros_de_insumos() ya leídos: en una carga larga evita una consulta por publicación."""
     if categoria != "insumo":
         return None
-    from .models import Rubro
     t = plano(str(texto or ""))
     # Los rubros de insumos tienen sus sinonimos separados por coma en la base de datos
-    for r in Rubro.objects.filter(nombre__in=["Telas", "Hilos", "Avíos", "Cierres", "Botones", "Etiquetas"]):
+    for r in rubros_de_insumos() if rubros is None else rubros:
         if r.activo and r.sinonimos:
             # Buscar cada sinonimo como palabra completa (separado por coma o espacio)
             for sinonimo in r.sinonimos.split(","):

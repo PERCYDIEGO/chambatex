@@ -82,6 +82,26 @@ RE_RUBRO = re.compile(r"(costur|remall|rect[aeio]|recub|destaj|polo|confecc|tall
                       r"|camis|bolsill|cuell|ojal|muestr|patron|ayudante|aprendiz|empaque|doblad|acabad)", re.I)
 
 
+def avisos_guardados(prefijo):
+    """Todos los avisos importados de una vez: {origen_ref: aviso}. 13-12-2026: con 30 días son ~5,400 avisos y
+    preguntar por cada uno (~0.1 s en la nube) llevaba la carga a 36-47 min, casi en el corte de 45."""
+    guardados = {}
+    for a in Aviso.objects.filter(origen_ref__startswith=prefijo):
+        guardados.setdefault(a.origen_ref, a)
+    return guardados
+
+
+def sin_cambios(aviso, datos):
+    """¿El aviso guardado ya tiene estos datos? Las relaciones se comparan por id: no consultan la BD."""
+    for k, v in datos.items():
+        if Aviso._meta.get_field(k).is_relation:
+            if getattr(aviso, f"{k}_id") != (v.pk if v else None):
+                return False
+        elif getattr(aviso, k) != v:
+            return False
+    return True
+
+
 def limpiar_extra(texto):
     m = RE_COLA_FB.search(texto or "")
     t = (texto or "")[:m.start()] if m else (texto or "")
@@ -119,8 +139,10 @@ class Command(BaseCommand):
         refs = {id(f): ref_privada(f"hipertex:taller:{f.get('clave') or normalizar_celular(f.get('tel'))}") for f in filas}
         lista, perfiles = sorted(set(refs.values())), {}
         for i in range(0, len(lista), 500):
-            for p in Perfil.objects.filter(origen_ref__in=lista[i:i + 500]).select_related("zona").order_by("pk"):
+            for p in Perfil.objects.filter(origen_ref__in=lista[i:i + 500]).select_related("zona").prefetch_related(
+                    "busca_personal").order_by("pk"):
                 perfiles.setdefault(p.origen_ref, p)
+        guardados = avisos_guardados("hx:")
         refs_nuevos = set()
         for f in filas:
             perfil = perfiles.get(refs[id(f)])
@@ -150,18 +172,24 @@ class Command(BaseCommand):
                 clave = url or nombre or texto[:90]  # lo más estable primero (council QA)
                 ref = "hx:" + hashlib.sha1(clave.encode()).hexdigest()[:40]
                 refs_nuevos.add(ref)
-                listos.append((cuando, crudo, texto, foto, url, ref))
+                datos = {"autor": None, "tipo": Aviso.Tipo.PERSONAL, "origen": Aviso.Origen.IMPORTADO,
+                         "titulo": titulo_aviso(perfil, texto or ""), "detalle": (texto or "Mira la foto del anuncio.")[:1200],
+                         "zona": perfil.zona, "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
+                         "enlace": url, "foto": foto}
+                if ref in guardados and sin_cambios(guardados[ref], datos):
+                    n["sin_cambios"] += 1
+                    continue
+                listos.append((cuando, crudo, ref, datos))
+            da = bool(f.get("da_servicio"))
+            if not listos and perfil.da_servicio == da:  # nada que escribir: ni siquiera se abre la transacción
+                n["solo_personal"] += not da
+                continue
             with transaction.atomic():
-                da = bool(f.get("da_servicio"))
                 if perfil.da_servicio != da:
                     perfil.da_servicio = da
                     perfil.save(update_fields=["da_servicio"])
                 n["solo_personal"] += not da
-                for cuando, crudo, texto, foto, url, ref in listos:
-                    datos = {"autor": None, "tipo": Aviso.Tipo.PERSONAL, "origen": Aviso.Origen.IMPORTADO,
-                             "titulo": titulo_aviso(perfil, texto or ""), "detalle": (texto or "Mira la foto del anuncio.")[:1200],
-                             "zona": perfil.zona, "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
-                             "enlace": url, "foto": foto}
+                for cuando, crudo, ref, datos in listos:
                     if (Aviso.objects.filter(perfil=perfil, creado=cuando, titulo=datos["titulo"],
                                              detalle=datos["detalle"], estado=Aviso.Estado.ACTIVO)
                             .exclude(origen_ref=ref).exists()):

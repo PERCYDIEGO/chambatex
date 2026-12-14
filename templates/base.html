@@ -63,7 +63,7 @@
       <a class="btn hide-sm" href="{% url 'avisos:nuevo' %}" data-tour="publicar"><i class="ph ph-plus" aria-hidden="true"></i><span>Publicar<span class="pub-aviso"> aviso</span></span></a>
       {% if user.is_authenticated %}
       <details class="menu">
-        <summary class="btn" data-tour="cuenta" aria-label="Menú de {{ user.primer_nombre }}" title="Menú de {{ user.primer_nombre }}"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">{{ user.primer_nombre }}</span></summary>
+        <summary class="btn" data-tour="cuenta" aria-label="Menú de {{ user.primer_nombre }}{% if user.is_superuser %} (administrador){% endif %}" title="Menú de {{ user.primer_nombre }}">{% if user.is_superuser %}<span class="admin-sello" aria-hidden="true">{% include "includes/logo.svg" %}</span>{% else %}<i class="ph ph-user-circle" aria-hidden="true"></i>{% endif %}<span class="menu-nombre">{{ user.primer_nombre }}</span>{% if user.is_superuser %}<span class="admin-chip">Admin</span>{% endif %}</summary>
         <div class="menu-list" id="menu-cuenta">
           {% if user.tiene_ficha_propia %}<a href="{% url 'directorio:mi_ficha' %}"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>{% elif user.rol == "cliente" or user.rol == "marca" %}<a href="{% url 'directorio:verificar' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Verificar mi cuenta</a>{% endif %}
           <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
@@ -74,7 +74,7 @@
           <a href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
           <a href="{% url 'avisos:planes' %}"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
           <a class="only-sm" href="{% url 'avisos:nuevo' %}"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
-          <a href="{% url 'cuentas:nombre' %}"><i class="ph ph-user" aria-hidden="true"></i>Mi nombre</a>
+          <a href="{% url 'cuentas:nombre' %}?next={{ request.get_full_path|urlencode }}"><i class="ph ph-user" aria-hidden="true"></i>Mi nombre</a>
           <a href="{% url 'cuentas:clave' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>{% if user.has_usable_password %}Cambiar mi contraseña{% else %}Crear mi contraseña{% endif %}</a>
           <a href="{% url 'cuentas:eliminar' %}"><i class="ph ph-user-minus" aria-hidden="true"></i>Eliminar mi cuenta</a>
           {% if user.is_staff %}<a href="{% url 'admin:index' %}"><i class="ph ph-shield-check" aria-hidden="true"></i>Administración</a>{% endif %}

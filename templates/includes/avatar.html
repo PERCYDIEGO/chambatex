@@ -5,12 +5,14 @@
 <span class="av av-{{ tam|default:'md' }} {{ perfil|clase_tipo }}{% if perfil.muy_recomendado %} av-top{% endif %}" aria-hidden="true">
   <img src="{{ perfil.avatar.url }}" alt="{{ perfil.titulo_publico|default:'Foto de perfil' }}" loading="lazy" decoding="async">
   {% if perfil.verificado and tam != "sm" %}<span class="av-check"><i class="ph-fill ph-seal-check"></i></span>{% endif %}
+  {% if perfil|es_admin %}<span class="av-admin" title="Administrador de ChambaTex">{% include "includes/logo.svg" %}</span>{% endif %}
   <span class="av-oficio"><i class="ph-fill {{ perfil|icono_tipo }}"></i></span>
 </span>
 {% else %}
 <span class="av av-{{ tam|default:'md' }} {{ perfil|clase_tipo }}{% if perfil.muy_recomendado %} av-top{% endif %} av-ilustrado" aria-hidden="true">
   {{ perfil|personaje }}
   {% if perfil.verificado and tam != "sm" %}<span class="av-check"><i class="ph-fill ph-seal-check"></i></span>{% endif %}
+  {% if perfil|es_admin %}<span class="av-admin" title="Administrador de ChambaTex">{% include "includes/logo.svg" %}</span>{% endif %}
   <span class="av-oficio"><i class="ph-fill {{ perfil|icono_tipo }}"></i></span>
 </span>
 {% endif %}

@@ -234,16 +234,18 @@ def beneficios(request):
 
 @login_required
 def nombre(request):
-    """Mi nombre (Claude 27-11-2026): cambia solo el nombre de la cuenta; la ficha no se toca."""
+    """Mi nombre (Claude 27-11-2026): cambia solo el nombre de la cuenta; la ficha no se toca.
+    Percy 14-12-2026: al guardar la acción termina y vuelve a donde estabas (?next=), o al inicio."""
+    sig = _siguiente(request)
     form = NombreForm(request.POST or None, initial={"nombre": request.user.nombre})
     if request.method == "POST" and form.is_valid():
         request.user.nombre = form.cleaned_data["nombre"]
         request.user.save(update_fields=["nombre"])
         messages.success(request, "Tu nombre quedó guardado.")
-        return redirect("cuentas:nombre")
+        return redirect(sig)
     from directorio.models import Perfil
     ficha = Perfil.objects.filter(dueno=request.user, activo=True).only("nombre", "slug", "tipo").first()
-    return render(request, "cuentas/nombre.html", {"form": form, "ficha": ficha})
+    return render(request, "cuentas/nombre.html", {"form": form, "ficha": ficha, "next": sig})
 
 
 def olvide(request):

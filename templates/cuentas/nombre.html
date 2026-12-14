@@ -7,7 +7,7 @@
     <h1>Mi nombre</h1>
     <p>Es el nombre de tu cuenta: con él te saludamos y lo ven en el chat. Tu celular <b>{{ user.celular|slice:":3" }} ••• •{{ user.celular|slice:"7:" }}</b> no cambia.</p>
   </div>
-  <form method="post" class="form" novalidate>{% csrf_token %}
+  <form method="post" class="form" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
     {% include "includes/errores_form.html" %}
     {% include "includes/campo.html" with campo=form.nombre %}
     <button class="btn btn-primary btn-block" type="submit"><i class="ph ph-check" aria-hidden="true"></i>Guardar mi nombre</button>

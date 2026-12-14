@@ -515,8 +515,9 @@ class Perfil(models.Model):
             mejor = armado(timezone.localtime(a.creado), "Busca personal")
         if mejor:
             return mejor
-        if not self.ultimo_anuncio:
-            # Sin ningún anuncio: se muestra cuándo se creó la ficha, con su hora real (14-12-2026).
+        if not self.ultimo_anuncio or self.creado:
+            # Sin anuncio, o con una fecha de anuncio sin hora: se muestra cuándo se creó la ficha, con su hora
+            # real (Percy 14-12-2026: toda ficha debe mostrar fecha y hora).
             return armado(timezone.localtime(self.creado), "Ficha creada") if self.creado else None
         corta = f"{self.ultimo_anuncio.day} {meses[self.ultimo_anuncio.month - 1]}"
         larga = f"{corta} {self.ultimo_anuncio.year}" if self.ultimo_anuncio.year != anio else corta

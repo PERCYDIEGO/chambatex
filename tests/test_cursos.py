@@ -240,7 +240,8 @@ class CandadoTests(TestCase):
         for m in self.curso.modulos:
             self.assertContains(r, m["titulo"])
             for clase in m["clases"]:
-                self.assertNotContains(r, clase)
+                if clase != self.curso.muestra_titulo:  # la lección gratis sí se muestra
+                    self.assertNotContains(r, clase)
 
     def test_admin_lo_ve_completo(self):
         self.client.force_login(self.admin)
@@ -267,3 +268,30 @@ class FichaSinAnuncioTests(TestCase):
             self.skipTest("la ficha tiene anuncios")
         self.assertEqual(m["etiqueta"], "Ficha creada")
         self.assertTrue(m["hora"])
+
+
+class LeccionGratisTests(TestCase):
+    def setUp(self):
+        self.c = Curso.objects.get(slug="aprende-a-coser")
+
+    def test_la_primera_leccion_es_publica(self):
+        self.assertTrue(self.c.muestra.strip())
+        r = self.client.get(f"/cursos/{self.c.slug}/muestra/")
+        self.assertContains(r, "Lección gratis")
+        self.assertContains(r, "Seguridad en 5 reglas")
+        self.assertContains(r, "Avísame cuando abra")
+
+    def test_el_detalle_ofrece_la_gratis_pero_no_las_demas_clases(self):
+        r = self.client.get(self.c.get_absolute_url())
+        self.assertContains(r, "Ver la lección gratis")
+        self.assertNotContains(r, "Cómo enhebrar")  # una clase bloqueada no sale en el HTML público
+
+    def test_curso_sin_muestra_redirige(self):
+        otro = Curso.objects.exclude(slug="aprende-a-coser").filter(muestra="").first()
+        r = self.client.get(f"/cursos/{otro.slug}/muestra/")
+        self.assertEqual(r.status_code, 302)
+
+    def test_el_texto_se_escapa(self):
+        from sitio.views_cursos import _bloques
+        b = _bloques("## T\n<script>x</script>\n- uno\n- dos\n1. a\n2. b")
+        self.assertEqual([x["t"] for x in b], ["h", "p", "ul", "ol"])

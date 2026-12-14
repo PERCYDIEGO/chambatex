@@ -3129,3 +3129,13 @@ body{font-size:17px;line-height:1.55}
 .nav a.nav-cursos .nav-txt{animation:latido-cursos 2.8s ease-in-out infinite}
 @keyframes latido-cursos{0%,100%{opacity:1}50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.nav a.nav-cursos .nav-txt{animation:none}}
+
+/* Lección gratis (14-12-2026) */
+.muestra{max-width:720px;margin:0 auto}
+.muestra-cab{margin:8px 0 16px}.muestra-cab h1{margin:8px 0 4px}
+.muestra-texto h2{margin:24px 0 8px;font-size:1.25rem}
+.muestra-texto p,.muestra-texto li{font-size:1.05rem;line-height:1.6}
+.muestra-texto ul,.muestra-texto ol{padding-left:22px;display:grid;gap:6px}
+.muestra-sigue,.muestra-tarjeta{margin:24px 0;padding:16px;border-radius:var(--r-lg);background:var(--ok-soft);border:1px solid var(--border)}
+.muestra-sigue h2,.muestra-tarjeta h2{margin:0 0 8px;font-size:1.15rem}
+.gratis-chip{color:var(--ok);font-weight:800;white-space:nowrap}

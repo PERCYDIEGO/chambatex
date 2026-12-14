@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Lección gratis: {{ curso.muestra_titulo|default:curso.nombre }}{% endblock %}
+{% block descripcion %}Prueba gratis el curso «{{ curso.nombre }}»: {{ curso.muestra_titulo }}. Las demás clases se abren cuando empiece el curso.{% endblock %}
+{% block contenido %}
+<a class="back" href="{{ curso.get_absolute_url }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{{ curso.nombre }}</a>
+<article class="muestra">
+  <header class="muestra-cab">
+    <p class="badge badge-ok"><i class="ph-fill ph-gift" aria-hidden="true"></i>Lección gratis</p>
+    <h1>{{ curso.muestra_titulo|default:curso.nombre }}</h1>
+    <p class="muted">Clase 1 de «{{ curso.nombre }}» · {{ curso.nivel }}</p>
+  </header>
+  <div class="muestra-texto">
+  {% for b in bloques %}
+    {% if b.t == "h" %}<h2>{{ b.x }}</h2>
+    {% elif b.t == "ul" %}<ul>{% for i in b.x %}<li>{{ i }}</li>{% endfor %}</ul>
+    {% elif b.t == "ol" %}<ol>{% for i in b.x %}<li>{{ i }}</li>{% endfor %}</ol>
+    {% else %}<p>{{ b.x }}</p>{% endif %}
+  {% endfor %}
+  </div>
+  <aside class="muestra-sigue" aria-labelledby="h-sigue-m">
+    <h2 id="h-sigue-m"><i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i> Las demás clases</h2>
+    <p>Ya viste cómo es. Las siguientes clases de «{{ curso.nombre }}» se abren cuando empiece el curso.</p>
+    <a class="btn btn-primary btn-grande" href="{{ curso.get_absolute_url }}#avisame"><i class="ph ph-bell-ringing" aria-hidden="true"></i>Avísame cuando abra</a>
+  </aside>
+</article>
+{% endblock %}

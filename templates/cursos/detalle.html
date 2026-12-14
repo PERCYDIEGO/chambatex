@@ -83,6 +83,11 @@
       <ul class="curso-necesitas">{% for x in curso.lista_necesitas %}<li>{{ x }}</li>{% endfor %}</ul>
     </section>
     {% endif %}
+    {% if curso.muestra.strip %}<section class="muestra-tarjeta" aria-labelledby="h-gratis">
+      <h2 id="h-gratis"><i class="ph-fill ph-gift" aria-hidden="true"></i> Pruébalo gratis</h2>
+      <p><b>{{ curso.muestra_titulo }}</b>: la primera clase completa, sin pagar ni registrarte.</p>
+      <a class="btn btn-primary" href="{% url 'cursos:muestra' curso.slug %}"><i class="ph ph-play-circle" aria-hidden="true"></i>Ver la lección gratis</a>
+    </section>{% endif %}
     <section aria-labelledby="h-temario">
       <h2 id="h-temario">{% if curso.presencial and curso.horas %}Qué haremos en {{ curso.horas }}{% else %}Temario{% endif %}</h2>
       {% if abierto %}<p class="muted">Es el plan inicial: puede cambiar antes de {% if curso.presencial %}la clase{% else %}abrir{% endif %}.</p>{% else %}<p class="muted"><i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i> El detalle de cada clase se abre cuando empiece. Pide tu aviso y entras apenas abra.</p>{% endif %}

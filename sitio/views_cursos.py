@@ -29,6 +29,41 @@ def lista(request):
         "hay_quien_ensena": Perfil.objects.registrados().filter(servicios__slug="cursos-de-costura").exists()})
 
 
+def _bloques(texto):
+    """Texto de la lección gratis → bloques [{"t": h|p|ul|ol, "x": …}] (la plantilla escapa: nada de HTML crudo)."""
+    bloques, lista, tipo = [], [], ""
+    for linea in (texto or "").splitlines():
+        linea = linea.strip()
+        if not linea:
+            continue
+        nuevo, item = "", ""
+        if linea.startswith("- "):
+            nuevo, item = "ul", linea[2:]
+        elif linea[:1].isdigit() and linea[1:3] == ". ":
+            nuevo, item = "ol", linea[3:]
+        if nuevo:
+            if lista and tipo != nuevo:
+                bloques.append({"t": tipo, "x": lista})
+                lista = []
+            tipo = nuevo
+            lista.append(item)
+            continue
+        if lista:
+            bloques.append({"t": tipo, "x": lista})
+            lista, tipo = [], ""
+        bloques.append({"t": "h", "x": linea[3:]} if linea.startswith("## ") else {"t": "p", "x": linea})
+    if lista:
+        bloques.append({"t": tipo, "x": lista})
+    return bloques
+
+
+def muestra(request, slug):
+    curso = get_object_or_404(Curso, slug=slug, activo=True)
+    if not curso.muestra.strip():
+        return redirect(curso.get_absolute_url())
+    return render(request, "cursos/muestra.html", {"curso": curso, "bloques": _bloques(curso.muestra), "abierto": _abierto(request)})
+
+
 def _recordar(request, slug, dato=None):
     anotados = dict(request.session.get(_SESION) or {})
     anotados.pop(slug, None)

@@ -369,6 +369,9 @@ class Curso(models.Model):
     necesitas = models.TextField("qué necesitas", blank=True, help_text="Un punto por línea.")
     temario = models.TextField(help_text="Cada módulo empieza con «# » (en presenciales, «# Título | 25 min»). Debajo, una clase por línea.")
     proyecto = models.CharField("proyecto final", max_length=240, blank=True)
+    muestra_titulo = models.CharField("título de la lección gratis", max_length=80, blank=True)
+    muestra = models.TextField("lección gratis", blank=True,
+                               help_text="Se ve completa sin pagar, para enganchar. «## » es un subtítulo, «- » una viñeta, «1. » un paso.")
     # Percy 14-12-2026: clases presenciales. Lo que esté vacío sale como «por definir»: nunca se inventa.
     # db_default: el deploy migra antes de publicar y la web vieja todavía inserta sin estas columnas.
     presencial = models.BooleanField("es clase presencial", default=False, db_default=False)

@@ -38,6 +38,7 @@ class CursoAdmin(admin.ModelAdmin):
                               "description": "Lo que dejes vacío sale en la web como «por definir». Antes de poner fecha, mira qué "
                                              "día y zona prefieren en «Interesados en cursos»."}),
         ("Contenido", {"fields": ["dolores", "resultado", "preguntas", "aprenderas", "necesitas", "temario", "proyecto"]}),
+        ("Lección gratis (para enganchar)", {"fields": ["muestra_titulo", "muestra"]}),
     ]
     list_editable = ["orden", "activo"]
     prepopulated_fields = {"slug": ["nombre"]}

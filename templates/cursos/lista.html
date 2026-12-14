@@ -28,7 +28,7 @@
     <div class="guia-cuerpo">
       <h3><a href="{{ c.get_absolute_url }}">{{ c.nombre }}</a></h3>
       <p>{{ c.gancho }}</p>
-      <p class="guia-pie"><span>{{ c.nivel }} · {{ c.n_clases }} clases</span><b class="btn-cand" aria-hidden="true"><i class="ph ph-bell-ringing"></i>Avísame cuando abra</b></p>
+      <p class="guia-pie"><span>{{ c.nivel }} · {{ c.n_clases }} clases{% if c.muestra.strip %} · <b class="gratis-chip"><i class="ph-fill ph-gift" aria-hidden="true"></i> 1 clase gratis</b>{% endif %}</span><b class="btn-cand" aria-hidden="true"><i class="ph ph-bell-ringing"></i>Avísame cuando abra</b></p>
     </div>
   </li>
   {% empty %}<li class="empty"><i class="ph ph-book-open" aria-hidden="true"></i><p>Todavía no hay cursos anunciados.</p><a class="btn" href="{% url 'guia:guias' %}">Ver guías gratis</a></li>

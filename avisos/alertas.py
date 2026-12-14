@@ -1,34 +1,36 @@
-"""Alertas de avisos «busca personal» para maquinistas (Percy 27-11-2026: «okey todo eso»).
+"""«Alerta al toque» para maquinistas: S/ 5 al mes (Percy 27-11-2026; rehecho el 14-12-2026, «okey»).
 
-Regla de negocio (docs/PLAN_EMBUDO.md y memoria chambatex-monetizar-avisos-personal):
-- Postular sigue gratis. Se cobra la RAPIDEZ: el maquinista con «Alerta al toque» (S/ 5 al mes) recibe un aviso
-  apenas sale uno de su oficio.
-- Si el taller que publica tiene un plan pagado, ChambaTex avisa a TODOS los maquinistas de ese oficio
-  (beneficio del taller: «avisar a los que coinciden»).
-- Entrega: WhatsApp Cloud API de Meta si hay credenciales (WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_PLANTILLA);
-  si no, quedan en el Admin («Alertas por enviar») con un botón de WhatsApp para enviarlas a mano. El celular nunca
-  va en el HTML público ni en Telegram (Telegram solo recibe el conteo).
+- Postular sigue gratis. El plan da: 1 resumen al día por WhatsApp con las chambas de su oficio y avisos en el celular
+  durante el día (gratis: uno al día).
+- El WhatsApp sale por LISTA DE DIFUSIÓN de WhatsApp Business: `manage.py resumen_alertas` manda cada mañana al Telegram
+  del equipo el texto listo por oficio, y el equipo lo pega en la lista. Sin API de Meta ni costo por mensaje; uno por
+  chamba costaría unos S/ 45 al mes por persona.
+- No se vende hasta cargar el número en Admin → Configuración → «WhatsApp de las alertas» (si no, no se puede cumplir).
+  Mientras tanto «Para ti» ofrece anotarse.
+- Los celulares no van en el HTML ni en Telegram: solo en el Admin (Planes activos).
+
+Antes este archivo usaba un modelo AlertaEnvio que nunca existió y nadie lo llamaba.
 """
-import json
-import os
-import re
-import urllib.parse
-import urllib.request
 from datetime import timedelta
 
-from django.db.models import Q
 from django.utils import timezone
 
 PLAN_ALERTA = "alerta-al-toque"
+DIAS_RENOVAR = 3
+MAX_CHAMBAS = 6
+
+
+def _vigentes():
+    from .models import Suscripcion
+    return (Suscripcion.objects.filter(plan__codigo=PLAN_ALERTA, vence__gt=timezone.now(), usuario__is_active=True)
+            .select_related("plan", "usuario"))
 
 
 def alerta_vigente(usuario):
     """La suscripción «Alerta al toque» vigente de esta cuenta (o None)."""
-    from .models import Suscripcion
     if not getattr(usuario, "is_authenticated", False):
         return None
-    return (Suscripcion.objects.filter(usuario=usuario, plan__codigo=PLAN_ALERTA, vence__gt=timezone.now())
-            .select_related("plan").order_by("-vence").first())
+    return _vigentes().filter(usuario=usuario).order_by("-vence").first()
 
 
 def plan_alerta():
@@ -36,140 +38,67 @@ def plan_alerta():
     return Plan.objects.filter(codigo=PLAN_ALERTA, activo=True).first()
 
 
-def _plano(texto):
-    return re.sub(r"[^a-z0-9ñ]+", " ", (texto or "").lower()
-                  .translate(str.maketrans("áéíóúü", "aeiouu"))).strip()
-
-
-def oficios_del_aviso(aviso) -> set[int]:
-    """Oficios que busca el aviso: los de la ficha del taller y los que se nombran en el texto."""
-    from directorio.models import Especialidad
-    ids = set()
-    if aviso.perfil_id:
-        ids |= set(aviso.perfil.busca_personal.values_list("id", flat=True))
-    texto = f" {_plano(aviso.titulo)} {_plano(aviso.detalle)} "
-    for e in Especialidad.objects.filter(activo=True):
-        palabras = [e.nombre] + [s for s in (getattr(e, "sinonimos", "") or "").split(",")]
-        for p in palabras:
-            raiz = _plano(p)[:7]  # «remalladora/remallador/remalle», «rectista/recta»
-            if len(raiz) >= 4 and f" {raiz}" in texto:
-                ids.add(e.id)
-                break
-    return ids
-
-
-def _taller_con_plan(aviso) -> bool:
-    from . import servicios
-    dueno = aviso.autor if aviso.autor_id else (aviso.perfil.dueno if aviso.perfil_id and aviso.perfil.dueno_id else None)
-    return bool(dueno) and servicios.plan_pagado_vigente(dueno)
-
-
-def crear_para(aviso) -> int:
-    """Crea las alertas pendientes de un aviso. Idempotente (una por maquinista y aviso)."""
-    from directorio.models import Perfil, Tipo
-    from .models import AlertaEnvio, Aviso, Suscripcion
-    if aviso.tipo != Aviso.Tipo.PERSONAL or not aviso.vigente:
-        return 0
-    oficios = oficios_del_aviso(aviso)
-    if not oficios:
-        return 0
-    maquinistas = (Perfil.objects.filter(tipo=Tipo.MAQUINISTA, activo=True, dueno__isnull=False, dueno__is_active=True,
-                                         dueno__celular_verificado=True)
-                   .filter(Q(especialidad_id__in=oficios) | Q(otros_oficios__id__in=oficios)))
-    if aviso.autor_id:
-        maquinistas = maquinistas.exclude(dueno_id=aviso.autor_id)
-    por_taller = _taller_con_plan(aviso)
-    if not por_taller:
-        con_alerta = Suscripcion.objects.filter(plan__codigo=PLAN_ALERTA, vence__gt=timezone.now()).values("usuario_id")
-        maquinistas = maquinistas.filter(dueno_id__in=con_alerta)
-    usuarios = set(maquinistas.values_list("dueno_id", flat=True).distinct())
-    motivo = AlertaEnvio.Motivo.TALLER if por_taller else AlertaEnvio.Motivo.ALERTA
-    nuevas = [AlertaEnvio(usuario_id=u, aviso=aviso, motivo=motivo) for u in usuarios]
-    return len(AlertaEnvio.objects.bulk_create(nuevas, ignore_conflicts=True))
-
-
-def texto_alerta(envio) -> str:
+def numero_alertas():
     from sitio.models import Configuracion
-    a = envio.aviso
-    zona = a.zona.nombre if a.zona_id else (a.perfil.zona.nombre if a.perfil_id and a.perfil.zona_id else "Lima")
-    url = _url_aviso(a)
-    return (f"🔔 {Configuracion.actual().nombre_sitio}: nuevo aviso de chamba en {zona}. "
-            f"«{a.titulo[:80]}». Míralo y postula: {url}")
+    return Configuracion.actual().whatsapp_alertas
 
 
-def _url_aviso(aviso) -> str:
-    from django.conf import settings
-    base = (getattr(settings, "SITIO_URL", "") or "https://www.chambatex.pe").rstrip("/")
-    if aviso.perfil_id and aviso.perfil.activo:
-        return f"{base}{aviso.perfil.get_absolute_url()}#aviso-{aviso.pk}"
-    return f"{base}/avisos/?tipo=personal#aviso-{aviso.pk}"
+def plan_en_venta():
+    """El plan, solo si ya se puede cumplir: hay número desde el que salen los resúmenes."""
+    return plan_alerta() if numero_alertas() else None
 
 
-def enlace_whatsapp_manual(envio) -> str:
-    """Solo para el Admin (equipo): abre WhatsApp con el mensaje listo para el maquinista."""
-    return f"https://wa.me/51{envio.usuario.celular}?text={urllib.parse.quote(texto_alerta(envio))}"
+def estado(usuario, perfil):
+    """Lo que «Para ti» le muestra al maquinista sobre la alerta."""
+    from .models import Pago
+    vigente = alerta_vigente(usuario)
+    return {
+        "vigente": vigente, "plan": plan_en_venta(), "precio": getattr(plan_alerta(), "precio", None), "numero": numero_alertas(),
+        "renovar": bool(vigente and vigente.vence - timezone.now() <= timedelta(days=DIAS_RENOVAR)),
+        "pago": Pago.objects.filter(usuario=usuario, plan__codigo=PLAN_ALERTA, estado=Pago.Estado.PENDIENTE).order_by("-creado").first(),
+        "tiene_oficio": bool(perfil and perfil.oficios),
+    }
 
 
-def _enviar_cloud(envio) -> bool:
-    token, telefono = os.environ.get("WHATSAPP_TOKEN", ""), os.environ.get("WHATSAPP_PHONE_ID", "")
-    plantilla = os.environ.get("WHATSAPP_PLANTILLA", "")
-    if not (token and telefono and plantilla):
-        return False
-    a = envio.aviso
-    zona = a.zona.nombre if a.zona_id else (a.perfil.zona.nombre if a.perfil_id and a.perfil.zona_id else "Lima")
-    cuerpo = {"messaging_product": "whatsapp", "to": f"51{envio.usuario.celular}", "type": "template",
-              "template": {"name": plantilla, "language": {"code": "es"},
-                           "components": [{"type": "body", "parameters": [
-                               {"type": "text", "text": zona}, {"type": "text", "text": a.titulo[:80]},
-                               {"type": "text", "text": _url_aviso(a)}]}]}}
-    try:
-        req = urllib.request.Request(f"https://graph.facebook.com/v21.0/{telefono}/messages",
-                                     json.dumps(cuerpo).encode("utf-8"),
-                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            return r.status == 200
-    except Exception:
-        return False
+def lista_de(usuario):
+    """En qué lista de difusión va: la de su oficio principal (una sola, para no repetirle el mensaje)."""
+    from sitio.novedades import perfil_de
+    perfil = perfil_de(usuario)
+    return perfil.oficios[0] if perfil and perfil.oficios else "Sin oficio"
 
 
-def entregar(limite=200) -> dict:
-    """Envía las alertas pendientes por WhatsApp (API) o las deja para envío manual desde el Admin."""
-    from sitio.notificaciones import avisar_telegram, enlace_admin
-    from .models import AlertaEnvio
-    pendientes = list(AlertaEnvio.objects.filter(enviado__isnull=True, canal="")
-                      .select_related("usuario", "aviso__perfil__zona", "aviso__zona")[:limite])
-    enviadas = manuales = 0
+def resumen(horas=24):
+    """{oficio: {"personas": n, "chambas": n, "texto": mensaje listo}}, solo de oficios con alguien que pagó."""
+    from directorio.models import Especialidad
+    from sitio import recomendar
+    from sitio.novedades import chambas_para
+    personas = {}
+    for s in _vigentes():
+        personas.setdefault(lista_de(s.usuario), set()).add(s.usuario_id)
+    slugs = dict(Especialidad.objects.values_list("nombre", "slug"))
+    salida = {}
+    for oficio, quienes in sorted(personas.items()):
+        slug = slugs.get(oficio)
+        items = chambas_para(recomendar.ampliar({slug}), timezone.now() - timedelta(hours=horas)) if slug else []
+        salida[oficio] = {"personas": len(quienes), "chambas": len(items), "texto": _texto(oficio, items) if items else ""}
+    return salida
+
+
+def _texto(oficio, items):
+    n = len(items)
+    filas = "\n".join(f"• {i['titulo'][:80]} ({i['sub'].split(' · ')[-1]})\n  https://www.chambatex.pe{i['url']}" for i in items[:MAX_CHAMBAS])
+    mas = f"\n\nY {n - MAX_CHAMBAS} más en https://www.chambatex.pe/para-ti/" if n > MAX_CHAMBAS else ""
+    return (f"ChambaTex · {oficio}: {n} chamba{'s' if n != 1 else ''} nueva{'s' if n != 1 else ''} desde ayer\n\n{filas}{mas}\n\n"
+            "Para dejar de recibirlo, responde BAJA.")
+
+
+def cambios(horas=24):
+    """Cuántos hay que agregar a las listas, sacar, o avisar que les vence."""
+    from .models import Suscripcion
     ahora = timezone.now()
-    for e in pendientes:
-        if not e.aviso.vigente:
-            AlertaEnvio.objects.filter(pk=e.pk).update(canal=AlertaEnvio.Canal.VENCIDO)
-            continue
-        if _enviar_cloud(e):
-            AlertaEnvio.objects.filter(pk=e.pk).update(enviado=ahora, canal=AlertaEnvio.Canal.WHATSAPP)
-            enviadas += 1
-        else:
-            AlertaEnvio.objects.filter(pk=e.pk).update(canal=AlertaEnvio.Canal.MANUAL)
-            manuales += 1
-    if manuales:  # Telegram: solo el conteo y el enlace al Admin, nunca celulares
-        avisar_telegram(f"🔔 {manuales} alerta(s) de chamba para enviar a mano por WhatsApp: "
-                        f"{enlace_admin('avisos', 'alertaenvio', 0).replace('/0/change/', '/?canal__exact=manual&enviado__isnull=True')}")
-    return {"enviadas": enviadas, "manuales": manuales}
-
-
-def procesar_recientes(horas=24) -> dict:
-    """Para el comando programado: crea las alertas de los avisos de personal recientes y las entrega."""
-    from .models import Aviso
-    desde = timezone.now() - timedelta(hours=horas)
-    creadas = 0
-    for aviso in Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL, creado__gte=desde).select_related("perfil", "autor"):
-        creadas += crear_para(aviso)
-    return {"creadas": creadas, **entregar()}
-
-
-def al_publicar(aviso) -> None:
-    """Hook del formulario «Publicar aviso»: nunca rompe la publicación."""
-    try:
-        if crear_para(aviso):
-            entregar()
-    except Exception:
-        pass
+    de_alerta = Suscripcion.objects.filter(plan__codigo=PLAN_ALERTA)
+    vigentes = set(_vigentes().values_list("usuario_id", flat=True))
+    lejos = set(_vigentes().filter(vence__gt=ahora + timedelta(days=DIAS_RENOVAR)).values_list("usuario_id", flat=True))
+    vencidos = set(de_alerta.filter(vence__lte=ahora, vence__gt=ahora - timedelta(hours=horas)).values_list("usuario_id", flat=True))
+    return {"agregar": de_alerta.filter(creado__gt=ahora - timedelta(hours=horas), vence__gt=ahora).count(),
+            "sacar": len(vencidos - vigentes), "por_vencer": len(vigentes - lejos)}

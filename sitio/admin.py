@@ -8,7 +8,7 @@ class ConfiguracionAdmin(admin.ModelAdmin):
     fieldsets = [
         ("Sitio", {"fields": ["nombre_sitio", "lema", "descripcion", "correo_contacto"]}),
         ("Cobros por Yape / Plin", {"fields": ["yape_numero", "plin_numero", "pago_titular", "yape_qr", "horario_activacion", "horas_activacion", "dias_prueba"]}),
-        ("Atención", {"fields": ["whatsapp_soporte"]}),
+        ("Atención", {"fields": ["whatsapp_soporte", "whatsapp_alertas"]}),
         ("Responsable legal", {"fields": ["responsable_nombre", "responsable_ruc", "responsable_domicilio", "responsable_correo"]}),
     ]
 

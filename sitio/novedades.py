@@ -8,8 +8,9 @@ de alertas: de 17 usuarios solo 1 volvió después de su primer día; la web tie
 - Con ficha propia: cuántas personas vieron su ficha y tocaron su WhatsApp esta semana.
 
 Coherente con lo que se cobra (memorias chambatex-pedidos-con-cupo y chambatex-monetizar-avisos-personal): aquí solo
-se CUENTA y se enlaza; escribir al cliente sigue gastando el cupo semanal, y la «Alerta al toque» de S/ 5 sigue siendo
-la única que avisa al instante (el resumen gratis sale como máximo cada pocas horas).
+se CUENTA y se enlaza; escribir al cliente sigue gastando el cupo semanal, y con la «Alerta al toque» de S/ 5 el
+maquinista recibe avisos durante el día y el resumen por WhatsApp (gratis: un aviso al día en el celular).
+Qué coincide y en qué orden: sitio/recomendar.py (14-12-2026).
 """
 from datetime import timedelta
 
@@ -25,13 +26,18 @@ def _plano(texto):
     return re.sub(r"[^a-z0-9ñ]+", " ", (texto or "").lower().translate(str.maketrans("áéíóúü", "aeiouu"))).strip()
 
 
+# 14-12-2026: se busca palabra por palabra. Antes «Ropa deportiva» buscaba «ropa d» y «Bebé y niños» «bebe y»: nunca
+# coincidían con los pedidos («deportiva», «bebé/niños»).
+_RELLENO = {"ropa", "para", "completa", "venta"}
+
+
 def _raices(nombres):
-    """«Polos» → «polo», «Casacas» → «casac»: alcanza para buscar dentro de los textos sin errores de plural."""
+    """«Polos» → «polo», «Casacas» → «casaca», «Bebé y niños» → «bebe» y «nino»: busca sin errores de plural."""
     salida = set()
     for n in nombres:
-        p = _plano(n)
-        if len(p) >= 4:
-            salida.add(p[:max(4, min(len(p) - 1, 6))])
+        for p in _plano(n).split():
+            if len(p) >= 4 and p not in _RELLENO:
+                salida.add(p[:max(4, min(len(p) - 1, 6))])
     return salida
 
 
@@ -43,7 +49,16 @@ def _coincide(texto, raices):
 
 
 def perfil_de(usuario):
-    return usuario.perfiles.order_by("pk").first() if usuario.is_authenticated else None
+    """Su ficha: primero la activa del mismo tipo que su rol (quien tiene taller y ficha de maquinista ve lo de su rol)."""
+    if not usuario.is_authenticated:
+        return None
+    fichas = list(usuario.perfiles.select_related("zona", "especialidad").order_by("pk"))
+    return min(fichas, key=lambda p: (not p.activo, p.tipo != usuario.rol), default=None)
+
+
+def _sub_zona(cerca, zona):
+    nombre = zona.nombre if zona else "Lima"
+    return f"{nombre} (tu zona)" if cerca == 2 else f"{nombre} (cerca de ti)" if cerca == 1 else nombre
 
 
 def desde_para(usuario, marca=None):
@@ -72,6 +87,8 @@ def hace(momento):
 def _seccion(clave, titulo, icono, items, url_todos, texto_todos, vacio, nota="", con_filtro=True):
     for i in items[:MAX_ITEMS]:
         i["hace"] = hace(i["cuando"])
+    for i in items:
+        i.setdefault("nuevo", True)  # 14-12-2026: sin esto la página ponía «Reciente» a todas las chambas nuevas
     # La campanita (contar) solo suma items "nuevos"; los fallback (nuevo=False) se muestran pero no cuentan.
     n_nuevos = sum(1 for i in items if i.get("nuevo", True))
     return {"clave": clave, "titulo": titulo, "icono": icono, "n": n_nuevos, "items": items[:MAX_ITEMS],
@@ -96,34 +113,42 @@ def _nota_cupo(usuario):
 
 
 def _pedidos_clientes(desde, perfil, usuario=None):
-    from avisos.models import Aviso, PedidoVisto
-    raices = _raices([p.nombre for p in perfil.prendas.all()] + [s.nombre for s in perfil.servicios.all()]) if perfil else set()
+    from avisos.models import PedidoVisto
+    from . import recomendar
+    prendas = list(perfil.prendas.all()) if perfil else []
+    raices = _raices([p.nombre for p in prendas] + [s.nombre for s in perfil.servicios.all()]) if perfil else set()
+    mia = perfil.zona if perfil else None
+
+    def item(p, nuevo):
+        cerca = recomendar.cercania(p.zona, mia)
+        cant = f"{p.cantidad} prendas · " if p.cantidad else ""
+        return {"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{_sub_zona(cerca, p.zona)}", "cuando": p.publicado,
+                "url": f"/avisos/pedido/{p.pk}/", "nuevo": nuevo, "puntos": recomendar.puntos(cerca, False, p.publicado)}
+
+    # 1. Pedidos nuevos de sus prendas
     items = []
-
-    # 1. Pedidos recientes con coincidencia exacta (lo que sí es nuevo)
-    for p in (PedidoVisto.recientes().filter(publicado__gt=desde).exclude(whatsapp="", enlace="", facebook="")
-              .order_by("-publicado")[:200]):
-        if raices and _coincide(p.prendas, raices):
-            cant = f"{p.cantidad} prendas · " if p.cantidad else ""
-            items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
-                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/", "nuevo": True})
-
-    # 2. Respaldo: si no hay coincidencias nuevas, muestra pedidos recientes para que la página no quede vacía.
+    if raices:
+        items = [item(p, True) for p in PedidoVisto.contactables().filter(publicado__gt=desde).order_by("-publicado")[:200]
+                 if _coincide(p.prendas, raices)]
+    # 2. Respaldo para que la página no quede vacía: primero los de sus prendas que ya vio; si no hay, los recientes.
     respaldo = not items
+    de_lo_suyo = False
     if respaldo:
-        for p in PedidoVisto.recientes().exclude(whatsapp="", enlace="", facebook="").order_by("-publicado")[:15]:
-            cant = f"{p.cantidad} prendas · " if p.cantidad else ""
-            items.append({"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{p.zona.nombre if p.zona_id else 'Lima'}",
-                          "cuando": p.publicado, "url": f"/avisos/pedido/{p.pk}/", "nuevo": False})
+        recientes = list(PedidoVisto.contactables().order_by("-publicado")[:200])
+        suyos = [p for p in recientes if _coincide(p.prendas, raices)] if raices else []
+        de_lo_suyo = bool(suyos)
+        items = [item(p, False) for p in (suyos or recientes)[:15]]
+    items = recomendar.ordenar(items)
 
-    items.sort(key=lambda i: i["cuando"], reverse=True)
-    de_que = (", ".join(p.nombre.lower() for p in list(perfil.prendas.all())[:2]) if perfil else "")
+    de_que = ", ".join(p.nombre.lower() for p in prendas[:2])
     nota = ""
     if respaldo and items:
-        if de_que:
-            nota = "No hay pedidos nuevos de tus prendas por ahora. Te mostramos pedidos recientes de Lima para que no te pierdas oportunidades."
+        if de_lo_suyo:
+            nota = "No hay pedidos nuevos de lo que haces. Estos son los de los últimos días."
+        elif raices:
+            nota = "Ahora no hay pedidos de lo que haces. Te mostramos otros pedidos recientes de Lima."
         else:
-            nota = "Te mostramos pedidos recientes de Lima para que encuentres oportunidades."
+            nota = "Todavía no sabemos qué prendas haces: estos son pedidos recientes de todo tipo."
     elif usuario and items:
         nota = _nota_cupo(usuario)
     return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
@@ -132,26 +157,35 @@ def _pedidos_clientes(desde, perfil, usuario=None):
                     nota=nota, con_filtro=bool(raices))
 
 
-def _chambas(desde, perfil, usuario=None):
-    from avisos.alertas import oficios_del_aviso
+def chambas_para(oficios, desde, zona=None, raices=(), excluir_autor=None):
+    """Avisos «busco personal» de esos oficios, sin repetidos y con lo más útil primero. Lo usan «Para ti» y el resumen
+    diario de «Alerta al toque» (avisos/alertas.py). Sin oficios devuelve todos."""
     from avisos.models import Aviso
-    mis = set()
-    if perfil:
-        if perfil.especialidad_id:
-            mis.add(perfil.especialidad_id)
-        mis |= set(perfil.otros_oficios.values_list("id", flat=True))
-    items = []
-    for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL, creado__gt=desde).select_related("zona", "perfil__zona")
-              .order_by("-creado")[:150]):
-        if not mis or (oficios_del_aviso(a) & mis):
-            zona = a.zona or (a.perfil.zona if a.perfil_id else None)
-            items.append({"titulo": a.titulo, "sub": f"{a.pago + ' · ' if a.pago else ''}{zona.nombre if zona else 'Lima'}",
-                          "cuando": a.creado, "url": f"/avisos/{a.pk}/"})
+
+    from . import recomendar
+    qs = (Aviso.vigentes().filter(tipo=Aviso.Tipo.PERSONAL, creado__gt=desde).select_related("zona", "perfil__zona")
+          .prefetch_related("perfil__busca_personal").order_by("-creado"))
+    if excluir_autor:
+        qs = qs.exclude(autor=excluir_autor)
+    items, extra = [], recomendar.patrones_de(oficios)
+    for a in recomendar.sin_repetidos(qs[:500]):
+        if oficios and not (recomendar.oficios_de_aviso(a, extra) & oficios):
+            continue
+        z = recomendar.zona_de(a)
+        cerca = recomendar.cercania(z, zona)
+        prenda = bool(raices) and _coincide(f"{a.titulo} {a.detalle}", raices)
+        items.append({"titulo": a.titulo, "sub": f"{a.pago + ' · ' if a.pago else ''}{_sub_zona(cerca, z)}", "cuando": a.creado,
+                      "url": f"/avisos/{a.pk}/", "puntos": recomendar.puntos(cerca, prenda, a.creado)})
+    return recomendar.ordenar(items)
+
+
+def _chambas(desde, perfil, usuario=None):
+    from . import recomendar
+    mis = recomendar.oficios_de_perfil(perfil)
+    raices = _raices([p.nombre for p in perfil.prendas.all()]) if perfil else set()
+    items = chambas_para(mis, desde, perfil.zona if perfil else None, raices, usuario)
     oficio = perfil.oficios_texto.lower() if perfil and perfil.oficios else ""
-    # council (negocio): el resumen gratis no reemplaza a «Alerta al toque» (S/ 5): ahí se ofrece la rapidez
-    nota = ""
-    if usuario and items and not tiene_alerta(usuario):
-        nota = "Con «Alerta al toque» te llega cada chamba de tu oficio al instante a tu WhatsApp, por S/ 5 al mes."
+    nota = "" if mis or not items else "Todavía no sabemos tu oficio: estas son chambas de todo tipo."
     return _seccion("chambas", f"Talleres que buscan {oficio or 'personal'}", "ph-hand-waving", items,
                     "/avisos/?tipo=personal", "Ver todas las chambas",
                     "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis))
@@ -176,8 +210,12 @@ def _compradores(desde):
 
 def _ofertas_taller(desde):
     from avisos.models import Aviso
+    from . import recomendar
+    avisos = recomendar.sin_repetidos(
+        a for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=desde).select_related("zona", "perfil")
+        .prefetch_related("perfil__busca_personal").order_by("-creado")[:150] if recomendar.es_servicio(a))
     items = [{"titulo": a.titulo, "sub": a.zona.nombre if a.zona_id else "Lima", "cuando": a.creado, "url": f"/avisos/{a.pk}/"}
-             for a in Aviso.vigentes().filter(tipo=Aviso.Tipo.SERVICIO, creado__gt=desde).select_related("zona").order_by("-creado")[:60]]
+             for a in avisos[:60]]
     return _seccion("ofertas", "Talleres y servicios que se ofrecen", "ph-storefront", items, "/talleres/",
                     "Ver todos los talleres", "Aún no hay ofertas nuevas. Mientras, compara los talleres.")
 
@@ -325,6 +363,6 @@ def texto_aviso(usuario, n, secs=None):
         cuerpo = f"Tienes {n} novedad{'es' if n != 1 else ''}."
     if usuario.rol in ("taller", "proveedor") and secs and not secs[0].get("con_filtro"):
         cuerpo += " Dinos qué prendas haces y te avisamos solo de las tuyas."
-    elif usuario.rol == "maquinista" and not tiene_alerta(usuario):
-        cuerpo += " Con Alerta al toque te llegan al instante."
+    elif usuario.rol == "maquinista" and secs and not secs[0].get("con_filtro"):
+        cuerpo += " Dinos tu oficio y te avisamos solo de lo tuyo."
     return {"title": nombre, "body": cuerpo, "url": "/para-ti/"}

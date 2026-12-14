@@ -15,7 +15,8 @@ from django.utils import timezone
 
 HORAS_ENTRE = 4
 # council (negocio): el maquinista sin «Alerta al toque» (S/ 5) recibe UN resumen al día, desde las 17 h; la rapidez
-# es lo que se cobra. Quien tiene la alerta ya recibe cada chamba al instante: no se le duplica.
+# es lo que se cobra. Con la alerta (14-12-2026): un aviso por hora como máximo, y el WhatsApp le llega por la lista.
+HORAS_ENTRE_ALERTA = 1
 HORAS_ENTRE_MAQUINISTA = 20
 HORA_RESUMEN_MAQUINISTA = 17
 HORA_DESDE, HORA_HASTA = 8, 21
@@ -108,8 +109,8 @@ class Command(BaseCommand):
         enviados, avisados, por_whatsapp = 0, [], 0
         for u in Usuario.objects.filter(pk__in=list(ids), is_active=True):
             fila = Novedad.objects.filter(usuario=u).first()
-            if fila and fila.whatsapp_si and wa_listo and (ahora.hour >= HORA_WHATSAPP or forzar_hora) and not (
-                    u.rol == "maquinista" and novedades.tiene_alerta(u)) and not (
+            if fila and fila.whatsapp_si and wa_listo and (ahora.hour >= HORA_WHATSAPP or forzar_hora) and (
+                    u.rol != "maquinista") and not (  # al maquinista el WhatsApp le llega con «Alerta al toque»
                     fila.whatsapp_avisado and (timezone.now() - fila.whatsapp_avisado).total_seconds() < HORAS_ENTRE_WHATSAPP * 3600):
                 marca_wa = max([m for m in (fila.vistas_en, fila.whatsapp_avisado) if m], default=None)
                 momento_wa = timezone.now()
@@ -126,10 +127,11 @@ class Command(BaseCommand):
             horas = HORAS_ENTRE
             if u.rol == "maquinista":
                 if novedades.tiene_alerta(u):
+                    horas = HORAS_ENTRE_ALERTA
+                elif ahora.hour < HORA_RESUMEN_MAQUINISTA and not forzar_hora:
                     continue
-                if ahora.hour < HORA_RESUMEN_MAQUINISTA and not forzar_hora:
-                    continue
-                horas = HORAS_ENTRE_MAQUINISTA
+                else:
+                    horas = HORAS_ENTRE_MAQUINISTA
             if fila and fila.avisado_en and (timezone.now() - fila.avisado_en).total_seconds() < horas * 3600:
                 continue
             # nuevo = desde lo último que vio O desde el último aviso (no se repite lo ya avisado)

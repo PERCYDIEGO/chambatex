@@ -32,6 +32,10 @@ class Configuracion(models.Model):
     pago_titular = models.CharField("Titular que aparece al yapear", max_length=80, blank=True)
     yape_qr = models.ImageField("QR de Yape", upload_to="sitio/", blank=True)
     whatsapp_soporte = models.CharField("WhatsApp de atención", max_length=9, blank=True, validators=[celular_valido])
+    # Percy 14-12-2026: chip aparte del de atención. Vacío = «Alerta al toque» no se vende (solo anotarse)
+    whatsapp_alertas = models.CharField(
+        "WhatsApp de las alertas", max_length=9, blank=True, default="", db_default="", validators=[celular_valido],
+        help_text="Número que manda el resumen diario de «Alerta al toque» (S/ 5). Vacío: el plan no se vende y la gente solo se anota.")
     horario_activacion = models.CharField(max_length=80, default="8 a. m. a 8 p. m.")
     horas_activacion = models.PositiveSmallIntegerField(default=2)
     dias_prueba = models.PositiveSmallIntegerField("días de prueba gratis", default=7, db_default=7,

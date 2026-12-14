@@ -94,6 +94,9 @@ def aprobar_pago(pago: Pago, admin=None) -> Suscripcion:
         actual = suscripciones_vigentes(pago.usuario).filter(avisos_restantes__isnull=True).order_by("-vence").first()
         if actual and actual.vence:
             vence = actual.vence + timedelta(days=plan.dias)
+    from .alertas import PLAN_ALERTA, alerta_vigente
+    if plan.codigo == PLAN_ALERTA and plan.dias and (actual := alerta_vigente(pago.usuario)):
+        vence = actual.vence + timedelta(days=plan.dias)  # renovó antes de que venza: no pierde días
     sus = Suscripcion.objects.create(usuario=pago.usuario, plan=plan, avisos_restantes=plan.avisos, vence=vence)
     pago.estado, pago.suscripcion, pago.revisado_por, pago.revisado_en = Pago.Estado.APROBADO, sus, admin, ahora
     pago.save(update_fields=["estado", "suscripcion", "revisado_por", "revisado_en"])
@@ -237,7 +240,8 @@ def acceso_pedidos(usuario, request=None) -> AccesoPedidos:
         return AccesoPedidos(True, "", oferta, None, None, True)
     from .models import Pago, PedidoContacto
     pago_en_revision = Pago.objects.filter(usuario=usuario, estado=Pago.Estado.PENDIENTE,
-                                           creado__gte=timezone.now() - timedelta(hours=24)).exists()
+                                           creado__gte=timezone.now() - timedelta(hours=24)
+                                           ).exclude(plan__avisos=0).exists()  # la alerta de S/ 5 no da clientes
     con_plan = bool(vigentes or pago_en_revision)
     tope = PEDIDOS_SEMANA_PAQUETE if con_plan else pedidos_gratis_semana()
     lanzamiento = LANZAMIENTO_HASTA if (not con_plan and en_lanzamiento()) else None

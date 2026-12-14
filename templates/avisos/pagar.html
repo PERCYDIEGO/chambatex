@@ -27,8 +27,8 @@
   @media(min-width:1180px){.pago-qr:has(>a){grid-template-columns:280px 1fr}.yape.pago-qr img{width:280px}}
 </style>
 <div class="form-page pago-page">
-  <a class="back" href="{% url 'avisos:planes' %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a planes</a>
-  <div class="page-head den-cab den-cab-mini"><h1>Pagar {{ plan.nombre }}</h1><p>{{ plan.avisos }} avisos · {{ plan.dias }} días · pago único, no se renueva</p></div>
+  <a class="back" href="{% if es_alerta %}{% url 'para_ti' %}{% else %}{% url 'avisos:planes' %}{% endif %}"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a {% if es_alerta %}Para ti{% else %}planes{% endif %}</a>
+  <div class="page-head den-cab den-cab-mini"><h1>Pagar {{ plan.nombre }}</h1><p>{% if es_alerta %}1 resumen al día por WhatsApp con las chambas de tu oficio · {% elif plan.avisos is None %}Avisos sin límite · {% else %}{{ plan.avisos }} avisos · {% endif %}{{ plan.dias }} días · pago único, no se renueva</p></div>
 
   {% if sitio.yape_numero or sitio.plin_numero or sitio.yape_qr or qr_yape_repo %}
   <div class="pago-layout">

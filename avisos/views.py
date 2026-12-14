@@ -524,6 +524,10 @@ def planes(request):
     pendiente = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.PENDIENTE).select_related("plan").order_by("-creado").first()
     rechazado = request.user.is_authenticated and Pago.objects.filter(usuario=request.user, estado=Pago.Estado.RECHAZADO).select_related("plan").order_by("-creado").first()
     activos = list(servicios.suscripciones_vigentes(request.user)) if request.user.is_authenticated else []
+    from . import alertas
+    planes_visibles = Plan.objects.filter(activo=True)
+    if getattr(request.user, "rol", "") != "maquinista" or not alertas.plan_en_venta():  # «Alerta al toque» solo les sirve a ellos
+        planes_visibles = planes_visibles.exclude(codigo=alertas.PLAN_ALERTA)
     cupo = servicios.cupo(request.user) if request.user.is_authenticated else None
     # embudo: quien todavía no usó su prueba gratis ve que puede probar el plan completo
     from sitio.models import Configuracion
@@ -531,7 +535,7 @@ def planes(request):
     puede_probar = bool(dias and servicios.plan_prueba()) and not activos and (
         not request.user.is_authenticated or (request.user.tiene_ficha_propia and not servicios.prueba(request.user)
                                               and not servicios.prueba_usada_en_dispositivo(request, request.user)))
-    return render(request, "avisos/planes.html", {"planes": Plan.objects.filter(activo=True), "pendiente": pendiente,
+    return render(request, "avisos/planes.html", {"planes": planes_visibles, "alerta": alertas.alerta_vigente(request.user), "pendiente": pendiente,
                                                    "rechazado": rechazado, "activos": activos, "cupo": cupo,
                                                    "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
 
@@ -539,6 +543,18 @@ def planes(request):
 @login_required
 def pagar(request, codigo):
     plan = get_object_or_404(Plan, codigo=codigo, activo=True, precio__gt=0)
+    from . import alertas
+    es_alerta = plan.codigo == alertas.PLAN_ALERTA
+    if es_alerta:  # no se cobra lo que no se puede cumplir: hace falta número, ser maquinista y tener un oficio
+        from sitio.novedades import perfil_de
+        e = alertas.estado(request.user, perfil_de(request.user))
+        falta = ("«Alerta al toque» es para maquinistas." if request.user.rol != "maquinista" else
+                 "Todavía no abrimos «Alerta al toque». Anótate y te avisamos." if not e["plan"] else
+                 "Tu pago ya está en revisión." if e["pago"] else
+                 "Primero dinos tu oficio, para mandarte solo lo tuyo." if not e["tiene_oficio"] else "")
+        if falta:
+            messages.info(request, falta)
+            return redirect("para_ti")
     form = PagoForm(request.POST or None, request.FILES or None)
     if request.method == "POST" and form.is_valid():
         if Pago.objects.filter(usuario=request.user, estado=Pago.Estado.PENDIENTE).count() >= 3:
@@ -552,12 +568,15 @@ def pagar(request, codigo):
                 form.add_error("captura", e)
             else:
                 return redirect("avisos:pago_recibido", pk=pago.pk)
-    return render(request, "avisos/pagar.html", {"plan": plan, "form": form})
+    return render(request, "avisos/pagar.html", {"plan": plan, "form": form, "es_alerta": es_alerta})
 
 
 @login_required
 def pago_recibido(request, pk):
     pago = get_object_or_404(Pago.objects.select_related("plan"), pk=pk, usuario=request.user)
     from sitio.models import Configuracion
+
+    from .alertas import PLAN_ALERTA, numero_alertas
     limite = pago.creado + timedelta(hours=Configuracion.actual().horas_activacion)
-    return render(request, "avisos/pago_recibido.html", {"pago": pago, "limite": limite})
+    return render(request, "avisos/pago_recibido.html", {"pago": pago, "limite": limite,
+                                                          "es_alerta": pago.plan.codigo == PLAN_ALERTA, "numero_alertas": numero_alertas()})

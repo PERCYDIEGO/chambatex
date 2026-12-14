@@ -8,7 +8,7 @@
       <i class="ph-fill ph-check-circle" style="color:var(--ok)" aria-hidden="true"></i>
       <h1 style="font-size:clamp(24px,4vw,32px)">¡Listo! Tu plan ya está activo</h1>
       <p>Pago de <b>{{ pago.monto|soles }}</b> por <b>{{ pago.plan.nombre }}</b>.</p>
-      <p class="note ok"><i class="ph ph-check-circle" aria-hidden="true"></i><span>Ya puedes publicar con tu plan. Lo verás en «Mis avisos».</span></p>
+      <p class="note ok"><i class="ph ph-check-circle" aria-hidden="true"></i><span>{% if es_alerta %}{% if numero_alertas %}Guarda el <b>{{ numero_alertas|celular }}</b> en tus contactos como «ChambaTex». Si no lo guardas, WhatsApp no te entrega los resúmenes.{% else %}Verás los detalles en «Para ti».{% endif %}{% else %}Ya puedes publicar con tu plan. Lo verás en «Mis avisos».{% endif %}</span></p>
     {% elif pago.estado == "rechazado" %}
       <i class="ph-fill ph-warning-circle" style="color:var(--danger)" aria-hidden="true"></i>
       <h1 style="font-size:clamp(24px,4vw,32px)">No pudimos revisar tu captura</h1>
@@ -24,6 +24,7 @@
     {% endif %}
     <div class="row" style="margin-top:8px">
       {% if pago.estado == "rechazado" and sitio.whatsapp_soporte %}<a class="btn btn-wa" href="https://wa.me/51{{ sitio.whatsapp_soporte }}?text=Hola%2C%20necesito%20ayuda%20con%20el%20pago%20rechazado%20de%20ChambaTex.%20Pago%20{{ pago.pk }}%20%C2%B7%20{{ pago.monto|urlencode }}%20%C2%B7%20{{ pago.plan.nombre|urlencode }}" target="_blank" rel="noopener noreferrer">{% icono_whatsapp %}Escríbenos por WhatsApp<span class="sr-only"> (abre WhatsApp en una pestaña nueva)</span></a>
+      {% elif pago.estado == "aprobado" and es_alerta %}<a class="btn btn-primary" href="{% url 'para_ti' %}">Ir a Para ti</a>
       {% elif pago.estado == "aprobado" %}<a class="btn btn-primary" href="{% url 'avisos:lista' %}?mios=1">Ver mis avisos</a>
       {% else %}<a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver estado en Mi plan</a>{% endif %}
       {% if pago.estado != "pendiente" %}<a class="btn" href="{% url 'avisos:planes' %}">Ver mi plan</a>{% endif %}

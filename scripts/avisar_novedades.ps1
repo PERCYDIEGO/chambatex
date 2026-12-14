@@ -18,6 +18,9 @@ Set-Location $raiz
 try {
     $salida = & $py manage.py novedades enviar 2>&1 | Select-Object -Last 1
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $salida" | Add-Content -Path $log -Encoding utf8
+    # 14-12-2026: resumen diario de «Alerta al toque» para las listas de difusión (una vez al día; el comando lo controla)
+    $salida = & $py manage.py resumen_alertas 2>&1 | Select-Object -Last 1
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $salida" | Add-Content -Path $log -Encoding utf8
 } finally {
     Remove-Item Env:DATABASE_URL, Env:WHATSAPP_TOKEN, Env:WHATSAPP_PHONE_ID, Env:WHATSAPP_PLANTILLA_NOVEDADES -ErrorAction SilentlyContinue
 }

@@ -3037,3 +3037,19 @@ body{font-size:17px;line-height:1.55}
 .nov-nota-fallback .ph{color:var(--warn)}
 .nov-badge-ant{display:inline-block;font-size:12px;background:var(--surface-2);color:var(--text-2);padding:2px 7px;border-radius:999px;margin-right:6px;font-weight:600;vertical-align:middle;border:1px solid var(--border)}
 .nov-item-anterior .nov-tit{color:var(--text-2)}
+
+/* Para ti: elegir oficio o prendas sin ir a la ficha (Percy 14-12-2026) */
+.lo-mio>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.lo-mio>summary>span{display:grid;gap:2px}
+.lo-mio>summary b{font-size:17px}
+.lo-mio>summary::-webkit-details-marker{display:none}
+.lo-mio>summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.lo-mio[open]>summary::after{transform:rotate(-135deg)}
+.lo-mio fieldset{border:0;margin:8px 0 14px;padding:0;min-width:0}
+.lo-mio legend{padding:0;margin-bottom:8px}
+.lo-mio-ops{display:flex;flex-wrap:wrap;gap:8px}
+.lo-mio-ops label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);cursor:pointer;font-weight:600;font-size:15px}
+.lo-mio-ops input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.lo-mio-ops label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-fg)}
+.lo-mio-ops label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:559px){.lo-mio .btn-primary{width:100%}}

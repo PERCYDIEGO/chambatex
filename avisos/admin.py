@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.utils import timezone
 from django.utils.html import format_html
 
 from . import servicios
@@ -65,10 +66,21 @@ class PagoAdmin(admin.ModelAdmin):
 
 @admin.register(Suscripcion)
 class SuscripcionAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "plan", "es_prueba", "avisos_restantes", "vence", "creado"]
+    list_display = ["usuario", "plan", "lista_difusion", "es_prueba", "avisos_restantes", "vence", "creado"]
     list_filter = ["plan", "es_prueba"]
     search_fields = ["usuario__celular", "usuario__nombre"]
     raw_id_fields = ["usuario"]
+
+    def lookup_allowed(self, lookup, value, request=None):  # enlace del resumen diario: ?plan__codigo=alerta-al-toque
+        return lookup == "plan__codigo" or super().lookup_allowed(lookup, value, request)
+
+    @admin.display(description="Lista de WhatsApp")
+    def lista_difusion(self, obj):
+        from .alertas import PLAN_ALERTA, lista_de
+        if obj.plan.codigo != PLAN_ALERTA:
+            return "—"
+        vencido = not obj.vence or obj.vence <= timezone.now()
+        return f"{lista_de(obj.usuario)} · {obj.usuario.celular}" + (" (vencido: sácalo)" if vencido else "")
 
 
 @admin.register(Aviso)

@@ -25,11 +25,15 @@ def para_ti(request):
     desde = novedades.desde_para(request.user)
     secciones = novedades.secciones(request.user, desde)
     perfil = novedades.perfil_de(request.user)
+    from avisos import alertas
     respuesta = render(request, "sitio/para_ti.html", {
+        "lo_mio": lo_mio(request.user, perfil),
+        "alerta": alertas.estado(request.user, perfil) if request.user.rol == "maquinista" else None,
         "secciones": secciones, "total": sum(s["n"] for s in secciones), "desde": desde,
         "ficha": novedades.mi_ficha_semana(perfil) if request.user.tiene_ficha_propia else None,
         "vapid_publico": settings.VAPID_PUBLICO, "push_beneficio": novedades.beneficio_push(request.user),
         "push_frecuencia": ("con un resumen al día, por la tarde" if request.user.rol == "maquinista" and not novedades.tiene_alerta(request.user)
+                            else "como máximo 1 por hora, de 8 a. m. a 9 p. m." if request.user.rol == "maquinista"
                             else "como máximo cada 4 horas, de 8 a. m. a 9 p. m."),
         "push_activo": SuscripcionPush.objects.filter(usuario=request.user).exists(),
         "whatsapp_si": bool(getattr(Novedad.objects.filter(usuario=request.user).first(), "whatsapp_si", None)),
@@ -37,6 +41,51 @@ def para_ti(request):
     })
     novedades.marcar_vistas(request.user, ahora)
     return respuesta
+
+
+def lo_mio(usuario, perfil):
+    """Opciones para decir qué hace sin salir de «Para ti»: oficios (maquinista) o prendas (taller)."""
+    if not perfil or not perfil.activo or perfil.tipo != usuario.rol or perfil.tipo not in ("maquinista", "taller"):
+        return None
+    from directorio.models import Especialidad, Prenda
+    if perfil.tipo == "maquinista":
+        modelo, marcadas = Especialidad, set(perfil.otros_oficios.values_list("pk", flat=True)) | ({perfil.especialidad_id} - {None})
+        pregunta, ayuda = "¿Qué oficio haces?", "Marca todos los que sabes hacer."
+    else:
+        modelo, marcadas = Prenda, set(perfil.prendas.values_list("pk", flat=True))
+        pregunta, ayuda = "¿Qué prendas haces?", "Marca todas las que confeccionas."
+    return {"pregunta": pregunta, "ayuda": ayuda, "vacio": not marcadas,
+            "opciones": [{"pk": o.pk, "nombre": o.nombre, "si": o.pk in marcadas} for o in modelo.objects.filter(activo=True)]}
+
+
+@login_required
+@require_POST
+def guardar_lo_mio(request):
+    """Guarda en su ficha los oficios o prendas marcados en «Para ti» (Percy 14-12-2026)."""
+    from django.core.cache import cache
+
+    from directorio.models import Especialidad, Prenda
+    perfil = novedades.perfil_de(request.user)
+    datos = lo_mio(request.user, perfil)
+    if not datos:
+        return redirect("directorio:mi_ficha")
+    validos = {str(o["pk"]): o["pk"] for o in datos["opciones"]}
+    elegidos = [validos[v] for v in dict.fromkeys(request.POST.getlist("op")) if v in validos]
+    if not elegidos:
+        messages.error(request, "Marca al menos una opción.")
+        return redirect("para_ti")
+    if perfil.tipo == "maquinista":
+        if perfil.especialidad_id not in elegidos:  # el principal se conserva si sigue marcado
+            perfil.especialidad = Especialidad.objects.get(pk=elegidos[0])
+            perfil.save(update_fields=["especialidad"])
+        perfil.otros_oficios.set([pk for pk in elegidos if pk != perfil.especialidad_id])
+    else:
+        perfil.prendas.set(Prenda.objects.filter(pk__in=elegidos))
+    # que vea desde ya lo suyo de la semana, no solo lo que llegue después
+    Novedad.objects.filter(usuario=request.user).update(vistas_en=timezone.now() - timedelta(days=novedades.DIAS_MAX))
+    cache.delete(f"novedades:n:{request.user.pk}")
+    messages.success(request, "Listo. Ahora te mostramos lo tuyo primero.")
+    return redirect("para_ti")
 
 
 # Council (seguridad): solo servicios de avisos reales. Sin esto, una cuenta podría hacer que la PC que envía los

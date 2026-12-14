@@ -1,0 +1,28 @@
+{% load chambatex %}{# «Alerta al toque» del maquinista (Percy 14-12-2026): activa · pago en revisión · en venta · anotarse #}
+{% if alerta.vigente %}
+<p class="estado-chip ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Activa hasta el {{ alerta.vigente.vence|date:"d/m/Y" }}</p>
+<p class="small">Te llega 1 resumen al día con las chambas de tu oficio al celular terminado en {{ celular_fin }}.</p>
+{% if alerta.numero %}<p class="small"><b>Guarda el {{ alerta.numero|celular }} en tus contactos</b> como «ChambaTex». Si no lo guardas, WhatsApp no te entrega los resúmenes.</p>{% endif %}
+{% if alerta.pago %}<p class="small"><i class="ph ph-hourglass" aria-hidden="true"></i> Tu renovación está en revisión.</p>
+{% elif alerta.renovar and alerta.plan %}<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Renovar por {{ alerta.plan.precio|soles }}</a>
+<p class="small muted">Los 30 días se suman a los que te quedan.</p>{% endif %}
+{% elif alerta.pago %}
+<p class="estado-chip alerta"><i class="ph ph-hourglass" aria-hidden="true"></i>Pago en revisión</p>
+<p class="small">Revisamos tu captura de {{ sitio.horario_activacion }} y activamos «Alerta al toque». <a href="{% url 'avisos:pago_recibido' alerta.pago.pk %}">Ver mi pago</a></p>
+{% elif alerta.plan %}
+<p class="small"><b>Alerta al toque: {{ alerta.plan.precio|soles }} al mes.</b> Un resumen al día por WhatsApp con las chambas de tu oficio y avisos en tu celular durante el día. Postular sigue gratis.</p>
+{% if alerta.tiene_oficio %}<a class="btn btn-primary btn-block" href="{% url 'avisos:pagar' alerta.plan.codigo %}">Activar por {{ alerta.plan.precio|soles }}</a>
+<p class="small muted">Pagas con Yape o Plin. Dura 30 días y no se renueva solo.</p>
+{% else %}<p class="small muted">Primero marca tu oficio en esta página, para mandarte solo lo tuyo.</p>{% endif %}
+{% elif whatsapp_si %}
+<p class="estado-chip ok"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Quedaste anotado</p>
+<p class="small">Te avisamos cuando empiece «Alerta al toque». Todavía no pagues nada.</p>
+<form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="no">
+  <button class="btn-link link-apagar" type="submit">Ya no quiero</button></form>
+{% else %}
+<p class="estado-chip">Muy pronto</p>
+<p class="small"><b>Alerta al toque{% if alerta.precio %}: {{ alerta.precio|soles }} al mes{% endif %}.</b> Un resumen al día por WhatsApp con las chambas de tu oficio. Postular sigue gratis.</p>
+<form method="post" action="{% url 'avisos_whatsapp' %}">{% csrf_token %}<input type="hidden" name="accion" value="si">
+  <button class="btn btn-primary btn-block" type="submit">Anótame</button></form>
+<p class="small muted">No pagas nada ahora. Te avisamos cuando empiece.</p>
+{% endif %}

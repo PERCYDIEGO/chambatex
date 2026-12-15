@@ -197,6 +197,10 @@ class Perfil(models.Model):
                                  help_text="Calle, número, galería o referencia. Solo se muestra si el dueño lo elige.")
     mostrar_direccion = models.BooleanField("mostrar la dirección exacta", default=False, db_default=False,
                                             help_text="Si no, en la ficha solo se ve el distrito.")
+    # Percy 14-12-2026: dirección exacta y GPS obligatorios (del taller; del taller o la vivienda en el maquinista).
+    # Nunca se muestran al público: sirven para verificar y para buscar «cerca de mí».
+    latitud = models.DecimalField("latitud (GPS)", max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField("longitud (GPS)", max_digits=9, decimal_places=6, null=True, blank=True)
     verificado = models.BooleanField("celular verificado", default=False)
     destacado_hasta = models.DateTimeField(null=True, blank=True)
     activo = models.BooleanField(default=True)
@@ -663,6 +667,8 @@ class Perfil(models.Model):
                  ("descripcion", "Descripción breve", bool((self.descripcion or "").strip()), editar + "#id_descripcion", "ph-article")]
         if self.tipo == Tipo.MAQUINISTA:
             items += [
+                ("direccion", "Dirección de tu vivienda", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"),
+                ("gps", "GPS de tu vivienda", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"),
                 ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
                 ("prendas", "Prendas en que eres experto", bool(self.pk and self.prendas.exists()), editar + "#id_prendas", "ph-t-shirt"),
                 ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
@@ -677,6 +683,7 @@ class Perfil(models.Model):
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("personal", "Cuántas personas trabajan", bool(self.trabajadores), editar + "#id_trabajadores", "ph-users-three"))
             items.append(("direccion", "Dirección del local", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"))
+            items.append(("gps", "GPS de tu local", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"))
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("maquinas", "Tus máquinas", bool(maquinas), editar + "#maquinas", "ph-gear"))
                 if maquinas:  # council 07-12: sin máquinas, foto y serie no cuentan como 3 pendientes por una sola acción
@@ -693,6 +700,10 @@ class Perfil(models.Model):
                           reverse("directorio:verificar"), "ph-shield-check"))
         return [{"clave": c, "titulo": t, "listo": ok, "url": u, "icono": i, "para": PARA_QUE.get(c, "")}
                 for c, t, ok, u, i in items]
+
+    @property
+    def tiene_gps(self):
+        return self.latitud is not None and self.longitud is not None
 
     def avance_ficha(self):
         # council 07-12: se usa varias veces por página (lista del dueño, «Confianza»): se calcula una vez
@@ -724,6 +735,7 @@ class Perfil(models.Model):
 # Para qué sirve cada dato (recordatorio en «Para ti») y cómo se le dice al visitante lo que falta (council UX 07-12-2026)
 PARA_QUE = {"avatar": "Los clientes lo ven primero", "descripcion": "Cuenta qué haces en dos líneas",
             "personal": "Muestra tu capacidad", "direccion": "Sirve para verificar tu local",
+            "gps": "Te ubica en el mapa y te encuentran cerca; no se muestra al público",
             "maquinas": "Te buscan por la máquina que su prenda necesita", "fotos_maquinas": "Prueba que las tienes",
             "serie": "Hace única a cada máquina", "local": "Da confianza antes del primer pedido",
             "verificado": "Te da el sello «Verificado»", "oficio": "Los talleres te buscan por tu oficio",

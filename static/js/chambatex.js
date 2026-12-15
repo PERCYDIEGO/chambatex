@@ -1891,3 +1891,25 @@ document.addEventListener("change", function (e) {
   });
   estado.textContent = partes.length ? "Elegiste " + partes.join(", ") + ". Se suben al guardar." : "";
 });
+
+
+/* Percy 14-12-2026: GPS obligatorio del local o la vivienda. Toma la ubicación del teléfono y la deja en los campos ocultos. */
+(function () {
+  document.addEventListener("click", function (ev) {
+    var boton = ev.target.closest && ev.target.closest("[data-gps-boton]");
+    if (!boton) return;
+    var caja = boton.closest("[data-gps]"), estado = caja.querySelector("[data-gps-estado]"), texto = boton.querySelector("[data-gps-texto]");
+    var lat = caja.querySelector('input[name="latitud"]'), lng = caja.querySelector('input[name="longitud"]');
+    if (!navigator.geolocation) { estado.textContent = "Tu navegador no permite ubicación. Prueba desde el celular."; return; }
+    boton.disabled = true; texto.textContent = "Buscando tu ubicación…"; estado.textContent = "Acepta el permiso de ubicación si el celular lo pide.";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      lat.value = pos.coords.latitude.toFixed(6); lng.value = pos.coords.longitude.toFixed(6);
+      boton.disabled = false; texto.textContent = "Actualizar mi ubicación"; caja.classList.remove("con-error");
+      estado.textContent = "Ubicación guardada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Solo la ve ChambaTex; no se muestra al público.";
+    }, function (err) {
+      boton.disabled = false; texto.textContent = "Usar mi ubicación";
+      estado.textContent = err.code === 1 ? "No diste permiso. Activa la ubicación del navegador para este sitio y vuelve a tocar el botón."
+                                           : "No pudimos tomar tu ubicación. Sal a un lugar abierto y vuelve a intentar.";
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+})();

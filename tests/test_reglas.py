@@ -560,6 +560,7 @@ class TipoFichaMiFichaTests(TestCase):
 
         r = self.client.post(self.url, {
             "nombre": "Vendedor Máquinas", "zona": zona.pk, "rubros": [rubro.pk],
+            "direccion": "Av. Industrial 123, Lima", "latitud": "-12.050000", "longitud": "-77.040000",
             "maquinas-TOTAL_FORMS": "1", "maquinas-INITIAL_FORMS": "0",
             "maquinas-MIN_NUM_FORMS": "0", "maquinas-MAX_NUM_FORMS": "1000",
             "maquinas-0-tipo": tipo.pk, "maquinas-0-marca": "Juki",
@@ -1015,7 +1016,7 @@ class FormularioFichaMovilTest(TestCase):
         self.assertEqual(list(f.fields)[:4], ["avatar", "nombre", "zona", "descripcion"])
         self.assertTrue(f.fields["zona"].required)
         # Percy/council 07-12-2026: descripción y trabajadores arriba, antes de prendas y máquinas
-        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "descripcion", "trabajadores", "prendas"])
+        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "descripcion", "trabajadores", "prendas", "direccion"])
         self.assertIn("anios_experiencia", [c.name for c in f.extras()])
         self.assertEqual(f.fields["pedido_minimo"].widget.attrs.get("inputmode"), "numeric")
         self.assertTrue(PerfilForm(tipo="tienda").fields["rubros"].required)

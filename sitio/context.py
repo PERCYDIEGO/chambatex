@@ -79,12 +79,28 @@ def sitio(request):
             return 0
         from avisos.models import Aviso
         return Aviso.objects.filter(autor=u, estado=Aviso.Estado.ESPERA).count()
+    def _falta_ubicacion():  # Percy 14-12-2026: quien aún no dejó dirección exacta y GPS ve un aviso en todas las páginas
+        if not (u and u.is_authenticated) or u.is_staff or url_name in {"mi_ficha", "salir"}:
+            return None
+        try:
+            from .novedades import perfil_de
+            p = perfil_de(u)
+        except Exception:  # noqa: BLE001
+            return None
+        if p is None or not p.activo or p.tipo not in ("taller", "maquinista", "proveedor", "tienda"):
+            return None
+        if (p.direccion or "").strip() and p.tiene_gps:
+            return None
+        vivienda = p.tipo == "maquinista"
+        return {"que": "la dirección de tu vivienda y el GPS" if vivienda else "la dirección exacta de tu local y el GPS",
+                "vivienda": vivienda}
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "novedades_n": SimpleLazyObject(lambda: _novedades(u)),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
+            "falta_ubicacion": SimpleLazyObject(_falta_ubicacion),
             "datos_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,

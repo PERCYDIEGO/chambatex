@@ -377,7 +377,7 @@ def items_venta(categoria="maquina"):
                               fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "",
                               perfil=p,
                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona} {' '.join(c['tipos'])}"),
-                              destacado=destacado, detalle=frase if plano(frase) != plano(titulo) else "",
+                              destacado=bool(destacado and e.get("img")), detalle=frase if plano(frase) != plano(titulo) else "",
                               texto_completo=texto, url_publicacion=e.get("url") or "", sobre=producto_venta(texto),
                               rubro=rubro_insumo))
         for f in filas:
@@ -402,7 +402,7 @@ def items_venta(categoria="maquina"):
                                fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "", perfil=p,
                                tiene_whatsapp=p.tiene_whatsapp,
                                texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre if p.dueno_id else ''}"),
-                               destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
+                               destacado=False, slug=slug))  # Percy 14-12-2026: destacada solo con foto de la máquina; la tienda no tiene
 
     for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria)
               .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil")):
@@ -428,7 +428,8 @@ def items_talleres(categoria="maquina"):
                            fecha=p.actualizado, vendedor="taller", vendedor_nombre=p.nombre, perfil=p, tiene_whatsapp=p.tiene_whatsapp,
                            texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
                            detalle=f"{m.cantidad} en el taller" if m.cantidad > 1 else "",
-                           destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora)))
+                           # Percy 14-12-2026: «las máquinas del directorio solo se destacan si tienen foto cargada»
+                           destacado=bool(m.foto and p.destacado_hasta and p.destacado_hasta > ahora)))
     return salida
 
 

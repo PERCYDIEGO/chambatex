@@ -89,6 +89,7 @@ class ConfianzaTests(TestCase):
 
     def test_ficha_completa_y_verificada(self):
         self.p.descripcion, self.p.trabajadores, self.p.direccion = "Taller de polos.", 6, "Jr. Gamarra 100"
+        self.p.latitud, self.p.longitud = "-12.060000", "-77.020000"
         self.p.avatar = foto("logo.jpg")
         self.p.save()
         MaquinaPerfil.objects.create(perfil=self.p, tipo=self.recta, serie="JK88214A", foto=foto("m.jpg"))

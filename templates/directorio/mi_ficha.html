@@ -61,6 +61,15 @@
     {# Guía «Mi ficha» paso 3 (claude 26-11-2026): nombre y zona juntos para poder señalarlos #}
     <div class="form" data-tour="ficha-datos">{% for campo in form.basicos %}{% if campo.name == "nombre" or campo.name == "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
     {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
+    {% if form.pide_gps %}{# Percy 14-12-2026: GPS obligatorio; en el celular toma la ubicación del teléfono #}
+    <div class="field gps-campo{% if form.latitud.errors %} con-error{% endif %}" id="ubicacion-gps" tabindex="-1" data-gps>
+      {{ form.latitud }}{{ form.longitud }}
+      <span class="field-label">{% if tipo == "maquinista" %}GPS de tu vivienda{% else %}GPS de tu local{% endif %}</span>
+      <button type="button" class="btn" data-gps-boton><i class="ph ph-crosshair" aria-hidden="true"></i><span data-gps-texto>{% if perfil.tiene_gps %}Actualizar mi ubicación{% else %}Usar mi ubicación{% endif %}</span></button>
+      <span class="hint" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación guardada. Solo la ve ChambaTex; no se muestra al público.{% else %}Obligatorio. Toca el botón estando en tu {% if tipo == "maquinista" %}vivienda{% else %}local{% endif %} y acepta el permiso de ubicación. No se muestra al público.{% endif %}</span>
+      {% if form.latitud.errors %}<span class="error" id="id_latitud-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ form.latitud.errors|join:" " }}</span>{% endif %}
+    </div>
+    {% endif %}
     {% if maquinas %}
     <fieldset class="maquinas-editor" id="maquinas" tabindex="-1" data-tour="ficha-maquinas">
       <legend class="field-label">Las máquinas que tienes <span class="muted small">(opcional)</span></legend>

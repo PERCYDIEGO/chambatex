@@ -23,12 +23,12 @@ AVATAR_GRUPOS = (
 
 CAMPOS_POR_TIPO = {
     Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "trabajadores", "prendas", "capacidad_semana", "pedido_minimo",
-                  "anios_experiencia", "direccion", "mostrar_direccion", "busca_personal", *AVATAR_FIELDS],
-    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
+                  "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", "busca_personal", *AVATAR_FIELDS],
+    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", "direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "trabajadores", "prendas", "pedido_minimo", "entrega",
-                     "anios_experiencia", "direccion", "mostrar_direccion", *AVATAR_FIELDS],
+                     "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "trabajadores", "entrega", "anios_experiencia",
-                  "direccion", "mostrar_direccion", *AVATAR_FIELDS],
+                  "direccion", "mostrar_direccion", "latitud", "longitud", *AVATAR_FIELDS],
 }
 
 # Percy 07-12-2026: «indícale un ejemplo de cómo debe ir para que no lo coloque como aviso»
@@ -79,6 +79,7 @@ class PerfilForm(forms.ModelForm):
         widgets = {"prendas": forms.CheckboxSelectMultiple, "servicios": forms.CheckboxSelectMultiple,
                    "rubros": forms.CheckboxSelectMultiple, "otros_oficios": forms.CheckboxSelectMultiple,
                     "busca_personal": forms.CheckboxSelectMultiple, "descripcion": forms.Textarea(attrs={"rows": 4}),
+                   "latitud": forms.HiddenInput, "longitud": forms.HiddenInput,
                      "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
                      **{campo: forms.RadioSelect for campo in AVATAR_FIELDS}}
         labels = {"nombre": "Nombre que verán los demás", "descripcion": "Cuéntanos de ti",
@@ -87,7 +88,7 @@ class PerfilForm(forms.ModelForm):
                   "busca_personal": "¿Buscas personal ahora?"}
 
     # Council móvil 18-11-2026: lo mínimo arriba; el resto se abre en «Completa tu ficha».
-    BASICOS = ("avatar", "nombre", "zona", "descripcion", "trabajadores", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
+    BASICOS = ("avatar", "nombre", "zona", "direccion", "descripcion", "trabajadores", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
 
     def __init__(self, *args, tipo, **kwargs):
         super().__init__(*args, **kwargs)
@@ -124,7 +125,13 @@ class PerfilForm(forms.ModelForm):
             self.fields["descripcion"].widget.attrs["placeholder"] = "Quién eres, qué haces y con qué máquinas" if tipo != Tipo.MAQUINISTA else "Tu oficio, experiencia y dónde trabajas"
             self.fields["descripcion"].widget.attrs["rows"] = 5
         if "direccion" in self.fields:
-            self.fields["direccion"].help_text = "Sirve para verificar tu local. Solo se muestra si marcas la casilla de abajo."
+            vivienda = tipo == Tipo.MAQUINISTA
+            self.fields["direccion"].required = True
+            self.fields["direccion"].label = "Dirección de tu vivienda" if vivienda else "Dirección exacta de tu local"
+            self.fields["direccion"].widget.attrs["placeholder"] = ("Ej.: Av. Los Álamos 320, Comas" if vivienda
+                                                                   else "Ej.: Jr. Gamarra 1050, galería El Rey, stand 214")
+            self.fields["direccion"].help_text = ("Es obligatoria. Solo la ve ChambaTex para verificarte; no se muestra al público." if vivienda
+                                                  else "Es obligatoria: calle y número, galería y stand. Solo se muestra si marcas la casilla de abajo.")
         if "mostrar_direccion" in self.fields:
             self.fields["mostrar_direccion"].label = "Mostrar mi dirección exacta en la ficha (si no, solo se ve el distrito)"
         for campo in ("capacidad_semana", "pedido_minimo", "anios_experiencia", "trabajadores"):
@@ -151,6 +158,21 @@ class PerfilForm(forms.ModelForm):
             self.fields["otros_oficios"].help_text = "Toca todos los que también sabes hacer. Tu oficio principal ya cuenta y no sale aquí."
             self.fields["otros_oficios"].widget.attrs.update({"class": "tags-prenda oficios-extra"})
 
+    def clean_direccion(self):
+        d = " ".join((self.cleaned_data.get("direccion") or "").split())
+        if len(d) < 8:
+            raise forms.ValidationError("Escribe la dirección completa: calle y número (o galería y stand).", code="direccion")
+        return d
+
+    def clean(self):
+        datos = super().clean()
+        if "latitud" in self.fields:
+            lat, lng = datos.get("latitud"), datos.get("longitud")
+            if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                self.add_error("latitud", "Toca «Usar mi ubicación» estando en tu " + ("vivienda" if self.tipo == Tipo.MAQUINISTA else "local")
+                               + " para guardar el GPS.")
+        return datos
+
     def clean_descripcion(self):
         texto = self.cleaned_data.get("descripcion", "")
         if RE_AVISO.search(texto):
@@ -164,8 +186,12 @@ class PerfilForm(forms.ModelForm):
     def basicos(self):
         return [self[c] for c in self.fields if c in self.BASICOS and c != "avatar"]
 
+    @property
+    def pide_gps(self):
+        return "latitud" in self.fields
+
     def extras(self):
-        return [self[c] for c in self.fields if c not in self.BASICOS and c not in AVATAR_FIELDS]
+        return [self[c] for c in self.fields if c not in self.BASICOS and c not in AVATAR_FIELDS and c not in ("latitud", "longitud")]
 
     @property
     def es_negocio(self):

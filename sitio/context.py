@@ -91,9 +91,16 @@ def sitio(request):
             return None
         if (p.direccion or "").strip() and p.tiene_gps:
             return None
-        vivienda = p.tipo == "maquinista"
-        return {"que": "la dirección de tu vivienda y el GPS" if vivienda else "la dirección exacta de tu local y el GPS",
-                "vivienda": vivienda}
+        sin_dir = not (p.direccion or "").strip()
+        if p.tipo == "maquinista":
+            msg = "Activa tu ubicación y te mostramos talleres que buscan personal cerca de ti."
+        elif p.tipo == "taller":
+            msg = "Activa tu ubicación y te recomendamos clientes y talleres cerca de tu local."
+        else:
+            msg = "Activa tu ubicación y te recomendamos clientes cerca de ti."
+        if sin_dir:
+            msg += " Y completa tu dirección exacta."
+        return {"msg": msg, "sin_dir": sin_dir}
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),

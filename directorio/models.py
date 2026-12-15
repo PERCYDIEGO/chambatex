@@ -668,7 +668,7 @@ class Perfil(models.Model):
         if self.tipo == Tipo.MAQUINISTA:
             items += [
                 ("direccion", "Dirección de tu vivienda", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"),
-                ("gps", "GPS de tu vivienda", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"),
+                ("gps", "Activar tu ubicación", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"),
                 ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
                 ("prendas", "Prendas en que eres experto", bool(self.pk and self.prendas.exists()), editar + "#id_prendas", "ph-t-shirt"),
                 ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
@@ -683,7 +683,7 @@ class Perfil(models.Model):
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("personal", "Cuántas personas trabajan", bool(self.trabajadores), editar + "#id_trabajadores", "ph-users-three"))
             items.append(("direccion", "Dirección del local", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"))
-            items.append(("gps", "GPS de tu local", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"))
+            items.append(("gps", "Activar tu ubicación", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"))
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("maquinas", "Tus máquinas", bool(maquinas), editar + "#maquinas", "ph-gear"))
                 if maquinas:  # council 07-12: sin máquinas, foto y serie no cuentan como 3 pendientes por una sola acción
@@ -735,7 +735,7 @@ class Perfil(models.Model):
 # Para qué sirve cada dato (recordatorio en «Para ti») y cómo se le dice al visitante lo que falta (council UX 07-12-2026)
 PARA_QUE = {"avatar": "Los clientes lo ven primero", "descripcion": "Cuenta qué haces en dos líneas",
             "personal": "Muestra tu capacidad", "direccion": "Sirve para verificar tu local",
-            "gps": "Te ubica en el mapa y te encuentran cerca; no se muestra al público",
+            "gps": "Te recomendamos clientes y talleres cerca de ti; no se muestra al público",
             "maquinas": "Te buscan por la máquina que su prenda necesita", "fotos_maquinas": "Prueba que las tienes",
             "serie": "Hace única a cada máquina", "local": "Da confianza antes del primer pedido",
             "verificado": "Te da el sello «Verificado»", "oficio": "Los talleres te buscan por tu oficio",

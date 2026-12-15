@@ -1904,11 +1904,11 @@ document.addEventListener("change", function (e) {
     boton.disabled = true; texto.textContent = "Buscando tu ubicación…"; estado.textContent = "Acepta el permiso de ubicación si el celular lo pide.";
     navigator.geolocation.getCurrentPosition(function (pos) {
       lat.value = pos.coords.latitude.toFixed(6); lng.value = pos.coords.longitude.toFixed(6);
-      boton.disabled = false; texto.textContent = "Actualizar mi ubicación"; caja.classList.remove("con-error");
-      estado.textContent = "Ubicación guardada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Solo la ve ChambaTex; no se muestra al público.";
+      boton.disabled = false; texto.textContent = "Actualizar mi ubicación";
+      estado.textContent = "¡Listo! Ubicación activada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Solo la usa ChambaTex para recomendarte; nunca se muestra al público.";
     }, function (err) {
-      boton.disabled = false; texto.textContent = "Usar mi ubicación";
-      estado.textContent = err.code === 1 ? "No diste permiso. Activa la ubicación del navegador para este sitio y vuelve a tocar el botón."
+      boton.disabled = false; texto.textContent = "Activar mi ubicación";
+      estado.textContent = err.code === 1 ? "No pasa nada: puedes activarla cuando quieras desde el permiso de ubicación del navegador."
                                            : "No pudimos tomar tu ubicación. Sal a un lugar abierto y vuelve a intentar.";
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   });

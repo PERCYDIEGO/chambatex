@@ -164,14 +164,13 @@ class PerfilForm(forms.ModelForm):
             raise forms.ValidationError("Escribe la dirección completa: calle y número (o galería y stand).", code="direccion")
         return d
 
-    def clean(self):
-        datos = super().clean()
-        if "latitud" in self.fields:
-            lat, lng = datos.get("latitud"), datos.get("longitud")
-            if lat is None or lng is None or not (-90 <= lat <= 90 and -180 <= lng <= 180):
-                self.add_error("latitud", "Toca «Usar mi ubicación» estando en tu " + ("vivienda" if self.tipo == Tipo.MAQUINISTA else "local")
-                               + " para guardar el GPS.")
-        return datos
+    def clean_latitud(self):  # Percy 14-12-2026: el GPS se pide como beneficio («cerca de ti»), no bloquea el guardado
+        v = self.cleaned_data.get("latitud")
+        return v if v is None or -90 <= v <= 90 else None
+
+    def clean_longitud(self):
+        v = self.cleaned_data.get("longitud")
+        return v if v is None or -180 <= v <= 180 else None
 
     def clean_descripcion(self):
         texto = self.cleaned_data.get("descripcion", "")

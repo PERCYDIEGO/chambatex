@@ -76,11 +76,11 @@ class UbicacionObligatoriaTest(TestCase):
         claves = {d["clave"]: d["listo"] for d in Perfil.objects.get(pk=p.pk).datos_ficha()}
         self.assertTrue(claves["direccion"] and claves["gps"])
 
-    def test_formulario_exige_gps(self):
+    def test_gps_no_bloquea_pero_direccion_si(self):
         from directorio.forms import PerfilForm
         f = PerfilForm({"nombre": "Taller X", "direccion": "Jr. Gamarra 1050, galería El Rey"}, tipo="taller")
-        self.assertFalse(f.is_valid())
-        self.assertIn("latitud", f.errors)
+        f.is_valid()
+        self.assertNotIn("latitud", f.errors)
         f2 = PerfilForm({"nombre": "Taller X", "direccion": "corta"}, tipo="taller")
         self.assertIn("direccion", f2.errors)
 

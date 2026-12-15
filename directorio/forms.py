@@ -24,7 +24,7 @@ AVATAR_GRUPOS = (
 CAMPOS_POR_TIPO = {
     Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "trabajadores", "prendas", "capacidad_semana", "pedido_minimo",
                   "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", "busca_personal", *AVATAR_FIELDS],
-    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", "direccion", "latitud", "longitud", *AVATAR_FIELDS],
+    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "disponibilidad", "anios_experiencia", "direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "trabajadores", "prendas", "pedido_minimo", "entrega",
                      "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "trabajadores", "entrega", "anios_experiencia",

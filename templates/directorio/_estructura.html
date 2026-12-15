@@ -8,7 +8,7 @@
     {% for f in perfil.estructura %}
     <div class="estr-fila{% if not f.valor %} vacia{% endif %}">
       <dt><i class="ph {{ f.icono }}" aria-hidden="true"></i>{{ f.titulo }}</dt>
-      <dd>{% if f.valor %}{{ f.valor }}{% elif es_dueno %}<a href="{% url 'directorio:mi_ficha' %}{% if f.clave == "donde" %}#id_direccion{% elif f.clave == "personal" %}#id_trabajadores{% elif f.clave == "capacidad" %}#id_capacidad_semana{% elif f.clave == "minimo" %}#id_pedido_minimo{% elif f.clave == "experiencia" %}#id_anios_experiencia{% elif f.clave == "oficio" %}#id_especialidad{% elif f.clave == "otros" %}#id_otros_oficios{% elif f.clave == "tarifa" %}#id_tarifa{% else %}#id_{{ f.clave }}{% endif %}">Agregar<span class="sr-only"> {{ f.titulo|lower }}</span></a>{% else %}Aún no lo registró{% endif %}</dd>
+      <dd>{% if f.valor %}{{ f.valor }}{% elif es_dueno %}<a href="{% url 'directorio:mi_ficha' %}{% if f.clave == "donde" %}#id_direccion{% elif f.clave == "personal" %}#id_trabajadores{% elif f.clave == "capacidad" %}#id_capacidad_semana{% elif f.clave == "minimo" %}#id_pedido_minimo{% elif f.clave == "experiencia" %}#id_anios_experiencia{% elif f.clave == "oficio" %}#id_especialidad{% elif f.clave == "otros" %}#id_otros_oficios{% elif f.clave == "tarifa" %}#id_modalidad{% else %}#id_{{ f.clave }}{% endif %}">Agregar<span class="sr-only"> {{ f.titulo|lower }}</span></a>{% else %}Aún no lo registró{% endif %}</dd>
     </div>
     {% endfor %}
   </dl>

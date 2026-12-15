@@ -410,8 +410,7 @@ class Perfil(models.Model):
                 ("prendas", "Prendas en que es experto" if not self.es_muestrista else "Prendas que hace en muestra",
                  "ph-t-shirt", prendas),
                 ("experiencia", "Experiencia", "ph-calendar", anios),
-                ("tarifa", "Modalidad y tarifa", "ph-money",
-                 " · ".join(x for x in (self.modalidad, self.tarifa) if x) or None),
+                ("tarifa", "Modalidad", "ph-money", self.modalidad or None),
                 ("disponibilidad", "Disponibilidad", "ph-clock", self.get_disponibilidad_display() or None),
                 ("zona", "Zona", "ph-map-pin", zona),
             ]
@@ -672,7 +671,6 @@ class Perfil(models.Model):
                 ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
                 ("prendas", "Prendas en que eres experto", bool(self.pk and self.prendas.exists()), editar + "#id_prendas", "ph-t-shirt"),
                 ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
-                ("tarifa", "Tarifa o modalidad", bool(self.tarifa or self.modalidad), editar + "#id_tarifa", "ph-money"),
                 ("trabajando", "Foto tuya trabajando", "trabajando" in fotos_tipo, editar + "#fotos", "ph-camera"),
             ]
             if self.es_muestrista:

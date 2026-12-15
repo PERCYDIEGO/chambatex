@@ -92,15 +92,17 @@ def sitio(request):
         if (p.direccion or "").strip() and p.tiene_gps:
             return None
         sin_dir = not (p.direccion or "").strip()
-        if p.tipo == "maquinista":
-            msg = "Activa tu ubicación y te mostramos talleres que buscan personal cerca de ti."
-        elif p.tipo == "taller":
-            msg = "Activa tu ubicación y te recomendamos clientes y talleres cerca de tu local."
+        sin_gps = not p.tiene_gps
+        lugar = "tu vivienda" if p.tipo == "maquinista" else "tu local"
+        # Solo se promete lo que ya existe: guardar el dato. La cercanía se anuncia cuando salga.
+        if sin_dir and sin_gps:
+            msg = "Completa la dirección de " + lugar + " y activa tu ubicación (opcional)."
+        elif sin_dir:
+            msg = "Falta la dirección de " + lugar + ". La usamos para verificar tu ficha."
         else:
-            msg = "Activa tu ubicación y te recomendamos clientes cerca de ti."
-        if sin_dir:
-            msg += " Y completa tu dirección exacta."
-        return {"msg": msg, "sin_dir": sin_dir}
+            msg = "Activa tu ubicación (opcional): es 1 toque y nos ayuda a ubicarte en tu zona."
+        confianza = "Tu ubicación en el mapa nunca se muestra al público."
+        return {"msg": msg, "sin_dir": sin_dir, "sin_gps": sin_gps, "confianza": confianza}
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),

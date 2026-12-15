@@ -57,7 +57,7 @@ class UsuariosActivosSoloAdminTest(TestCase):
     def test_admin_lo_ve(self):
         self.client.force_login(self.admin)
         h = self.client.get("/").content.decode()
-        self.assertRegex(h, r"<b>3</b> cuentas activas")
+        self.assertRegex(h, r"<b>3</b> cuentas registradas")
         self.assertRegex(h, r"<b>\d+</b> en línea ahora")
 
 
@@ -91,7 +91,7 @@ class UbicacionObligatoriaTest(TestCase):
         self.client.force_login(u)
         h = self.client.get("/").content.decode()
         self.assertIn("aviso-ubicacion", h)
-        self.assertIn("#ubicacion-gps", h)
+        self.assertIn("#id_direccion", h)
         f = self.client.get("/mi-ficha/").content.decode()
         self.assertIn("data-gps-boton", f)
         self.assertNotIn("aviso-ubicacion", f)

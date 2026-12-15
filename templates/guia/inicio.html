@@ -13,7 +13,7 @@
   <div class="den-hero-grid">
     <div class="den-hero-txt">
       {% if n_chamba %}<p class="den-eyebrow"><span class="punto-vivo" aria-hidden="true"></span>{{ n_chamba|miles }} avisos de talleres que buscan personal</p>{% endif %}
-      {% if n_usuarios_admin is not None %}<p class="den-eyebrow den-eyebrow-admin" title="En línea: cuentas que abrieron una página en los últimos 5 minutos. Cuentas: registradas y activas."><span class="den-admin-tag">Solo admin</span><span><b>{{ n_en_linea|miles }}</b> en línea ahora</span><span class="den-admin-sep" aria-hidden="true">·</span><span><b>{{ n_usuarios_admin|miles }}</b> cuentas activas</span></p>{% endif %}
+      {% if n_usuarios_admin is not None %}<p class="den-eyebrow den-eyebrow-admin" title="En línea: cuentas que abrieron una página en los últimos 5 minutos. No cuenta visitantes sin cuenta ni al admin."><span class="den-admin-tag">Solo admin</span><span><b>{{ n_en_linea|miles }}</b> en línea ahora (5 min)</span><span class="den-admin-sep" aria-hidden="true">·</span><span><b>{{ n_usuarios_admin|miles }}</b> cuentas registradas</span></p>{% endif %}
       <h1 id="h-hero">La chamba textil del Perú, <em>al toque<svg viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 10 Q 75 2 150 9 T 298 7"/></svg></em></h1>
       <p class="den-lema">Te conectamos. Tú cierras el trato, <b>sin comisión</b>.</p>
       <p class="den-lead">Talleres, maquinistas, servicios y máquinas, ordenados para que encuentres al toque.</p>

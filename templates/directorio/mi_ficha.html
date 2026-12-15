@@ -62,11 +62,11 @@
     <div class="form" data-tour="ficha-datos">{% for campo in form.basicos %}{% if campo.name == "nombre" or campo.name == "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
     {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
     {% if form.pide_gps %}{# Percy 14-12-2026: GPS obligatorio; en el celular toma la ubicación del teléfono #}
-    <div class="field gps-campo" id="ubicacion-gps" tabindex="-1" data-gps>
+    <div class="field gps-campo" id="ubicacion-gps" tabindex="-1" data-gps role="group" aria-labelledby="gps-titulo">
       {{ form.latitud }}{{ form.longitud }}
-      <span class="field-label"><i class="ph ph-crosshair" aria-hidden="true"></i> Activa tu ubicación{% if tipo == "taller" or tipo == "proveedor" %} y te recomendamos clientes y talleres cerca de tu local{% elif tipo == "maquinista" %} y te mostramos talleres que buscan personal cerca de ti{% else %} y te recomendamos clientes cerca de ti{% endif %}</span>
-      <button type="button" class="btn" data-gps-boton><i class="ph ph-map-pin" aria-hidden="true"></i><span data-gps-texto>{% if perfil.tiene_gps %}Actualizar mi ubicación{% else %}Activar mi ubicación{% endif %}</span></button>
-      <span class="hint" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación activada. Solo la usa ChambaTex para recomendarte; nunca se muestra al público.{% else %}Es rápido: toca el botón y acepta el permiso del celular. Solo la usa ChambaTex; nunca se muestra al público.{% endif %}</span>
+      <span class="field-label" id="gps-titulo"><i class="ph ph-crosshair" aria-hidden="true"></i> Tu ubicación <span class="muted small">(opcional)</span></span>
+      <button type="button" class="btn" data-gps-boton aria-describedby="gps-estado"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-gps-texto>{% if perfil.tiene_gps %}Volver a tomar mi ubicación{% else %}Usar mi ubicación actual{% endif %}</span></button>
+      <span class="hint" id="gps-estado" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación guardada. Tu ubicación en el mapa nunca se muestra al público.{% else %}Toca el botón y acepta el permiso del celular. Nos ayuda a ubicarte en tu zona; tu ubicación en el mapa nunca se muestra al público.{% endif %}</span>
     </div>
     {% endif %}
     {% if maquinas %}

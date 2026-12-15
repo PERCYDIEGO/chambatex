@@ -1893,23 +1893,34 @@ document.addEventListener("change", function (e) {
 });
 
 
-/* Percy 14-12-2026: GPS obligatorio del local o la vivienda. Toma la ubicación del teléfono y la deja en los campos ocultos. */
+/* Percy 14-12-2026: ubicación (opcional) del local o la vivienda. Toma la ubicación del teléfono y la deja en los campos ocultos hasta pulsar Guardar. */
 (function () {
   document.addEventListener("click", function (ev) {
     var boton = ev.target.closest && ev.target.closest("[data-gps-boton]");
-    if (!boton) return;
+    if (!boton || boton.getAttribute("aria-disabled") === "true") return;
     var caja = boton.closest("[data-gps]"), estado = caja.querySelector("[data-gps-estado]"), texto = boton.querySelector("[data-gps-texto]");
     var lat = caja.querySelector('input[name="latitud"]'), lng = caja.querySelector('input[name="longitud"]');
-    if (!navigator.geolocation) { estado.textContent = "Tu navegador no permite ubicación. Prueba desde el celular."; return; }
-    boton.disabled = true; texto.textContent = "Buscando tu ubicación…"; estado.textContent = "Acepta el permiso de ubicación si el celular lo pide.";
+    caja.classList.remove("con-error"); estado.setAttribute("role", "status");
+    if (!navigator.geolocation) { caja.classList.add("con-error"); estado.setAttribute("role", "alert"); estado.textContent = "Tu navegador no permite ubicación. Prueba desde el celular."; return; }
+    boton.setAttribute("aria-disabled", "true"); estado.textContent = "Buscando tu ubicación… acepta el permiso si el celular lo pide.";
     navigator.geolocation.getCurrentPosition(function (pos) {
       lat.value = pos.coords.latitude.toFixed(6); lng.value = pos.coords.longitude.toFixed(6);
-      boton.disabled = false; texto.textContent = "Actualizar mi ubicación";
-      estado.textContent = "¡Listo! Ubicación activada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Solo la usa ChambaTex para recomendarte; nunca se muestra al público.";
+      boton.removeAttribute("aria-disabled"); texto.textContent = "Volver a tomar mi ubicación";
+      estado.textContent = "Ubicación tomada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Toca «Guardar» al final para dejarla guardada. Tu ubicación en el mapa nunca se muestra al público.";
     }, function (err) {
-      boton.disabled = false; texto.textContent = "Activar mi ubicación";
-      estado.textContent = err.code === 1 ? "No pasa nada: puedes activarla cuando quieras desde el permiso de ubicación del navegador."
+      boton.removeAttribute("aria-disabled"); caja.classList.add("con-error"); estado.setAttribute("role", "alert");
+      estado.textContent = err.code === 1 ? "No hay problema, es opcional. Si luego quieres activarla: toca el candado de la barra del navegador → Permisos → Ubicación → Permitir."
                                            : "No pudimos tomar tu ubicación. Sal a un lugar abierto y vuelve a intentar.";
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+})();
+
+/* Percy 14-12-2026 (council): «Ahora no» oculta el aviso de ubicación 7 días */
+(function () {
+  var aviso = document.querySelector("[data-aviso-ubic]"); if (!aviso) return;
+  try { var t = parseInt(localStorage.getItem("ubicAhoraNo") || "0", 10); if (t && Date.now() - t < 7 * 864e5) aviso.hidden = true; } catch (e) {}
+  aviso.addEventListener("click", function (ev) {
+    if (!ev.target.closest("[data-aviso-ubic-cerrar]")) return;
+    aviso.hidden = true; try { localStorage.setItem("ubicAhoraNo", String(Date.now())); } catch (e) {}
   });
 })();

@@ -23,14 +23,14 @@
     {% if tipo %}<details class="tipos-plegable"><summary><h2 id="t-tipos-aviso">{% for t in tipos_lateral %}{% if t.valor == tipo %}<i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}{% endif %}{% endfor %}</h2><span class="tipos-cambiar">Cambiar <i class="ph ph-caret-down" aria-hidden="true"></i></span></summary>{% else %}<h2 id="t-tipos-aviso">Tipo de aviso</h2>{% endif %}
     <nav aria-label="Filtrar por tipo de aviso">
       <ul class="lista-tipos" role="list">
-        <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos</span></span></a></li>
+        <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes|miles }}<span class="sr"> avisos</span></span></a></li>
         {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor or t.valor == "taller" %}
         <li>
           <a href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
             <i class="ph {{ t.icono }}" aria-hidden="true"></i>
             <span>{{ t.etiqueta }}</span>
             <span class="n">
-              {{ t.conteo }}
+              {{ t.conteo|miles }}
               {% if t.desglose %}
                 <span class="sr"> ({{ t.desglose.chambatex }} avisos ChambaTex + {{ t.desglose.fb }} pedidos de FB)</span>
                 
@@ -50,9 +50,9 @@
   <div class="avisos-centro" id="resultados" tabindex="-1" aria-labelledby="t-resultados" data-resultados>
     {% if not request.GET.mios %}
     <nav class="pills pills-tipos" aria-label="Tipo de aviso (pestañas)">
-      <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Todos<span class="n">{{ total_vigentes }}</span></a>
+      <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Todos<span class="n">{{ total_vigentes|miles }}</span></a>
       {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor or t.valor == "taller" %}
-        <a class="pill pill-tipo-{{ t.valor }}" href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}><i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}<span class="n">{{ t.conteo }}</span></a>
+        <a class="pill pill-tipo-{{ t.valor }}" href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}><i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}<span class="n">{{ t.conteo|miles }}</span></a>
       {% endif %}{% endfor %}
     </nav>
     {% endif %}

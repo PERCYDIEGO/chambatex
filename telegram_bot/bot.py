@@ -21,6 +21,7 @@ import django
 django.setup()
 
 from avisos.models import Aviso
+from cuentas.management.commands.usuarios_activos import filas_activas
 from cuentas.models import Usuario, normalizar_celular
 from publicidad import reporte as reporte_leads
 from publicidad import horas_pico
@@ -202,6 +203,7 @@ COMANDOS = [
     {"command": "fichas", "description": "Contar fichas"},
     {"command": "avisos", "description": "Contar avisos"},
     {"command": "usuarios", "description": "Últimas cuentas creadas"},
+    {"command": "activos", "description": "Usuarios más activos y WhatsApp para preguntarles"},
     {"command": "verificar", "description": "Confirmar el celular de una cuenta"},
     {"command": "clave", "description": "Dar contraseña temporal a quien no puede entrar"},
     {"command": "cancelar", "description": "Cancelar la acción en curso"},
@@ -367,7 +369,7 @@ def panel_mas():
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
         [boton("⏱️ Frecuencia de carga", "a:frecuencia")],
         [boton("👥 Usuarios", "a:usuarios"), boton("✅ Verificar celular", "v:pedir")],
-        [boton("🔑 Contraseña temporal", "k:pedir")],
+        [boton("Más activos", "a:activos"), boton("🔑 Contraseña temporal", "k:pedir")],
         [boton("❓ Ayuda", "a:ayuda"), boton("🔗 Admin", "a:admin")],
         [boton("🔙 Menú", "a:menu")],
     ]}
@@ -989,6 +991,40 @@ def cmd_usuarios(chat, _=""):
     enviar(chat, "<b>👥 Usuarios en ChambaTex</b>\n"
            f"{origen}: {dato.get('total', 0):,} en total\n\n" +
            ("\n".join(lineas) or "Sin cuentas todavía."), MAIN_KB, html=True)
+
+
+def _activos(limite=10):
+    """Filas activas: primero la nube; si falla, la BD local (misma máscara de celular)."""
+    crudo = manage_nube("usuarios_activos", "--limit", str(limite))
+    if crudo:
+        try:
+            filas = json.loads(crudo).get("usuarios", [])
+            if filas:
+                return filas, "Producción"
+        except (TypeError, ValueError):
+            log("activos: respuesta de la nube no válida")
+    return filas_activas(limite), "BD local"
+
+
+def cmd_activos(chat, _=""):
+    filas, origen = _activos(10)
+    lineas = []
+    botones = []
+    for u in filas:
+        ident = esc(u.get("id", ""))
+        ultimo = u.get("para_ti") or u.get("entrada") or "sin registro"
+        celular = esc(u.get("celular", ""))
+        lineas.append(
+            f"• <b>#{ident} {esc(u.get('nombre', ''))}</b> · {esc(u.get('rol', ''))}\n"
+            f"  {esc(u.get('vistas', 0))}x Para ti · último: {esc(ultimo)} · {celular}")
+        if u.get("wa"):
+            botones.append({"text": f"WhatsApp #{ident}", "url": u["wa"]})
+    teclado = {"inline_keyboard": [botones[i:i + 2] for i in range(0, len(botones), 2)]}
+    teclado["inline_keyboard"].append([boton("Actualizar", "a:activos")])
+    enviar(chat, "<b>Más activos en ChambaTex</b>\n"
+                 "Veces que abrieron Para ti (el conteo empieza hoy)\n\n" +
+           ("\n".join(lineas) or "Sin actividad todavía.") + f"\n\nFuente: {origen}",
+           teclado, html=True)
 
 
 def cmd_ficha(chat, pk=""):
@@ -1631,6 +1667,7 @@ COMANDOS_TEXTO = {
     "/fichas": cmd_fichas,
     "/avisos": cmd_avisos,
     "/usuarios": cmd_usuarios,
+    "/activos": cmd_activos,
     "/verificar": cmd_verificar,
     "/cancelar": cmd_cancelar,
     "/cancel": cmd_cancelar,
@@ -1673,6 +1710,7 @@ ACCIONES = {
     "a:fichas": lambda c, a: cmd_fichas(c),
     "a:avisos": lambda c, a: cmd_avisos(c),
     "a:usuarios": lambda c, a: cmd_usuarios(c),
+    "a:activos": lambda c, a: cmd_activos(c),
     "a:logs": lambda c, a: cmd_logs(c),
     "a:admin": lambda c, a: cmd_admin(c),
 }

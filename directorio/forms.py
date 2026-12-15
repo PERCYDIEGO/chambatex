@@ -104,6 +104,13 @@ class PerfilForm(forms.ModelForm):
             self.fields["especialidad"].empty_label = "Elige tu oficio principal"
         if "disponibilidad" in self.fields:  # council 27-11-2026: sin el «---------» de Django
             self.fields["disponibilidad"].choices = [("", "Sin indicar")] + [c for c in self.fields["disponibilidad"].choices if c[0]]
+        if "modalidad" in self.fields:  # Percy 14-12-2026: modalidad = cómo cobra, jornal o destajo
+            opciones = [("", "Sin indicar"), ("Jornal", "Jornal (por día)"), ("Destajo", "Destajo (por prenda)"), ("Jornal y destajo", "Jornal y destajo")]
+            actual = (getattr(self.instance, "modalidad", "") or "").strip()
+            if actual and actual not in [o[0] for o in opciones]:
+                opciones.append((actual, actual))  # no se pierde lo que ya escribió
+            self.fields["modalidad"] = forms.ChoiceField(label="¿Cómo cobras?", required=False, choices=opciones,
+                                                         help_text="Jornal: por día de trabajo. Destajo: por prenda.")
         textos = {"descripcion": ({Tipo.MAQUINISTA: "Descripción de tu trabajo", Tipo.TIENDA: "Qué vendes y cómo atiendes"}.get(tipo, "Descripción de tu negocio"), ""),
                   "trabajadores": ("¿Cuántas personas trabajan contigo?", "Ej.: 8"),
                   # Percy 07-12-2026: «muestristas que coloquen en qué tipo de prenda es experto»

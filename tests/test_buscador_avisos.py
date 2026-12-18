@@ -78,7 +78,7 @@ class BuscadorAvisosTest(TestCase):
         self.assertEqual(self.n(tipo="taller", q="polo"), 1)
         self.assertEqual(self.n(tipo="taller", q="vestido ate"), 1)
         h = self.client.get("/avisos/", {"tipo": "taller", "q": "zzzz"}).content.decode()
-        self.assertIn("No encontramos «zzzz» en Busco taller (clientes)", h)
+        self.assertIn("No encontramos «zzzz» en Pedidos de clientes", h)
         self.assertNotIn('class="pedido-portada"', h)
         self.assertNotIn("clientes buscando taller en los", h)
         h = self.client.get("/avisos/", {"tipo": "taller"}).content.decode()

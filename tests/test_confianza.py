@@ -51,7 +51,7 @@ class ConfianzaTests(TestCase):
 
     # ---------- serie ----------
     def test_serie_se_normaliza_y_en_publico_solo_los_ultimos_4(self):
-        m = MaquinaPerfil.objects.create(perfil=self.p, tipo=self.recta, cantidad=2, serie="jk-8821 4a ; JK88214A, zx 1234-99")
+        m = MaquinaPerfil.objects.create(perfil=self.p, tipo=self.recta, cantidad=2, serie="jk-8821 4a ; JK88214A, zx 1234-99", foto="fichas/maquinas/recta.webp")
         self.assertEqual(m.serie, "JK88214A, ZX123499")
         self.assertEqual(m.series_publicas, ["…214A", "…3499"])
         r = self.client.get(self.p.get_absolute_url())
@@ -201,9 +201,10 @@ class EstructuraFichaTests(TestCase):
     def test_taller_vacio_muestra_su_estructura_antes_del_aviso(self):
         avisos_srv.publicar(self.u, tipo=Aviso.Tipo.PERSONAL, titulo="Costureros", detalle="Personal al destajo.", perfil=self.p)
         html = self.client.get(self.p.get_absolute_url()).content.decode()
-        for texto in ("Datos del taller", "Personas que trabajan", "Capacidad", "Pedido mínimo", "Máquinas del taller",
-                      "Aún no registró sus máquinas", "Aún no subió fotos del local, de las máquinas ni de sus trabajos"):
+        for texto in ("Datos del taller", "Personas que trabajan", "Capacidad", "Pedido mínimo",
+                      "Aún no subió fotos del local, de las máquinas ni de sus trabajos"):
             self.assertIn(texto, html)
+        self.assertNotIn("Máquinas del taller", html)
         self.assertIn("Aún no lo registró", html)
         self.assertLess(html.index("Datos del taller"), html.index("Costureros"))  # los datos van antes del aviso
 

@@ -597,7 +597,7 @@ class Perfil(models.Model):
         donde = f" en {self.zona.nombre}" if self.zona else " en Lima"
         if self.tipo == Tipo.TIENDA:
             rubro = next(iter(self.rubros.all()), None)
-            maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
+            maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas_publicas)[:2])
             if rubro and rubro.slug == "maquinas-de-coser" and maquinas:  # council 19-11: que se distingan entre sí
                 return f"Venta de {maquinas}{donde}"
             return f"{rubro.nombre} en {self.zona.nombre if self.zona else 'Lima'}" if rubro else f"Tienda textil{donde}"
@@ -611,7 +611,7 @@ class Perfil(models.Model):
             if (self.especialidad and self.especialidad.slug in ("cortador", "planchador", "bordador")
                     and len(self.oficios) < 2):
                 return f"{self.especialidad.nombre}{donde}"
-            maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas.all())[:2])
+            maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas_publicas)[:2])
             if maquinas:
                 return f"Maquinista de {maquinas}{donde}"
             labores = [oficio.get(n.lower(), n.lower()) for n in self.oficios]
@@ -620,7 +620,7 @@ class Perfil(models.Model):
         if prendas:
             return f"Taller de {prendas}{donde}"
         # sin prendas: las máquinas lo distinguen de los demás «Taller de confección en Ate»
-        maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
+        maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas_publicas)[:2])
         return f"Taller con {maquinas}{donde}" if maquinas else f"Taller de confección{donde}"
 
     @property
@@ -720,6 +720,12 @@ class Perfil(models.Model):
     @property
     def total_maquinas(self):
         return sum(m.cantidad or 1 for m in self.maquinas.all())
+
+    @property
+    def maquinas_publicas(self):
+        """Máquinas cuya existencia puede respaldarse con foto; los oficios del maquinista son habilidades."""
+        maquinas = self.maquinas.all()
+        return maquinas if self.tipo == Tipo.MAQUINISTA else maquinas.exclude(foto="")
 
     @property
     def maquinas_con_foto(self):

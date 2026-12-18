@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load chambatex humanize static %}
 {% block titulo %}{{ perfil.titulo_publico }}{% if perfil.reclamado %} · {{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% endif %}{% endblock %}
 {% block descripcion %}{{ perfil.titulo_publico }}{% if perfil.num_resenas %}: {% if perfil.muy_recomendado %}{{ perfil.promedio_verificado|puntaje }} de 5 en {{ perfil.num_verificadas }} reseñas con trato verificado{% else %}{{ perfil.promedio|puntaje }} de 5 en {{ perfil.num_resenas }} reseñas{% endif %}{% endif %}. {% if perfil.descripcion %}
-{{ perfil.descripcion|truncatechars:140 }}{% else %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas.all %} con {% for m in perfil.maquinas.all|slice:":3" %}{{ m.tipo|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Mira su zona, lo que hace y sus reseñas en {{ sitio.nombre_sitio }}.{% endif %}{% endblock %}
+{{ perfil.descripcion|truncatechars:140 }}{% else %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.maquinas_publicas %} con {% for m in perfil.maquinas_publicas|slice:":3" %}{{ m.tipo|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}. Mira su zona, lo que hace y sus reseñas en {{ sitio.nombre_sitio }}.{% endif %}{% endblock %}
 {% block og_titulo %}{{ perfil.titulo_publico }} · {{ sitio.nombre_sitio }}{% endblock %}
 {% block og_descripcion %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}{% if perfil.prendas.all %} · {% for p in perfil.prendas.all|slice:":3" %}{{ p.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% elif perfil.servicios.all %} · {% for s in perfil.servicios.all|slice:":3" %}{{ s.nombre|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% if perfil.num_resenas %} · {% if perfil.muy_recomendado %}{{ perfil.promedio_verificado|puntaje }} de 5 en {{ perfil.num_verificadas }} reseña{{ perfil.num_verificadas|pluralize }} con trato verificado{% else %}{{ perfil.promedio|puntaje }} de 5 en {{ perfil.num_resenas }} reseña{{ perfil.num_resenas|pluralize }}{% endif %}{% endif %}{% endblock %}
 {% block og_imagen %}{% with f=perfil.fotos.all|first %}{% if f %}{{ request.scheme }}://{{ request.get_host }}{{ f.imagen.url }}{% elif perfil.avatar %}{{ request.scheme }}://{{ request.get_host }}{{ perfil.avatar.url }}{% else %}{{ block.super }}{% endif %}{% endwith %}{% endblock %}
@@ -96,7 +96,7 @@
       {% with ua=perfil.ultimo_anuncio_texto %}{% if not perfil.descripcion and not perfil.reclamado and ua %}<p class="small muted">Lo que dice su anuncio{% if ua.fecha %} del <time datetime="{{ ua.iso }}">{{ ua.fecha_hora }}</time>{% endif %}:</p>
       <blockquote class="anuncio-cita">{{ ua.texto|texto_anuncio }}</blockquote>
       <p class="small muted">Su dueño aún no escribió una descripción; esto sale de su anuncio público. Los números de contacto se ocultan{% if perfil.tiene_whatsapp %}: escríbele con el botón de WhatsApp{% elif perfil.tiene_facebook %}: escríbele con el botón de Messenger{% endif %}.</p>
-      {% else %}<p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no escribió una descripción{% if perfil.prendas.all or perfil.servicios.all or perfil.maquinas.all or perfil.rubros.all %}; lo de abajo sale de sus anuncios públicos{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>{% endif %}{% endwith %}
+      {% else %}<p class="muted">{% if perfil.descripcion %}{{ perfil.descripcion|linebreaksbr }}{% elif not perfil.reclamado %}{{ perfil.get_tipo_display }} en {{ perfil.zona.nombre|default:"Lima" }}. Su dueño aún no escribió una descripción{% if perfil.prendas.all or perfil.servicios.all or perfil.maquinas_publicas or perfil.rubros.all %}; lo de abajo sale de sus anuncios públicos{% endif %}.{% else %}Aún no escribió una descripción.{% endif %}</p>{% endif %}{% endwith %}
     </section>
     {% if perfil.dueno_id %}
     {% include "directorio/_estructura.html" %}
@@ -119,13 +119,13 @@
       </div>
     </section>
     {% endif %}
-    {% if perfil.maquinas.all %}<section class="sect"><h2>{% if perfil.tipo == "maquinista" %}Máquinas que maneja{% elif perfil.tipo == "tienda" %}Máquinas{% else %}Máquinas del {% if perfil.tipo == "taller" %}taller{% else %}local{% endif %}{% endif %}</h2>
-      {% if perfil.dueno_id %}<ul class="maq-ficha" role="list">{% for m in perfil.maquinas.all %}
+    {% if perfil.maquinas_publicas %}<section class="sect"><h2>{% if perfil.tipo == "maquinista" %}Máquinas que maneja{% elif perfil.tipo == "tienda" %}Máquinas{% else %}Máquinas del {% if perfil.tipo == "taller" %}taller{% else %}local{% endif %}{% endif %}</h2>
+      {% if perfil.dueno_id %}<ul class="maq-ficha" role="list">{% for m in perfil.maquinas_publicas %}
         <li class="maq-ficha-item">{% if m.foto %}<img src="{{ m.foto.url }}" alt="{{ m.tipo }}{% if m.marca %} {{ m.marca }}{% endif %}" loading="lazy" decoding="async">{% else %}<span class="maq-ficha-ico" aria-hidden="true"><i class="ph ph-gear"></i></span>{% endif %}
           <span><b>{{ m.tipo }}</b><span class="small muted">{% if m.marca %}{{ m.marca }}{% endif %}{% if m.marca and m.estado %} · {% endif %}{% if m.estado %}{{ m.get_estado_display|lower }}{% endif %}</span>{% if m.series_publicas %}<span class="maq-serie small"><i class="ph ph-tag" aria-hidden="true"></i><span aria-hidden="true">Serie {{ m.series_publicas|join:", " }}</span><span class="sr-only">Serie terminada en {% for s in m.series_publicas %}{{ s|slice:"1:" }}{% if not forloop.last %} y en {% endif %}{% endfor %}</span></span>{% endif %}</span>
           <span class="maq-ficha-n">× {{ m.cantidad }}</span></li>
       {% endfor %}</ul>
-      {% else %}<div class="tags">{% for m in perfil.maquinas.all %}<span class="tag">{{ m.tipo }}</span>{% endfor %}</div>{% endif %}</section>{% endif %}
+      {% else %}<div class="tags">{% for m in perfil.maquinas_publicas %}<span class="tag">{{ m.tipo }}</span>{% endfor %}</div>{% endif %}</section>{% endif %}
     {% endif %}
     {% if perfil.reclamado and perfil.busca_personal.all and perfil.busca_personal_vigente and not perfil.avisos_personal %}<section class="sect" id="t-busca"><h2>{% if perfil.reclamado %}Ahora busca personal{% else %}Busca personal (anuncio reciente){% endif %}</h2>
       <div class="tags">{% for b in perfil.busca_personal.all %}<span class="tag">{{ b }}</span>{% endfor %}</div></section>{% endif %}

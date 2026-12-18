@@ -68,14 +68,14 @@ def _filtrar(qs, clave, valores):
     if clave == "rubro":
         return qs.filter(rubros__slug__in=valores)
     if clave == "maquina":
-        return qs.filter(maquinas__tipo__slug__in=valores)
+        return qs.filter(maquinas__foto__gt="", maquinas__tipo__slug__in=valores)
     if clave == "marca":
         marca_q = Q()
         for marca in valores:
-            marca_q |= Q(maquinas__marca__iexact=marca)
+            marca_q |= Q(maquinas__foto__gt="", maquinas__marca__iexact=marca)
         return qs.filter(marca_q)
     if clave == "estado":
-        return qs.filter(maquinas__estado__in=valores)
+        return qs.filter(maquinas__foto__gt="", maquinas__estado__in=valores)
     if clave == "disp":
         return qs.filter(disponibilidad=valores[0])
     if clave == "min":
@@ -111,7 +111,7 @@ def _texto(qs, q):
     if settings.ES_POSTGRES:
         from django.contrib.postgres.search import SearchQuery, SearchVector
         vector = (SearchVector("nombre", weight="A", config="spanish") + SearchVector("descripcion", weight="B", config="spanish")
-                   + SearchVector("prendas__nombre", "especialidad__nombre", "otros_oficios__nombre", "servicios__nombre", "rubros__nombre", "zona__nombre", "maquinas__tipo__nombre", "maquinas__marca", "maquinas__estado", weight="A", config="spanish"))
+                   + SearchVector("prendas__nombre", "especialidad__nombre", "otros_oficios__nombre", "servicios__nombre", "rubros__nombre", "zona__nombre", weight="A", config="spanish"))
         return qs.annotate(busqueda=vector).filter(Q(busqueda=SearchQuery(q, config="spanish")) | Q(nombre__icontains=q))
     filtro = Q()
     for palabra in q.split()[:6]:
@@ -121,8 +121,8 @@ def _texto(qs, q):
                    | Q(otros_oficios__nombre__icontains=palabra) | Q(otros_oficios__sinonimos__icontains=palabra)
                    | Q(servicios__nombre__icontains=palabra) | Q(servicios__sinonimos__icontains=palabra)
                     | Q(rubros__nombre__icontains=palabra) | Q(rubros__sinonimos__icontains=palabra)
-                    | Q(maquinas__tipo__nombre__icontains=palabra) | Q(maquinas__marca__icontains=palabra)
-                    | Q(maquinas__estado__icontains=palabra))
+                    | (Q(maquinas__foto__gt="") & (Q(maquinas__tipo__nombre__icontains=palabra) | Q(maquinas__marca__icontains=palabra)
+                    | Q(maquinas__estado__icontains=palabra))))
     return qs.filter(filtro)
 
 
@@ -211,16 +211,16 @@ class Busqueda:
                 g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos) for o in opciones]
                 g.opciones.sort(key=lambda o: (not o.activa, o.n == 0))
             elif clave == "maquina":
-                cuentas = dict(qs.values_list("maquinas__tipo__slug").annotate(n=Count("id", distinct=True)))
+                cuentas = dict(qs.filter(maquinas__foto__gt="").values_list("maquinas__tipo__slug").annotate(n=Count("id", distinct=True)))
                 g.opciones = [Opcion(o.slug, o.nombre, cuentas.get(o.slug, 0), o.slug in activos)
                               for o in TipoMaquina.objects.filter(activo=True)]
                 g.opciones.sort(key=lambda o: (not o.activa, o.n == 0))
             elif clave == "marca":
-                cuentas = dict(qs.exclude(maquinas__marca="").values_list("maquinas__marca").annotate(n=Count("id", distinct=True)))
+                cuentas = dict(qs.filter(maquinas__foto__gt="").exclude(maquinas__marca="").values_list("maquinas__marca").annotate(n=Count("id", distinct=True)))
                 g.opciones = [Opcion(m, m, n, m in activos) for m, n in cuentas.items() if m]
                 g.opciones.sort(key=lambda o: (not o.activa, -o.n, o.etiqueta.lower()))
             elif clave == "estado":
-                cuentas = dict(qs.values_list("maquinas__estado").annotate(n=Count("id", distinct=True)))
+                cuentas = dict(qs.filter(maquinas__foto__gt="").values_list("maquinas__estado").annotate(n=Count("id", distinct=True)))
                 g.opciones = [Opcion(v, e, cuentas.get(v, 0), v in activos) for v, e in MaquinaPerfil.Estado.choices]
             elif clave == "min":
                 g.neutro = "Cualquiera"

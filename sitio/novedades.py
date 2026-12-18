@@ -111,8 +111,8 @@ def _nota_cupo(acceso, hay_gratis=False):
     if acceso.motivo == "ficha":
         return "Completa tu ficha para poder escribirles."
     if acceso.restantes:
-        return (f"Te queda{'n' if acceso.restantes != 1 else ''} {acceso.restantes} contacto{'s' if acceso.restantes != 1 else ''} "
-                f"esta semana.{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
+        return (f"{acceso.queda_txt} esta semana (WhatsApp gasta 1; Messenger o comentario, medio)."
+                f"{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
     if hay_gratis:
         return ("Ya usaste tus contactos de esta semana, pero a los marcados «Gratis» sí les puedes escribir. "
                 "Con el plan Ilimitado les escribes a todos hoy.")

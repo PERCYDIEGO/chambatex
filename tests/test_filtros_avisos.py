@@ -60,7 +60,7 @@ class ClientesFiltrosTests(TestCase):
         a = PedidoVisto.objects.create(ref="p1", prendas="polos", cantidad=300, zona=z1, publicado=ahora, enlace="https://fb.com/1")
         b = PedidoVisto.objects.create(ref="p2", prendas="shorts", cantidad=500, zona=z2, publicado=ahora, enlace="https://fb.com/2")
         r = self.client.get("/avisos/", {"tipo": "taller"})
-        self.assertContains(r, "Busco taller (clientes)")
+        self.assertContains(r, "Pedidos de clientes")
         self.assertEqual(r.context["n_resultados"], 2)
         r = self.client.get("/avisos/", {"tipo": "taller", "zona": z1.slug})
         self.assertEqual(r.context["n_resultados"], 1)

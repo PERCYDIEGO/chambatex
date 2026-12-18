@@ -7,7 +7,7 @@
   <span class="den-saludo-ico" aria-hidden="true"><i class="ph-fill ph-hand-waving"></i></span>
   <div class="den-saludo-txt">
     <p class="den-saludo-t" id="saludo-t">¡Hola, <em>{% if r == "taller" or r == "proveedor" or r == "tienda" or r == "marca" %}{{ user.nombre|truncatechars:24 }}{% else %}{{ user.primer_nombre|truncatechars:16 }}{% endif %}</em>!{% if inicio != "inicio" %} <span class="den-saludo-ya">Ya entraste.</span>{% endif %}</p>
-    {% if inicio == "inicio" %}<p class="den-saludo-l">{% if aviso_en_espera %}Qué bueno verte de nuevo.{% elif r == "taller" %}Mira qué clientes buscan quién les confeccione.{% elif r == "proveedor" %}Publica tu servicio y te escriben talleres y marcas.{% elif r == "maquinista" %}Mira qué talleres buscan personal.{% elif r == "tienda" %}Publica lo que vendes y te escriben los compradores.{% elif r == "particular" %}Publica lo que vendes o mira lo que hay en venta.{% else %}Cuenta qué necesitas y los talleres te escriben.{% endif %}</p>{% endif %}
+    {% if inicio == "inicio" %}<p class="den-saludo-l">{% if aviso_en_espera %}Qué bueno verte de nuevo.{% elif r == "taller" %}Mira los pedidos de clientes que buscan quién les confeccione.{% elif r == "proveedor" %}Publica tu servicio y te escriben talleres y marcas.{% elif r == "maquinista" %}Mira qué talleres buscan personal.{% elif r == "tienda" %}Publica lo que vendes y te escriben los compradores.{% elif r == "particular" %}Publica lo que vendes o mira lo que hay en venta.{% else %}Cuenta qué necesitas y los talleres te escriben.{% endif %}</p>{% endif %}
   </div>
   {% if inicio == "inicio" and not aviso_en_espera %}
   <div class="den-saludo-acc">

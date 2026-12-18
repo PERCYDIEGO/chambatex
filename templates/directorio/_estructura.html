@@ -15,9 +15,10 @@
 </section>
 
 {% if perfil.tipo != "tienda" %}
+{% if es_dueno or perfil.tipo == "maquinista" or perfil.maquinas_publicas %}
 <section class="sect" aria-labelledby="t-maquinas">
   <h2 id="t-maquinas">{{ perfil.titulo_maquinas }}</h2>
-  {% with maqs=perfil.maquinas.all %}{% if maqs %}
+  {% with maqs=perfil.maquinas_publicas %}{% if maqs %}
   <ul class="maq-ficha" role="list">{% for m in maqs %}
     <li class="maq-ficha-item">{% if m.foto %}<img src="{{ m.foto.url }}" alt="{{ m.tipo }}{% if m.marca %} {{ m.marca }}{% endif %}" loading="lazy" decoding="async">{% else %}<span class="maq-ficha-ico" aria-hidden="true"><i class="ph ph-gear"></i></span>{% endif %}
       <span><b>{{ m.tipo }}</b><span class="small muted">{% if m.marca %}{{ m.marca }}{% endif %}{% if m.marca and m.estado %} · {% endif %}{% if m.estado %}{{ m.get_estado_display|lower }}{% endif %}{% if not m.foto and perfil.tipo != "maquinista" %}{% if m.marca or m.estado %} · {% endif %}sin foto{% endif %}</span>{% if m.series_publicas %}<span class="maq-serie small"><i class="ph ph-tag" aria-hidden="true"></i><span aria-hidden="true">Serie {{ m.series_publicas|join:", " }}</span><span class="sr-only">Serie terminada en {% for s in m.series_publicas %}{{ s|slice:"1:" }}{% if not forloop.last %} y en {% endif %}{% endfor %}</span></span>{% endif %}</span>
@@ -27,6 +28,7 @@
   <p class="estr-vacio"><i class="ph ph-gear" aria-hidden="true"></i><span>{% if es_dueno %}Aún no registras tus máquinas. <a href="{% url 'directorio:mi_ficha' %}#maquinas">Agregar mis máquinas</a>{% elif perfil.tipo == "maquinista" %}Aún no dice qué máquinas maneja.{% else %}Aún no registró sus máquinas.{% endif %}</span></p>
   {% endif %}{% endwith %}
 </section>
+{% endif %}
 {% endif %}
 
 {% with gal=perfil.galerias_ficha %}

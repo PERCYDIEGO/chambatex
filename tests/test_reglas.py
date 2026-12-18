@@ -456,8 +456,8 @@ class PortadaEInformacionTest(TestCase):
         # Percy 05-12-2026: la portada muestra 4 atajos principales + "También en ChambaTex"
         for texto in ["Busco trabajo", "Busco taller", "Busco máquina", "/proveedores/", "Publicar aviso", "/avisos/?tipo=personal"]:
             self.assertContains(r, texto)
-        # "Busco chamba" ahora es el atajo "Clientes" que lleva a los pedidos
-        self.assertContains(r, "Clientes")
+        # La puerta para talleres se entiende como pedidos publicados por clientes.
+        self.assertContains(r, "Pedidos de clientes")
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):
         from directorio.models import Rubro
@@ -1049,7 +1049,7 @@ class SegmentosImportadosTests(TestCase):
         self.assertEqual((maq.tipo, maq.especialidad.slug, maq.activo), ("maquinista", "remalladora", True))
         self.assertEqual(list(maq.otros_oficios.values_list("slug", flat=True)), ["rectista"])
         self.assertEqual(maq.nombre, "Maquinista de recta y remalle en Ate")
-        self.assertEqual(tienda.nombre, "Venta de remalladora en Lima")
+        self.assertEqual(tienda.nombre, "Máquinas de coser en Lima")  # sin foto no se afirma que tenga la remalladora
 
 
 class MaquinistaFacebookTests(SegmentosImportadosTests):
@@ -1312,7 +1312,7 @@ class CatalogoTiendaTests(TestCase):
         textos = ["Venta de recta jack a2c precio 950 soles", "Venta de recubridora zoje precio 1100 soles",
                   "Venta de cortadora esda precio 750 soles"]
         p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
-                                  dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
+                                  dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": f"anuncios/tienda-{i}.webp", "texto": t} for i, t in enumerate(textos)])
         # Percy 07-12-2026: las ventas ya no salen en /maquinas/ (van a Avisos); cada publicación sigue siendo su item
         from django.http import QueryDict
         from directorio.maquinas import FiltroMaquinas, items_venta
@@ -1336,8 +1336,8 @@ class CatalogoTiendaTests(TestCase):
         dueño = Usuario.objects.create_user("987100901", "Dueño Filtros")
         a = Perfil.objects.create(tipo="taller", nombre="Recta Juki usada", origen="registro", zona=zona, dueno=dueño)
         b = Perfil.objects.create(tipo="taller", nombre="Recubridora Siruba nueva", origen="registro", zona=zona, dueno=dueño)
-        ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
-        ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
+        ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True, foto="fichas/maquinas/recta.webp")
+        ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True, foto="fichas/maquinas/recubridora.webp")
 
         # Percy 27-11-2026: los filtros de máquinas viven en /maquinas/ y miran cada máquina (no la tienda)
         # Las URLs son /maquinas/ver/m{pk}-{hash}/ para MaquinaPerfil
@@ -1352,7 +1352,7 @@ class CatalogoTiendaTests(TestCase):
         self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
         c = Perfil.objects.create(tipo="taller", nombre="Recta auto", origen="registro", zona=zona, dueno=dueño)
-        ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
+        ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True, foto="fichas/maquinas/recta-auto.webp")
         self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
         self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
 

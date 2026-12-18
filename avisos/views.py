@@ -257,7 +257,7 @@ def lista(request):
         # al cambiar de tipo se quitan los filtros del tipo anterior (marca, oficio…): solo se conserva la búsqueda
         url_tipo = "?" + urlencode({k: val for k, val in (("tipo", v), ("q", q)) if val})
         if v == Aviso.Tipo.TALLER:  # Percy 07-12-2026: «Busco taller» son los CLIENTES (marcas que buscan taller)
-            e = "Busco taller (clientes)"  # Percy: «en avisos no veo busco taller»
+            e = "Pedidos de clientes"  # No confundir con «Busco taller», que lleva al directorio.
         tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose, "url": url_tipo})
     # council UX 07-12-2026: en el celular «Busco taller (clientes)» va justo después de «Todos», no fuera de la pantalla
     tipos_lateral.sort(key=lambda t: t["valor"] != Aviso.Tipo.TALLER)
@@ -537,7 +537,10 @@ def planes(request):
                                               and not servicios.prueba_usada_en_dispositivo(request, request.user)))
     return render(request, "avisos/planes.html", {"planes": planes_visibles, "alerta": alertas.alerta_vigente(request.user), "pendiente": pendiente,
                                                    "rechazado": rechazado, "activos": activos, "cupo": cupo,
-                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba()})
+                                                   "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba(),
+                                                   "cupo_pedidos_gratis": servicios.pedidos_gratis_semana(),
+                                                   "cupo_pedidos_paquete": servicios.PEDIDOS_SEMANA_PAQUETE,
+                                                   "fin_regalo_pedidos": servicios.LANZAMIENTO_HASTA if servicios.en_lanzamiento() else None})
 
 
 @login_required

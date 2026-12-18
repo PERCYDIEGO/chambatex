@@ -1,4 +1,4 @@
-"""Tests para verificar el contador de 'Busco taller (clientes)' funciona correctamente."""
+"""Tests para verificar el contador de 'Pedidos de clientes' funciona correctamente."""
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -10,7 +10,7 @@ from directorio.models import Zona
 
 
 class ContadorTalleresTests(TestCase):
-    """Verifica que el contador de 'Busco taller (clientes)' (pedidos contactables) funciona."""
+    """Verifica que el contador de 'Pedidos de clientes' (pedidos contactables) funciona."""
 
     def setUp(self):
         cache.clear()
@@ -18,7 +18,7 @@ class ContadorTalleresTests(TestCase):
         self.hoy = timezone.now()
 
     def test_contador_busco_taller_incluye_solo_pedidos_sin_avisos(self):
-        """El contador de 'Busco taller (clientes)' se refiere a pedidos, no a avisos TALLER.
+        """El contador de 'Pedidos de clientes' se refiere a pedidos, no a avisos TALLER.
 
         Los clientes que buscan talleres se registran como 'pedidos' (PedidoVisto),
         no como avisos con tipo TALLER. El conteo debe reflejar solo los pedidos
@@ -26,7 +26,7 @@ class ContadorTalleresTests(TestCase):
         """
         # Según la documentación, los clientes NO crean avisos de tipo TALLER.
         # En su lugar, sus pedidos se importan como PedidoVisto desde el buscador de Hipertex.
-        # El conteo de "Busco taller (clientes)" es solo los pedidos contactables.
+        # El conteo de "Pedidos de clientes" es solo los pedidos contactables.
 
         # Crear pedidos contactables (simulando lo que importa el importador)
         p1 = PedidoVisto.objects.create(
@@ -70,8 +70,8 @@ class ContadorTalleresTests(TestCase):
         r = self.client.get('/avisos/?tipo=taller')
         self.assertEqual(r.status_code, 200)
 
-        # Verificar que el título dice "Busco taller"
-        self.assertContains(r, "Busco taller (clientes)")
+        # Verificar que la sección se identifica como pedidos que ofrecen los clientes.
+        self.assertContains(r, "Pedidos de clientes")
 
         # Verificar que el contador muestra el número de pedidos
         import re

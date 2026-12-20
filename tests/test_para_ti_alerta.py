@@ -13,7 +13,7 @@ from avisos.models import Aviso, Pago, PedidoVisto, Plan, Suscripcion
 from cuentas.models import Usuario
 from directorio.models import Especialidad, Perfil, Prenda, Zona
 from sitio import novedades, recomendar
-from sitio.models import Configuracion
+from sitio.models import Configuracion, Novedad
 
 
 def _cat(modelo, slug, nombre):
@@ -105,6 +105,17 @@ class FiltroTests(Base):
         self.assertEqual([i["titulo"] for i in s["items"]], ["Busco remalladora", "Se necesita maquinistas con experiencia"])
         self.assertEqual(s["n"], 1)
         self.assertEqual(len(alertas.chambas_de("Remalladora", timezone.now() - timedelta(days=1))), 1)  # lo pagado: solo su oficio
+
+    def test_un_general_nuevo_no_desplaza_una_chamba_del_oficio_ya_vista(self):
+        precisa = self.aviso("Busco remalladora en Comas", self.comas, horas=5)
+        general = self.aviso("Se necesita maquinistas con experiencia", self.comas, horas=1)
+        Novedad.objects.update_or_create(usuario=self.m, defaults={"vistas_en": timezone.now() - timedelta(hours=2)})
+        self.client.force_login(self.m)
+        respuesta = self.client.get("/para-ti/")
+        seccion = respuesta.context["secciones"][0]
+        self.assertEqual([i["obj"].pk for i in seccion["items"]], [precisa.pk, general.pk])
+        self.assertEqual(seccion["n"], 0)
+        self.assertContains(respuesta, "No hay chambas nuevas de tu oficio")
 
     def test_no_repite_el_mismo_aviso(self):
         t = self.taller(1)

@@ -2,7 +2,7 @@
 {% with c=i.card %}<li class="rec">
   <span class="rec-dib" aria-hidden="true">{% include "sitio/_rec_dibujo.html" with clave=c.dibujo %}</span>
   <div class="rec-cuerpo">
-    <h3 class="rec-tit"><a href="{{ i.url }}" aria-describedby="{{ c.id }}-d {{ c.id }}-t">{% if s.clave == "clientes" %}<span class="sr-only">Busca taller para </span>{% endif %}{{ c.titulo }}<span class="sr-only">. {{ c.ver }}</span></a></h3>
+    <h3 class="rec-tit"><a href="{{ i.url }}" aria-describedby="{{ c.id }}-d {{ c.id }}-t">{% if c.prefijo %}<span class="sr-only">{{ c.prefijo }} </span>{% endif %}{{ c.titulo }}<span class="sr-only">. {{ c.ver }}</span></a></h3>
     <div class="rec-info" id="{{ c.id }}-d">
       <p class="rec-meta"><span class="rec-zona">{% if c.zona %}<i class="ph ph-map-pin" aria-hidden="true"></i>{{ c.zona }}{% else %}No dice la zona{% endif %}</span>{% if c.cerca %} <b class="rec-cerca">{{ c.cerca }}</b>{% endif %}</p>
       {% if c.datos %}<ul class="rec-datos">{% for icono, texto in c.datos %}<li><i class="ph {{ icono }}" aria-hidden="true"></i>{{ texto }}</li>{% endfor %}</ul>{% endif %}

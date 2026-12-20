@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from avisos.models import Aviso, PedidoContacto, PedidoVisto
 from cuentas.models import Usuario
-from directorio.models import Especialidad, Perfil, Prenda, Zona
+from directorio.models import Contacto, Especialidad, Perfil, Prenda, Zona
 from sitio import novedades
 from sitio.models import Novedad
 from sitio.tarjetas import VISIBLES, _dibujo, titulo_limpio
@@ -64,6 +64,37 @@ class CardsTests(TestCase):
         self.assertNotContains(r, "abc.webp")
         self.assertNotContains(r, "987654321")
 
+    def test_suma_pedidos_vigentes_de_ambos_origenes_y_respeta_la_prenda(self):
+        grupo = self._pedido(1)
+        cliente = self._usuario("955300004", "cliente")
+        nativo = Aviso.objects.create(pk=grupo.pk, autor=cliente, tipo=Aviso.Tipo.TALLER,
+                                      titulo="Busco taller para una producción", prenda=self.perfil.prendas.first())
+        casaca = Prenda.objects.get_or_create(slug="casacas", defaults={"nombre": "Casacas"})[0]
+        Aviso.objects.create(autor=cliente, tipo=Aviso.Tipo.TALLER, titulo="Solo casacas, no polos", prenda=casaca)
+        Aviso.objects.create(autor=self.u, tipo=Aviso.Tipo.TALLER, titulo="Mi propio pedido de polos")
+        Aviso.objects.create(autor=cliente, tipo=Aviso.Tipo.TALLER, titulo="Pedido vencido de polos",
+                             vence=timezone.now() - timedelta(minutes=5))
+
+        r = self.client.get("/para-ti/")
+        s = r.context["secciones"][0]
+        self.assertEqual(s["n"], 2)
+        self.assertEqual({i["url"] for i in s["items"]}, {f"/avisos/{nativo.pk}/", f"/avisos/pedido/{grupo.pk}/"})
+        self.assertContains(r, "Publicado en ChambaTex")
+        self.assertContains(r, f'id="rec-aviso-{nativo.pk}-d"')
+        self.assertContains(r, f'id="rec-pedido-{grupo.pk}-d"')
+
+    def test_busca_pedidos_nativos_por_texto_y_marca_el_contacto_previo(self):
+        cliente = self._usuario("955300004", "cliente")
+        a = Aviso.objects.create(autor=cliente, tipo=Aviso.Tipo.TALLER, titulo="Busco taller", detalle="Pedido de polos")
+        Contacto.objects.create(usuario=self.u, aviso_id=a.pk)
+
+        r = self.client.get("/para-ti/")
+        s = r.context["secciones"][0]
+        self.assertEqual(s["n"], 0)
+        self.assertEqual([i["url"] for i in s["items"]], [f"/avisos/{a.pk}/"])
+        self.assertContains(r, "Ya le escribiste")
+        self.assertNotContains(r, "Para pedidos de grupos:")
+
     def test_los_llenos_no_se_recomiendan_ni_cuentan(self):
         lleno, libre = self._pedido(1, horas=1), self._pedido(2, horas=5)
         self._llenar(lleno, PedidoVisto.MAX_TALLERES)
@@ -97,7 +128,7 @@ class CardsTests(TestCase):
         self.assertContains(self.client.get("/para-ti/"), 'class="rec"')
         r = self.client.get("/para-ti/")
         self.assertContains(r, 'class="rec"')
-        self.assertContains(r, "No hay chambas nuevas desde tu última visita")
+        self.assertContains(r, "No hay chambas nuevas de tu oficio desde tu última visita")
         self.assertEqual(novedades.contar(m), 0)
 
     def test_primeras_visibles_y_el_resto_plegado(self):

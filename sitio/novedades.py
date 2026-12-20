@@ -156,6 +156,39 @@ def _nota_cupo(acceso, hay_gratis=False):
     return "Ya usaste tus contactos gratis de esta semana. Con el plan Ilimitado les escribes a todos hoy."
 
 
+def _pedidos_publicados(desde, gustos, usuario):
+    from django.db.models import Exists, OuterRef
+
+    from avisos.models import Aviso
+    from directorio.models import Contacto
+
+    from . import recomendar
+
+    avisos = (Aviso.vigentes()
+              .filter(tipo=Aviso.Tipo.TALLER, origen=Aviso.Origen.REGISTRO,
+                      autor__isnull=False, creado__gt=desde)
+              .select_related("prenda", "zona", "perfil__zona"))
+    if usuario:
+        avisos = avisos.exclude(autor=usuario).annotate(mio=Exists(
+            Contacto.objects.filter(usuario=usuario, aviso_id=OuterRef("pk"))))
+
+    prendas = {p.pk for p in gustos.prendas}
+    raices_prenda = _raices(p.nombre for p in gustos.prendas)
+    raices_servicio = _raices(s.nombre for s in gustos.servicios)
+    items = []
+    for a in avisos.order_by("-creado", "-pk")[:200]:
+        texto = f"{a.titulo} {a.detalle}"
+        # La prenda que eligió el cliente tiene prioridad sobre menciones en el texto.
+        coincide_prenda = a.prenda_id in prendas if a.prenda_id else bool(raices_prenda and _coincide(texto, raices_prenda))
+        coincide_servicio = bool(raices_servicio and _coincide(texto, raices_servicio))
+        zona = recomendar.zona_de(a)
+        cerca = recomendar.cercania(zona, gustos.zona)
+        items.append({"titulo": a.titulo, "sub": _sub_zona(cerca, zona), "url": f"/avisos/{a.pk}/",
+                      "cuando": a.creado, "obj": a, "cerca": cerca, "puntos": recomendar.puntos(cerca, False, a.creado),
+                      "coincide": coincide_prenda or coincide_servicio, "mio": getattr(a, "mio", False), "gratis": False})
+    return items
+
+
 def _pedidos_clientes(desde, gustos, usuario=None, con_respaldo=True):
     from django.db.models import Count
 
@@ -170,30 +203,34 @@ def _pedidos_clientes(desde, gustos, usuario=None, con_respaldo=True):
     sin_respuesta = timezone.now() - timedelta(hours=HORAS_SIN_RESPUESTA)
     mios = set(PedidoContacto.objects.filter(usuario=usuario).values_list("pedido_id", flat=True)) if usuario else set()
     # council 14-12-2026: el que ya tiene sus 5 talleres no se recomienda ni suma en la campanita (salvo si ya le escribió)
-    recientes = [p for p in PedidoVisto.contactables().annotate(n_contactos=Count("contactos")).order_by("-publicado")[:300]
-                 if p.n_contactos < PedidoVisto.MAX_TALLERES or p.pk in mios][:200]
+    grupos = (PedidoVisto.contactables().select_related("zona").annotate(n_contactos=Count("contactos"))
+              .order_by("-publicado", "-pk")[:300])
+    recientes = [p for p in grupos if p.n_contactos < PedidoVisto.MAX_TALLERES or p.pk in mios][:200]
     # Percy 14-12-2026: con solo medio cliente de cupo no se recomiendan los de WhatsApp (gastan 1 y se rechazarían)
     if acceso is not None and acceso.medios is not None and acceso.medios < 2 and acceso.motivo != "cupo":
         recientes = [p for p in recientes if p.peso_cupo <= acceso.medios or p.pk in mios]
 
-    def item(p, nuevo):
+    def item(p):
         cerca = recomendar.cercania(p.zona, mia)
         cant = f"{p.cantidad} prendas · " if p.cantidad else ""
         return {"titulo": f"Busca taller para {p.prendas}", "sub": f"{cant}{_sub_zona(cerca, p.zona)}", "cuando": p.publicado,
-                "url": f"/avisos/pedido/{p.pk}/", "nuevo": nuevo,
+                "url": f"/avisos/pedido/{p.pk}/", "pedido_de_grupo": True,
+                "coincide": bool(raices and _coincide(p.prendas, raices)),
                 "puntos": recomendar.puntos(cerca, False, p.publicado) + (0.5 if p.cantidad else 0),
                 # para la card (sitio/tarjetas.py)
                 "obj": p, "cerca": cerca, "mio": p.pk in mios,
                 "gratis": con_cupo and not p.n_contactos and p.publicado <= sin_respuesta}
 
-    # 1. Pedidos nuevos de sus prendas
-    suyos = [p for p in recientes if _coincide(p.prendas, raices)] if raices else []
-    items = [item(p, True) for p in suyos if p.publicado > desde and p.pk not in mios]
+    semana = timezone.now() - timedelta(days=DIAS_MAX)
+    publicados = _pedidos_publicados(semana if con_respaldo else max(semana, desde), gustos, usuario)
+    recientes = [item(p) for p in recientes] + publicados
+    suyos = [i for i in recientes if i["coincide"]]
+    items = [{**i, "nuevo": True} for i in suyos if i["cuando"] > desde and not i["mio"]]
     # 2. Respaldo para que la página no quede vacía: primero los de sus prendas que ya vio; si no hay, los recientes.
     respaldo = con_respaldo and not items
     de_lo_suyo = respaldo and bool(suyos)
     if respaldo:
-        items = [item(p, False) for p in suyos or recientes]
+        items = [{**i, "nuevo": False} for i in suyos or recientes]
     items = recomendar.ordenar(items)
     items = recomendar.lo_mejor(items) if suyos else items[:EJEMPLOS]
     items = sorted(items, key=lambda i: i["mio"])  # a quien ya le escribió, al final
@@ -207,8 +244,11 @@ def _pedidos_clientes(desde, gustos, usuario=None, con_respaldo=True):
             nota = "Ahora no hay pedidos de lo que haces. Estos son los más recientes de otras prendas."
         else:
             nota = "Marca qué prendas haces y te mostramos solo esos pedidos. Por ahora, 3 ejemplos."
-    if items:  # council: el cupo se dice siempre, también junto a la nota de «no hay nuevos»
-        nota = f"{nota} {_nota_cupo(acceso, any(i['gratis'] for i in items))}".strip()
+    visibles = items[:MAX_ITEMS]
+    if any(i.get("pedido_de_grupo") for i in visibles):  # el cupo especial es solo para pedidos de grupos
+        cupo = _nota_cupo(acceso, any(i["gratis"] for i in visibles))
+        if cupo:
+            nota = f"{nota} Para pedidos de grupos: {cupo}".strip()
     return _seccion("clientes", f"Clientes que buscan taller{' de ' + de_que if de_que else ''}", "ph-t-shirt", items,
                     "/avisos/?tipo=taller", "Ver todos los pedidos",
                     "Aún no hay pedidos que puedas atender. Te avisamos apenas llegue uno.",
@@ -267,16 +307,17 @@ def _chambas(desde, gustos, usuario=None, con_respaldo=True):
         items = chambas_para(mis, d, zona, raices, usuario, generales=True)
         return recomendar.lo_mejor(items) if mis else _ejemplos(items)
     items = buscar(desde)
-    respaldo = con_respaldo and not items
-    if respaldo:  # ya vio todo: antes la segunda visita salía vacía. No cuentan para la campanita.
+    # Los avisos nuevos sin oficio no deben desbancar una chamba compatible que sigue vigente.
+    respaldo = con_respaldo and (not items or (bool(mis) and all(i.get("general") for i in items)))
+    if respaldo:
         semana = timezone.now() - timedelta(days=DIAS_MAX)
-        items = [{**i, "nuevo": False} for i in buscar(semana)]
+        items = [{**i, "nuevo": False} for i in (buscar(semana) if desde > semana else items)]
     oficio = ", ".join(o.lower() for o in gustos.oficios)
     nota = ""
     if items and not mis:
         nota = "Marca tu oficio y te mostramos solo lo tuyo. Por ahora, 3 ejemplos."
     elif items and respaldo:
-        nota = "No hay chambas nuevas desde tu última visita. Estas son las de la semana."
+        nota = "No hay chambas nuevas de tu oficio desde tu última visita. Estas son las de la semana."
     return _seccion("chambas", f"Talleres que buscan {oficio or 'personal'}", "ph-hand-waving", items,
                     "/avisos/?tipo=personal", "Ver todas las chambas",
                     "Aún no hay chambas nuevas de tu oficio. Te avisamos apenas salga una.", nota=nota, con_filtro=bool(mis)) | {"mis": mis}

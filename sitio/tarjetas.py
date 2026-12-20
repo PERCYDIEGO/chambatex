@@ -64,7 +64,8 @@ def _card_pedido(item):
     else:
         datos.append(("ph-users-three", "Nadie de ChambaTex le escribió aún"))
     return {"titulo": f"{p.cantidad:,} {prendas}" if p.cantidad else prendas[:1].upper() + prendas[1:],
-            "dibujo": _dibujo("clientes", prendas), "datos": datos, "regalo": regalo, "zona": p.zona.nombre if p.zona_id else ""}
+            "dibujo": _dibujo("clientes", prendas), "datos": datos, "regalo": regalo,
+            "zona": p.zona.nombre if p.zona_id else "", "prefijo": "Busca taller para"}
 
 
 def _card_aviso(clave, a, nombres_oficio, mis_oficios):
@@ -105,12 +106,17 @@ def vestir(secciones, perfil=None):
             from directorio.models import Especialidad
             nombres, mis = dict(Especialidad.objects.values_list("slug", "nombre")), s["mis"] if "mis" in s else recomendar.oficios_de_perfil(perfil)
         for i in s["items"]:
-            card = _card_pedido(i) if clave == "clientes" else _card_aviso(clave, i["obj"], nombres, mis)
+            de_grupo = i.get("pedido_de_grupo")
+            card = _card_pedido(i) if de_grupo else _card_aviso(clave, i["obj"], nombres, mis)
+            if clave == "clientes" and not de_grupo:
+                card["datos"].append(("ph-storefront", "Publicado en ChambaTex"))
+                if i["mio"]:
+                    card["datos"].append(("ph-check-circle", "Ya le escribiste"))
             if i.get("general"):  # busca gente sin decir el oficio: que lo pregunte antes de ir
                 card["datos"] = [*card["datos"][:1], ("ph-wrench", i.get("falta") or "No dice qué oficio")]
             elif i.get("ofrece"):
                 card["datos"] = [*card["datos"][:1], ("ph-wrench", "Ofrece: " + ", ".join(i["ofrece"][:2]).lower())]
             i["card"] = {**card, "cerca": {2: "Tu zona", 1: "Cerca de ti"}.get(i.get("cerca"), ""), "ver": _VER[clave],
-                         "id": f"rec-{i['obj'].pk}"}
+                         "id": f"rec-{'pedido' if de_grupo else 'aviso'}-{i['obj'].pk}"}
         s["primeras"], s["resto"] = s["items"][:VISIBLES], s["items"][VISIBLES:]
     return secciones

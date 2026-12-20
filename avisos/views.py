@@ -261,20 +261,34 @@ def lista(request):
         tipos_lateral.append({"valor": v, "etiqueta": e, "conteo": n, "icono": icono, "desglose": desglose, "url": url_tipo})
     # council UX 07-12-2026: en el celular «Busco taller (clientes)» va justo después de «Todos», no fuera de la pantalla
     tipos_lateral.sort(key=lambda t: t["valor"] != Aviso.Tipo.TALLER)
+    venta_maquinas = tipo == Aviso.Tipo.VENTA and request.GET.get("categoria") == "maquina"
+    # La categoría base tiene su propia página canónica; la búsqueda y las combinaciones siguen fuera del índice.
+    sin_filtros_adicionales = all(
+        k in {"tipo", "categoria", "b"} or k.startswith("utm_") for k in request.GET
+    )
+    no_indexar = bool(filtros_chips) or bool(q) or bool(request.GET.get("mios"))
+    if (venta_maquinas and sin_filtros_adicionales and pagina.paginator.count
+            and request.GET.getlist("categoria") == ["maquina"] and request.GET.getlist("tipo") == ["venta"]):
+        no_indexar = False
+    if q and (pagina.paginator.count or ids_pedidos):
+        request.paso_producto = "busqueda_util"
     return render(request, "avisos/lista.html", {**pedidos, "pagina": pagina, "tipos": Aviso.Tipo.choices, "tipo": tipo, "cupo": cupo,
                                                  "tipos_lateral": tipos_lateral, "total_vigentes": sum(conteo_tipos.values()) - pedidos_contactables,  # council 07-12-2026: «Todos» = lo que lista
                                                   "ordenes": ORDENES_AVISOS, "orden": orden, "q": q,
                                                   "filtros_grupos": filtros_grupos, "filtros_chips": filtros_chips,
                                                   "n_resultados": pagina.paginator.count + len(ids_pedidos or []),
+                                                  "venta_maquinas": venta_maquinas,
                                                   "filtros_titulo": " · ".join(c["texto"].split(": ", 1)[1] for c in filtros_chips),
                                                   "url_todos": "?" + urlencode({"q": q}) if q else "?",
                                                   "tipo_nombre": next((t["etiqueta"] for t in tipos_lateral if t["valor"] == tipo), ""),
                                                   "explicar": request.GET.get("b") == "1" and not request.GET.get("mios"),
                                                   "sugerencia": buscador.sugerir(q) if q and not (pagina.paginator.count or ids_pedidos) else "",
                                                   # council 07-12-2026: limpiar filtros conserva tipo y búsqueda
-                                                  "url_limpiar": "?" + urlencode({k: val for k, val in (("tipo", tipo), ("q", q)) if val}),
+                                                  "url_limpiar": "?" + urlencode({k: val for k, val in (
+                                                      ("tipo", tipo), ("categoria", "maquina" if venta_maquinas else ""), ("q", q)
+                                                  ) if val}),
                                                   # URLs con filtros no se indexan (evita texto ajeno en Google)
-                                                  **({"indexable": False} if filtros_chips else {}),
+                                                  **({"indexable": False} if no_indexar else {}),
                                                   "oferta": _oferta(request) if request.GET.get("mios") else None})
 
 
@@ -543,6 +557,7 @@ def planes(request):
                                                    "dias_prueba": dias if puede_probar else 0, "plan_prueba": servicios.plan_prueba(),
                                                    "alerta_pronto": alerta_pronto,
                                                    "cupo_pedidos_gratis": servicios.pedidos_gratis_semana(),
+                                                   "cupo_pedidos_normal": servicios.PEDIDOS_GRATIS_SEMANA,
                                                    "cupo_pedidos_paquete": servicios.PEDIDOS_SEMANA_PAQUETE,
                                                    "fin_regalo_pedidos": servicios.LANZAMIENTO_HASTA if servicios.en_lanzamiento() else None})
 
@@ -574,6 +589,7 @@ def pagar(request, codigo):
             except forms.ValidationError as e:
                 form.add_error("captura", e)
             else:
+                request.paso_producto = "pago_enviado"
                 return redirect("avisos:pago_recibido", pk=pago.pk)
     return render(request, "avisos/pagar.html", {"plan": plan, "form": form, "es_alerta": es_alerta, "alerta": alerta})
 

@@ -1876,6 +1876,9 @@ class ActualizarLeadsTests(TestCase):
 
     def setUp(self):
         from django.conf import settings
+        fuentes = patch("sitio.management.commands.actualizacion.FUENTES_LEADS", [])
+        fuentes.start()
+        self.addCleanup(fuentes.stop)
         self.url = f"/{settings.ADMIN_RUTA}/actualizar-leads/"
         self.admin = Usuario.objects.create_superuser("999000111", password="clave-larga-segura-123")
         self.client.force_login(self.admin)

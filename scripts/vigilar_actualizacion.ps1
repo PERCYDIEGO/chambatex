@@ -33,9 +33,13 @@ if (-not (Test-Path $nube)) { Anotar "Sin .env.nube: no hay a dónde subir"; exi
 Set-Location $raiz
 
 $id = $null
-Con-Nube { $script:id = (& $py manage.py actualizacion turno 2>&1 | Select-Object -Last 1); $script:codigo = $LASTEXITCODE }
+Con-Nube {
+    $salidaTurno = & $py manage.py actualizacion turno 2>&1
+    $script:codigo = $LASTEXITCODE
+    $script:id = $salidaTurno | Where-Object { "$_" -match '^\d+$' } | Select-Object -Last 1
+}
 if ($codigo -eq 3) { exit 0 }            # no toca: solo se marcó el latido
-if ($codigo -ne 0 -or -not ("$id" -match '^\d+$')) { Anotar "ERROR turno | $id"; exit 1 }
+if ($codigo -ne 0 -or -not ("$id" -match '^\d+$')) { Anotar "ERROR turno | codigo $codigo; sin ID valido"; exit 1 }
 
 Anotar "Actualización #${id}: empieza"
 $env:CHAMBATEX_ACTUALIZACION_ID = $id
@@ -49,7 +53,7 @@ Con-Nube {
 $antes = if (Test-Path $logSync) { (Get-Content $logSync -Encoding UTF8).Count } else { 0 }
 $estado = "error"
 try {
-    $proc = Start-Process powershell.exe -PassThru -NoNewWindow -ArgumentList @(
+    $proc = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList @(
         "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$(Join-Path $PSScriptRoot 'sincronizar_hipertex.ps1')`"")
     # 25-11-2026: sin leer Handle antes de esperar, PowerShell 5.1 deja ExitCode vacío y TODA corrida
     # quedaba «Con error» (nunca 100 %) aunque terminara bien. Probado: sin Handle → vacío; con Handle → 0.
@@ -65,10 +69,22 @@ try {
 }
 finally {
     $tmp = Join-Path $env:TEMP "chambatex_actualizacion_$id.txt"
-    if (Test-Path $logSync) { Get-Content $logSync -Encoding UTF8 | Select-Object -Skip $antes | Set-Content -Path $tmp -Encoding utf8 } else { "" | Set-Content $tmp }
+    $lineasVuelta = @(if (Test-Path $logSync) { Get-Content $logSync -Encoding UTF8 | Select-Object -Skip $antes })
+    if (-not ($lineasVuelta -match ' OK nube \|')) { $estado = "error" }
+    $lineasVuelta -join "`n" | Set-Content -LiteralPath $tmp -Encoding UTF8
     $res = ""
     foreach ($intento in 1..3) {   # un corte de red no debe dejar la fila «Actualizando…»
-        Con-Nube { $script:res = (& $py manage.py actualizacion terminar --id $id --estado $estado --archivo $tmp 2>&1 | Select-Object -Last 1); $script:codTerm = $LASTEXITCODE }
+        Con-Nube {
+            $salidaTermino = & $py manage.py actualizacion terminar --id $id --estado $estado --archivo $tmp --resultado 2>&1
+            $script:codTerm = $LASTEXITCODE
+            $confirmacion = $salidaTermino | Where-Object { "$_" -match '^ESTADO\|(ok|error)$' } | Select-Object -Last 1
+            if ($script:codTerm -eq 0 -and $confirmacion) {
+                $script:estado = "$confirmacion".Split('|')[1]
+                $script:res = $salidaTermino | Where-Object { $_ -is [string] -and $_ -notlike 'ESTADO|*' } | Select-Object -Last 1
+            } elseif ($script:codTerm -eq 0) {
+                $script:codTerm = 1
+            }
+        }
         if ($codTerm -eq 0) { break }
         Start-Sleep -Seconds 30
     }
@@ -77,3 +93,4 @@ finally {
     if ($codTerm -eq 0) { Anotar "Actualización #${id}: $estado | $res" }
     else { Anotar "Actualización #${id}: terminó ($estado) pero NO se pudo anotar en la web | $res" }
 }
+if ($codTerm -ne 0 -or $estado -ne "ok") { exit 1 }

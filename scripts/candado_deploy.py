@@ -22,8 +22,9 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-CANDADO = RAIZ / ".agentes" / "deploy.lock"
-REGISTRO = RAIZ / ".agentes" / "deploys.log"
+COORDINACION = Path(os.environ.get("CHAMBATEX_COORDINACION") or RAIZ / ".agentes")
+CANDADO = COORDINACION / "deploy.lock"
+REGISTRO = COORDINACION / "deploys.log"
 VENCE_MIN = 30
 
 # Rutas que no se suben a producción o no afectan al sitio: no bloquean el deploy.

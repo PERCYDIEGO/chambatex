@@ -15,8 +15,8 @@
     <h2>{{ p.nombre }}</h2>
     <div class="price">{{ p.precio|soles }} <small>{{ p.periodo }}</small></div>
     <ul>{% for b in p.lista_beneficios %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>{{ b }}</li>{% endfor %}
-      {% if p.codigo == "gratis" %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>Cupo semanal equivalente a {{ cupo_pedidos_gratis }} contacto{{ cupo_pedidos_gratis|pluralize }} por WhatsApp en pedidos captados de grupos; Messenger o comentario usa medio cupo.{% if fin_regalo_pedidos %} Por lanzamiento equivale a {{ cupo_pedidos_gratis }} contactos hasta el {{ fin_regalo_pedidos|date:"j/n/Y" }}; después, 1.{% endif %}</li>
-      {% elif p.codigo == "20-avisos" %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>Cupo semanal equivalente a {{ cupo_pedidos_paquete }} contactos por WhatsApp para pedidos captados de grupos; Messenger o comentario usa medio cupo.</li>
+      {% if p.codigo == "gratis" %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>{{ cupo_pedidos_gratis }} contacto{{ cupo_pedidos_gratis|pluralize }} por WhatsApp cada 7 días en pedidos de grupos. Messenger o comentario usa medio cupo.{% if fin_regalo_pedidos %} Cupo de lanzamiento hasta el {{ fin_regalo_pedidos|date:"j/n/Y" }}. Después, {{ cupo_pedidos_normal }} cada 7 días.{% endif %}</li>
+      {% elif p.codigo == "20-avisos" %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>{{ cupo_pedidos_paquete }} contactos por WhatsApp cada 7 días en pedidos de grupos. Messenger o comentario usa medio cupo.</li>
       {% elif p.codigo == "ilimitado" %}<li><i class="ph ph-check-circle" aria-hidden="true"></i>El plan Ilimitado pagado no tiene tope semanal para contactar pedidos de clientes captados en grupos.</li>{% endif %}
     </ul>
     {% if p.gratis %}
@@ -41,5 +41,6 @@
   <details><summary>¿Las reseñas se pueden comprar o borrar?</summary><p class="muted">No. Los planes dan visibilidad, no cambian la calificación. Solo se quitan reseñas falsas o con insultos, después de revisarlas.</p></details>
   <details><summary>¿Necesito ficha?</summary><p class="muted">No para publicar un pedido: clientes y marcas publican sin ficha. La ficha es para talleres, personal, servicios y tiendas; la prueba gratis de {{ dias_prueba }} días es solo para fichas.</p></details>
   <details><summary>¿Qué pasa cuando se acaba el plan?</summary><p class="muted">Tus avisos siguen visibles hasta su fecha y vuelves al plan gratis.</p></details>
+  <details><summary>¿Cuándo recupero cupo para contactar?</summary><p class="muted">Cada contacto deja de contar 7 días después de que lo usaste. Los pedidos marcados «Gratis» no consumen cupo.</p></details>
 </section>
 {% endblock %}

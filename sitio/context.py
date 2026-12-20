@@ -19,8 +19,9 @@ def _versiones():
             except OSError:
                 pass
         return m.hexdigest()[:8]
-    # Claude 09-12-2026: denim.css también va con ?v=css; sin él, los cambios de denim no llegaban a quien ya tenía el viejo
-    return {"css": h("css/chambatex.css", "css/denim.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
+    return {"css": h("css/chambatex.css"), "denim": h("css/denim.css"),
+            "js": h("js/chambatex.js"), "cuenta_css": h("css/cuenta_cta.css"),
+            "fuentes_css": h("vendor/fuentes/fuentes.css"),
             "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/phosphor.css"),
             "font_iconos": h("vendor/phosphor/Phosphor.woff2"),
             "qr": h(RUTA_QR_REPO)}
@@ -44,13 +45,14 @@ def leads_actualizados():
         return None
     if not fin:
         return None
-    loc = tz.localtime(fin) if tz.is_aware(fin) else fin
+    loc = tz.localtime(fin if tz.is_aware(fin) else tz.make_aware(fin))
     h = loc.hour % 12 or 12
     ampm = "a. m." if loc.hour < 12 else "p. m."
     dias = (tz.localdate() - loc.date()).days
     meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
     dia = "hoy" if dias == 0 else "ayer" if dias == 1 else f"el {loc.day} {meses[loc.month - 1]}"
-    return {"fin": fin, "txt": f"{dia} a {'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {ampm}",
+    retrasados = (tz.localtime() - loc).total_seconds() >= 24 * 3600
+    return {"fin": fin, "retrasados": retrasados, "txt": f"{dia} a {'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {ampm}",
             "corto": f"{dia.removeprefix('el ')} {h}:{loc.minute:02d} {ampm}"}
 
 

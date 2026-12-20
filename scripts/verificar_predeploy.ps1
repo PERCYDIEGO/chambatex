@@ -10,14 +10,15 @@
 param(
     [switch]$Aplicar,
     [switch]$Desplegar,
-    [switch]$IncluirSinCommit
+    [switch]$IncluirSinCommit,
+    [string]$RutaNube
 )
 
 $ErrorActionPreference = "Continue"
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $raiz
 $py = Join-Path $raiz ".venv\Scripts\python.exe"
-$nube = Join-Path $raiz ".env.nube"
+$nube = if ($RutaNube) { $RutaNube } else { Join-Path $raiz ".env.nube" }
 $sufijo = Get-Date -Format "yyyyMMddHHmmss"
 $respaldos = Join-Path $env:TEMP "chambatex_predeploy_$sufijo"
 New-Item -ItemType Directory -Path $respaldos -Force | Out-Null
@@ -143,6 +144,7 @@ function DesplegarConCandado([string]$agente) {
     }
     if ((Candado @("revisar", $copia)) -ne 0) { Fallar "La copia cambia el logo o los iconos." }
     $proyectoVercel = Join-Path $raiz ".vercel\project.json"
+    if (-not (Test-Path -LiteralPath $proyectoVercel)) { Fallar "Falta el enlace al proyecto Vercel de ChambaTex." }
     if (Test-Path -LiteralPath $proyectoVercel) {
         $destinoProyecto = Join-Path $copia ".vercel\project.json"
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destinoProyecto) | Out-Null

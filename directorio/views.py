@@ -67,6 +67,8 @@ def explorar(request, ruta="talleres"):
         return corte(request, titulo=TITULOS[tipo], total=len(lista) if productos else b.contar(),
                      por_pagina=POR_PAGINA, que=TITULOS[tipo].lower())
     pagina = Paginator(lista if productos else b.resultados(), POR_PAGINA).get_page(request.GET.get("pagina"))
+    if b.q and pagina.paginator.count:
+        request.paso_producto = "busqueda_util"
     if productos:
         pagina.object_list = armar_productos(pagina.object_list)
     else:

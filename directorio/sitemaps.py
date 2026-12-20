@@ -33,8 +33,12 @@ class PaginasSitemap(Sitemap):
     changefreq = "daily"
 
     def items(self):
+        from avisos.models import Aviso
+
         listados = [r for r, t in (("talleres", Tipo.TALLER), ("maquinistas", Tipo.MAQUINISTA), ("proveedores", Tipo.PROVEEDOR), ("tiendas", Tipo.TIENDA))
                     if Perfil.objects.registrados().filter(tipo=t).exists()]
+        if Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria="maquina").exists():
+            listados.append("maquinas-en-venta")
         return ["/"] + listados + ["guia:precios", "guia:guias", "guia:zonas", "avisos:lista", "comunidad:lista", "avisos:planes", "terminos", "cursos:lista"] + self._cursos()
 
     @staticmethod
@@ -49,6 +53,8 @@ class PaginasSitemap(Sitemap):
             return "/"
         if item == "terminos":
             return reverse("terminos")
+        if item == "maquinas-en-venta":
+            return reverse("avisos:lista") + "?tipo=venta&categoria=maquina"
         if ":" in item:
             return reverse(item)
         return reverse("directorio:explorar", args=[item])

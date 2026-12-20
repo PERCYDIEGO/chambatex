@@ -724,8 +724,8 @@ class Perfil(models.Model):
     @property
     def maquinas_publicas(self):
         """Máquinas cuya existencia puede respaldarse con foto; los oficios del maquinista son habilidades."""
-        maquinas = self.maquinas.all()
-        return maquinas if self.tipo == Tipo.MAQUINISTA else maquinas.exclude(foto="")
+        maquinas = list(self.maquinas.all())
+        return maquinas if self.tipo == Tipo.MAQUINISTA else [m for m in maquinas if m.foto]
 
     @property
     def maquinas_con_foto(self):

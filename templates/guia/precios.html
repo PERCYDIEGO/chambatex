@@ -33,7 +33,7 @@
           </div>
           <div class="precio-der">
             <b class="precio-rango">{{ p.desde|soles }} – {{ p.hasta|soles }}</b>
-            {% if p.origen == "demo" %}<span class="small muted">Ejemplo</span>{% else %}<span class="small muted">Act. {{ p.actualizado|date:"M Y" }}</span>{% endif %}
+            {% if p.origen == "demo" %}<span class="small muted">Ejemplo</span>{% else %}<span class="small muted">{{ p.get_origen_display }} · {{ p.actualizado|date:"j M Y" }}</span>{% endif %}
           </div>
         </li>
         {% endfor %}

@@ -22,6 +22,7 @@ from avisos.models import Aviso
 from directorio.management.commands import importar_hipertex
 from directorio.management.commands.importar_hipertex import ref_privada
 from directorio.models import Perfil, Tipo, Zona
+from sitio.management.commands import actualizacion
 from sitio.models import Actualizacion
 
 SCRIPTS = Path(settings.BASE_DIR) / "scripts"
@@ -63,6 +64,56 @@ class FichasAlDiaTests(SimpleTestCase):
         self.assertEqual(pooler, self._clave("db.abc.supabase.co", "postgres", "-c statement_timeout=0"))
         self.assertNotEqual(pooler, self._clave("aws-1-x.pooler.supabase.com", "postgres.abc", "-c search_path=dev"))
         self.assertNotEqual(pooler, self._clave("aws-1-x.pooler.supabase.com", "postgres.otra"))
+
+
+class HuellaCargaTests(TestCase):
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.fuente = Path(temporal.name) / "avisos.jsonl"
+        self.fuente.write_text("un aviso\n", encoding="utf-8")
+        self.huella = Path(temporal.name) / "huella.json"
+        self.registro = Path(temporal.name) / "vuelta.log"
+        for parche in (
+            patch.object(actualizacion, "FUENTES_LEADS", [self.fuente]),
+            patch.object(actualizacion, "HUELLA", self.huella),
+            patch.object(actualizacion, "avisar_telegram"),
+        ):
+            parche.start()
+            self.addCleanup(parche.stop)
+
+    def turno(self):
+        salida = io.StringIO()
+        with self.assertRaises(SystemExit) as estado:
+            call_command("actualizacion", "turno", "--cada-horas", "0", stdout=salida)
+        return estado.exception.code, salida.getvalue().strip()
+
+    def terminar(self, pk, resultado, linea):
+        self.registro.write_text(f"2026-12-19 22:30 {linea}\n", encoding="utf-8")
+        salida = io.StringIO()
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("actualizacion", "terminar", "--id", pk, "--estado", resultado,
+                         "--archivo", str(self.registro), "--resultado", stdout=salida)
+        return salida.getvalue()
+
+    def test_una_subida_omitida_deja_pendiente_el_mismo_lote(self):
+        codigo, pk = self.turno()
+        self.assertEqual(codigo, 0)
+        self.assertIn("ESTADO|error", self.terminar(pk, "ok", "NUBE OMITIDA | falta migración"))
+        self.assertFalse(self.huella.exists())
+        codigo, segundo = self.turno()
+        self.assertEqual(codigo, 0)
+        self.assertNotEqual(segundo, pk)
+        self.assertIn("ESTADO|ok", self.terminar(segundo, "ok", "OK nube | carga completa"))
+        self.assertEqual(self.turno()[0], actualizacion.NADA)
+
+    def test_solo_confirma_las_fuentes_que_vio_al_empezar(self):
+        original = actualizacion.huella_leads()
+        _, pk = self.turno()
+        self.fuente.write_text("un aviso y otro nuevo\n", encoding="utf-8")
+        self.terminar(pk, "ok", "OK nube | carga completa")
+        self.assertEqual(actualizacion.leer_huella(self.huella), original)
+        self.assertEqual(self.turno()[0], 0)
 
 
 class ImportadoresRapidosTests(TestCase):

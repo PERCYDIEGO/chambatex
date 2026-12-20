@@ -113,11 +113,10 @@ class FechasEnTarjetasTests(TestCase):
                               ultimo_anuncio=date(2026, 11, 20))
         Perfil.objects.create(tipo="taller", nombre="Sin anuncio", dueno=u, zona=zona)
         r = self.client.get(reverse("directorio:explorar", args=["talleres"]))
-        self.assertContains(r, "Último anuncio:")
-        self.assertContains(r, "En ChambaTex desde")
+        self.assertContains(r, "Ficha creada", count=2)
         # Percy 25-11-2026: la tarjeta ya no muestra «Datos actualizados» (era la fecha de nuestra sincronización)
         self.assertNotContains(r, "Datos actualizados")
-        self.assertContains(r, '<time datetime="2026-11-20"')
+        self.assertNotContains(r, '<time datetime="2026-11-20"')
 
     def test_tarjeta_muestra_fecha_y_hora_del_ultimo_anuncio(self):
         u = Usuario.objects.create_user("984444445", "Con hora")

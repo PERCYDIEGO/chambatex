@@ -612,7 +612,6 @@
   var dialog = document.getElementById("tour-chambatex");
   if (!dialog || !window.HTMLDialogElement) return;
   var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var CLAVE = "chambatex-onboarding-v1";
   var CLAVE_ACTIVO = "chambatex-onboarding-activo";
   var PENDIENTE = "chambatex-onboarding-pendiente";
   var JOURNEY = {cuenta:"cuenta", buscar:"buscar", chamba:"buscar", taller:"buscar", servicio:"buscar",
@@ -672,13 +671,9 @@
   };
   var ruta = null, paso = 0, ultimo = null, activo = true, journey = "", cerro = false;
 
-  function leido() { try { return localStorage.getItem(CLAVE) === "1"; } catch (e) { return false; } }
   function marcado(j) { try { return localStorage.getItem("chambatex-onboarding-" + j + "-v1") === "1"; } catch (e) { return false; } }
   function marcar() {
     try {
-      // Claude 01-12-2026: quien salta o termina cualquier guía ya vio la bienvenida: no se le vuelve a abrir sola en
-      // la portada (antes solo se marcaba esa guía y al volver a «/» se abría otra vez)
-      localStorage.setItem(CLAVE, "1");
       if (journey) localStorage.setItem("chambatex-onboarding-" + journey + "-v1", "1");
     } catch (e) {}
   }
@@ -951,7 +946,8 @@
   });
   dialog.addEventListener("close", function () {
     if (!cerro) { avisar("cerrar"); marcar(); } else cerro = false;
-    var volver = ultimo && ultimo !== document.body && document.contains(ultimo) ? ultimo : document.getElementById("contenido");
+    var volver = ultimo && ultimo !== document.body && ultimo.getClientRects().length ? ultimo :
+      (document.querySelector(".top-actions [data-ayuda-abrir]") || document.getElementById("contenido"));
     if (volver) volver.focus();
     ultimo = null;
     document.body.setAttribute("data-onboarding-journey", "");
@@ -983,8 +979,7 @@
   window.addEventListener("resize", recolocar);
   window.addEventListener("scroll", function () { if (dialog.open && ruta) recolocar(); }, { passive: true });
 
-  // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
-  // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
+  // La portada queda disponible en la primera visita. La guía se abre a pedido o al continuar un paso iniciado.
   try { activo = localStorage.getItem(CLAVE_ACTIVO) !== "0"; } catch (e) { activo = true; }
   pintarToggle();
   var pedido = (window.location.search.match(/[?&]tour=(cuenta|buscar|chamba|taller|servicio|publicar|ficha|verificar)(?:&|$)/) || [])[1];
@@ -996,9 +991,6 @@
     var pendiente = null;
     try { pendiente = localStorage.getItem(PENDIENTE); localStorage.removeItem(PENDIENTE); } catch (e) {}
     if (pendiente === "ficha" && !marcado("ficha")) { ultimo = document.getElementById("contenido"); iniciar("ficha"); }
-  } else if (activo && !leido() && window.location.pathname === "/" && !document.querySelector("[data-saludo]")) {
-    ultimo = document.activeElement;
-    abrir();
   }
 })();
 

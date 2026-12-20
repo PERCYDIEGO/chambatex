@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.cache import cache
+from django.db.models import Count
 from django.utils import timezone
 
 from directorio.vistas import ROBOTS
@@ -119,7 +120,7 @@ class ContarVisitantes:
             "con_cuenta": bool(usuario and usuario.is_authenticated),
             "equipo": es_staff or bool(request.COOKIES.get(COOKIE_EQUIPO)),
             "pagina": request.path[:120],
-            "campana": re.sub(r"[^a-z_]", "", (request.GET.get("utm_campaign") or "").lower())[:30],
+            "campana": re.sub(r"[^a-z0-9_-]", "", (request.GET.get("utm_campaign") or "").lower())[:30],
         })
 
 
@@ -147,9 +148,26 @@ def paso_de(request, response) -> str:
     return ""
 
 
+def paso_producto(request, response):
+    paso = getattr(request, "paso_producto", "")
+    if paso == "busqueda_util" and debe_contar(request, response):
+        return paso
+    if paso == "pago_enviado" and request.method == "POST" and response.status_code == 302:
+        return paso
+    if request.path.startswith("/contactar/") and request.method == "POST" and response.status_code == 302:
+        destino = urlparse(response.get("Location", ""))
+        if destino.scheme == "https" and destino.hostname and destino.hostname != request.get_host().split(":")[0]:
+            return "contacto"
+    if debe_contar(request, response) and re.fullmatch(
+        r"/(?:talleres|maquinistas|proveedores|tiendas|avisos|avisos/pedido|maquinas/ver)/[-\w]+/", request.path
+    ) and not request.path.startswith(("/avisos/planes/", "/avisos/nuevo/")):
+        return "detalle"
+    return ""
+
+
 def _anotar_paso(request, response, es_staff):
-    paso = paso_de(request, response)
-    if not paso:
+    pasos = {paso_de(request, response), paso_producto(request, response)} - {""}
+    if not pasos:
         return
     agente = request.META.get("HTTP_USER_AGENT", "")
     if not agente or ROBOTS.search(agente) or NO_PERSONAS.search(agente):
@@ -157,12 +175,12 @@ def _anotar_paso(request, response, es_staff):
     hoy = timezone.localdate()
     ip = ip_real(request)
     huella = _hash(hoy, ip, agente)
-    if not cache.add(f"emb:{hoy}:{huella}:{paso}", 1, 26 * 3600):
-        return
     from sitio.models import PasoEmbudo
 
-    PasoEmbudo.objects.get_or_create(fecha=hoy, huella=huella, paso=paso, defaults={
-        "red": _hash(hoy, ip), "equipo": es_staff or bool(request.COOKIES.get(COOKIE_EQUIPO))})
+    for paso in pasos:
+        if cache.add(f"emb:{hoy}:{huella}:{paso}", 1, 26 * 3600):
+            PasoEmbudo.objects.get_or_create(fecha=hoy, huella=huella, paso=paso, defaults={
+                "red": _hash(hoy, ip), "equipo": es_staff or bool(request.COOKIES.get(COOKIE_EQUIPO))})
 
 
 ContarVisitantes.anotar_paso = staticmethod(_anotar_paso)
@@ -176,7 +194,8 @@ def embudo_del_dia(fecha=None, redes_equipo=None) -> list[tuple[str, str, int]]:
         redes_equipo = set(VisitanteDia.objects.filter(fecha=fecha, equipo=True).values_list("red", flat=True))
         redes_equipo |= set(PasoEmbudo.objects.filter(fecha=fecha, equipo=True).values_list("red", flat=True))
     reales = PasoEmbudo.objects.filter(fecha=fecha, equipo=False).exclude(red__in=redes_equipo)
-    return [(clave, etiqueta, reales.filter(paso=clave).count()) for clave, etiqueta in PasoEmbudo.PASOS]
+    por_paso = dict(reales.values_list("paso").annotate(total=Count("paso")))
+    return [(clave, etiqueta, por_paso.get(clave, 0)) for clave, etiqueta in PasoEmbudo.PASOS]
 
 
 def resumen_del_dia(fecha=None) -> dict:

@@ -335,7 +335,15 @@ def buscar(request):
         return redirect("directorio:explorar", ruta="talleres")
     # Percy 13-12-2026: «busco personal» / «busco chamba» aquí abrían Talleres con 0 resultados; ahora, sus avisos
     from avisos import buscador
+    from directorio.maquinas import Consulta, FiltroMaquinas, items_venta, plano
+
     tipo_dicho, resto = buscador.interpretar(q)
+    consulta = Consulta(resto or q)
+    if tipo_dicho == "compra" and (consulta.tipos or consulta.marca or re.search(r"\bmaquinas?\b", plano(resto))):
+        destino = {"tipo": "venta", "categoria": "maquina", "b": "1"}
+        if resto and plano(resto) not in {"maquina", "maquinas", "maquina de coser", "maquinas de coser"}:
+            destino["q"] = resto
+        return redirect(f"{reverse('avisos:lista')}?{urlencode(destino)}")
     if tipo_dicho in ("personal", "trabajo", "compra", "venta") and not buscador.nombra_persona(q):
         destino = {"tipo": tipo_dicho, **({"q": resto} if resto else {}), "b": "1"}
         return redirect(f"{reverse('avisos:lista')}?{urlencode(destino)}")
@@ -351,10 +359,7 @@ def buscar(request):
         if limpio:
             return redirect(f"/{RUTA_TIPO[Tipo.TALLER]}/?{get.urlencode()}")
     get["q"] = q
-    conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
     # Percy 27-11-2026: las máquinas tienen su sección; «juki» o «recta automática» llevan a /maquinas/
-    from directorio.maquinas import FiltroMaquinas, items_venta
-    from directorio.maquinas import Consulta, plano
     c = Consulta(q)
     p = plano(q)
     # Claude 28-11-2026: «remalladora» u «overlock» es una máquina (antes llevaba a Personal). Va a Personal solo si
@@ -383,15 +388,15 @@ def buscar(request):
             and not _nombra_servicio_o_prenda(p)):
         # Percy 29-11-2026 «corrige todo»: aunque aún haya pocas tiendas, «telas» no debe abrir máquinas en venta
         return redirect(f"/{RUTA_TIPO[Tipo.TIENDA]}/?{get.urlencode()}")
+    conteos = [(Busqueda(t, get).contar(), -i, RUTA_TIPO[t]) for i, t in enumerate(Tipo)]
     # Claude 09-12-2026 (council arquitectura): las ~480 máquinas en venta ganaban siempre por número a los talleres
     # («polos», «gamarra», «busco taller» → máquinas). Solo compiten si el texto nombra una máquina o repuesto.
     if not persona and re.search(r"\b(maquinas?|repuestos?)\b", p):
         conteos.append((len(FiltroMaquinas(get, items_venta("maquina")).resultados), -99, "maquinas"))
     mejor = max(conteos)
-    servicio = _servicio_nombrado(p)
-    if servicio and not persona and (not mejor[0] or mejor[2] == "maquinas"):
+    if servicio_dicho and not persona and (not mejor[0] or mejor[2] == "maquinas"):
         # «ojales y botones»: nombra un servicio; antes ganaban las máquinas porque algún anuncio decía «botones»
-        return redirect(reverse("directorio:explorar", args=["proveedores"]) + f"?servicio={servicio.slug}")
+        return redirect(reverse("directorio:explorar", args=["proveedores"]) + f"?servicio={servicio_dicho.slug}")
     if not mejor[0] and buscador.sugerir(q):  # error de tipeo: Avisos pregunta «¿Quisiste decir…?»
         return redirect(f"{reverse('avisos:lista')}?{urlencode({'q': q})}")
     ruta = mejor[2] if mejor[0] else _seccion_por_palabra(q)

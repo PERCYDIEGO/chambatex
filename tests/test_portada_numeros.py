@@ -111,5 +111,5 @@ class UbicacionObligatoriaTest(TestCase):
         MaquinaPerfil.objects.create(perfil=p, tipo=t1, estado="usada")
         MaquinaPerfil.objects.create(perfil=p, tipo=t2, estado="usada", foto=foto)
         por_tipo = {i.tipos[0]: i.destacado for i in items_talleres() if i.perfil.pk == p.pk}
-        self.assertEqual(por_tipo.get(t1.slug), False)
+        self.assertNotIn(t1.slug, por_tipo)
         self.assertEqual(por_tipo.get(t2.slug), True)

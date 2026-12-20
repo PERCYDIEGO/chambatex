@@ -42,6 +42,14 @@ class Configuracion(models.Model):
     dias_prueba = models.PositiveSmallIntegerField("días de prueba gratis", default=7, db_default=7,
                                                    help_text="Prueba del plan completo al completar la ficha (foto o descripción). 0 = sin prueba")
     correo_contacto = models.EmailField(blank=True)
+    tiktok_usuario = models.CharField("Usuario de TikTok", max_length=50, blank=True,
+                                      help_text="@usuario de la cuenta Chambatex en TikTok")
+    tiktok_enlace = models.URLField("Enlace de TikTok", blank=True,
+                                    help_text="Link al perfil de TikTok (www.tiktok.com/@usuario)")
+    tiktok_council = models.CharField("Consejo de diseño", max_length=100, blank=True,
+                                     help_text="Referencia al consejo UX/UI o council que aprobó el diseño")
+    tiktok_descripcion = models.CharField("Descripción para TikTok", max_length=200, blank=True,
+                                         default="Talleres, maquinistas, servicios y textiles. Conectamos taller y cliente.")
     responsable_nombre = models.CharField("Nombre o razón social del responsable", max_length=120, blank=True)
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
@@ -297,7 +305,9 @@ class PasoEmbudo(models.Model):
 
     PASOS = [("contenido", "Vio talleres o avisos"), ("pidio_cuenta", "Le pidió cuenta (entrar)"),
              ("registro", "Abrió «Crear cuenta»"), ("paso2", "Creó su cuenta (paso 2: qué hace)"),
-             ("paso3", "Llegó al paso 3 (lo básico)"), ("termino", "Terminó el paso 3")]
+             ("paso3", "Llegó al paso 3 (lo básico)"), ("termino", "Terminó el paso 3"),
+             ("busqueda_util", "Vio resultados de búsqueda"), ("detalle", "Abrió una ficha o un aviso"),
+             ("contacto", "Abrió un canal de contacto"), ("pago_enviado", "Envió un comprobante")]
 
     fecha = models.DateField(db_index=True)
     huella = models.CharField(max_length=24)

@@ -11,7 +11,7 @@ class ConfiguracionAdmin(admin.ModelAdmin):
         ("Cobros por Yape / Plin", {"fields": ["yape_numero", "plin_numero", "pago_titular", "yape_qr", "horario_activacion", "horas_activacion", "dias_prueba"]}),
         ("Atención", {"fields": ["whatsapp_soporte", "whatsapp_alertas"]}),
         ("Responsable legal", {"fields": ["responsable_nombre", "responsable_ruc", "responsable_domicilio", "responsable_correo"]}),
-        ("TikTok", {"fields": ["tiktok_usuario", "tiktok_enlace", "tiktok_council", "tiktok_descripcion"]}),
+        ("Redes sociales", {"fields": ["facebook_enlace", "tiktok_usuario", "tiktok_enlace", "tiktok_council", "tiktok_descripcion"]}),
     ]
 
     def has_add_permission(self, request):

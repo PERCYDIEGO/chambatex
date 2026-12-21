@@ -151,6 +151,13 @@ def _numeros(lineas):
     return cajas
 
 
+def _velada(im):
+    """Fondo con el velo claro que Facebook pone detrás de una ventana: casi nada oscuro (medido en 12 capturas reales
+    del 21-12-2026: con velo, el 5 % más oscuro queda en 185 o más; en fotos normales, 103 o menos)."""
+    tonos = im.convert("L").histogram()
+    return sum(tonos[:170]) < im.width * im.height * 0.05
+
+
 def limpiar(ruta, lineas) -> Image.Image | None:
     """La foto lista para publicar (recortada y con números difuminados) o None si no queda aviso que mostrar."""
     with Image.open(ruta) as im:
@@ -196,6 +203,8 @@ def limpiar(ruta, lineas) -> Image.Image | None:
     if der:
         x_col = min(_caja_linea(l)[0] for l in lineas if _caja_linea(l)[0] > ancho * 0.45)
         derecha = max(int(ancho * 0.4), x_col - 44)  # incluye la foto de perfil de quien comenta
+        if _velada(im.crop((0, 0, derecha, alto))):
+            return None  # el post quedó gris y tapado por la ventana de comentarios: no hay foto que mostrar
     # 3) números de celular difuminados (antes de recortar, con las coordenadas originales)
     for x0, y0, x1, y1 in _numeros(lineas):
         caja = (max(0, x0 - 4), max(0, y0 - 4), min(ancho, x1 + 4), min(alto, y1 + 4))

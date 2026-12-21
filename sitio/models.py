@@ -46,7 +46,9 @@ class Configuracion(models.Model):
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
     responsable_correo = models.EmailField("Correo del responsable", blank=True)
-    # TikTok account configuration (Percy 01-12-2026)
+    # Redes sociales oficiales del sitio.
+    facebook_enlace = models.URLField("Enlace de Facebook", max_length=200, blank=True, default="", db_default="",
+                                      help_text="Enlace a la página oficial de Facebook.")
     tiktok_usuario = models.CharField("Usuario de TikTok", max_length=50, blank=True,
                                       help_text="@usuario de la cuenta Chambatex en TikTok")
     tiktok_enlace = models.URLField("Enlace de TikTok", max_length=200, blank=True,

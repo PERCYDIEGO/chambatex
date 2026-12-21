@@ -121,11 +121,15 @@
     <a href="{% url 'datos' %}">Mis datos</a>
     <button class="btn-link" type="button" data-onboarding-replay="elegir">Guías rápidas</button>
     {% include "includes/wa_atencion.html" with numero=sitio.whatsapp_soporte etiqueta="Atención:" clase="wa-atencion-footer" %}
-    {% if sitio.tiktok_enlace %}
-    <a class="social-tiktok" href="{{ sitio.tiktok_enlace }}" target="_blank" rel="noopener noreferrer" aria-label="Síguenos en TikTok">
-      {% include "includes/icono_tiktok.svg" %}
-      <span class="sr-only">TikTok</span>
-    </a>
+    {% if sitio.facebook_enlace or sitio.tiktok_enlace %}
+    <span class="redes-pie">
+      {% if sitio.facebook_enlace %}
+      <a href="{{ sitio.facebook_enlace }}" target="_blank" rel="noopener noreferrer" aria-label="ChambaTex en Facebook">{% include "includes/icono_facebook.svg" %}Facebook</a>
+      {% endif %}
+      {% if sitio.tiktok_enlace %}
+      <a href="{{ sitio.tiktok_enlace }}" target="_blank" rel="noopener noreferrer" aria-label="ChambaTex en TikTok">{% include "includes/icono_tiktok.svg" %}TikTok</a>
+      {% endif %}
+    </span>
     {% endif %}
   </div>
 </footer>

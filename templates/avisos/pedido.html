@@ -30,7 +30,7 @@
     <h2>A cada cliente, hasta {{ max_talleres }} talleres</h2>
     {% if es_visitante %}<p class="small">Entra gratis con tu celular para escribirle.</p>
     {% elif acceso.restantes is None %}<p class="small">Con tu plan le escribes a todos los clientes.</p>
-    {% elif acceso.restantes %}<p class="small">Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} cliente{{ acceso.restantes|pluralize }} esta semana.</p>
+    {% elif acceso.restantes %}<p class="small">{{ acceso.queda_txt }} esta semana. WhatsApp gasta 1 cliente; Messenger o comentario, medio.</p>
     {% else %}<p class="small">Ya usaste tus clientes de esta semana.</p>{% endif %}
     <a class="btn btn-block" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Ver planes</a>
     <a class="btn btn-ghost btn-block" href="/avisos/?tipo=taller">Ver más clientes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>

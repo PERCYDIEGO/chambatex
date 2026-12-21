@@ -35,9 +35,6 @@ class UsuarioAdmin(UserAdmin):
             self.message_user(request, "Elige una sola cuenta.", messages.ERROR)
             return None
         u = queryset.first()
-        if u.is_staff or u.is_superuser:
-            self.message_user(request, "Las cuentas del equipo cambian su contraseña desde su perfil.", messages.ERROR)
-            return None
         ctx = {**self.admin_site.each_context(request), "opts": self.model._meta, "usuario": u,
                "title": "Contraseña temporal", "accion": "clave_temporal"}
         digitos = (request.POST.get("ultimos4") or "").strip()

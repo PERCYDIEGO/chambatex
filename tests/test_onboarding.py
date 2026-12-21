@@ -185,7 +185,7 @@ class OnboardingDestinosTests(__import__("django.test").test.TestCase):
         for cel, rol in (("955000181", "cliente"), ("955000182", "taller"), ("955000183", "personal"), ("955000186", "servicio")):
             self.client.logout()
             self._usuario(cel)
-            r = self.client.post("/cuenta/bienvenida/", {"nombre": "Ana", "rol": rol})
+            r = self.client.post("/cuenta/bienvenida/", {"nombre": f"Ana {cel}", "rol": rol})  # nombres únicos
             self.assertEqual(r["Location"], "/cuenta/empecemos/", rol)
 
     def test_pasar_a_cliente_y_volver_a_taller_recupera_la_misma_ficha(self):

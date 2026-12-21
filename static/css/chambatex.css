@@ -240,6 +240,9 @@ i.ph,i[class^="ph-"]{line-height:1}
 .wa-atencion-footer{color:var(--text-2)}
 .wa-atencion-footer .ico-wa{fill:var(--wa)}
 .wa-atencion-inline:hover,.wa-atencion-footer:hover{color:var(--wa)}
+.social-tiktok{display:inline-flex;align-items:center;gap:6px;min-height:44px;vertical-align:middle;color:var(--tiktok, #000);font-weight:600;text-decoration:none}
+.social-tiktok:hover{color:var(--tiktok, #000);text-decoration:underline}
+.social-tiktok .ico-svg{width:20px;height:20px;fill:currentColor}
 .hide-sm{display:none} @media(min-width:1000px){.hide-sm{display:inline-flex}}
 .only-sm{display:inline-flex} @media(min-width:1000px){.only-sm{display:none}}
 
@@ -985,9 +988,9 @@ body.teclado .bottom{display:none}
 
 /* ═══ Rediseño 18-11-2026 (Percy: «no llama la atención, no es intuitiva, todo estático; avatar en cada perfil;
    foto, enlace y WhatsApp de los anuncios») ═══ */
-:root{--wa-fg:#FFFFFF;--wa-soft:#E2F4EC;--wa-soft-fg:#0B5A3D;--vivo:#1E9E5A;--hero-a:#EEF0FA;--hero-b:#FBF1DE;--hero-img:none}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wa-fg:#0B1F14;--wa-soft:#163325;--wa-soft-fg:#8BE0B0;--vivo:#4ADE80;--hero-a:#1A1F36;--hero-b:#2A2416;--hero-img:none}}
-:root[data-theme="dark"]{--wa-fg:#0B1F14;--wa-soft:#163325;--wa-soft-fg:#8BE0B0;--vivo:#4ADE80;--hero-a:#1A1F36;--hero-b:#2A2416;--hero-img:none}
+:root{--wa-fg:#FFFFFF;--wa-soft:#E2F4EC;--wa-soft-fg:#0B5A3D;--vivo:#1E9E5A;--hero-a:#EEF0FA;--hero-b:#FBF1DE;--hero-img:none;--tiktok:#000000}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--wa-fg:#0B1F14;--wa-soft:#163325;--wa-soft-fg:#8BE0B0;--vivo:#4ADE80;--hero-a:#1A1F36;--hero-b:#2A2416;--hero-img:none;--tiktok:#FFFFFF}}
+:root[data-theme="dark"]{--wa-fg:#0B1F14;--wa-soft:#163325;--wa-soft-fg:#8BE0B0;--vivo:#4ADE80;--hero-a:#1A1F36;--hero-b:#2A2416;--hero-img:none;--tiktok:#FFFFFF}
 
 /* punto «en vivo» */
 .punto-vivo{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--vivo);flex:none;position:relative;vertical-align:middle}
@@ -3062,3 +3065,11 @@ body{font-size:17px;line-height:1.55}
 .alerta-atajo{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;border-radius:var(--r-lg);background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:600;text-decoration:none}
 .alerta-atajo span{flex:1}.alerta-atajo i{font-size:20px;flex:none}
 @media(min-width:900px){.alerta-atajo{display:none}}
+
+/* Percy 14-12-2026: el administrador se nota: logo de ChambaTex + «Admin» (menú de cuenta y avatar de sus fichas) */
+.av-admin{position:absolute;left:-4px;bottom:-4px;width:calc(var(--s,48px) * .42);height:calc(var(--s,48px) * .42);min-width:20px;min-height:20px;border-radius:7px;box-shadow:0 0 0 2px var(--surface,#fff);display:grid;place-items:center;overflow:hidden}
+.av-admin svg{width:100%;height:100%;display:block}
+.av-sm .av-admin{display:none}
+.admin-sello{display:inline-grid;place-items:center;width:24px;height:24px;flex:none}
+.admin-sello svg{width:100%;height:100%;display:block}
+.admin-chip{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border-radius:999px;background:var(--accent,#2b3a8f);color:var(--accent-fg,#fff);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}

@@ -8,6 +8,20 @@ from sitio.politica import POLITICA_VERSION
 from .models import Usuario, normalizar_celular
 
 
+def nombre_en_uso(nombre, excluir_pk=None):
+    """Percy 14-12-2026: no puede haber dos cuentas con el mismo nombre (sin distinguir mayúsculas ni espacios de más)."""
+    nombre = " ".join((nombre or "").split())
+    if not nombre:
+        return False
+    qs = Usuario.objects.filter(nombre__iexact=nombre)
+    if excluir_pk:
+        qs = qs.exclude(pk=excluir_pk)
+    return qs.exists()
+
+
+MENSAJE_NOMBRE_EN_USO = "Ese nombre ya lo usa otra cuenta. Agrega tu apellido o el distrito para que te distingan."
+
+
 class CelularForm(forms.Form):
     celular = forms.CharField(label="Celular", max_length=15, widget=forms.TextInput(
         attrs={"inputmode": "tel", "autocomplete": "tel", "placeholder": "9XX XXX XXX"}))
@@ -55,7 +69,8 @@ class BienvenidaForm(forms.Form):
                             widget=forms.RadioSelect,
                             error_messages={"required": "Elige qué haces, así armamos tu ficha y te mostramos los avisos que te sirven."})
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, usuario=None, **kwargs):
+        self.usuario = usuario
         inicial = (kwargs.get("initial") or {}).get("rol")
         if inicial in ROL_A_QUE_HACES:
             kwargs["initial"] = {**kwargs["initial"], "rol": ROL_A_QUE_HACES[inicial]}
@@ -83,6 +98,8 @@ class BienvenidaForm(forms.Form):
         nombre = " ".join(self.cleaned_data["nombre"].split())
         if nombre.lower().startswith("usuario "):  # «Usuario 123» es el nombre provisional (aviso «Cuéntanos quién eres»)
             raise forms.ValidationError("Escribe tu nombre o el de tu taller, como te conocen.")
+        if nombre_en_uso(nombre, getattr(self.usuario, "pk", None)):
+            raise forms.ValidationError(MENSAJE_NOMBRE_EN_USO)
         return nombre
 
 
@@ -340,8 +357,14 @@ class NombreForm(forms.Form):
                              widget=forms.TextInput(attrs={"autocomplete": "name"}),
                              error_messages={"required": "Escribe tu nombre.", "min_length": "Escribe al menos 2 letras."})
 
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.usuario = usuario
+
     def clean_nombre(self):
         nombre = " ".join(self.cleaned_data["nombre"].split())
         if nombre.lower().startswith("usuario "):
             raise forms.ValidationError("Escribe tu nombre real, como te conocen en el rubro.")
+        if nombre_en_uso(nombre, getattr(self.usuario, "pk", None)):
+            raise forms.ValidationError(MENSAJE_NOMBRE_EN_USO)
         return nombre

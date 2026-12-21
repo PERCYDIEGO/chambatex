@@ -343,6 +343,24 @@ class PedidoVisto(models.Model):
                 .select_related("zona"))
 
     @classmethod
+    def ocultar_repetidos(cls, horas=24):
+        """Percy 14-12-2026 (pedidos 571 y 573): el mismo cliente publicó lo mismo en dos grupos y salía dos veces.
+        Queda el primero; los demás (mismo contacto, prendas y cantidad, dentro de `horas`) se ocultan. Solo los que
+        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó."""
+        vistos, repetidos = {}, []
+        for p in cls.recientes().order_by("publicado", "pk"):
+            autor = p.whatsapp or p.facebook
+            if not autor:
+                continue
+            clave = (autor, p.prendas, p.cantidad)
+            primero = vistos.get(clave)
+            if primero is not None and p.publicado - primero < timedelta(hours=horas):
+                repetidos.append(p.pk)
+            else:
+                vistos[clave] = p.publicado
+        return cls.objects.filter(pk__in=repetidos, contactos__isnull=True).update(oculto=True)
+
+    @classmethod
     def contactables(cls):
         """Pedidos recientes con WhatsApp, enlace o Facebook Messenger disponible."""
         return cls.recientes().exclude(whatsapp="", enlace="", facebook="")
@@ -355,6 +373,11 @@ class PedidoVisto(models.Model):
     def tiene_facebook(self):
         from directorio.models import PERFIL_FB
         return bool(PERFIL_FB.match(self.facebook or ""))
+
+    @property
+    def peso_cupo(self):
+        """Medios de cupo que cuesta escribirle: WhatsApp 2 (=1 cliente); solo Messenger o comentario 1 (=½)."""
+        return 2 if self.whatsapp else 1
 
     def texto_contacto(self):
         """Mismo mensaje para WhatsApp, Messenger y comentario (sin «te encontré en ChambaTex»: no publicó aquí)."""
@@ -388,6 +411,9 @@ class PedidoContacto(models.Model):
     creado = models.DateTimeField(default=timezone.now)
     gratis_sin_respuesta = models.BooleanField(default=False, db_default=False,
                                                help_text="Le escribió gratis porque nadie le había escrito en 48 h (no gasta su cupo)")
+    # Percy 14-12-2026: WhatsApp pesa 1 y Messenger o comentario ½ (en medios: 2 y 1). Los de antes quedan en 1.
+    peso = models.PositiveSmallIntegerField(default=2, db_default=2,
+                                            help_text="Medios de cupo que gastó: 2 = WhatsApp (1), 1 = Messenger o comentario (½)")
 
     class Meta:
         verbose_name = "contacto a un pedido"

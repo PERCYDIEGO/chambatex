@@ -3,6 +3,8 @@ import mimetypes
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import login
 from django.core.cache import cache
@@ -190,3 +192,187 @@ def privado(request, ruta):
         r["Content-Type"] = mimetypes.guess_type(ruta)[0] or "application/octet-stream"
         return r
     return FileResponse(almacen.open(ruta, "rb"))
+
+
+def _contar_por_estado():
+    from avisos.models import Aviso
+    from django.db.models import Count
+    return dict(
+        Aviso.objects.values("estado")
+        .annotate(n=Count("pk"))
+        .values_list("estado", "n")
+    )
+
+
+def _contar_por_red():
+    from avisos.models import Aviso
+    from django.db.models import Count
+    return dict(
+        Aviso.objects.values("origen")
+        .annotate(n=Count("pk"))
+        .values_list("origen", "n")
+    )
+
+
+@require_GET
+def pipeline_status(request):
+    """Estado unificado del pipeline: leads, sincronización, visitas."""
+    from avisos.models import Aviso
+    from directorio.models import Perfil, Zona
+    from django.contrib.auth import get_user_model
+    from django.db.models import Count, Q
+    from datetime import datetime, timedelta
+    from sitio.models import VisitanteDia, PasoEmbudo
+    import json
+
+    hoy = datetime.now().date()
+
+    # Leads totals
+    total_avisos = Aviso.objects.count()
+
+    # Por estado
+    por_estado = dict(
+        Aviso.objects.values("estado")
+        .annotate(total=Count("pk"))
+        .values_list("estado", "total")
+    )
+
+    # Por red (usando campo origen en Aviso)
+    por_red = dict(
+        Aviso.objects.values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+
+    # Leads nuevos hoy (importados)
+    nuevos_hoy = Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO, creado=hoy).count()
+
+    # Leads por origen importado (Facebook/WhatsApp/TikTok)
+    por_origen_importado = dict(
+        Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO)
+        .values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+
+    # Visitas hoy
+    vistas_hoy = VisitanteDia.objects.filter(fecha=hoy).count()
+
+    # Por origen de visita
+    por_origen_visita = dict(
+        VisitanteDia.objects.filter(fecha=hoy)
+        .values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+
+    # Embudo hoy
+    embudo_hoy = dict(
+        PasoEmbudo.objects.filter(fecha=hoy, equipo=False)
+        .values("paso")
+        .annotate(total=Count("pk"))
+        .values_list("paso", "total")
+    )
+
+    # Última sincronización (usamos el log del bot)
+    # TODO: leer actualmente del log o tabla de estado
+    ultima_sincronizacion = "hace 5 min"  # placeholder
+
+    data = {
+        "status": "ok",
+        "fecha": hoy.isoformat(),
+        "leads": {
+            "total": total_avisos,
+            "importados_hoy": nuevos_hoy,
+            "por_estado": por_estado,
+            "por_red": por_red,
+            "por_origen_importado": por_origen_importado,
+        },
+        "visitas": {
+            "hoy": vistas_hoy,
+            "por_origen": por_origen_visita,
+            "embudo": embudo_hoy,
+        },
+        "ultima_sincronizacion": ultima_sincronizacion,
+        "siguiente_sincronizacion": "en 5 min",
+    }
+    return JsonResponse(data)
+
+
+@staff_member_required
+def panel_leads(request):
+    """Panel unificado de leads: visualiza, filtra y gestiona leads del sistema."""
+    from avisos.models import Aviso
+    from directorio.models import Perfil, Zona
+    from django.contrib.auth import get_user_model
+    from django.db.models import Count, Q
+    from datetime import datetime, timedelta
+    from sitio.models import VisitanteDia, PasoEmbudo
+    import json
+
+    hoy = datetime.now().date()
+
+    # Datos para el panel (mismo logic que la API)
+    total_avisos = Aviso.objects.count()
+    por_estado = dict(
+        Aviso.objects.values("estado")
+        .annotate(total=Count("pk"))
+        .values_list("estado", "total")
+    )
+    por_red = dict(
+        Aviso.objects.values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+    nuevos_hoy = Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO, creado=hoy).count()
+    por_origen_importado = dict(
+        Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO)
+        .values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+    vistas_hoy = VisitanteDia.objects.filter(fecha=hoy).count()
+    por_origen_visita = dict(
+        VisitanteDia.objects.filter(fecha=hoy)
+        .values("origen")
+        .annotate(total=Count("pk"))
+        .values_list("origen", "total")
+    )
+    embudo_hoy = dict(
+        PasoEmbudo.objects.filter(fecha=hoy, equipo=False)
+        .values("paso")
+        .annotate(total=Count("pk"))
+        .values_list("paso", "total")
+    )
+
+    # Datos para la API de leads
+    leads_data = []
+    for aviso in Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO)[:100]:  # Limit for API
+        imagen = aviso.foto or lead.imagen if hasattr(lead, 'imagen') else ''
+        lead_data = {
+            'id': aviso.id,
+            'red': aviso.origen,
+            'nombre': aviso.titulo or '',
+            'tipo': aviso.tipo or '',
+            'texto': aviso.titulo or '',
+            'contacto': aviso.contacto or '',
+            'estado': aviso.estado,
+            'imagen': aviso.foto or '',
+            'fecha': aviso.creado.strftime('%Y-%m-%d') if aviso.creado else '',
+        }
+        leads_data.append(lead_data)
+    
+    contexto = {
+        "total_avisos": total_avisos,
+        "por_estado": por_estado,
+        "por_red": por_red,
+        "nuevos_hoy": nuevos_hoy,
+        "por_origen_importado": por_origen_importado,
+        "vistas_hoy": vistas_hoy,
+        "por_origen_visita": por_origen_visita,
+        "embudo_hoy": embudo_hoy,
+        "ultima_sincronizacion": "hace 5 min",
+        "siguiente_sincronizacion": "en 5 min",
+        "leads_data": leads_data,
+    }
+    return render(request, "panel_leads.html", contexto)

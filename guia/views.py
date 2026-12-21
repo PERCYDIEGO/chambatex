@@ -72,6 +72,19 @@ def _foto_aviso_cliente():
     return None
 
 
+def _momento_cartel(perfil):
+    """Fecha y hora (AAAA-MM-DDTHH:MM, hora local) que muestra el cartel de la pizarra, para ordenar por ella."""
+    avisos = perfil.avisos_personal
+    if avisos:
+        return timezone.localtime(avisos[0].creado).strftime("%Y-%m-%dT%H:%M")
+    m = perfil.ultimo_anuncio_momento
+    return (m or {}).get("iso", "") if m else ""
+
+
+def _pizarra_por_momento(perfiles):
+    return sorted(perfiles, key=_momento_cartel, reverse=True)
+
+
 def _portada_real():
     """Lo que la portada muestra con datos reales del buscador: talleres que buscan personal esta semana,
     prendas y servicios con más fichas. 5 min en caché (el listado cambia una vez al día)."""
@@ -128,8 +141,11 @@ def _portada_real():
             "n_clientes": (Aviso.vigentes().filter(tipo=Aviso.Tipo.TALLER, autor__isnull=False).count()
                            + PedidoVisto.resumen()["total"]),
             # pizarra de carteles (council UI 25-11-2026): primero los que dicen qué oficio buscan
-            "chamba": sorted(chamba_qs.select_related("zona").prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
-                             .order_by("-ultimo_anuncio", "-id")[:24], key=lambda p: not p.busca_personal.all()),
+            # Percy 14-12-2026: el orden debe coincidir con la fecha y hora que muestra cada cartel (la del aviso, o la
+            # del último anuncio del taller si no tiene aviso), del más nuevo al más viejo. Antes: -ultimo_anuncio, -id.
+            "chamba": _pizarra_por_momento(chamba_qs.select_related("zona")
+                                           .prefetch_related("prendas", "busca_personal", "fotos", "maquinas")
+                                           .order_by("-ultimo_anuncio", "-id")[:30])[:24],
             "prendas_top": list(Prenda.objects.filter(activo=True)
                                 .annotate(n=Count("perfiles", filter=q_registrado("perfiles__") & Q(perfiles__tipo=Tipo.TALLER)))
                                 .filter(n__gt=0).order_by("-n")[:8]),
@@ -258,8 +274,14 @@ def inicio(request):
     portada = _portada_real()
     # council UX 08-12-2026: «Servicios» ya es una puerta de la portada; no se repite en «También en ChambaTex»
     portada["mas_taller"] = [a for a in (portada.get("mas_taller") or []) if a.get("clave") != "servicios"]
+    # Percy 14-12-2026: «solo pa el admin» el número de usuarios activos (cuentas activas, sin el personal del sitio)
+    n_usuarios = None
+    if request.user.is_authenticated and request.user.is_staff:
+        from django.contrib.auth import get_user_model
+        n_usuarios = get_user_model().objects.filter(is_active=True, is_staff=False).count()
     return render(request, "guia/inicio.html", {
         **portada,
+        "n_usuarios_admin": n_usuarios,
         "secciones": secciones,
         "total_fichas": sum(s["n"] for s in secciones),
         "avisos": Aviso.vigentes().select_related("zona", "perfil", "autor")[:4],

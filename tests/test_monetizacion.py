@@ -53,7 +53,7 @@ class PedidosConPlanTests(TestCase):
         html = self.client.get("/avisos/?tipo=taller").content.decode()
         self.assertIn("Sin plan puedes escribir a 1 cliente gratis por semana", html)
         self.assertIn(f"/avisos/pedido/{a.pk}/", html)  # la portada lleva al detalle
-        self.assertIn("Usa 1 de tus clientes de la semana", self.client.get(f"/avisos/pedido/{a.pk}/").content.decode())
+        self.assertIn("Gasta 1 de tus clientes de la semana", self.client.get(f"/avisos/pedido/{a.pk}/").content.decode())
         self.assertTrue(self.abre(a).startswith("https://wa.me/"))
         self.assertEqual(self.abre(b), "/avisos/planes/")
         self.assertEqual(self.abre(b, "publicacion/"), "/avisos/planes/")

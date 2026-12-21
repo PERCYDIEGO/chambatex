@@ -711,3 +711,25 @@ def icono_op(nombre):
     if n and (f".ph-{n}:" in _PH_CSS or f".ph-{n}," in _PH_CSS):
         return f"ph-{n}"
     return "ph-needle"
+
+
+@register.filter
+def es_admin(valor):
+    """True si la ficha (o la cuenta) es de un administrador de ChambaTex. Percy 14-12-2026: el admin debe ser notorio.
+    Los ids se guardan 5 min en caché para no consultar por cada tarjeta."""
+    from django.core.cache import cache
+    from cuentas.models import Usuario
+
+    if valor is None:
+        return False
+    ids = cache.get("ids_admin")
+    if ids is None:
+        ids = set(Usuario.objects.filter(is_superuser=True, is_active=True).values_list("id", flat=True))
+        cache.set("ids_admin", ids, 300)
+    if hasattr(valor, "dueno_id"):  # una ficha: solo cuenta su dueño (un id de ficha no es un id de usuario)
+        uid = valor.dueno_id
+    elif isinstance(valor, Usuario):
+        uid = valor.pk
+    else:
+        return False
+    return uid is not None and uid in ids

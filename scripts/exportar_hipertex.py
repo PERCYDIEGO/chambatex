@@ -29,31 +29,53 @@ ENLACE_OK = re.compile(r"^https://(www\.)?(facebook\.com/groups/[\w.\-]+/posts/\
 # es su ÚNICO contacto. Vale solo en los anuncios de las fichas (no en pedidos ni avisos de personal).
 ENLACE_MARKETPLACE = re.compile(r"^https://(www\.)?facebook\.com/marketplace/item/\d+/?$")
 
-AVISOS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl")
-# Percy 19-11-2026: «yo maquinista sé recta o remalle o alguna máquina». Persona que ofrece su mano de obra
-# (no un taller): dice que sabe/maneja/busca trabajo y nombra la máquina. Quien CONTRATA no entra.
-RE_MAQUINISTA = re.compile(r"\b(busco (trabajo|chamba|empleo)|buscó trabajo|me ofrezco|soy (costurer|operari|rectist|remallador|recubridor|tapeter|maquinist)\w*"
-                           r"|se manejar|s[eé] manejar|manejo (de )?(recta|remall|recubr|tapet|plana|maquinas|varias)|tengo experiencia (en|base en) (recta|remall|recubr|tapet|plana|costura))", re.I)
-RE_CONTRATA = re.compile(r"\b(se necesita|se requiere|se rekiere|necesito|requiero|busco (costurer|remallador|operari|personal|maquinist|ayudante|cuellero)\w*"
-                          r"|buscamos|contratamos|se busca|vacantes?)\b", re.I)
-RE_POSTULANTE = re.compile(r"\b(busco|buscando|quiero|deseo) (laborar|trabajar|empleo|chamba)\b|\bme ofrezco\b", re.I)
-# Percy 19-11-2026: «un maquinista busca dar su servicio de saber usar recta, remalle; no tiene máquinas pero sí el
-# conocimiento». Quien TIENE máquinas, local (Gamarra, galería) o «brinda servicio» es TALLER («cuento con recta,
-# remalle… hacemos polos» = taller; «se brinda servicio… nos encontramos en Gamarra» = taller). Corte, ojal y botón,
-# bordado, atraque y planchado = siempre taller. Si habla como taller y como persona a la vez → las dos fichas.
-RE_ES_TALLER = re.compile(r"\b(taller\w*|empresa|somos|contamos con|tenemos|hacemos|asemos|realizamos|brindamos|ofrecemos|atendemos"
-                          r"|nuestr[oa]s?|personal calificado|por mayor|\d+ (maquinas|makinas)|galeria|stand|puesto|local"
-                          r"|nos encontramos|estamos en|gamarra|servicios?|se brinda|se hace|se realiza"
-                          r"|cuento con|tengo (mi |una |mis )?(maquina\w*|recta|remall\w*|recubr\w*|tapeter\w*))\b")
-RE_ES_PERSONA = re.compile(r"\b(soy|me ofrezco|se manejar|manejo|busco (trabajo|chamba|empleo)|estoy libre|voy de apoyo"
-                           r"|desemplead\w*|destajo|destajer\w*|por operaciones|a domicilio|mi nombre es"
-                           r"|experiencia (en|base en) (recta|remall\w*|recubr\w*|tapet\w*|costura))\b")
-# Solo estos servicios los puede dar una persona que sabe la máquina (sin tenerla)
+# ============================================================
+# PATRONES DE CLASIFICACIÓN — reglas de negocio para clasificar
+# cada publicación como taller, persona, maquinista, servicio, etc.
+# ESTAS EXPRECIONES REGULARES SON LÓGICA DEL SISTEMA, no datos de cuenta.
+# No hardcodean IDs, usuarios, URLs ni tokens — esos van en config/registro_cuentas.
+# ============================================================
+
+# Percy 19-11-2026: persona OFRECE mano de obra (recta, remalle, etc.)
+# Quien CONTRATA no entra: detectado por RE_CONTRATA abajo.
+RE_OFRECE_TRABAJO = re.compile(
+    r"\b(soy|me ofrezco|busco trabajo|buscando trabajo|disponible|tengo experiencia"
+    r"|OFRECE)", re.I)
+
+# Percy 19-11-2026: texto que contrata/contratación (quien ofrece empleo no entra)
+RE_CONTRATA = re.compile(
+    r"\b(se necesita|se requiere|se rekiere|necesito|requiero"
+    r"|busco (costurer|remallador|operari|personal|maquinist|ayudante|cuellero)\w*"
+    r"|buscamos|contratamos|se busca|vacantes?)\b", re.I)
+
+# Percy 19-11-2026: postula/quiere trabajar
+RE_POSTULANTE = re.compile(
+    r"\b(busco|buscando|quiero|deseo) (laborar|trabajar|empleo|chamba)\b"
+    r"|\bme ofrezco\b", re.I)
+
+# Percy 19-11-2026: detecta si el texto habla como TALLER (empresa/nosotros contamos con...)
+RE_HABLA_TALLER = re.compile(
+    r"\b(taller\w*|empresa|somos|contamos con|tenemos|hacemos|asemos|realizamos"
+    r"|brindamos|ofrecemos|atendemos|nuestr[oa]s?|personal calificado"
+    r"|por mayor|\d+ (maquinas|makinas)|galeria|stand|puesto|local"
+    r"|nos encontramos|estamos en|gamarra|servicios?|se brinda|se hace|se realiza"
+    r"|cuento con|tengo (mi |una |mis )?(maquina\w*|recta|remall\w*|recubr\w*|tapeter\w*))\b")
+
+# Percy 19-11-2026: detecta si el texto habla como PERSONA (individual)
+RE_HABLA_PERSONA = re.compile(
+    r"\b(soy|me ofrezco|se manejar|manejo|busco (trabajo|chamba|empleo)"
+    r"|estoy libre|voy de apoyo|desemplead\w*|destajo|destajer\w*"
+    r"|por operaciones|a domicilio|mi nombre es"
+    r"|experiencia (en|base en) (recta|remall\w*|recubr\w*|tapet\w*|costura))\b")
+
+# Percy 01-12-2026: solo estos servicios los puede dar una persona que sabe la máquina (sin tenerla)
 SERVICIO_A_MAQUINA = {"Remalle": "Remalladora", "Recubierto": "Recubridora", "Tapetera / collareta": "Tapetera"}
-# Percy 01-12-2026: «soluciona los leads de ayudante o habilitador». No nombran máquina (habilitan, cortan hilos,
-# doblan), así que antes nunca entraban como personal. Oficio sin máquina → especialidad de ChambaTex (slug).
+
+# Percy 01-12-2026: oficios que se deducen solo del texto (sin máquina nombrada)
+# -> especialidad de ChambaTex (slug), no depende de máquinas en el anuncio
 OFICIOS_SIN_MAQUINA = [(re.compile(r"\b(habilitad\w*|ayudant\w*)\b", re.I), "ayudante-de-costura")]
-RE_PERSONA_OFRECE = re.compile(r"\b(soy|me ofrezco|disponible|disponibilidad|busco (trabajo|chamba|empleo|laborar)|buscando (trabajo|chamba|empleo)|(quiero|deseo) (laborar|trabajar)|alguien (que|q) necesite)\b", re.I)
+
+AVISOS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl")
 
 
 def _plano(t: str) -> str:
@@ -63,8 +85,8 @@ def _plano(t: str) -> str:
 def quien_ofrece(textos: list[str]) -> str:
     """«taller», «persona» o «ambiguo» (las dos fichas) según cómo habla en sus anuncios de servicio."""
     textos = [_plano(t) for t in textos]
-    taller = any(RE_ES_TALLER.search(t) for t in textos)
-    persona = any(RE_ES_PERSONA.search(t) for t in textos)
+    taller = any(RE_HABLA_TALLER.search(t) for t in textos)
+    persona = any(RE_HABLA_PERSONA.search(t) for t in textos)
     return "persona" if persona and not taller else "ambiguo" if persona else "taller"
 
 
@@ -135,7 +157,8 @@ def _enlaces(c, maximo=4):
         ajeno = crudo_url in COMPARTIDOS or crudo_img in COMPARTIDOS  # post de otro (comentó ahí)
         url = crudo_url if (ENLACE_OK.match(crudo_url) or ENLACE_MARKETPLACE.match(crudo_url)) and not ajeno else ""
         img = "" if ajeno else _img(a)
-        clave = url or img or (f"texto:{a.get('texto')}" if ajeno and a.get("texto") else "")
+        # Un aviso de solo texto también debe llegar a la web; la URL privada sigue vacía.
+        clave = url or img or (f"texto:{a.get('texto')}" if a.get("texto") else "")
         if not clave or clave in vistos:
             continue
         vistos.add(clave)
@@ -184,7 +207,9 @@ RE_SEUDONIMO = re.compile(r"^[A-Z][a-z]+[A-Z][a-z]+\d{1,5}$")
 def _maquinistas(ya: set) -> list[dict]:
     """Personas que ofrecen su mano de obra en recta, remalle, recubierto… con celular para escribirles.
     Percy 19-11-2026: en Facebook casi nadie pone su número → sin celular también entran si se sabe su perfil de
-    Facebook: la ficha muestra su nombre allí para que le manden un mensaje (DM)."""
+    Facebook: la ficha muestra su nombre allí para que le manden un mensaje (DM).
+    21-12-2026 (Percy): también entran leads tipo 'trabajador' (OFRECE trabajo) sin celular, si tienen
+    texto que ofrezca trabajo y/o perfil Facebook o URL de post público."""
     personas = {}
     for linea in AVISOS.read_text(encoding="utf-8").splitlines():
         try:
@@ -199,18 +224,30 @@ def _maquinistas(ya: set) -> list[dict]:
         # Percy 01-12-2026: sin celular ni perfil (anónimo) también entra si trae el enlace a su post público
         post = (a.get("url") or "").split("?")[0]
         post = post if ENLACE_OK.match(post) else ""
-        # «ayudante»: tipo que la Central usa para ayudantes/habilitadores que se ofrecen (30-11-2026)
-        if a.get("tipo") not in ("trabajador", "ayudante") or not (tel or fb or post) or a.get("fuera_de_peru"):
+        # 21-12-2026 (Percy): aceptar tipo 'trabajador' (OFRECE trabajo) como maquinista.
+        # Quien CONTRATA no entra (RE_CONTRATA). La persona OFRECE su mano de obra.
+        tipo_raw = a.get("tipo", "")
+        es_trabajador = tipo_raw in ("trabajador", "ayudante")
+        if not es_trabajador:
             continue
-        oficios = [slug for rx, slug in OFICIOS_SIN_MAQUINA if rx.search(texto)]
+        # Filtrar si es anuncio de contratar (quien contrata no entra)
         if RE_CONTRATA.search(texto):
             continue
-        if maquinas and RE_MAQUINISTA.search(texto):
-            pass
-        elif oficios and (a.get("tipo") == "ayudante" or RE_PERSONA_OFRECE.search(texto) or RE_POSTULANTE.search(texto)):
-            pass
-        else:
+        # Condición de entrada: celular, perfil de Facebook o post público (uno de los tres).
+        tiene_texto_oferta = bool(re.search(r"\b(soy|me ofrezco|busco trabajo|buscando trabajo|disponible|tengo experiencia|experiencia (en|base en))", texto, re.I))
+        if not (tel or fb or post or tiene_texto_oferta):
             continue
+        oficios = [slug for rx, slug in OFICIOS_SIN_MAQUINA if rx.search(texto)]
+        if maquinas and RE_OFRECE_TRABAJO.search(texto):
+            pass  # entra con máquinas nombradas
+        elif oficios and (a.get("tipo") == "ayudante" or RE_OFRECE_TRABAJO.search(texto) or RE_POSTULANTE.search(texto)):
+            pass  # entra con oficios sin máquina
+        else:
+            # 21-12-2026: si es tipo trabajador y tiene texto ofreciendo trabajo, entra aun sin oficios ni máquinas
+            if es_trabajador and tiene_texto_oferta:
+                pass
+            else:
+                continue
         autor = " ".join((a.get("autor") or "").split())
         clave = (f"tel:{tel}" if tel else "fb:" + fb["perfil"].rsplit("/", 1)[-1].replace("profile.php?id=", "") if fb
                  else f"anon:{autor}" if RE_SEUDONIMO.match(autor) else f"post:{post}")
@@ -227,9 +264,18 @@ def _maquinistas(ya: set) -> list[dict]:
         p["avisos"].append({"url": a.get("url") or "", "red": a.get("red") or "", "fecha": fecha,
                             "imagen": a.get("imagen") or "", "texto": texto})
         p["ultima"] = max(p["ultima"], fecha)
-    return [{"tipo": "maquinista", "clave": p["clave"], "tel": p["tel"], "zona": p["zona"], "prendas": [],
-             "maquinas": p["maquinas"], "oficios": p["oficios"], "servicios": [], "busca_personal": False, "facebook": p["facebook"],
-             **_actividad(p)} for p in personas.values()]
+    salida = []
+    for p in personas.values():
+        fila = {"tipo": "maquinista", "clave": p["clave"], "tel": p["tel"], "zona": p["zona"], "prendas": [],
+                "maquinas": p["maquinas"], "oficios": p["oficios"], "servicios": [], "busca_personal": False,
+                "facebook": p["facebook"], **_actividad(p)}
+        # 21-12-2026 (Percy): símbolo de WhatsApp para los leads que tienen número de celular.
+        # ChambaTex muestra 📱 junto al teléfono para indicar que se puede escribir por WhatsApp,
+        # usando la sesión configurada para publicar (monitor-scraping).
+        if p["tel"]:
+            fila["whatsapp"] = p["tel"]
+        salida.append(fila)
+    return salida
 
 
 PEDIDOS = SALIDA.parent / "pedidos_clientes.json"

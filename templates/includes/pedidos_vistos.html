@@ -21,9 +21,9 @@
       <p class="small">Destaca tu ficha para salir primero cuando busquen {{ resumen.prendas.0.0|default:"tu prenda" }}.</p>
       {% elif acceso.restantes %}
       {% if acceso.lanzamiento %}{# modo lanzamiento 27-11-2026: primero el regalo, el plan al final #}
-      <p class="small"><b>Por el lanzamiento te regalamos {{ acceso.tope }} clientes por semana</b> hasta el {{ acceso.lanzamiento|date:"j/n" }}. Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} esta semana: escribirle o ver su publicación cuenta como 1.</p>
+      <p class="small"><b>Por el lanzamiento te regalamos {{ acceso.tope }} clientes por semana</b> hasta el {{ acceso.lanzamiento|date:"j/n" }}. {{ acceso.queda_txt }} esta semana. WhatsApp gasta 1 cliente; Messenger o comentario, medio.</p>
       {% else %}
-      <p class="small"><b>{% if acceso.tope == 1 %}Sin plan puedes escribir a 1 cliente gratis por semana.{% else %}Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} de {{ acceso.tope }} clientes esta semana.{% endif %}</b> Escribirle o ver su publicación cuenta como 1. Con el plan Ilimitado les escribes a todos.</p>
+      <p class="small"><b>{% if acceso.tope == 1 %}Sin plan puedes escribir a 1 cliente gratis por semana.{% else %}{{ acceso.queda_txt }} de {{ acceso.tope }} esta semana.{% endif %}</b> WhatsApp gasta 1 cliente; Messenger o comentario, medio. Con el plan Ilimitado les escribes a todos.</p>
       {% endif %}
       {% else %}
       <p class="small"><b>{% if acceso.tope == 1 %}Ya tomaste tu cliente gratis de esta semana.{% else %}Ya tomaste tus {{ acceso.tope }} clientes {% if acceso.lanzamiento %}de regalo {% endif %}de esta semana.{% endif %}</b>{% if acceso.vuelve %} El {{ acceso.vuelve|date:"l j/n"|lower }} tienes otro.{% endif %} Si no quieres esperar, con el plan Ilimitado les escribes a todos hoy.</p>

@@ -202,7 +202,7 @@ Aviso.objects.create(autor=demo('955000188', 'Julio Ramos'), tipo='venta', categ
                      detalle='Motor ahorrador y mesa incluida. 2 años de uso, se puede probar en La Victoria.',
                      estado='activo', vence=vence)
 Aviso.objects.create(autor=demo('955000189', 'Rosa Huamán'), tipo='compra', categoria='maquina', tipo_maquina=rem,
-                     titulo='Busco remalladora 4 o 5 hilos usada', zona=gam,
+                     titulo='Busco remalladora 4 o 5 hilos usada', zona=gam, precio=1500,
                      detalle='Para mi taller de polos. Pago hasta S/ 1,500 si está operativa.', estado='activo', vence=vence)
 print('DEMO', m.slug, c.nombre_sitio, 'foto' if foto else 'sin foto')
 """

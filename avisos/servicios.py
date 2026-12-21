@@ -199,6 +199,18 @@ def pedidos_gratis_semana() -> int:
     return PEDIDOS_GRATIS_LANZAMIENTO if en_lanzamiento() else PEDIDOS_GRATIS_SEMANA
 
 
+class Medios(float):
+    """Cupo con medios clientes: se ve «1½» o «½» (Percy 14-12-2026: WhatsApp 1, Messenger o comentario ½)."""
+    def __str__(self):
+        ent, medio = int(self), (self % 1) >= 0.5
+        return f"{ent or ''}½" if medio else str(ent)
+
+
+def _cupo_texto(medios: int):
+    """2 medios = 1 cliente. Enteros siguen siendo int (el resto del código y los tests no cambian)."""
+    return medios // 2 if medios % 2 == 0 else Medios(medios / 2)
+
+
 @dataclass
 class AccesoPedidos:
     puede: bool
@@ -208,6 +220,16 @@ class AccesoPedidos:
     vuelve: object = None  # cuándo se libera el próximo cupo (si se acabó)
     beneficio: bool = False  # el permiso viene de una oferta, no del cupo semanal
     lanzamiento: object = None  # fecha fin del regalo de lanzamiento si el tope gratis viene de ahí
+    medios: int | None = None  # lo que le queda en medios clientes (2 = un cliente con WhatsApp); None = sin tope
+
+    @property
+    def queda_txt(self) -> str:
+        """«Te queda ½ cliente» / «Te queda 1 cliente» / «Te quedan 1½ clientes» (½ y 1 van en singular)."""
+        n = self.restantes
+        if not n:
+            return ""
+        medios = self.medios if self.medios is not None else int(n) * 2  # oferta: cuenta clientes enteros
+        return f"Te queda {n} cliente" if medios <= 2 else f"Te quedan {n} clientes"
 
 
 def _cuentas_del_dispositivo(request, usuario) -> list[int]:
@@ -250,10 +272,20 @@ def acceso_pedidos(usuario, request=None) -> AccesoPedidos:
     desde = timezone.now() - timedelta(days=7)
     usados = list(PedidoContacto.objects.filter(usuario_id__in=_cuentas_del_dispositivo(request, usuario), creado__gte=desde,
                                                  gratis_sin_respuesta=False, beneficio__isnull=True)
-                  .order_by("creado").values_list("creado", flat=True))
-    restantes = max(0, tope - len(usados))
-    vuelve = usados[len(usados) - tope] + timedelta(days=7) if not restantes and usados else None
-    return AccesoPedidos(restantes > 0, "" if restantes else "cupo", restantes, tope, vuelve, False, lanzamiento)
+                  .order_by("creado").values_list("creado", "peso"))
+    tope_m = tope * 2  # en medios: WhatsApp gasta 2, Messenger o comentario 1 (Percy 14-12-2026)
+    gastado = sum(peso for _, peso in usados)
+    medios = max(0, tope_m - gastado)
+    vuelve = None
+    if medios < 1:  # cuándo se libera el primer medio: cuando vence lo bastante de lo más antiguo
+        libre = 0
+        for creado, peso in usados:
+            libre += peso
+            if tope_m - (gastado - libre) >= 1:
+                vuelve = creado + timedelta(days=7)
+                break
+    return AccesoPedidos(medios >= 1, "" if medios >= 1 else "cupo", _cupo_texto(medios), tope, vuelve, False, lanzamiento,
+                         medios)
 
 
 def pedido_sin_respuesta(pedido) -> bool:

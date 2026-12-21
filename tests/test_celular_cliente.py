@@ -45,6 +45,26 @@ class NumerosDelClienteTests(SimpleTestCase):
         self.assertEqual(self.exportador._numeros_del_cliente(texto, es_mensaje=True),
                          (['987654321', '912345678'], set()))
 
+    def test_cantidad_con_mil_docenas_y_en_palabras(self):
+        """Percy 21-12-2026: el lead decía «10 mil» y la ficha mostraba 10."""
+        casos = (
+            ('10 mil polos', 'BUSCO TALLER 10 MIL POLOS', 10000),
+            ('100 docenas', 'boxers 100 docenas semanal', 1200),
+            ('1,200 prendas', '', 1200),
+            ('300 prendas, por modelo', '', 300),
+            ('500 blusas, 500 camisas', '', 1000),
+            ('', 'Se necesita taller para dos mil polos básicos', 2000),
+            ('', 'Busco taller para mil polos de niña', 1000),
+            ('', 'Tengo 2 mil shores para confeccionar', 2000),
+            ('', 'mil disculpas por la hora, necesito taller', None),
+            ('', 'Pago 2 mil soles por el corte', None),
+            ('', 'Busco taller\nVer más respuestas Hago 5 mil polos', None),
+            ('por mayor', 'Busco taller', None),
+        )
+        for campo, texto, esperado in casos:
+            with self.subTest(campo=campo, texto=texto):
+                self.assertEqual(self.exportador._unidades_pedido(campo, texto), esperado)
+
     def test_seleccion_del_celular(self):
         contacto = '987654321'
         repetidos = {contacto: {'a', 'b', 'c', 'd'}}

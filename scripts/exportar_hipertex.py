@@ -298,13 +298,8 @@ RE_COMENTARIO_AFICHE = re.compile(
 RE_PIDE_TALLER = re.compile(r"\b(?:busco\b|busca\b|buscamos\b|necesit|solicit|requier|algún|alguien\b)", re.I)
 
 
-def _numeros_del_cliente(texto, es_mensaje=False) -> tuple[list[str], set[str]]:
-    def numeros(fragmento):
-        return list(dict.fromkeys(re.sub(r"\D", "", n) for n in RE_CELULAR_CLIENTE.findall(fragmento)))
-
-    if es_mensaje:
-        return numeros(texto), set()
-
+def _partes_publicacion(texto) -> tuple[str, str, str, str]:
+    """Separa lo que escribió el cliente de los comentarios: (post, sus comentarios, afiche, sus comentarios)."""
     texto = re.sub(r"^\s*[^·\n]+? publicó en [^·]+·\s*", "", texto, count=1, flags=re.I)
     post, _, afiche = texto.partition("[Texto de la imagen]")
     post = RE_CABECERA_POST.sub("", post, count=1)
@@ -312,8 +307,56 @@ def _numeros_del_cliente(texto, es_mensaje=False) -> tuple[list[str], set[str]]:
     comentario_afiche = RE_COMENTARIO_AFICHE.search(afiche)
     corte_post = comentario_post.start() if comentario_post else len(post)
     corte_afiche = comentario_afiche.start() if comentario_afiche else len(afiche)
-    comentarios = set(numeros(post[corte_post:])) | set(numeros(afiche[corte_afiche:]))
-    propios = numeros(post[:corte_post]) or numeros(afiche[:corte_afiche])
+    return post[:corte_post], post[corte_post:], afiche[:corte_afiche], afiche[corte_afiche:]
+
+
+RE_CIFRA_PEDIDO = re.compile(r"(\d[\d.,]*)\s*(mil\b)?\s*(docenas?\b)?\s*([a-zñ]*)", re.I)
+_CIFRA_ES_TOTAL = {"", "unidades", "unid", "und", "uds", "u", "prendas", "piezas", "pzas"}
+_MILES = {"un": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9,
+          "diez": 10, "quince": 15, "veinte": 20}
+RE_MILES_TEXTO = re.compile(
+    rf"\b(?:(\d{{1,3}}|{'|'.join(_MILES)})\s*)?mil\s+(?:de\s+)?"
+    r"(?:unidades|prendas|piezas|polos?|poleras?|buzos?|casacas?|pantalon(?:es)?|jeans?|vestidos?|camisas?|blusas?|"
+    r"uniformes?|shor\w*|leg+ins?|boxers?|conjuntos?|tops?|faldas?|mandiles)\b", re.I)
+
+
+def _unidades_pedido(campo, texto="", es_mensaje=False) -> int | None:
+    """Prendas del pedido. «10 mil polos» son 10000 y «100 docenas» 1200 (Percy 21-12-2026: la ficha mostraba 10).
+    Prendas distintas se suman. Si la cifra es por modelo se muestra esa, que es lo mínimo. Sin cifra en el campo
+    se busca «dos mil polos» en lo que escribió el cliente, nunca en los comentarios."""
+    totales, por_prenda = [0], {}
+    for cifra, mil, docena, prenda in RE_CIFRA_PEDIDO.findall(campo or ""):
+        cifra = cifra.rstrip(".,")
+        if mil and re.fullmatch(r"\d+[.,]\d{1,2}", cifra):
+            n = float(cifra.replace(",", "."))
+        else:
+            n = int(re.sub(r"\D", "", cifra))
+        n = round(n * (1000 if mil else 1) * (12 if docena else 1))
+        prenda = prenda.lower()
+        if docena or prenda in _CIFRA_ES_TOTAL:
+            totales.append(n)
+        else:
+            por_prenda[prenda] = max(por_prenda.get(prenda, 0), n)
+    total = max(*totales, sum(por_prenda.values()))
+    if not total:
+        post, _, afiche, _ = (texto, "", "", "") if es_mensaje else _partes_publicacion(texto)
+        m = RE_MILES_TEXTO.search(post) or RE_MILES_TEXTO.search(afiche)
+        if m:
+            n = (m.group(1) or "un").lower()
+            total = (int(n) if n.isdigit() else _MILES[n]) * 1000
+    return total if 0 < total < 1_000_000 else None
+
+
+def _numeros_del_cliente(texto, es_mensaje=False) -> tuple[list[str], set[str]]:
+    def numeros(fragmento):
+        return list(dict.fromkeys(re.sub(r"\D", "", n) for n in RE_CELULAR_CLIENTE.findall(fragmento)))
+
+    if es_mensaje:
+        return numeros(texto), set()
+
+    post, comentarios_post, afiche, comentarios_afiche = _partes_publicacion(texto)
+    comentarios = set(numeros(comentarios_post)) | set(numeros(comentarios_afiche))
+    propios = numeros(post) or numeros(afiche)
     return [n for n in propios if n not in comentarios], comentarios
 
 
@@ -375,12 +418,11 @@ def _pedidos_clientes() -> list[dict]:
         clave = (a.get("url") or "").split("?")[0] or a.get("id") or ""
         if not clave:
             continue
-        cant = re.search(r"\d[\d.,]*", a.get("cantidad") or "")
-        cantidad = int(re.sub(r"\D", "", cant.group())) if cant else None
+        cantidad = _unidades_pedido(a.get("cantidad"), a.get("texto") or "", a.get("encontrado_en") == "mensaje")
         # Guardamos el enlace al post público y el WhatsApp, que solo el equipo ve en el detalle.
         url = (a.get("url") or "").split("?")[0]
         tel = _tel_del_cliente(a, _tel(a), de_otro_tipo, pedidos_por_tel)
-        fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
+        fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad,
                 "distrito": a.get("distrito") or "", "fecha": fecha,
                 "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,
                 # Percy 02-12-2026: escribirle por Messenger con el mensaje listo (como WhatsApp). Solo el autor del

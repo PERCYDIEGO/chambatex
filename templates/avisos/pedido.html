@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% load static pedidos chambatex %}
 {% block titulo %}Cliente busca taller: {{ p.lista_prendas|join:", "|capfirst }}{% endblock %}
 {% block descripcion %}Pedido de {{ p.lista_prendas|join:", " }}{% if p.zona %} en {{ p.zona.nombre }}{% endif %}, visto en grupos de confección.{% endblock %}
-{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=4">{% endblock %}
 {% block contenido %}
-{# Percy 06-12-2026: la lista muestra la portada (foto del lead); aquí el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733) #}
+{# El celular se muestra solo al equipo. El texto del post queda en la publicación original. #}
 <p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>
 <div class="layout-2">
   <article class="card pedido-detalle">
@@ -15,6 +15,19 @@
       <div><dt><i class="ph ph-map-pin" aria-hidden="true"></i>Zona</dt><dd>{% if p.zona %}{{ p.zona.nombre }}{% else %}Sin decir{% endif %}</dd></div>
       <div><dt><i class="ph ph-clock" aria-hidden="true"></i>Publicado</dt><dd><time datetime="{{ p.publicado|date:'c' }}">{{ p.publicado|date:"j M Y, H:i" }}</time> <span class="muted">({{ p.publicado|hace }})</span></dd></div>
       <div><dt><i class="ph ph-chat-circle-dots" aria-hidden="true"></i>Cómo escribirle</dt><dd>{% if p.whatsapp %}WhatsApp{% if p.tiene_facebook or p.enlace %} o Facebook{% endif %}{% elif p.tiene_facebook %}Messenger{% if p.enlace %} o comentario en su publicación{% endif %}{% else %}Comentario en su publicación{% endif %}</dd></div>
+      {% if es_equipo %}
+      <div>
+        <dt>Celular del cliente <span class="badge badge-solo-admin">equipo</span></dt>
+        <dd>
+          {% if p.whatsapp %}
+          <a href="tel:+51{{ p.whatsapp }}">{{ p.whatsapp|celular }}</a>
+          <button class="btn btn-ghost pedido-copiar-celular" type="button" data-copiar="{{ p.whatsapp }}" aria-label="Copiar celular del cliente"><i class="ph ph-copy" aria-hidden="true"></i>Copiar</button>
+          {% else %}
+          No está claro en su publicación{% if p.enlace %}. <a href="{{ p.enlace }}" target="_blank" rel="noopener noreferrer">Revisarla</a>{% endif %}
+          {% endif %}
+        </dd>
+      </div>
+      {% endif %}
       {% if not es_visitante %}<div><dt><i class="ph ph-users-three" aria-hidden="true"></i>Talleres que le escribieron</dt><dd>{{ p.n_contactos }} de {{ max_talleres }}{% if not p.libres %} · ya no recibe más{% endif %}</dd></div>{% endif %}
     </dl>
     <section class="pedido-respuesta" aria-labelledby="respuesta-titulo">

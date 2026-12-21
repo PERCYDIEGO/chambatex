@@ -54,6 +54,9 @@ class Configuracion(models.Model):
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
     responsable_correo = models.EmailField("Correo del responsable", blank=True)
+    # Redes sociales oficiales del sitio.
+    facebook_enlace = models.URLField("Enlace de Facebook", max_length=200, blank=True, default="", db_default="",
+                                      help_text="Enlace a la página oficial de Facebook.")
     # Percy 24-11-2026: la PC que trae los leads del buscador avisa que está prendida cada 10 min (se escribe con
     # .update(), nunca con save(), para no pisar lo que el equipo edite aquí al mismo tiempo)
     pc_latido = models.DateTimeField("la PC respondió por última vez", null=True, blank=True, editable=False)

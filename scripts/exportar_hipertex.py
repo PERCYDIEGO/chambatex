@@ -235,6 +235,58 @@ def _maquinistas(ya: set) -> list[dict]:
 PEDIDOS = SALIDA.parent / "pedidos_clientes.json"
 
 
+RE_CELULAR_CLIENTE = re.compile(r"(?<!\d)(?:\+51\s*|51)?(9\d{2}[\s.-]?\d{3}[\s.-]?\d{3})(?!\d)")
+_PALABRA_NOMBRE = r"[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+"
+_NOMBRE_COMENTARIO = rf"{_PALABRA_NOMBRE}(?:[ \t]+(?:(?:de|la|del)[ \t]+)*{_PALABRA_NOMBRE})+"
+_EDAD_COMENTARIO = r"\d+[ \t]*(?:min|h|d|sem|días?)\b"
+RE_CABECERA_POST = re.compile(
+    rf"^\s*(?:(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s+)?{_EDAD_COMENTARIO}(?:,[^·\n]{{0,160}})?\s*·\s*"
+)
+RE_COMENTARIO_POST = re.compile(
+    rf"\b(?:(?i:Ver más respuestas)|{_NOMBRE_COMENTARIO}\s+{_EDAD_COMENTARIO}|\d{{1,2}}[ \t]?(?:min|h)\b)"
+)
+RE_COMENTARIO_AFICHE = re.compile(
+    rf"\b(?:(?i:Más relevant\w*|Más recientes|Responder|Compartir|Comentar)\b|"
+    rf"(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s*·\s*{_EDAD_COMENTARIO})"
+)
+RE_PIDE_TALLER = re.compile(r"\b(?:busco\b|busca\b|buscamos\b|necesit|solicit|requier|algún|alguien\b)", re.I)
+
+
+def _numeros_del_cliente(texto, es_mensaje=False) -> tuple[list[str], set[str]]:
+    def numeros(fragmento):
+        return list(dict.fromkeys(re.sub(r"\D", "", n) for n in RE_CELULAR_CLIENTE.findall(fragmento)))
+
+    if es_mensaje:
+        return numeros(texto), set()
+
+    texto = re.sub(r"^\s*[^·\n]+? publicó en [^·]+·\s*", "", texto, count=1, flags=re.I)
+    post, _, afiche = texto.partition("[Texto de la imagen]")
+    post = RE_CABECERA_POST.sub("", post, count=1)
+    comentario_post = RE_COMENTARIO_POST.search(post)
+    comentario_afiche = RE_COMENTARIO_AFICHE.search(afiche)
+    corte_post = comentario_post.start() if comentario_post else len(post)
+    corte_afiche = comentario_afiche.start() if comentario_afiche else len(afiche)
+    comentarios = set(numeros(post[corte_post:])) | set(numeros(afiche[corte_afiche:]))
+    propios = numeros(post[:corte_post]) or numeros(afiche[:corte_afiche])
+    return [n for n in propios if n not in comentarios], comentarios
+
+
+def _tel_del_cliente(a, contacto, de_otro_tipo, pedidos_por_tel) -> str:
+    origen = a.get("encontrado_en")
+    if origen not in ("publicacion", "mensaje"):
+        return ""
+    texto = a.get("texto") or ""
+    propios, comentarios = _numeros_del_cliente(texto, es_mensaje=origen == "mensaje")
+    if len(propios) > 1:
+        return ""
+    if propios:
+        tel = propios[0]
+        return "" if tel in de_otro_tipo and not RE_PIDE_TALLER.search(texto) else tel
+    if contacto in comentarios or contacto in de_otro_tipo or len(pedidos_por_tel.get(contacto, ())) > 3:
+        return ""
+    return contacto
+
+
 def _pedidos_clientes() -> list[dict]:
     """Percy 25-11-2026: «serían todos los leads de clientes». Prendas, cantidad, distrito, fecha, enlace al post
     (si es de un grupo público) y WhatsApp. Nunca el texto ni el nombre. Percy 06-12-2026 («coloca la foto del
@@ -250,9 +302,8 @@ def _pedidos_clientes() -> list[dict]:
             registros.append(json.loads(linea))
         except ValueError:
             continue
-    # council 25-11-2026: el celular puede no ser del cliente. Se descarta si también sale como taller/servicio/
-    # trabajador (intermediario o mal clasificado) o en más de 3 pedidos de cliente distintos
-    from collections import Counter, defaultdict
+    # Si falta un celular propio en el texto, estas señales ayudan a descartar contactos dudosos.
+    from collections import defaultdict
     def _tel(a):
         t = re.sub(r"\D", "", a.get("contacto") or "")[-9:]
         return t if len(t) == 9 and t.startswith("9") else ""
@@ -280,14 +331,9 @@ def _pedidos_clientes() -> list[dict]:
             continue
         cant = re.search(r"\d[\d.,]*", a.get("cantidad") or "")
         cantidad = int(re.sub(r"\D", "", cant.group())) if cant else None
-        # Percy 25-11-2026 («los 3»): también el enlace a SU post (solo grupos públicos de Facebook) y su WhatsApp,
-        # que ChambaTex nunca pone en el HTML (se abre vía /contactar/ con cuenta)
+        # Guardamos el enlace al post público y el WhatsApp, que solo el equipo ve en el detalle.
         url = (a.get("url") or "").split("?")[0]
-        tel = _tel(a)
-        numeros = {re.sub(r"\D", "", n) for n in re.findall(r"9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}", a.get("texto") or "")}
-        if (len(numeros) > 1 or a.get("encontrado_en") not in ("publicacion", "mensaje")
-                or tel in de_otro_tipo or len(pedidos_por_tel.get(tel, ())) > 3):
-            tel = ""  # dudoso: queda solo el enlace a su publicación
+        tel = _tel_del_cliente(a, _tel(a), de_otro_tipo, pedidos_por_tel)
         fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
                 "distrito": a.get("distrito") or "", "fecha": fecha,
                 "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,

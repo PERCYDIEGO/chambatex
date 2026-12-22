@@ -1,8 +1,11 @@
+import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
 from unittest import mock
 
+from django.conf import settings
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
@@ -10,7 +13,16 @@ from django.utils import timezone
 from avisos.models import PedidoVisto
 from cuentas.models import Usuario
 from sitio.models import Configuracion
-from tests.test_actualizacion_leads import exportador_sin_central
+
+
+def exportador_sin_central():
+    """Carga el exportador con la fuente aislada; no abre servicios reales."""
+    ruta = Path(settings.BASE_DIR) / "scripts" / "exportar_hipertex.py"
+    spec = importlib.util.spec_from_file_location("exportador_prueba", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    with mock.patch.object(sys, "path", list(sys.path)), mock.patch.dict(sys.modules, {"directorio": object()}):
+        spec.loader.exec_module(modulo)
+    return modulo
 
 
 class NumerosDelClienteTests(SimpleTestCase):

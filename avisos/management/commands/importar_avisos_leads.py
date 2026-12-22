@@ -67,6 +67,38 @@ def pide_personal(texto):
     return bool(RE_PIDE_PERSONAL.search(texto)) and not RE_OFRECE_TRABAJO.search(texto)
 
 
+# Percy 21-12-2026 («corrige para que no pase, no vayas a filtrar las máquinas que sí son de coser»): M.clasificar toma
+# «recta», «plana» o «cortadora» sueltas como máquina, y así entraron a «Vendo» una falda recta, sandalias planas,
+# «cortadoras de cabello» y un cortador que ofrece su trabajo. Se descarta solo si nombra ese otro producto ANTES que
+# una máquina; ante cualquier palabra de costura, marca o «vendo recta» el aviso se queda.
+RE_SI_ES_MAQUINA = re.compile(
+    r"\bmaquinas?\b|\bcoser\b|\bcostura\b|remall|overl?o[ck]|mel+[iy][sc]|recubr|collaret|tapeter|ojal|botoner|atracad|bordador|"
+    r"pretin|multiaguja|elastiquer|cerradora|repuesto|prensatela|\bmotor|cabezal|\baguja|\b(vendo|vende|venden|venta|remato|"
+    r"remate|ocasion|oferta)\b.{0,25}\b(rectas?|planas?|cortadoras?)\b|\brectas? (industrial|automatic|semi|mecanic|"
+    r"electronic|pesada|liviana)|\bcortadoras? (de )?(telas?|textil|circular|vertical|\d+)")
+RE_OTRO_PRODUCTO = re.compile(
+    r"\bbarras? (rectas?|planas?|olimpic\w*)|\bmancuernas?\b|\bcamillas?\b|\bbolsas? de polietileno|\bsandalias?\b|"
+    r"\bzapatillas?\b|\boverol(es)?\b|\b(mini ?)?faldas?\b|\bcartucheras?\b|\bsombreros?\b|"
+    r"\bcortador(a|as|es)? de (cabello|pelo|cesped|pasto|fiambres?|papel)\b")
+RE_PERSONA = re.compile(r"^\W*(hola\W+|buen[oa]s \w+\W+)*soy (una? )?(cortador|costurer|maquinist|remallador|rectist|rectero|"
+                        r"encimador|tizador|habilitador)")
+RE_NOMBRA_MAQUINA = re.compile(r"\b(rectas?|planas?|cortadoras?)\b(?! de (cabello|pelo|cesped|pasto|fiambre|papel))")
+
+
+def no_es_maquina(texto):
+    """True si el anuncio es otro producto (o una persona) que solo comparte una palabra con las máquinas de coser."""
+    t = M.plano(texto)
+    if RE_PERSONA.search(t):
+        return not re.search(r"\b(vendo|se vende|remato)\b", t)
+    if RE_SI_ES_MAQUINA.search(t):
+        return False
+    otro = RE_OTRO_PRODUCTO.search(t[:120])
+    if not otro:
+        return False
+    maquina = RE_NOMBRA_MAQUINA.search(t)
+    return maquina is None or otro.start() < maquina.start()
+
+
 def _ref_lead(crudo, url="", img=""):
     """Identidad estable de una publicación, usada por TODAS las rutas (fichas, buzón JSONL, manual).
 
@@ -120,7 +152,7 @@ class Command(BaseCommand):
         bloqueadas = fotos_bloqueadas()
         tipos_maq = {t.slug: t for t in TipoMaquina.objects.all()}
         n = {"creados": 0, "actualizados": 0, "sin_cambios": 0, "repetidos": 0, "personal": 0,
-             "revision": 0, "sin_fecha": 0}
+             "revision": 0, "sin_fecha": 0, "otra_cosa": 0}
         por_tipo = {}
         personal = set(Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO)
                        .exclude(enlace="").values_list("enlace", flat=True))
@@ -160,6 +192,9 @@ class Command(BaseCommand):
                 if p.tipo == Tipo.TIENDA:
                     c = M.clasificar(crudo)
                     if c["extranjero"] or M._RE_NO_VENTA.search(M.plano(crudo)):
+                        continue
+                    if c["tipos"] and no_es_maquina(crudo):
+                        n["otra_cosa"] += 1
                         continue
                     es_maquina = c["maquina"] or (vende_maquinas and not c["insumo"])
                     tipo = Aviso.Tipo.COMPRA if c["compra"] else Aviso.Tipo.VENTA
@@ -254,6 +289,9 @@ class Command(BaseCommand):
             c = M.clasificar(crudo)
             if c["extranjero"] or M._RE_NO_VENTA.search(M.plano(crudo)):
                 continue
+            if c["tipos"] and no_es_maquina(crudo):
+                n["otra_cosa"] += 1
+                continue
             if pide_personal(crudo) and not c["maquina"] and not c["insumo"]:
                 n["personal"] += 1
                 continue
@@ -328,4 +366,4 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Leads a Avisos: creados {n['creados']} ({detalle}; {n['revision']} para revisar en el admin), actualizados "
             f"{n['actualizados']}, sin cambios {n['sin_cambios']}, repetidos {n['repetidos']}, ya eran «Busco personal» "
-            f"{n['personal']}, sin fecha {n['sin_fecha']}"))
+            f"{n['personal']}, sin fecha {n['sin_fecha']}, no eran máquinas {n['otra_cosa']}"))

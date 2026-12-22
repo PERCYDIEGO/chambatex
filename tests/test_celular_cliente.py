@@ -70,6 +70,23 @@ class NumerosDelClienteTests(SimpleTestCase):
             with self.subTest(campo=campo, texto=texto):
                 self.assertEqual(self.exportador._unidades_pedido(campo, texto), esperado)
 
+    def test_distrito_no_sale_de_los_comentarios(self):
+        def detectar(t):
+            return next((d for d in ("Carabayllo", "Gamarra", "San Juan de Lurigancho") if d.lower() in t.lower()), "")
+        casos = (
+            ("Busco taller en el cono sur\nVer más respuestas Soy de San Juan de Lurigancho", "San Juan de Lurigancho", ""),
+            ("Busco taller en Carabayllo\nVer más respuestas Estoy en Gamarra", "Gamarra", "Carabayllo"),
+            ("Busco taller [Texto de la imagen] Zona Gamarra Responder Carabayllo", "Carabayllo", "Gamarra"),
+            ("Busco modista [Texto de la imagen] GRUPO Ana Ruiz • 1 h Cerca a Gamarra", "Gamarra", ""),
+            ("BUSCO TALLER EN GAMARRAAAAAA!!!\nVer más respuestas Soy de Carabayllo", "Carabayllo", "Gamarra"),
+            ("Busco taller de polos", "Gamarra", "Gamarra"),  # vino de otro dato del aviso, no de un comentario
+        )
+        for texto, guardado, esperado in casos:
+            with self.subTest(texto=texto):
+                a = {"encontrado_en": "publicacion", "texto": texto, "distrito": guardado}
+                self.assertEqual(self.exportador._distrito_del_cliente(a, detectar), esperado)
+                self.assertEqual(self.exportador._distrito_del_cliente(a, None), guardado)
+
     def test_celular_escrito_con_separaciones(self):
         for texto in ('Wsp:987 654 321', 'al 9 8 7 6 5 4 3 2,1', 'llamar :9/8/7/6/5/4/3/2/1 S/1.200', '+51 987-654-321.',
                       'Inf 98765 4321', 'escribir al WhatsApp 98 76 54 321', '51987654321'):

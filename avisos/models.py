@@ -12,6 +12,7 @@ DIAS_OFICIOS_ESCASOS = 14
 # Percy 09-12-2026: «máquinas y personal, últimos 30 días los avisos» (servicios, «ofrezco mi trabajo»… siguen en 7)
 DIAS_MAQUINAS_PERSONAL = 30
 # Percy 09-12-2026: «a 14 días»: pedidos de clientes, servicios y «ofrezco mi trabajo» importados
+REF_COMPRA = "compra:"  # origen_ref de los avisos de compra del buzón, que no tienen ficha
 DIAS_OTROS_LEADS = 14
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
 
@@ -229,7 +230,9 @@ class Aviso(models.Model):
         from directorio.models import DIAS_RECIENTES
         ahora = timezone.now()
         return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=ahora)
-                .exclude(autor__isnull=True, perfil__isnull=True)
+                # Percy 22-12-2026: quien compra máquinas no tiene ficha; su aviso se contacta por su publicación. Solo los del
+                # buzón (REF_COMPRA): así no reaparece un aviso cuya ficha se borró.
+                .exclude(models.Q(autor__isnull=True, perfil__isnull=True) & ~models.Q(origen_ref__startswith=REF_COMPRA))
                 .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
                 .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())

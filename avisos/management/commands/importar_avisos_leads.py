@@ -275,6 +275,8 @@ class Command(BaseCommand):
             except (OSError, json.JSONDecodeError):
                 monitor_leads = []
         for data in monitor_leads:
+            if data.get("tipo") == "compra_maquina":
+                continue  # entra por el buzón (sitio/buzon_consumidor.py), sin ficha
             crudo = str(data.get("texto") or "")
             img = str(data.get("imagen") or "")
             url = str(data.get("url") or "")

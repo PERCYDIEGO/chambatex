@@ -200,3 +200,16 @@ class PedidoDetalleTests(PedidosVistosTests):
         self.assertEqual(subir.call_count, 2)
         self.assertEqual(PedidoVisto.objects.get(prendas="polos").foto, "anuncios/f1.webp")
         self.assertEqual(PedidoVisto.objects.get(prendas="jeans").foto, "")  # sin OCR no se publica
+
+    def test_foto_publicada_que_cambio_se_vuelve_a_leer(self):
+        """Percy 21-12-2026 (pedido 332): la foto corregida en la PC reemplaza a la publicada, no la borra."""
+        from unittest import mock
+        from avisos.management.commands import importar_pedidos_clientes as m
+        with tempfile.TemporaryDirectory() as carpeta:
+            for n in ("aaaaaaaaaaaaaaaa.png", "bbbbbbbbbbbbbbbb.png"):
+                (Path(carpeta) / n).write_bytes(b"x")
+            with mock.patch.object(m, "foto_publicada", return_value=True), \
+                    mock.patch.object(m, "foto_cambio", side_effect=lambda n, c: n == "aaaaaaaaaaaaaaaa.png"), \
+                    mock.patch("directorio.fotos_anuncio.ocr_cajas", side_effect=lambda r: {x: [] for x in r}):
+                cajas = m.Command()._ocr([{"imagen": "aaaaaaaaaaaaaaaa.png"}, {"imagen": "bbbbbbbbbbbbbbbb.png"}], Path(carpeta))
+        self.assertEqual(list(cajas), ["aaaaaaaaaaaaaaaa.png"])

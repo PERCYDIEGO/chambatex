@@ -18,8 +18,8 @@ from django.utils import timezone
 
 from avisos.models import PedidoBloqueo, PedidoVisto
 from directorio.management.commands import importar_hipertex
-from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_publicada, plano,
-                                                              ref_privada, subir_foto)
+from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_cambio, foto_publicada,
+                                                              plano, ref_privada, subir_foto)
 from directorio.models import DIAS_RECIENTES, PERFIL_FB, Zona
 
 
@@ -102,10 +102,10 @@ class Command(BaseCommand):
             self.stdout.write(f"Repetidos ocultos: {repetidos}")
 
     def _ocr(self, filas, carpeta, maximo=0):
-        """OCR de las fotos de pedidos que aún no están publicadas (sin OCR no se publica)."""
+        """OCR de las fotos de pedidos sin publicar o que cambiaron en la PC (sin OCR no se publica)."""
         nombres = {str(f.get("imagen") or "") for f in filas}
         nombres = {n for n in nombres if FOTO_OK.match(n) and (carpeta / n).is_file()
-                   and not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp")}
+                   and (foto_cambio(n, carpeta) or not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
         if not nombres:
             return {}
         from directorio.fotos_anuncio import ocr_cajas

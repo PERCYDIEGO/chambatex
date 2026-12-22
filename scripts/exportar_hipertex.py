@@ -8,6 +8,7 @@ El archivo de salida (datos/hipertex.json) tiene celulares: se queda en la PC
 (datos/ está en .gitignore). ChambaTex solo guarda una huella del celular.
 """
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -252,7 +253,7 @@ RE_COMENTARIO_POST = re.compile(
 )
 RE_COMENTARIO_AFICHE = re.compile(
     rf"\b(?:(?i:Más relevant\w*|Más recientes|Responder|Compartir|Comentar)\b|"
-    rf"(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s*·\s*{_EDAD_COMENTARIO})"
+    rf"(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s*[·•]\s*{_EDAD_COMENTARIO})"
 )
 RE_PIDE_TALLER = re.compile(r"\b(?:busco\b|busca\b|buscamos\b|necesit|solicit|requier|algún|alguien\b)", re.I)
 
@@ -329,6 +330,35 @@ def _tel_del_cliente(a, contacto, de_otro_tipo, pedidos_por_tel) -> str:
     if contacto in comentarios or contacto in de_otro_tipo or len(pedidos_por_tel.get(contacto, ())) > 3:
         return ""
     return contacto
+
+
+def _detector_distrito():
+    """El detector de distritos del buscador (hipertex-avisos), o None si no se puede cargar."""
+    try:
+        # por su ruta: ChambaTex tiene otro módulo llamado «avisos»
+        spec = importlib.util.spec_from_file_location("avisos_buscador", AVISOS.parent.parent / "avisos.py")
+        modulo = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        ajustes = json.loads((AVISOS.parent.parent / "config.json").read_text(encoding="utf-8-sig"))
+        distritos = ajustes.get("distritos") or []
+    except (ImportError, OSError, ValueError):
+        return None
+    return (lambda texto: modulo.distrito_en(texto, distritos)) if distritos else None
+
+
+def _distrito_del_cliente(a, detectar) -> str:
+    """Distrito del pedido. Percy 21-12-2026: el cliente pedía «cono sur» y salía San Juan de Lurigancho, que lo puso un
+    taller en los comentarios. Si solo lo nombra un comentario, vale el que escribió el cliente o ninguno."""
+    distrito = a.get("distrito") or ""
+    if not distrito or not detectar or a.get("encontrado_en") != "publicacion":
+        return distrito
+    post, comentarios_post, afiche, comentarios_afiche = _partes_publicacion(
+        re.sub(r"([^\W\d_])\1{2,}", r"\1", a.get("texto") or ""))  # «GAMARRAAAA» también es Gamarra
+    propio = detectar(post) or detectar(afiche)
+    if propio:
+        return propio
+    comentarios = f"{comentarios_post}\n{comentarios_afiche}"
+    return "" if comentarios.strip() and detectar(comentarios) else distrito
 
 
 def _leer_fotos(nombres) -> dict[str, str]:
@@ -418,6 +448,7 @@ def _pedidos_clientes() -> list[dict]:
         t = re.sub(r"\D", "", a.get("contacto") or "")[-9:]
         return t if len(t) == 9 and t.startswith("9") else ""
     de_otro_tipo, pedidos_por_tel = set(), defaultdict(set)
+    detectar = _detector_distrito()
     for a in registros:
         t = _tel(a)
         if t and a.get("tipo") != "cliente":
@@ -444,7 +475,7 @@ def _pedidos_clientes() -> list[dict]:
         url = (a.get("url") or "").split("?")[0]
         tel = _tel_del_cliente(a, _tel(a), de_otro_tipo, pedidos_por_tel)
         fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad,
-                "distrito": a.get("distrito") or "", "fecha": fecha,
+                "distrito": _distrito_del_cliente(a, detectar), "fecha": fecha,
                 "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,
                 # Percy 02-12-2026: escribirle por Messenger con el mensaje listo (como WhatsApp). Solo el autor del
                 # post (no comentarios ajenos); ChambaTex nunca lo pone en el HTML: pasa por /contactar/

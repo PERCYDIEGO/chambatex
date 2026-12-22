@@ -576,9 +576,13 @@ class Command(BaseCommand):
         if perfil and perfil.reclamado:
             return None, False  # ya es de alguien: no se toca lo que el dueño editó
         nuevo = perfil is None
-        if nuevo and len(cel) == 9:  # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar
-            from directorio.gancho import pidio_quitar
+        # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar. 21-12-2026: tampoco por una ficha
+        # que ya existía sin número y ahora lo trae (se rescató del texto o de la foto): esa ficha también se oculta.
+        if len(cel) == 9 and (nuevo or perfil.celular_huella != hash_celular(cel)):
+            from directorio.gancho import OCULTO_QUITAR, pidio_quitar
             if pidio_quitar(hash_celular(cel)):
+                if not nuevo:
+                    Perfil.objects.filter(pk=perfil.pk).update(activo=False, oculto_por=OCULTO_QUITAR)
                 return None, False
         perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
         perfil.zona = encontrar(zonas, f.get("zona"))

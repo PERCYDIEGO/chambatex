@@ -158,12 +158,9 @@ def _velada(im):
     return sum(tonos[:170]) < im.width * im.height * 0.05
 
 
-def limpiar(ruta, lineas) -> Image.Image | None:
-    """La foto lista para publicar (recortada y con números difuminados) o None si no queda aviso que mostrar."""
-    with Image.open(ruta) as im:
-        im = ImageOps.exif_transpose(im).convert("RGB")
-    ancho, alto = im.size
-    lineas = [l for l in (lineas or []) if l["w"]]
+def _zona_del_aviso(lineas, ancho, alto):
+    """(arriba, abajo, derecha): la parte de la captura que es del aviso, sin autor ni comentarios. derecha = None si no
+    hay columna de comentarios a la derecha."""
     arriba, abajo = 0, alto
     es_post = any(PIE.search(l["t"]) for l in lineas) or any(
         CABECERA.search(l["t"]) or (_es_nombre(l, ancho) and _caja_linea(l)[1] < ancho * 0.1)
@@ -203,8 +200,32 @@ def limpiar(ruta, lineas) -> Image.Image | None:
     if der:
         x_col = min(_caja_linea(l)[0] for l in lineas if _caja_linea(l)[0] > ancho * 0.45)
         derecha = max(int(ancho * 0.4), x_col - 44)  # incluye la foto de perfil de quien comenta
-        if _velada(im.crop((0, 0, derecha, alto))):
-            return None  # el post quedó gris y tapado por la ventana de comentarios: no hay foto que mostrar
+    return arriba, abajo, derecha
+
+
+def texto_del_aviso(ruta, lineas) -> list[str]:
+    """Las líneas que quedan dentro del aviso, de arriba hacia abajo (sin el autor ni comentarios de terceros)."""
+    with Image.open(ruta) as im:
+        ancho, alto = ImageOps.exif_transpose(im).size
+    lineas = [l for l in (lineas or []) if l["w"]]
+    arriba, abajo, derecha = _zona_del_aviso(lineas, ancho, alto)
+    dentro = []
+    for l in lineas:
+        x0, y0, x1, y1 = _caja_linea(l)
+        if y0 >= arriba - 4 and y1 <= abajo + 4 and x0 < (derecha or ancho):
+            dentro.append((y0, x0, l["t"]))
+    return [t for _, _, t in sorted(dentro)]
+
+
+def limpiar(ruta, lineas) -> Image.Image | None:
+    """La foto lista para publicar (recortada y con números difuminados) o None si no queda aviso que mostrar."""
+    with Image.open(ruta) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+    ancho, alto = im.size
+    lineas = [l for l in (lineas or []) if l["w"]]
+    arriba, abajo, derecha = _zona_del_aviso(lineas, ancho, alto)
+    if derecha and _velada(im.crop((0, 0, derecha, alto))):
+        return None  # el post quedó gris y tapado por la ventana de comentarios: no hay foto que mostrar
     # 3) números de celular difuminados (antes de recortar, con las coordenadas originales)
     for x0, y0, x1, y1 in _numeros(lineas):
         caja = (max(0, x0 - 4), max(0, y0 - 4), min(ancho, x1 + 4), min(alto, y1 + 4))

@@ -120,9 +120,11 @@
     <a href="{% url 'terminos' %}">Términos</a>
     <a href="{% url 'datos' %}">Mis datos</a>
     <button class="btn-link" type="button" data-onboarding-replay="elegir">Guías rápidas</button>
-    {% include "includes/wa_atencion.html" with numero=sitio.whatsapp_soporte etiqueta="Atención:" clase="wa-atencion-footer" %}
-    {% if sitio.facebook_enlace or sitio.tiktok_enlace %}
+    {% if sitio.whatsapp_soporte or sitio.facebook_enlace or sitio.tiktok_enlace %}
     <span class="redes-pie">
+      {% if sitio.whatsapp_soporte %}
+      <a href="https://wa.me/51{{ sitio.whatsapp_soporte }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp de ChambaTex, {{ sitio.whatsapp_soporte|celular }}">{% icono_whatsapp %}WhatsApp</a>
+      {% endif %}
       {% if sitio.facebook_enlace %}
       <a href="{{ sitio.facebook_enlace }}" target="_blank" rel="noopener noreferrer" aria-label="ChambaTex en Facebook">{% include "includes/icono_facebook.svg" %}Facebook</a>
       {% endif %}

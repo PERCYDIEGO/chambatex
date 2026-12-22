@@ -1,3 +1,8 @@
+import json
+import tempfile
+from pathlib import Path
+from unittest import mock
+
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
@@ -65,6 +70,50 @@ class NumerosDelClienteTests(SimpleTestCase):
             with self.subTest(campo=campo, texto=texto):
                 self.assertEqual(self.exportador._unidades_pedido(campo, texto), esperado)
 
+    def test_celular_escrito_con_separaciones(self):
+        for texto in ('Wsp:987 654 321', 'al 9 8 7 6 5 4 3 2,1', 'llamar :9/8/7/6/5/4/3/2/1 S/1.200', '+51 987-654-321.',
+                      'Inf 98765 4321', 'escribir al WhatsApp 98 76 54 321', '51987654321'):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.exportador.celulares_en(texto), ['987654321'])
+        for texto in ('tallas 94 96 98 100', 'S/ 1,500.00', '9876543210', '3987654321', 'a las 9 10 12 14 16', None):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.exportador.celulares_en(texto), [])
+
+    def test_pedido_toma_el_celular_de_su_foto(self):
+        pedidos = [{'tel': '', 'imagen': 'a.jpg', '_ajenos': set()}, {'tel': '', 'imagen': 'b.jpg', '_ajenos': {'912345678'}},
+                   {'tel': '911111111', 'imagen': 'a.jpg', '_ajenos': set()}, {'tel': '', 'imagen': '', '_ajenos': set()}]
+        with mock.patch.object(self.exportador, '_leer_fotos', return_value={'a.jpg': '987654321', 'b.jpg': '912345678'}):
+            self.assertEqual(self.exportador._completar_pedidos(pedidos), 1)
+        self.assertEqual([p['tel'] for p in pedidos], ['987654321', '', '911111111', ''])
+        self.assertFalse(any('_ajenos' in p for p in pedidos))
+
+    def test_ficha_no_toma_el_numero_de_un_post_ajeno(self):
+        avisos = [{'id': 'propio', 'tipo': 'taller', 'encontrado_en': 'publicacion'},
+                  {'id': 'coment', 'tipo': 'taller', 'encontrado_en': 'comentario'}]
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / 'avisos.jsonl'
+            ruta.write_text('\n'.join(json.dumps(a) for a in avisos), encoding='utf-8')
+            filas = [{'tel': '', 'enlaces': [{'_id': i, 'img': 'a.jpg', 'texto': t}]} for i, t in
+                     (('propio', 'Taller de polos'), ('coment', 'Yo hago'), ('propio', 'Venta: 9 1 2 3 4 5 6 7 8'))]
+            with mock.patch.object(self.exportador, 'AVISOS', ruta), \
+                    mock.patch.object(self.exportador, '_leer_fotos', return_value={'a.jpg': '987654321'}):
+                self.assertEqual(self.exportador._completar_fichas(filas), 2)
+        self.assertEqual([f['tel'] for f in filas], ['987654321', '', '912345678'])
+        self.assertNotIn('_id', json.dumps(filas))
+
+    def test_foto_solo_cuenta_la_zona_del_aviso(self):
+        from PIL import Image
+
+        from directorio.fotos_anuncio import texto_del_aviso
+
+        def linea(texto, y):
+            return {'t': texto, 'w': [[texto, 20, y, 300, 14]]}
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / 'post.png'
+            Image.new('RGB', (420, 600), 'white').save(ruta)
+            lineas = [linea('Busco taller 987654321', 120), linea('Me gusta Responder', 400), linea('Yo 912345678', 450)]
+            self.assertEqual(texto_del_aviso(ruta, lineas), ['Busco taller 987654321'])
+
     def test_seleccion_del_celular(self):
         contacto = '987654321'
         repetidos = {contacto: {'a', 'b', 'c', 'd'}}
@@ -74,7 +123,7 @@ class NumerosDelClienteTests(SimpleTestCase):
             ('publicacion', 'Busco taller 912345678', set(), {}, '912345678'),
             ('mensaje', 'Necesito taller\n2 h 987654321', {contacto}, repetidos, contacto),
             ('publicacion', 'Ofrezco costura 987654321', {contacto}, {}, ''),
-            ('publicacion', 'Busco taller 987654321 o 912345678', set(), {}, ''),
+            ('publicacion', 'Busco taller 987654321 o 912345678', set(), {}, contacto),
             ('publicacion', 'Busco taller\nVer más respuestas 987654321', set(), {}, ''),
             ('publicacion', 'Busco taller', {contacto}, {}, ''),
             ('publicacion', 'Busco taller', set(), repetidos, ''),
@@ -122,15 +171,18 @@ class CelularYRedesTests(TestCase):
 
     def test_pie_con_y_sin_enlaces(self):
         config = Configuracion.actual()
-        for facebook, tiktok in ((False, False), (True, False), (False, True), (True, True)):
-            with self.subTest(facebook=facebook, tiktok=tiktok):
+        for wa, facebook, tiktok in ((False, False, False), (True, False, False), (False, True, False),
+                                     (False, False, True), (True, True, True)):
+            with self.subTest(wa=wa, facebook=facebook, tiktok=tiktok):
                 Configuracion.objects.filter(pk=config.pk).update(
+                    whatsapp_soporte='955000188' if wa else '',
                     facebook_enlace='https://example.com/facebook' if facebook else '',
                     tiktok_enlace='https://example.com/tiktok' if tiktok else '',
                 )
                 cache.delete('sitio:config')
                 respuesta = self.client.get(self.url)
-                for visible, texto in ((facebook or tiktok, 'class="redes-pie"'),
+                for visible, texto in ((wa or facebook or tiktok, 'class="redes-pie"'),
+                                       (wa, 'aria-label="WhatsApp de ChambaTex, '),
                                        (facebook, 'aria-label="ChambaTex en Facebook"'),
                                        (tiktok, 'aria-label="ChambaTex en TikTok"')):
                     (self.assertContains if visible else self.assertNotContains)(respuesta, texto)

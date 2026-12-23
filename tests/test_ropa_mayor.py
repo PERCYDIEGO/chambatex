@@ -29,6 +29,14 @@ class RopaMayorTests(TestCase):
             vence=ahora + timedelta(days=1), zona=self.zona,
         )
 
+    def test_sin_avisos_de_ropa_no_lista_otra_cosa(self):
+        """22-12-2026: con cero avisos de ropa el filtro se ignoraba y salían máquinas bajo «Ropa por mayor en venta»."""
+        for tipo in ("venta", "compra"):
+            self.aviso(tipo, "Remalladora de prueba", categoria="maquina")
+            r = self.client.get("/avisos/", {"tipo": tipo, "categoria": "ropa"})
+            self.assertEqual(r.context["pagina"].paginator.count, 0)
+            self.assertTrue(r.context["filtros_chips"])
+
     def test_categoria_en_venta_y_compra(self):
         venta = self.aviso("venta", "Polos para revender")
         compra = self.aviso("compra", "Camisas para tienda")

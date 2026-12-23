@@ -110,6 +110,8 @@ def _existe(clave, valor):
     """Council QA 07-12-2026: solo valores reales (si no, la URL pinta texto ajeno como chip: «Zona: Escribe al 9…»)."""
     if clave == "fecha":
         return valor in {v for v, _, _ in FECHAS}
+    if clave == "categoria":  # vale aunque aún no tenga avisos: si no, el filtro se ignora y sale otra cosa
+        return valor in Aviso.Categoria.values
     if len(valor) > 60:
         return False
     from directorio.models import Prenda, Zona

@@ -3,6 +3,7 @@
 Los archivos de salida contienen celulares y deben quedarse en la PC.
 """
 import argparse
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -259,11 +260,37 @@ def _marcar_compartidos(d) -> int:
 MAX_MAQUINAS_POR_TIENDA = 40
 
 
+# La hora que WhatsApp pinta sobre la foto; el OCR la deja al final («2:15 p.m.», «215 p.m.» o «259» tras el celular).
+RE_HORA_FOTO = re.compile(r"\b\d{1,2}:\d{2}\b(\s*[ap]\.?\s?m\b\.?)?|\b\d{3,4}\s*[ap]\.?\s?m\b\.?|(?<=\d{9})\s+\d{3,4}\s*$", re.I)
+
+
+def _palabras_anuncio(texto) -> set[str]:
+    """Palabras del anuncio para saber si es el mismo; vacío si es muy corto para decidir (menos de 25 letras)."""
+    post, _, afiche = (texto or "").partition("[Texto de la imagen]")
+    # Antes del afiche a veces solo viene el nombre del grupo: no es parte del anuncio.
+    texto = afiche if afiche and len(re.sub(r"\W", "", post)) < 25 else f"{post} {afiche}"
+    palabras = re.findall(r"[a-z0-9]+", _plano(RE_HORA_FOTO.sub(" ", texto)))
+    return set(palabras) if len("".join(palabras)) >= 25 else set()
+
+
+def _mismo_anuncio(a: set[str], b: set[str]) -> bool:
+    """Mismo texto, salvo erratas del OCR («SJL» / «SJLt»). Otro número (precio, modelo) u otra palabra = otro anuncio."""
+    if not a or not b:
+        return False
+
+    def erratas(sobran, otras):
+        return all(p.isalpha() and (len(p) == 1 or difflib.get_close_matches(p, [o for o in otras if o.isalpha()], 1, 0.8))
+                   for p in sobran)
+    return erratas(a - b, b - a) and erratas(b - a, a - b)
+
+
 def _enlaces(c, maximo=4):
     """Los anuncios más recientes, como referencia: enlace público (FB/TikTok) y/o la foto del anuncio.
+    Percy 23-12-2026: el mismo afiche republicado sale una vez (el más nuevo). WhatsApp lo guarda cada vez como otra
+    foto, así que se compara el texto, como hacía firma_aviso() en Hipertex avisos.
     Percy 18-11-2026: «coloca el link de la publicación e imagen como referencia». De grupos de WhatsApp solo
     va la foto (el afiche), nunca un enlace al grupo."""
-    vistos, salida = set(), []
+    vistos, textos, salida = set(), [], []
     for a in sorted(c.get("avisos", []), key=lambda a: a.get("fecha") or "", reverse=True):
         crudo_url, crudo_img = (a.get("url") or "").split("?")[0], (a.get("imagen") or "").split("?")[0]
         ajeno = crudo_url in COMPARTIDOS or crudo_img in COMPARTIDOS  # post de otro (comentó ahí)
@@ -274,6 +301,10 @@ def _enlaces(c, maximo=4):
         if not clave or clave in vistos:
             continue
         vistos.add(clave)
+        palabras = _palabras_anuncio(a.get("texto"))
+        if any(_mismo_anuncio(palabras, t) for t in textos):
+            continue
+        textos.append(palabras)
         # Percy 19-11-2026: fecha con hora y la descripción del post (ChambaTex oculta celulares y enlaces al importar)
         salida.append({"url": url, "red": a.get("red") or "", "fecha": (a.get("fecha") or "")[:16], "img": img,
                        "texto": (a.get("texto") or "")[:1500], "_id": a.get("id") or ""})

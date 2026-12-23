@@ -49,6 +49,19 @@ class ExportacionTextoTests(SimpleTestCase):
         self.assertEqual(salida[0]["texto"], aviso["texto"])
         self.assertEqual((salida[0]["url"], salida[0]["img"]), ("", ""))
 
+    def test_mismo_afiche_republicado_sale_una_vez_y_otra_maquina_no_se_junta(self):
+        exportador = exportador_sin_central()
+        afiche = "[Texto de la imagen] Vendo ({}, Bayobar): 01 Recta Juki 8300 mecánica (Servo) escribir al 900000000 {}"
+        remalle = "Vendo máquina remalladora industrial Consew en San Juan de Lurigancho S/{}"
+        textos = [afiche.format("SJL", ""), afiche.format("SJL", "259"), afiche.format("SJL", "215 p.m."),
+                  afiche.format("SJLt", "10:02"), remalle.format(200), remalle.format(150),
+                  remalle.format(150).replace("Consew", "Siruba"), "Recta Juki", "Recta Juki"]
+        avisos = [{"red": "whatsapp", "id": str(i), "texto": t, "fecha": f"2026-12-{20 - i} 12:00"}
+                  for i, t in enumerate(textos)]
+        with patch.object(exportador.exportar_leads, "_img", side_effect=lambda a: f"{a['id']}.jpg"):
+            salida = exportador._enlaces({"avisos": avisos}, 10)
+        self.assertEqual([e["img"] for e in salida], [f"{i}.jpg" for i in (0, 4, 5, 6, 7, 8)])
+
     def test_no_inventa_aviso_sin_texto_foto_ni_enlace(self):
         exportador = exportador_sin_central()
         with patch.object(exportador, "_img", return_value=""):

@@ -456,8 +456,8 @@ class PortadaEInformacionTest(TestCase):
         # Percy 05-12-2026: la portada muestra 4 atajos principales + "También en ChambaTex"
         for texto in ["Busco trabajo", "Busco taller", "Busco máquina", "/proveedores/", "Publicar aviso", "/avisos/?tipo=personal"]:
             self.assertContains(r, texto)
-        # "Busco chamba" ahora es el atajo "Clientes" que lleva a los pedidos
-        self.assertContains(r, "Clientes")
+        # La puerta para talleres se entiende como pedidos publicados por clientes.
+        self.assertContains(r, "Pedidos de clientes")
 
     def test_buscador_lleva_a_la_seccion_con_resultados(self):
         from directorio.models import Rubro
@@ -560,6 +560,7 @@ class TipoFichaMiFichaTests(TestCase):
 
         r = self.client.post(self.url, {
             "nombre": "Vendedor Máquinas", "zona": zona.pk, "rubros": [rubro.pk],
+            "direccion": "Av. Industrial 123, Lima", "latitud": "-12.050000", "longitud": "-77.040000",
             "maquinas-TOTAL_FORMS": "1", "maquinas-INITIAL_FORMS": "0",
             "maquinas-MIN_NUM_FORMS": "0", "maquinas-MAX_NUM_FORMS": "1000",
             "maquinas-0-tipo": tipo.pk, "maquinas-0-marca": "Juki",
@@ -1015,7 +1016,7 @@ class FormularioFichaMovilTest(TestCase):
         self.assertEqual(list(f.fields)[:4], ["avatar", "nombre", "zona", "descripcion"])
         self.assertTrue(f.fields["zona"].required)
         # Percy/council 07-12-2026: descripción y trabajadores arriba, antes de prendas y máquinas
-        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "descripcion", "trabajadores", "prendas"])
+        self.assertEqual([c.name for c in f.basicos()], ["nombre", "zona", "descripcion", "trabajadores", "prendas", "direccion"])
         self.assertIn("anios_experiencia", [c.name for c in f.extras()])
         self.assertEqual(f.fields["pedido_minimo"].widget.attrs.get("inputmode"), "numeric")
         self.assertTrue(PerfilForm(tipo="tienda").fields["rubros"].required)
@@ -1049,7 +1050,7 @@ class SegmentosImportadosTests(TestCase):
         self.assertEqual((maq.tipo, maq.especialidad.slug, maq.activo), ("maquinista", "remalladora", True))
         self.assertEqual(list(maq.otros_oficios.values_list("slug", flat=True)), ["rectista"])
         self.assertEqual(maq.nombre, "Maquinista de recta y remalle en Ate")
-        self.assertEqual(tienda.nombre, "Venta de remalladora en Lima")
+        self.assertEqual(tienda.nombre, "Máquinas de coser en Lima")  # sin foto no se afirma que tenga la remalladora
 
 
 class MaquinistaFacebookTests(SegmentosImportadosTests):
@@ -1312,7 +1313,7 @@ class CatalogoTiendaTests(TestCase):
         textos = ["Venta de recta jack a2c precio 950 soles", "Venta de recubridora zoje precio 1100 soles",
                   "Venta de cortadora esda precio 750 soles"]
         p = Perfil.objects.create(tipo="tienda", nombre="Venta de recta y recubridora", origen="importado", zona=zona,
-                                  dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": "", "texto": t} for t in textos])
+                                  dueno=dueño, ultimo_anuncio=date.today(), enlaces=[{"url": "", "red": "", "fecha": "2026-11-19", "img": f"anuncios/tienda-{i}.webp", "texto": t} for i, t in enumerate(textos)])
         # Percy 07-12-2026: las ventas ya no salen en /maquinas/ (van a Avisos); cada publicación sigue siendo su item
         from django.http import QueryDict
         from directorio.maquinas import FiltroMaquinas, items_venta
@@ -1336,8 +1337,8 @@ class CatalogoTiendaTests(TestCase):
         dueño = Usuario.objects.create_user("987100901", "Dueño Filtros")
         a = Perfil.objects.create(tipo="taller", nombre="Recta Juki usada", origen="registro", zona=zona, dueno=dueño)
         b = Perfil.objects.create(tipo="taller", nombre="Recubridora Siruba nueva", origen="registro", zona=zona, dueno=dueño)
-        ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True)
-        ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True)
+        ma_a = MaquinaPerfil.objects.create(perfil=a, tipo=TipoMaquina.objects.get(slug="recta"), marca="Juki", estado="usada", en_venta=True, foto="fichas/maquinas/recta.webp")
+        ma_b = MaquinaPerfil.objects.create(perfil=b, tipo=TipoMaquina.objects.get(slug="recubridora"), marca="Siruba", estado="nueva", en_venta=True, foto="fichas/maquinas/recubridora.webp")
 
         # Percy 27-11-2026: los filtros de máquinas viven en /maquinas/ y miran cada máquina (no la tienda)
         # Las URLs son /maquinas/ver/m{pk}-{hash}/ para MaquinaPerfil
@@ -1352,7 +1353,7 @@ class CatalogoTiendaTests(TestCase):
         self.assertNotIn(b.get_absolute_url(), ver(estado="usada"))
         # «Recta» incluye a sus hijos (recta automática…)
         c = Perfil.objects.create(tipo="taller", nombre="Recta auto", origen="registro", zona=zona, dueno=dueño)
-        ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True)
+        ma_c = MaquinaPerfil.objects.create(perfil=c, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Jack", en_venta=True, foto="fichas/maquinas/recta-auto.webp")
         self.assertIn(c.get_absolute_url(), ver(tipo="recta"))
         self.assertNotIn(a.get_absolute_url(), ver(tipo="recta-automatica"))
 
@@ -1875,6 +1876,9 @@ class ActualizarLeadsTests(TestCase):
 
     def setUp(self):
         from django.conf import settings
+        fuentes = patch("sitio.management.commands.actualizacion.FUENTES_LEADS", [])
+        fuentes.start()
+        self.addCleanup(fuentes.stop)
         self.url = f"/{settings.ADMIN_RUTA}/actualizar-leads/"
         self.admin = Usuario.objects.create_superuser("999000111", password="clave-larga-segura-123")
         self.client.force_login(self.admin)

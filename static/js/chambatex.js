@@ -612,7 +612,6 @@
   var dialog = document.getElementById("tour-chambatex");
   if (!dialog || !window.HTMLDialogElement) return;
   var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var CLAVE = "chambatex-onboarding-v1";
   var CLAVE_ACTIVO = "chambatex-onboarding-activo";
   var PENDIENTE = "chambatex-onboarding-pendiente";
   var JOURNEY = {cuenta:"cuenta", buscar:"buscar", chamba:"buscar", taller:"buscar", servicio:"buscar",
@@ -672,13 +671,9 @@
   };
   var ruta = null, paso = 0, ultimo = null, activo = true, journey = "", cerro = false;
 
-  function leido() { try { return localStorage.getItem(CLAVE) === "1"; } catch (e) { return false; } }
   function marcado(j) { try { return localStorage.getItem("chambatex-onboarding-" + j + "-v1") === "1"; } catch (e) { return false; } }
   function marcar() {
     try {
-      // Claude 01-12-2026: quien salta o termina cualquier guía ya vio la bienvenida: no se le vuelve a abrir sola en
-      // la portada (antes solo se marcaba esa guía y al volver a «/» se abría otra vez)
-      localStorage.setItem(CLAVE, "1");
       if (journey) localStorage.setItem("chambatex-onboarding-" + journey + "-v1", "1");
     } catch (e) {}
   }
@@ -951,7 +946,8 @@
   });
   dialog.addEventListener("close", function () {
     if (!cerro) { avisar("cerrar"); marcar(); } else cerro = false;
-    var volver = ultimo && ultimo !== document.body && document.contains(ultimo) ? ultimo : document.getElementById("contenido");
+    var volver = ultimo && ultimo !== document.body && ultimo.getClientRects().length ? ultimo :
+      (document.querySelector(".top-actions [data-ayuda-abrir]") || document.getElementById("contenido"));
     if (volver) volver.focus();
     ultimo = null;
     document.body.setAttribute("data-onboarding-journey", "");
@@ -983,8 +979,7 @@
   window.addEventListener("resize", recolocar);
   window.addEventListener("scroll", function () { if (dialog.open && ruta) recolocar(); }, { passive: true });
 
-  // Auto-abierto solo la primera visita: no se repite al volver. Se marca como
-  // leído cuando el usuario lo cierra por decisión propia (Saltar / finalizar).
+  // La portada queda disponible en la primera visita. La guía se abre a pedido o al continuar un paso iniciado.
   try { activo = localStorage.getItem(CLAVE_ACTIVO) !== "0"; } catch (e) { activo = true; }
   pintarToggle();
   var pedido = (window.location.search.match(/[?&]tour=(cuenta|buscar|chamba|taller|servicio|publicar|ficha|verificar)(?:&|$)/) || [])[1];
@@ -996,9 +991,6 @@
     var pendiente = null;
     try { pendiente = localStorage.getItem(PENDIENTE); localStorage.removeItem(PENDIENTE); } catch (e) {}
     if (pendiente === "ficha" && !marcado("ficha")) { ultimo = document.getElementById("contenido"); iniciar("ficha"); }
-  } else if (activo && !leido() && window.location.pathname === "/" && !document.querySelector("[data-saludo]")) {
-    ultimo = document.activeElement;
-    abrir();
   }
 })();
 
@@ -1891,3 +1883,36 @@ document.addEventListener("change", function (e) {
   });
   estado.textContent = partes.length ? "Elegiste " + partes.join(", ") + ". Se suben al guardar." : "";
 });
+
+
+/* Percy 14-12-2026: ubicación (opcional) del local o la vivienda. Toma la ubicación del teléfono y la deja en los campos ocultos hasta pulsar Guardar. */
+(function () {
+  document.addEventListener("click", function (ev) {
+    var boton = ev.target.closest && ev.target.closest("[data-gps-boton]");
+    if (!boton || boton.getAttribute("aria-disabled") === "true") return;
+    var caja = boton.closest("[data-gps]"), estado = caja.querySelector("[data-gps-estado]"), texto = boton.querySelector("[data-gps-texto]");
+    var lat = caja.querySelector('input[name="latitud"]'), lng = caja.querySelector('input[name="longitud"]');
+    caja.classList.remove("con-error"); estado.setAttribute("role", "status");
+    if (!navigator.geolocation) { caja.classList.add("con-error"); estado.setAttribute("role", "alert"); estado.textContent = "Tu navegador no permite ubicación. Prueba desde el celular."; return; }
+    boton.setAttribute("aria-disabled", "true"); estado.textContent = "Buscando tu ubicación… acepta el permiso si el celular lo pide.";
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      lat.value = pos.coords.latitude.toFixed(6); lng.value = pos.coords.longitude.toFixed(6);
+      boton.removeAttribute("aria-disabled"); texto.textContent = "Volver a tomar mi ubicación";
+      estado.textContent = "Ubicación tomada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Toca «Guardar» al final para dejarla guardada. Tu ubicación en el mapa nunca se muestra al público.";
+    }, function (err) {
+      boton.removeAttribute("aria-disabled"); caja.classList.add("con-error"); estado.setAttribute("role", "alert");
+      estado.textContent = err.code === 1 ? "No hay problema, es opcional. Si luego quieres activarla: toca el candado de la barra del navegador → Permisos → Ubicación → Permitir."
+                                           : "No pudimos tomar tu ubicación. Sal a un lugar abierto y vuelve a intentar.";
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  });
+})();
+
+/* Percy 14-12-2026 (council): «Ahora no» oculta el aviso de ubicación 7 días */
+(function () {
+  var aviso = document.querySelector("[data-aviso-ubic]"); if (!aviso) return;
+  try { var t = parseInt(localStorage.getItem("ubicAhoraNo") || "0", 10); if (t && Date.now() - t < 7 * 864e5) aviso.hidden = true; } catch (e) {}
+  aviso.addEventListener("click", function (ev) {
+    if (!ev.target.closest("[data-aviso-ubic-cerrar]")) return;
+    aviso.hidden = true; try { localStorage.setItem("ubicAhoraNo", String(Date.now())); } catch (e) {}
+  });
+})();

@@ -23,12 +23,12 @@ AVATAR_GRUPOS = (
 
 CAMPOS_POR_TIPO = {
     Tipo.TALLER: ["avatar", "nombre", "zona", "descripcion", "trabajadores", "prendas", "capacidad_semana", "pedido_minimo",
-                  "anios_experiencia", "direccion", "mostrar_direccion", "busca_personal", *AVATAR_FIELDS],
-    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "tarifa", "disponibilidad", "anios_experiencia", *AVATAR_FIELDS],
+                  "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", "busca_personal", *AVATAR_FIELDS],
+    Tipo.MAQUINISTA: ["avatar", "nombre", "zona", "especialidad", "otros_oficios", "descripcion", "prendas", "modalidad", "disponibilidad", "anios_experiencia", "direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.PROVEEDOR: ["avatar", "nombre", "zona", "servicios", "descripcion", "trabajadores", "prendas", "pedido_minimo", "entrega",
-                     "anios_experiencia", "direccion", "mostrar_direccion", *AVATAR_FIELDS],
+                     "anios_experiencia", "direccion", "mostrar_direccion", "latitud", "longitud", *AVATAR_FIELDS],
     Tipo.TIENDA: ["avatar", "nombre", "zona", "rubros", "descripcion", "trabajadores", "entrega", "anios_experiencia",
-                  "direccion", "mostrar_direccion", *AVATAR_FIELDS],
+                  "direccion", "mostrar_direccion", "latitud", "longitud", *AVATAR_FIELDS],
 }
 
 # Percy 07-12-2026: «indícale un ejemplo de cómo debe ir para que no lo coloque como aviso»
@@ -79,6 +79,7 @@ class PerfilForm(forms.ModelForm):
         widgets = {"prendas": forms.CheckboxSelectMultiple, "servicios": forms.CheckboxSelectMultiple,
                    "rubros": forms.CheckboxSelectMultiple, "otros_oficios": forms.CheckboxSelectMultiple,
                     "busca_personal": forms.CheckboxSelectMultiple, "descripcion": forms.Textarea(attrs={"rows": 4}),
+                   "latitud": forms.HiddenInput, "longitud": forms.HiddenInput,
                      "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
                      **{campo: forms.RadioSelect for campo in AVATAR_FIELDS}}
         labels = {"nombre": "Nombre que verán los demás", "descripcion": "Cuéntanos de ti",
@@ -87,7 +88,7 @@ class PerfilForm(forms.ModelForm):
                   "busca_personal": "¿Buscas personal ahora?"}
 
     # Council móvil 18-11-2026: lo mínimo arriba; el resto se abre en «Completa tu ficha».
-    BASICOS = ("avatar", "nombre", "zona", "descripcion", "trabajadores", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
+    BASICOS = ("avatar", "nombre", "zona", "direccion", "descripcion", "trabajadores", "especialidad", "otros_oficios", "servicios", "rubros", "prendas")
 
     def __init__(self, *args, tipo, **kwargs):
         super().__init__(*args, **kwargs)
@@ -103,6 +104,13 @@ class PerfilForm(forms.ModelForm):
             self.fields["especialidad"].empty_label = "Elige tu oficio principal"
         if "disponibilidad" in self.fields:  # council 27-11-2026: sin el «---------» de Django
             self.fields["disponibilidad"].choices = [("", "Sin indicar")] + [c for c in self.fields["disponibilidad"].choices if c[0]]
+        if "modalidad" in self.fields:  # Percy 14-12-2026: modalidad = cómo cobra, jornal o destajo
+            opciones = [("", "Sin indicar"), ("Jornal", "Jornal (por día)"), ("Destajo", "Destajo (por prenda)"), ("Jornal y destajo", "Jornal y destajo")]
+            actual = (getattr(self.instance, "modalidad", "") or "").strip()
+            if actual and actual not in [o[0] for o in opciones]:
+                opciones.append((actual, actual))  # no se pierde lo que ya escribió
+            self.fields["modalidad"] = forms.ChoiceField(label="¿Cómo cobras?", required=False, choices=opciones,
+                                                         help_text="Jornal: por día de trabajo. Destajo: por prenda.")
         textos = {"descripcion": ({Tipo.MAQUINISTA: "Descripción de tu trabajo", Tipo.TIENDA: "Qué vendes y cómo atiendes"}.get(tipo, "Descripción de tu negocio"), ""),
                   "trabajadores": ("¿Cuántas personas trabajan contigo?", "Ej.: 8"),
                   # Percy 07-12-2026: «muestristas que coloquen en qué tipo de prenda es experto»
@@ -124,7 +132,13 @@ class PerfilForm(forms.ModelForm):
             self.fields["descripcion"].widget.attrs["placeholder"] = "Quién eres, qué haces y con qué máquinas" if tipo != Tipo.MAQUINISTA else "Tu oficio, experiencia y dónde trabajas"
             self.fields["descripcion"].widget.attrs["rows"] = 5
         if "direccion" in self.fields:
-            self.fields["direccion"].help_text = "Sirve para verificar tu local. Solo se muestra si marcas la casilla de abajo."
+            vivienda = tipo == Tipo.MAQUINISTA
+            self.fields["direccion"].required = True
+            self.fields["direccion"].label = "Dirección de tu vivienda" if vivienda else "Dirección exacta de tu local"
+            self.fields["direccion"].widget.attrs["placeholder"] = ("Ej.: Av. Los Álamos 320, Comas" if vivienda
+                                                                   else "Ej.: Jr. Gamarra 1050, galería El Rey, stand 214")
+            self.fields["direccion"].help_text = ("Es obligatoria. Solo la ve ChambaTex para verificarte; no se muestra al público." if vivienda
+                                                  else "Es obligatoria: calle y número, galería y stand. Solo se muestra si marcas la casilla de abajo.")
         if "mostrar_direccion" in self.fields:
             self.fields["mostrar_direccion"].label = "Mostrar mi dirección exacta en la ficha (si no, solo se ve el distrito)"
         for campo in ("capacidad_semana", "pedido_minimo", "anios_experiencia", "trabajadores"):
@@ -151,6 +165,20 @@ class PerfilForm(forms.ModelForm):
             self.fields["otros_oficios"].help_text = "Toca todos los que también sabes hacer. Tu oficio principal ya cuenta y no sale aquí."
             self.fields["otros_oficios"].widget.attrs.update({"class": "tags-prenda oficios-extra"})
 
+    def clean_direccion(self):
+        d = " ".join((self.cleaned_data.get("direccion") or "").split())
+        if len(d) < 8:
+            raise forms.ValidationError("Escribe la dirección completa: calle y número (o galería y stand).", code="direccion")
+        return d
+
+    def clean_latitud(self):  # Percy 14-12-2026: el GPS se pide como beneficio («cerca de ti»), no bloquea el guardado
+        v = self.cleaned_data.get("latitud")
+        return v if v is None or -90 <= v <= 90 else None
+
+    def clean_longitud(self):
+        v = self.cleaned_data.get("longitud")
+        return v if v is None or -180 <= v <= 180 else None
+
     def clean_descripcion(self):
         texto = self.cleaned_data.get("descripcion", "")
         if RE_AVISO.search(texto):
@@ -164,8 +192,12 @@ class PerfilForm(forms.ModelForm):
     def basicos(self):
         return [self[c] for c in self.fields if c in self.BASICOS and c != "avatar"]
 
+    @property
+    def pide_gps(self):
+        return "latitud" in self.fields
+
     def extras(self):
-        return [self[c] for c in self.fields if c not in self.BASICOS and c not in AVATAR_FIELDS]
+        return [self[c] for c in self.fields if c not in self.BASICOS and c not in AVATAR_FIELDS and c not in ("latitud", "longitud")]
 
     @property
     def es_negocio(self):

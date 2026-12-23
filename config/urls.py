@@ -47,6 +47,7 @@ urlpatterns = [
     path("datos/", sitio_views.datos, name="datos"),
     path("privado/<path:ruta>", sitio_views.privado, name="privado"),
     path("robots.txt", sitio_views.robots),
+    path("salud/avisos/", sitio_views.salud_avisos, name="salud_avisos"),
     path("favicon.ico", RedirectView.as_view(url=static("favicon.ico"), permanent=True)),
     path("salud/", sitio_views.salud),
     path("dev-tg/<str:token>/", sitio_views.acceso_dev_telegram, name="acceso_dev_telegram"),

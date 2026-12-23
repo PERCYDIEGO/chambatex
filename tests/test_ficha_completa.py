@@ -1,5 +1,5 @@
 """Claude 07-12-2026 (Percy): ficha completa en el Directorio, «Lo que busca ahora», atajo Busco máquina,
-«Busco taller (clientes)» en Avisos, marco dorado de destacados y fecha con hora en los avisos."""
+«Pedidos de clientes» en Avisos, marco dorado de destacados y fecha con hora en los avisos."""
 from datetime import timedelta
 
 from django.core.cache import cache
@@ -48,7 +48,7 @@ class FichaCompletaTests(TestCase):
     def test_atajo_maquina_y_busco_taller(self):
         r = self.client.get("/")
         self.assertContains(r, "?tipo=venta&amp;categoria=maquina")
-        self.assertContains(self.client.get("/avisos/"), "Busco taller (clientes)")
+        self.assertContains(self.client.get("/avisos/"), "Pedidos de clientes")
 
     def test_aviso_con_hora_y_destacado_dorado(self):
         Aviso.objects.create(autor=self.u, tipo="servicio", titulo="Ofrezco remalle", detalle="x", zona=self.zona,

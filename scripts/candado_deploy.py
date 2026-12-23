@@ -22,8 +22,9 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-CANDADO = RAIZ / ".agentes" / "deploy.lock"
-REGISTRO = RAIZ / ".agentes" / "deploys.log"
+COORDINACION = Path(os.environ.get("CHAMBATEX_COORDINACION") or RAIZ / ".agentes")
+CANDADO = COORDINACION / "deploy.lock"
+REGISTRO = COORDINACION / "deploys.log"
 VENCE_MIN = 30
 
 # Rutas que no se suben a producción o no afectan al sitio: no bloquean el deploy.
@@ -63,7 +64,28 @@ def _vencido(datos: dict) -> bool:
     return viejo or not _pid_vivo(int(datos.get("pid", 0)))
 
 
+def no_retrocede() -> int:
+    """Claude 22-12-2026: producción puede salir de una rama. Publicar un HEAD que no contiene el último commit
+    publicado borraría de la web lo que ya está en línea."""
+    try:
+        campos = REGISTRO.read_text(encoding="utf-8").strip().splitlines()[-1].split("|")
+        ultimo = campos[2].strip()
+    except (OSError, IndexError):
+        return 0
+    if os.environ.get("CHAMBATEX_VOLVER_ATRAS") == "1":
+        print(f"AVISO: se permite publicar sin incluir {ultimo} (CHAMBATEX_VOLVER_ATRAS=1).")
+        return 0
+    r = subprocess.run(["git", "-C", str(RAIZ), "merge-base", "--is-ancestor", ultimo, "HEAD"], capture_output=True)
+    if r.returncode == 0:
+        return 0
+    print(f"NO SE DESPLIEGA: esta carpeta no incluye {ultimo}, lo último que se publicó. Subirla quitaría cambios de la")
+    print("web. Une primero ese commit. Solo si Percy pide volver atrás: $env:CHAMBATEX_VOLVER_ATRAS = '1'.")
+    return 1
+
+
 def tomar(agente: str, pid: int) -> int:
+    if no_retrocede():
+        return 1
     datos = _leer_candado()
     if datos and not _vencido(datos):
         print(f"BLOQUEADO: {datos.get('agente')} está desplegando desde {datos.get('inicio')} "

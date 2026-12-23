@@ -42,10 +42,21 @@ class Configuracion(models.Model):
     dias_prueba = models.PositiveSmallIntegerField("días de prueba gratis", default=7, db_default=7,
                                                    help_text="Prueba del plan completo al completar la ficha (foto o descripción). 0 = sin prueba")
     correo_contacto = models.EmailField(blank=True)
+    tiktok_usuario = models.CharField("Usuario de TikTok", max_length=50, blank=True,
+                                      help_text="@usuario de la cuenta Chambatex en TikTok")
+    tiktok_enlace = models.URLField("Enlace de TikTok", blank=True,
+                                    help_text="Link al perfil de TikTok (www.tiktok.com/@usuario)")
+    tiktok_council = models.CharField("Consejo de diseño", max_length=100, blank=True,
+                                     help_text="Referencia al consejo UX/UI o council que aprobó el diseño")
+    tiktok_descripcion = models.CharField("Descripción para TikTok", max_length=200, blank=True,
+                                         default="Talleres, maquinistas, servicios y textiles. Conectamos taller y cliente.")
     responsable_nombre = models.CharField("Nombre o razón social del responsable", max_length=120, blank=True)
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
     responsable_correo = models.EmailField("Correo del responsable", blank=True)
+    # Redes sociales oficiales del sitio.
+    facebook_enlace = models.URLField("Enlace de Facebook", max_length=200, blank=True, default="", db_default="",
+                                      help_text="Enlace a la página oficial de Facebook.")
     # Percy 24-11-2026: la PC que trae los leads del buscador avisa que está prendida cada 10 min (se escribe con
     # .update(), nunca con save(), para no pisar lo que el equipo edite aquí al mismo tiempo)
     pc_latido = models.DateTimeField("la PC respondió por última vez", null=True, blank=True, editable=False)
@@ -297,7 +308,9 @@ class PasoEmbudo(models.Model):
 
     PASOS = [("contenido", "Vio talleres o avisos"), ("pidio_cuenta", "Le pidió cuenta (entrar)"),
              ("registro", "Abrió «Crear cuenta»"), ("paso2", "Creó su cuenta (paso 2: qué hace)"),
-             ("paso3", "Llegó al paso 3 (lo básico)"), ("termino", "Terminó el paso 3")]
+             ("paso3", "Llegó al paso 3 (lo básico)"), ("termino", "Terminó el paso 3"),
+             ("busqueda_util", "Vio resultados de búsqueda"), ("detalle", "Abrió una ficha o un aviso"),
+             ("contacto", "Abrió un canal de contacto"), ("pago_enviado", "Envió un comprobante")]
 
     fecha = models.DateField(db_index=True)
     huella = models.CharField(max_length=24)
@@ -320,11 +333,15 @@ class Novedad(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="novedad")
     vistas_en = models.DateTimeField("abrió «Para ti»", null=True, blank=True)
     avisado_en = models.DateTimeField("último aviso al celular", null=True, blank=True)
+    vistas = models.PositiveIntegerField("veces que abrió «Para ti»", default=0)
     # council 03-12-2026: WhatsApp es el canal que llega sin ajustes del celular. Permiso aparte y libre (Ley 29733, Meta).
     whatsapp_si = models.DateTimeField("aceptó avisos por WhatsApp", null=True, blank=True)
     whatsapp_avisado = models.DateTimeField("último aviso por WhatsApp", null=True, blank=True)
     # Percy 07-12-2026: recordatorio semanal (campanita + celular) a quien tiene la ficha incompleta
     ficha_recordada = models.DateTimeField("último recordatorio de completar la ficha", null=True, blank=True)
+    # Percy 14-12-2026 («parece que te muestra todo»): qué busca quien no tiene ficha de su tipo (cliente, marca…).
+    # {"rol": "cliente", "op": [pk], "prenda": [pk], "zona": pk}; se ignora si cambió de rol. Ver novedades.gustos_de
+    gustos = models.JSONField("qué quiere ver en «Para ti»", null=True, blank=True)
 
     class Meta:
         verbose_name = "novedades de la cuenta"
@@ -363,8 +380,28 @@ class Curso(models.Model):
     icono = models.CharField("ícono Phosphor", max_length=40, default="ph-book-open")
     aprenderas = models.TextField("qué aprenderás", help_text="Un punto por línea.")
     necesitas = models.TextField("qué necesitas", blank=True, help_text="Un punto por línea.")
-    temario = models.TextField(help_text="Cada módulo empieza con «# ». Debajo, una clase por línea.")
+    temario = models.TextField(help_text="Cada módulo empieza con «# » (en presenciales, «# Título | 25 min»). Debajo, una clase por línea.")
     proyecto = models.CharField("proyecto final", max_length=240, blank=True)
+    muestra_titulo = models.CharField("título de la lección gratis", max_length=80, blank=True)
+    muestra = models.TextField("lección gratis", blank=True,
+                               help_text="Se ve completa sin pagar, para enganchar. «## » es un subtítulo, «- » una viñeta, «1. » un paso.")
+    # Percy 14-12-2026: clases presenciales. Lo que esté vacío sale como «por definir»: nunca se inventa.
+    # db_default: el deploy migra antes de publicar y la web vieja todavía inserta sin estas columnas.
+    presencial = models.BooleanField("es clase presencial", default=False, db_default=False)
+    duracion_min = models.PositiveSmallIntegerField("duración en minutos", null=True, blank=True)
+    requisito = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="siguientes",
+                                  verbose_name="clase que conviene llevar antes")
+    sin_requisito = models.TextField("también entra quien ya sabe", blank=True, default="", db_default="",
+                                     help_text="Un punto por línea: lo que debe saber quien no llevó la clase anterior.")
+    inicio = models.DateTimeField("fecha y hora", null=True, blank=True, help_text="Vacío = «por definir».")
+    lugar = models.CharField(max_length=160, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
+    precio = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True, help_text="Total en soles. Vacío = «por definir».")
+    cupos = models.PositiveSmallIntegerField("tamaño del grupo", null=True, blank=True)
+    dolores = models.TextField("¿te suena?", blank=True, default="", db_default="", help_text="Problemas que tiene quien la necesita. Uno por línea.")
+    resultado = models.CharField("sales con esto", max_length=200, blank=True, default="", db_default="")
+    preguntas = models.TextField("preguntas frecuentes", blank=True, default="", db_default="",
+                                 help_text="Una por línea: «¿Pregunta? | Respuesta».")
+    docente = models.CharField("quién la dicta", max_length=120, blank=True, default="", db_default="", help_text="Vacío = «por definir».")
     orden = models.PositiveSmallIntegerField(default=0)
     activo = models.BooleanField("visible en la web", default=True)
     actualizado = models.DateTimeField(auto_now=True)
@@ -381,8 +418,54 @@ class Curso(models.Model):
         from django.urls import reverse
         return reverse("cursos:detalle", args=[self.slug])
 
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.pk and self.requisito_id == self.pk:
+            raise ValidationError({"requisito": "Una clase no puede pedirse a sí misma."})
+        if self.presencial and not self.duracion_min:
+            raise ValidationError({"duracion_min": "Pon cuánto dura la clase, en minutos (2 horas = 120)."})
+
+    @property
+    def horas(self):
+        """«2 horas», «1 hora 30 min» o "" si no se definió."""
+        if not self.duracion_min:
+            return ""
+        h, m = divmod(self.duracion_min, 60)
+        return " ".join(x for x in (f"{h} hora{'s' if h != 1 else ''}" if h else "", f"{m} min" if m else "") if x)
+
+    @property
+    def horas_n(self):
+        """«2» o «1.5», para la tarjeta."""
+        return f"{(self.duracion_min or 0) / 60:.2f}".rstrip("0").rstrip(".")
+
+    @property
+    def fecha(self):
+        """La próxima fecha; una que ya pasó no se muestra."""
+        return self.inicio if self.inicio and self.inicio > timezone.now() else None
+
+    @property
+    def por_definir(self):
+        """«la fecha, el lugar, el precio y quién la dicta»: solo lo que falta."""
+        falta = [t for t, v in (("la fecha", self.fecha), ("el lugar", self.lugar), ("el precio", self.precio is not None),
+                                ("quién la dicta", self.docente)) if not v]
+        return " y ".join([", ".join(falta[:-1]), falta[-1]] if len(falta) > 1 else falta)
+
+    @property
+    def lista_dolores(self):
+        return self._lineas(self.dolores)
+
+    @property
+    def lista_preguntas(self):
+        """[{"p": …, "r": …}]; una línea sin respuesta no se muestra."""
+        pares = (linea.partition("|") for linea in self._lineas(self.preguntas))
+        return [{"p": p.strip(), "r": r.strip()} for p, _, r in pares if r.strip()]
+
+    @property
+    def lista_sin_requisito(self):
+        return self._lineas(self.sin_requisito)
+
     # fotos CC0 en static/img/cursos (origen: docs/fotos_cursos.md); un curso nuevo sin foto usa su ícono
-    _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca"}
+    _CON_FOTO = {"aprende-a-coser", "tu-taller", "crea-tu-marca", "saca-tu-marca-primeros-pasos", "saca-tu-marca-a-producir"}
 
     @property
     def foto(self):
@@ -410,7 +493,8 @@ class Curso(models.Model):
         modulos = []
         for linea in self._lineas(self.temario):
             if linea.startswith("#"):
-                modulos.append({"titulo": linea.lstrip("# "), "clases": []})
+                titulo, _, dura = linea.lstrip("# ").partition("|")  # «# Título | 25 min»
+                modulos.append({"titulo": titulo.strip(), "dura": dura.strip(), "clases": []})
             else:
                 if not modulos:
                     modulos.append({"titulo": "Clases", "clases": []})
@@ -431,6 +515,12 @@ class InteresCurso(models.Model):
     creado = models.DateTimeField("pidió el aviso", default=timezone.now)
     avisado = models.DateTimeField("se le avisó", null=True, blank=True)
     politica_version = models.CharField("versión de privacidad aceptada", max_length=16, blank=True)
+    # solo en presenciales sin fecha: para decidir dónde y cuándo darlas. Opcionales (Ley 29733: lo mínimo)
+    HORARIOS = [("semana-dia", "Lunes a viernes, de día"), ("semana-noche", "Lunes a viernes, de noche"),
+                ("sabado", "Sábado"), ("domingo", "Domingo")]
+    horario = models.CharField("horario que prefiere", max_length=14, choices=HORARIOS, blank=True, default="", db_default="")
+    zona = models.ForeignKey("directorio.Zona", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                             verbose_name="zona que le queda cerca")
 
     class Meta:
         verbose_name = "interesado en un curso"

@@ -27,7 +27,8 @@ class AlertasTelegramTests(TestCase):
                 usuario = Usuario.objects.create_user("987654321", "Ana", rol="taller")
         self.assertEqual(avisar.call_count, 1)
         mensaje = avisar.call_args.args[0]
-        self.assertIn("Nueva cuenta creada en ChambaTex", mensaje)
+        self.assertIn("Cuenta nueva en ChambaTex", mensaje)
+        self.assertEqual(avisar.call_args.kwargs.get("boton", ("", ""))[0], "Abrir en el panel")
         self.assertIn(f"/cuentas/usuario/{usuario.pk}/change/", mensaje)
         self.assertNotIn(usuario.celular, mensaje)
 
@@ -162,3 +163,27 @@ class AlertasActualizacionTests(TestCase):
         salida = StringIO()
         call_command("actualizacion", "ultima", stdout=salida)
         self.assertEqual(salida.getvalue().strip(), "NADA")
+
+
+class BotonTelegramTests(TestCase):
+    """Percy 14-12-2026: el botón al panel solo va con https (Telegram rechaza 127.0.0.1 y se perdería el aviso)."""
+
+    def _enviado(self, boton):
+        import json
+        from unittest.mock import MagicMock
+        from django.test import override_settings
+        from sitio import notificaciones
+        resp = MagicMock(status=200)
+        resp.__enter__.return_value = resp
+        with override_settings(TELEGRAM_TOKEN="t", TELEGRAM_CHAT_ID="1"), \
+                patch("sitio.notificaciones.urllib.request.urlopen", return_value=resp) as uo:
+            notificaciones.avisar_telegram("hola", boton=boton, html=True)
+        return json.loads(uo.call_args.args[0].data)
+
+    def test_boton_https_se_pone(self):
+        cuerpo = self._enviado(("Abrir", "https://chambatex.pe/admin/x/"))
+        self.assertEqual(cuerpo["reply_markup"]["inline_keyboard"][0][0]["url"], "https://chambatex.pe/admin/x/")
+        self.assertEqual(cuerpo["parse_mode"], "HTML")
+
+    def test_boton_local_no_se_pone(self):
+        self.assertNotIn("reply_markup", self._enviado(("Abrir", "http://127.0.0.1:8100/admin/x/")))

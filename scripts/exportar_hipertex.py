@@ -8,8 +8,10 @@ El archivo de salida (datos/hipertex.json) tiene celulares: se queda en la PC
 (datos/ está en .gitignore). ChambaTex solo guarda una huella del celular.
 """
 import hashlib
+import importlib.util
 import json
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -20,6 +22,11 @@ SALIDA = Path(__file__).resolve().parent.parent / "datos" / "hipertex.json"
 
 sys.path.insert(0, str(CENTRAL))
 import directorio  # noqa: E402  (módulo de hipertex-central)
+
+sys.path.insert(1, str(Path(__file__).resolve().parent))
+from telefonos_fotos import celulares_en  # noqa: E402
+
+MEMORIA_FOTOS = SALIDA.parent / "telefonos_fotos.json"
 
 
 # Solo publicaciones públicas que cualquiera puede abrir: posts de grupos de Facebook y videos de TikTok.
@@ -141,7 +148,7 @@ def _enlaces(c, maximo=4):
         vistos.add(clave)
         # Percy 19-11-2026: fecha con hora y la descripción del post (ChambaTex oculta celulares y enlaces al importar)
         salida.append({"url": url, "red": a.get("red") or "", "fecha": (a.get("fecha") or "")[:16], "img": img,
-                       "texto": (a.get("texto") or "")[:1500]})
+                       "texto": (a.get("texto") or "")[:1500], "_id": a.get("id") or ""})
         if len(salida) >= maximo:
             break
     return salida
@@ -225,7 +232,7 @@ def _maquinistas(ya: set) -> list[dict]:
         fecha = (a.get("fecha_publicacion") or a.get("capturado") or "").replace("T", " ")
         # Percy 01-12-2026: también la foto del post (el importador la publica limpia: celulares difuminados, sin autor)
         p["avisos"].append({"url": a.get("url") or "", "red": a.get("red") or "", "fecha": fecha,
-                            "imagen": a.get("imagen") or "", "texto": texto})
+                            "imagen": a.get("imagen") or "", "texto": texto, "id": a.get("id") or ""})
         p["ultima"] = max(p["ultima"], fecha)
     return [{"tipo": "maquinista", "clave": p["clave"], "tel": p["tel"], "zona": p["zona"], "prendas": [],
              "maquinas": p["maquinas"], "oficios": p["oficios"], "servicios": [], "busca_personal": False, "facebook": p["facebook"],
@@ -233,6 +240,191 @@ def _maquinistas(ya: set) -> list[dict]:
 
 
 PEDIDOS = SALIDA.parent / "pedidos_clientes.json"
+
+
+_PALABRA_NOMBRE = r"[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+"
+_NOMBRE_COMENTARIO = rf"{_PALABRA_NOMBRE}(?:[ \t]+(?:(?:de|la|del)[ \t]+)*{_PALABRA_NOMBRE})+"
+_EDAD_COMENTARIO = r"\d+[ \t]*(?:min|h|d|sem|días?)\b"
+RE_CABECERA_POST = re.compile(
+    rf"^\s*(?:(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s+)?{_EDAD_COMENTARIO}(?:,[^·\n]{{0,160}})?\s*·\s*"
+)
+RE_COMENTARIO_POST = re.compile(
+    rf"\b(?:(?i:Ver más respuestas)|{_NOMBRE_COMENTARIO}\s+{_EDAD_COMENTARIO}|\d{{1,2}}[ \t]?(?:min|h)\b)"
+)
+RE_COMENTARIO_AFICHE = re.compile(
+    rf"\b(?:(?i:Más relevant\w*|Más recientes|Responder|Compartir|Comentar)\b|"
+    rf"(?:{_NOMBRE_COMENTARIO}|{_PALABRA_NOMBRE})\s*[·•]\s*{_EDAD_COMENTARIO})"
+)
+RE_PIDE_TALLER = re.compile(r"\b(?:busco\b|busca\b|buscamos\b|necesit|solicit|requier|algún|alguien\b)", re.I)
+
+
+def _partes_publicacion(texto) -> tuple[str, str, str, str]:
+    """Separa lo que escribió el cliente de los comentarios: (post, sus comentarios, afiche, sus comentarios)."""
+    texto = re.sub(r"^\s*[^·\n]+? publicó en [^·]+·\s*", "", texto, count=1, flags=re.I)
+    post, _, afiche = texto.partition("[Texto de la imagen]")
+    post = RE_CABECERA_POST.sub("", post, count=1)
+    comentario_post = RE_COMENTARIO_POST.search(post)
+    comentario_afiche = RE_COMENTARIO_AFICHE.search(afiche)
+    corte_post = comentario_post.start() if comentario_post else len(post)
+    corte_afiche = comentario_afiche.start() if comentario_afiche else len(afiche)
+    return post[:corte_post], post[corte_post:], afiche[:corte_afiche], afiche[corte_afiche:]
+
+
+RE_CIFRA_PEDIDO = re.compile(r"(\d[\d.,]*)\s*(mil\b)?\s*(docenas?\b)?\s*([a-zñ]*)", re.I)
+_CIFRA_ES_TOTAL = {"", "unidades", "unid", "und", "uds", "u", "prendas", "piezas", "pzas"}
+_MILES = {"un": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9,
+          "diez": 10, "quince": 15, "veinte": 20}
+RE_MILES_TEXTO = re.compile(
+    rf"\b(?:(\d{{1,3}}|{'|'.join(_MILES)})\s*)?mil\s+(?:de\s+)?"
+    r"(?:unidades|prendas|piezas|polos?|poleras?|buzos?|casacas?|pantalon(?:es)?|jeans?|vestidos?|camisas?|blusas?|"
+    r"uniformes?|shor\w*|leg+ins?|boxers?|conjuntos?|tops?|faldas?|mandiles)\b", re.I)
+
+
+def _unidades_pedido(campo, texto="", es_mensaje=False) -> int | None:
+    """Prendas del pedido. «10 mil polos» son 10000 y «100 docenas» 1200 (Percy 21-12-2026: la ficha mostraba 10).
+    Prendas distintas se suman. Si la cifra es por modelo se muestra esa, que es lo mínimo. Sin cifra en el campo
+    se busca «dos mil polos» en lo que escribió el cliente, nunca en los comentarios."""
+    totales, por_prenda = [0], {}
+    for cifra, mil, docena, prenda in RE_CIFRA_PEDIDO.findall(campo or ""):
+        cifra = cifra.rstrip(".,")
+        if mil and re.fullmatch(r"\d+[.,]\d{1,2}", cifra):
+            n = float(cifra.replace(",", "."))
+        else:
+            n = int(re.sub(r"\D", "", cifra))
+        n = round(n * (1000 if mil else 1) * (12 if docena else 1))
+        prenda = prenda.lower()
+        if docena or prenda in _CIFRA_ES_TOTAL:
+            totales.append(n)
+        else:
+            por_prenda[prenda] = max(por_prenda.get(prenda, 0), n)
+    total = max(*totales, sum(por_prenda.values()))
+    if not total:
+        post, _, afiche, _ = (texto, "", "", "") if es_mensaje else _partes_publicacion(texto)
+        m = RE_MILES_TEXTO.search(post) or RE_MILES_TEXTO.search(afiche)
+        if m:
+            n = (m.group(1) or "un").lower()
+            total = (int(n) if n.isdigit() else _MILES[n]) * 1000
+    return total if 0 < total < 1_000_000 else None
+
+
+def _numeros_del_cliente(texto, es_mensaje=False) -> tuple[list[str], set[str]]:
+    numeros = celulares_en
+    if es_mensaje:
+        return numeros(texto), set()
+
+    post, comentarios_post, afiche, comentarios_afiche = _partes_publicacion(texto)
+    comentarios = set(numeros(comentarios_post)) | set(numeros(comentarios_afiche))
+    propios = numeros(post) or numeros(afiche)
+    return [n for n in propios if n not in comentarios], comentarios
+
+
+def _tel_del_cliente(a, contacto, de_otro_tipo, pedidos_por_tel) -> str:
+    origen = a.get("encontrado_en")
+    if origen not in ("publicacion", "mensaje"):
+        return ""
+    texto = a.get("texto") or ""
+    propios, comentarios = _numeros_del_cliente(texto, es_mensaje=origen == "mensaje")
+    if propios:  # si puso dos números, el primero
+        tel = propios[0]
+        return "" if tel in de_otro_tipo and not RE_PIDE_TALLER.search(texto) else tel
+    if contacto in comentarios or contacto in de_otro_tipo or len(pedidos_por_tel.get(contacto, ())) > 3:
+        return ""
+    return contacto
+
+
+def _detector_distrito():
+    """El detector de distritos del buscador (hipertex-avisos), o None si no se puede cargar."""
+    try:
+        # por su ruta: ChambaTex tiene otro módulo llamado «avisos»
+        spec = importlib.util.spec_from_file_location("avisos_buscador", AVISOS.parent.parent / "avisos.py")
+        modulo = sys.modules[spec.name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modulo)
+        ajustes = json.loads((AVISOS.parent.parent / "config.json").read_text(encoding="utf-8-sig"))
+        distritos = ajustes.get("distritos") or []
+    except (ImportError, OSError, ValueError):
+        return None
+    return (lambda texto: modulo.distrito_en(texto, distritos)) if distritos else None
+
+
+def _distrito_del_cliente(a, detectar) -> str:
+    """Distrito del pedido. Percy 21-12-2026: el cliente pedía «cono sur» y salía San Juan de Lurigancho, que lo puso un
+    taller en los comentarios. Si solo lo nombra un comentario, vale el que escribió el cliente o ninguno."""
+    distrito = a.get("distrito") or ""
+    if not distrito or not detectar or a.get("encontrado_en") != "publicacion":
+        return distrito
+    post, comentarios_post, afiche, comentarios_afiche = _partes_publicacion(
+        re.sub(r"([^\W\d_])\1{2,}", r"\1", a.get("texto") or ""))  # «GAMARRAAAA» también es Gamarra
+    propio = detectar(post) or detectar(afiche)
+    if propio:
+        return propio
+    comentarios = f"{comentarios_post}\n{comentarios_afiche}"
+    return "" if comentarios.strip() and detectar(comentarios) else distrito
+
+
+def _leer_fotos(nombres) -> dict[str, str]:
+    """{foto: celular escrito en ella}. Lo lee el Python de ChambaTex (el de Hipertex no tiene Pillow); si falla, la
+    exportación sigue igual, solo sin esos números."""
+    nombres = [n for n in dict.fromkeys(nombres) if n]
+    raiz = SALIDA.parent.parent
+    python = raiz / ".venv" / "Scripts" / "python.exe"
+    if not nombres or not python.is_file():
+        return {}
+    try:
+        r = subprocess.run([str(python), str(raiz / "scripts" / "telefonos_fotos.py"), str(MINIATURAS), str(MEMORIA_FOTOS)],
+                           input="\n".join(nombres), capture_output=True, encoding="utf-8", timeout=300)
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+
+def _completar_pedidos(pedidos) -> int:
+    """Pedidos sin número en el texto: el que el cliente puso en su foto. Quita los datos internos de cada fila."""
+    fotos = _leer_fotos([p["imagen"] for p in pedidos if not p["tel"]])
+    n = 0
+    for p in pedidos:
+        ajenos = p.pop("_ajenos", set())
+        tel = "" if p["tel"] else fotos.get(p["imagen"], "")
+        if tel and tel not in ajenos:
+            p["tel"], n = tel, n + 1
+    return n
+
+
+def _completar_fichas(filas) -> int:
+    """Fichas sin número: el que su dueño escribió en el texto (aunque separado: «9 8 7…») o en la foto de SU
+    publicación. Una foto que llegó por un comentario es de otra persona y no cuenta."""
+    propias, de_cliente = set(), set()
+    for linea in AVISOS.read_text(encoding="utf-8").splitlines():
+        try:
+            a = json.loads(linea)
+        except ValueError:
+            continue
+        if a.get("encontrado_en") in ("publicacion", "mensaje", "marketplace"):
+            propias.add(a.get("id"))
+        if a.get("tipo") == "cliente":
+            de_cliente.add(_img(a))
+    n, pendientes = 0, []
+    for f in filas:
+        anuncios = (f.get("enlaces") or []) + (f.get("personal") or [])
+        if not f.get("tel"):
+            for a in anuncios:
+                propios, _ = _numeros_del_cliente(a.get("texto"), es_mensaje=(a.get("_id") or a.get("id")) not in propias)
+                if propios:
+                    f["tel"], n = propios[0], n + 1
+                    break
+            else:
+                fotos = [a["img"] for a in anuncios if a.get("img") and a["img"] not in de_cliente
+                         and a["img"] not in COMPARTIDOS and (a.get("_id") or a.get("id")) in propias]
+                if fotos:
+                    pendientes.append((f, fotos))
+        for a in f.get("enlaces") or []:
+            a.pop("_id", None)
+    pendientes.sort(key=lambda x: x[0].get("ultimo") or "", reverse=True)  # lo más nuevo se lee primero
+    leidas = _leer_fotos([x for _, fotos in pendientes for x in fotos])
+    for f, fotos in pendientes:
+        tel = next((leidas[x] for x in fotos if x in leidas), "")
+        if tel:
+            f["tel"], n = tel, n + 1
+    return n
 
 
 def _pedidos_clientes() -> list[dict]:
@@ -250,13 +442,13 @@ def _pedidos_clientes() -> list[dict]:
             registros.append(json.loads(linea))
         except ValueError:
             continue
-    # council 25-11-2026: el celular puede no ser del cliente. Se descarta si también sale como taller/servicio/
-    # trabajador (intermediario o mal clasificado) o en más de 3 pedidos de cliente distintos
-    from collections import Counter, defaultdict
+    # Si falta un celular propio en el texto, estas señales ayudan a descartar contactos dudosos.
+    from collections import defaultdict
     def _tel(a):
         t = re.sub(r"\D", "", a.get("contacto") or "")[-9:]
         return t if len(t) == 9 and t.startswith("9") else ""
     de_otro_tipo, pedidos_por_tel = set(), defaultdict(set)
+    detectar = _detector_distrito()
     for a in registros:
         t = _tel(a)
         if t and a.get("tipo") != "cliente":
@@ -278,28 +470,26 @@ def _pedidos_clientes() -> list[dict]:
         clave = (a.get("url") or "").split("?")[0] or a.get("id") or ""
         if not clave:
             continue
-        cant = re.search(r"\d[\d.,]*", a.get("cantidad") or "")
-        cantidad = int(re.sub(r"\D", "", cant.group())) if cant else None
-        # Percy 25-11-2026 («los 3»): también el enlace a SU post (solo grupos públicos de Facebook) y su WhatsApp,
-        # que ChambaTex nunca pone en el HTML (se abre vía /contactar/ con cuenta)
+        cantidad = _unidades_pedido(a.get("cantidad"), a.get("texto") or "", a.get("encontrado_en") == "mensaje")
+        # Guardamos el enlace al post público y el WhatsApp, que solo el equipo ve en el detalle.
         url = (a.get("url") or "").split("?")[0]
-        tel = _tel(a)
-        numeros = {re.sub(r"\D", "", n) for n in re.findall(r"9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}", a.get("texto") or "")}
-        if (len(numeros) > 1 or a.get("encontrado_en") not in ("publicacion", "mensaje")
-                or tel in de_otro_tipo or len(pedidos_por_tel.get(tel, ())) > 3):
-            tel = ""  # dudoso: queda solo el enlace a su publicación
-        fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad if cantidad and cantidad < 1_000_000 else None,
-                "distrito": a.get("distrito") or "", "fecha": fecha,
+        tel = _tel_del_cliente(a, _tel(a), de_otro_tipo, pedidos_por_tel)
+        fila = {"clave": clave, "prendas": prendas[:4], "cantidad": cantidad,
+                "distrito": _distrito_del_cliente(a, detectar), "fecha": fecha,
                 "enlace": url if ENLACE_OK.match(url) else "", "tel": tel,
                 # Percy 02-12-2026: escribirle por Messenger con el mensaje listo (como WhatsApp). Solo el autor del
                 # post (no comentarios ajenos); ChambaTex nunca lo pone en el HTML: pasa por /contactar/
                 "facebook": (_facebook_autor(a).get("perfil", "") if a.get("encontrado_en") == "publicacion" else ""),
-                "imagen": _img(a) if a.get("encontrado_en") in ("publicacion", "mensaje") else ""}
+                "imagen": _img(a) if a.get("encontrado_en") in ("publicacion", "mensaje") else "",
+                # números de comentarios o de quien ofrece servicio: no se toman de la foto
+                "_ajenos": _numeros_del_cliente(a.get("texto") or "", a.get("encontrado_en") == "mensaje")[1]
+                | (set() if RE_PIDE_TALLER.search(a.get("texto") or "") else de_otro_tipo)}
         previo = vistos.get(clave)
         if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
             if previo:
                 for k in ("cantidad", "distrito", "enlace", "tel", "facebook", "imagen"):
                     fila[k] = fila[k] or previo[k]
+                fila["_ajenos"] |= previo["_ajenos"]
             vistos[clave] = fila
     return list(vistos.values())
 
@@ -325,6 +515,7 @@ def _captado_marketplace(ruta=None) -> dict:
 
 def main():
     pedidos = _pedidos_clientes()
+    print(f"{_completar_pedidos(pedidos)} pedidos con el celular tomado de su foto")
     PEDIDOS.parent.mkdir(exist_ok=True)
     PEDIDOS.write_text(json.dumps(pedidos, ensure_ascii=False), encoding="utf-8")
     print(f"{len(pedidos)} pedidos de clientes (resumen anónimo) a {PEDIDOS.name}")
@@ -382,6 +573,7 @@ def main():
         filas.append({"tipo": "tienda", "clave": t["clave"], "tel": t["tel"], "zona": t["zona"], "prendas": [],
                       "maquinas": t["maquinas"], "servicios": [], "rubros": ["Máquinas de coser"],
                       "busca_personal": False, **_actividad(t, MAX_MAQUINAS_POR_TIENDA)})
+    print(f"{_completar_fichas(filas)} fichas con el celular que estaba tapado en su texto o foto")
     SALIDA.parent.mkdir(exist_ok=True)
     SALIDA.write_text(json.dumps(filas, ensure_ascii=False), encoding="utf-8")
     print(f"{len(filas)} fichas exportadas a {SALIDA} ({clientes} clientes omitidos)")

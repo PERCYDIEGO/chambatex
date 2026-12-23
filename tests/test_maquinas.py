@@ -109,7 +109,7 @@ class VendoBuscoTests(TestCase):
         # Percy 07-12-2026: las ventas van en Avisos, con sus filtros (tipo de máquina, marca, estado)
         self.assertContains(self.client.get("/avisos/", {"tipo": "venta", "tipo_maquina": "recta-automatica"}), f"/avisos/{a.pk}/")
         self.assertContains(self.client.get("/avisos/", {"tipo": "venta", "marca": "Juki", "estado_item": "usada"}), f"/avisos/{a.pk}/")
-        otro = Aviso.objects.create(autor=self.u, tipo="venta", categoria="maquina", marca="Siruba", titulo="Remalladora Siruba",
+        otro = Aviso.objects.create(autor=self.u, tipo="venta", categoria="maquina", marca="Siruba", titulo="Remalladora Siruba", foto="anuncios/siruba.webp",
                                     zona=self.zona, detalle="x", vence=a.vence)
         r = self.client.get("/avisos/", {"tipo": "venta", "marca": "Siruba"})
         self.assertNotContains(r, f"/avisos/{a.pk}/")
@@ -303,7 +303,7 @@ class BuscadorMaquinasTests(TestCase):
         # Percy 07-12-2026: /maquinas/ = máquinas de talleres registrados; la cabecera dice cuándo se actualizó
         from directorio.models import TipoMaquina
         p = taller_registrado("Taller de hoy")
-        MaquinaPerfil.objects.create(perfil=p, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Juki")
+        MaquinaPerfil.objects.create(perfil=p, tipo=TipoMaquina.objects.get(slug="recta-automatica"), marca="Juki", foto="fichas/maquinas/recta.webp")
         html = self.client.get("/maquinas/").content.decode()
         self.assertIn("Publicado en ChambaTex", html)
         self.assertIn("hoy a la", html)
@@ -356,7 +356,7 @@ class MaquinaPerfilEnVentaTests(TestCase):
 
     def test_maquina_de_taller_registrado_sale_con_su_nombre(self):
         p = taller_registrado("Taller Posee", self.zona)
-        MaquinaPerfil.objects.create(perfil=p, tipo=self.tm, marca="Juki", estado="usada", en_venta=False)
+        MaquinaPerfil.objects.create(perfil=p, tipo=self.tm, marca="Juki", estado="usada", en_venta=False, foto="fichas/maquinas/recta.webp")
         html = self.client.get("/maquinas/").content.decode()
         self.assertIn("Taller Posee", html)
         self.assertIn(p.get_absolute_url(), html)
@@ -371,6 +371,20 @@ class MaquinaPerfilEnVentaTests(TestCase):
                                   dueno=dueno("Tienda Vende"), ultimo_anuncio=date.today())
         MaquinaPerfil.objects.create(perfil=t, tipo=self.tm, marca="Juki", en_venta=True)
         self.assertRedirects(self.client.get("/maquinas/"), "/avisos/?tipo=venta&categoria=maquina", fetch_redirect_response=False)  # sin máquinas de talleres → en venta (09-12-2026)
+
+    def test_maquinas_sin_foto_no_se_publican_en_listado_ni_ficha(self):
+        from directorio.maquinas import items_talleres
+        p = taller_registrado("Taller Sin Foto", self.zona)
+        MaquinaPerfil.objects.create(perfil=p, tipo=self.tm, marca="Juki", en_venta=True)
+        self.assertEqual(items_talleres("maquina"), [])
+        r = self.client.get(p.get_absolute_url())
+        self.assertNotContains(r, "Máquinas del taller")
+
+    def test_maquinas_con_foto_si_se_publican(self):
+        from directorio.maquinas import items_talleres
+        p = taller_registrado("Taller Con Foto", self.zona)
+        MaquinaPerfil.objects.create(perfil=p, tipo=self.tm, marca="Juki", foto="fichas/maquinas/recta.webp")
+        self.assertEqual(len(items_talleres("maquina")), 1)
 
     def test_sin_maquina_antes_del_catalogo_se_lee_todo(self):
         tipos = clasificar("Compra y venta de máquinas: recta y remalladora")["tipos"]
@@ -390,15 +404,15 @@ class MaquinaPerfilEnVentaTests(TestCase):
         self.assertEqual(tipos_principales(tipos), ["remalladora"])
         self.assertEqual(tipos_principales(["recta", "repuestos-y-motores"]), ["recta", "repuestos-y-motores"])
         Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Victoria", dueno=dueno("Victoria"), enlaces=[
-            {"texto": "Vendo remalladora siruba514 y recta Gensy S/1.200", "url": "https://fb.com/9", "fecha": "2026-12-01 09:00"}])
+            {"texto": "Vendo remalladora siruba514 y recta Gensy S/1.200", "img": "anuncios/remalla.webp", "url": "https://fb.com/9", "fecha": "2026-12-01 09:00"}])
         self.assertEqual([i.tipos for i in items_venta("maquina")], [["remalladora"]])
 
     def test_precio_gancho_no_se_muestra(self):
         from directorio.maquinas import items_venta
         from directorio.models import Tipo
         Perfil.objects.create(tipo=Tipo.TIENDA, nombre="Máquinas Victoria", dueno=dueno("Máquinas Victoria"), enlaces=[
-            {"texto": "REMALLADORA JUKI OPERATIVA S/29 La Victoria", "url": "https://fb.com/1", "fecha": "2026-12-01 09:00"},
-            {"texto": "RECTA JUKI S/1.500", "url": "https://fb.com/2", "fecha": "2026-12-01 09:00"}])
+            {"texto": "REMALLADORA JUKI OPERATIVA S/29 La Victoria", "img": "anuncios/remalla.webp", "url": "https://fb.com/1", "fecha": "2026-12-01 09:00"},
+            {"texto": "RECTA JUKI S/1.500", "img": "anuncios/recta.webp", "url": "https://fb.com/2", "fecha": "2026-12-01 09:00"}])
         precios = {i.titulo: i.precio for i in items_venta("maquina")}
         self.assertIn("Remalladora Juki", precios)
         self.assertIsNone(precios["Remalladora Juki"])

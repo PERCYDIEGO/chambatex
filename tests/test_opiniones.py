@@ -14,15 +14,20 @@ class OpinionesTests(TestCase):
     def setUp(self):
         cache.clear()
         self.u = Usuario.objects.create_user("955000391", "Rosa Quispe", rol="maquinista", celular_verificado=True)
-        Usuario.objects.filter(pk=self.u.pk).update(creado=timezone.now() - timedelta(days=3))
+        Usuario.objects.filter(pk=self.u.pk).update(creado=timezone.now() - timedelta(days=8))
         self.client.force_login(self.u)
 
     def test_tarjeta_personalizada_por_nombre_y_rol(self):
         # council UX 09-12-2026: solo en Para ti (en Inicio tapaba el buscador)
         self.assertNotIn('class="opinion"', self.client.get("/").content.decode())
+        # council 14-12-2026: quien aún no dijo su oficio ve primero esa pregunta; la encuesta va al final de la página
+        self.assertNotIn('class="opinion"', self.client.get("/para-ti/").content.decode())
+        from directorio.models import Especialidad
+        self.client.post("/para-ti/lo-mio/", {"op": Especialidad.objects.get(slug="remalladora").pk})
         html = self.client.get("/para-ti/").content.decode()
         self.assertIn("Hola Rosa, ¿ya encontraste chamba con ChambaTex?", html)
         self.assertIn('value="todavia"', html)
+        self.assertGreater(html.index('class="opinion"'), html.rindex('class="item novedades"'))
 
     def test_recien_registrado_no_la_ve(self):
         Usuario.objects.filter(pk=self.u.pk).update(creado=timezone.now())

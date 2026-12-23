@@ -1,17 +1,19 @@
 {% extends "base.html" %}{% load chambatex static %}
 {# Claude 09-12-2026 (council SEO): título, descripción y canonical propios por tipo (los enlaces de los videos caen aquí) #}
-{% block titulo %}{% if tipo == "personal" %}Trabajo de costurera y maquinista en Gamarra y Lima{% elif tipo == "trabajo" %}Maquinistas y costureras que ofrecen su trabajo{% elif tipo == "servicio" %}Servicios textiles: bordado, estampado, corte y más{% elif tipo == "taller" %}Clientes que buscan taller de confección{% elif tipo == "venta" and request.GET.categoria == "maquina" %}Máquinas de coser industriales en venta en Lima{% elif tipo == "venta" %}Telas, insumos y máquinas en venta{% elif tipo == "compra" %}Buscan comprar máquinas, telas e insumos{% else %}Avisos: trabajo textil, personal y servicios{% endif %}{% endblock %}
-{% block descripcion %}{% if tipo == "personal" %}Talleres de Gamarra y Lima que buscan costureras, remalladoristas, rectistas y operarios. Postula gratis por WhatsApp.{% elif tipo == "taller" %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles gratis para cotizar.{% elif tipo == "venta" and request.GET.categoria == "maquina" %}Rectas, remalladoras y recubridoras nuevas y usadas, con precio. Escribe al vendedor por WhatsApp.{% elif tipo == "trabajo" %}Maquinistas y operarios textiles disponibles en Lima. Escríbeles gratis.{% elif tipo == "servicio" %}Bordado, estampado, corte, ojal y botón, lavandería y más servicios textiles en Lima.{% else %}Avisos del rubro textil: talleres que buscan personal, clientes que buscan taller, máquinas y servicios. Gratis.{% endif %}{% endblock %}
-{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if tipo %}?tipo={{ tipo|urlencode }}{% if request.GET.categoria == "maquina" or request.GET.categoria == "insumo" %}&amp;categoria={{ request.GET.categoria }}{% endif %}{% endif %}{% endblock %}
+{% block titulo %}{% if tipo == "personal" %}Trabajo de costurera y maquinista en Gamarra y Lima{% elif tipo == "trabajo" %}Maquinistas y costureras que ofrecen su trabajo{% elif tipo == "servicio" %}Servicios textiles: bordado, estampado, corte y más{% elif tipo == "taller" %}Clientes que buscan taller de confección{% elif tipo == "venta" and request.GET.categoria == "ropa" %}Ropa por mayor en venta{% elif tipo == "compra" and request.GET.categoria == "ropa" %}Buscan comprar ropa por mayor{% elif tipo == "venta" and request.GET.categoria == "maquina" %}Máquinas de coser industriales en venta en Lima{% elif tipo == "venta" %}Telas, insumos y máquinas en venta{% elif tipo == "compra" %}Buscan comprar máquinas, telas e insumos{% else %}Avisos: trabajo textil, personal y servicios{% endif %}{% endblock %}
+{% block descripcion %}{% if tipo == "personal" %}Talleres de Gamarra y Lima que buscan costureras, remalladoristas, rectistas y operarios. Postula gratis por WhatsApp.{% elif tipo == "taller" %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles gratis para cotizar.{% elif tipo == "venta" and request.GET.categoria == "ropa" %}Mayoristas y talleres que venden prendas por docena o por lote.{% elif tipo == "compra" and request.GET.categoria == "ropa" %}Tiendas y revendedores que buscan prendas por mayor.{% elif tipo == "venta" and request.GET.categoria == "maquina" %}Rectas, remalladoras y recubridoras nuevas y usadas, con precio. Escribe al vendedor por WhatsApp.{% elif tipo == "trabajo" %}Maquinistas y operarios textiles disponibles en Lima. Escríbeles gratis.{% elif tipo == "servicio" %}Bordado, estampado, corte, ojal y botón, lavandería y más servicios textiles en Lima.{% else %}Avisos del rubro textil: talleres que buscan personal, clientes que buscan taller, máquinas y servicios. Gratis.{% endif %}{% endblock %}
+{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if tipo %}?tipo={{ tipo|urlencode }}{% if request.GET.categoria == "maquina" or request.GET.categoria == "insumo" or request.GET.categoria == "ropa" %}&amp;categoria={{ request.GET.categoria }}{% endif %}{% endif %}{% endblock %}
 {% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endif %}{% endblock %}
 {% block contenido %}
-<header class="den-cab den-cab-avisos"><div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Busco taller: clientes que buscan quién les confeccione{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% elif tipo == "personal" %}Chamba: talleres que buscan personal{% elif tipo == "trabajo" %}Maquinistas que ofrecen su trabajo{% elif tipo == "servicio" %}Servicios textiles{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Escríbeles para cotizar antes que otros talleres.{% elif tipo == "venta" %}Máquinas, telas e insumos que venden talleres y proveedores. {% elif tipo == "compra" %}Quién busca comprar máquinas, telas o insumos.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas.<span class="solo-escritorio"> Los avisos con ficha muestran su calificación; los de clientes y marcas no.</span>{% endif %}</p></div>
+<header class="den-cab den-cab-avisos"><div class="page-head"><h1>{% if request.GET.mios %}Mis avisos{% elif tipo == "taller" %}Pedidos de clientes{% elif tipo == "venta" and request.GET.categoria == "ropa" %}Ropa por mayor en venta{% elif tipo == "compra" and request.GET.categoria == "ropa" %}Buscan comprar ropa por mayor{% elif venta_maquinas %}Máquinas textiles en venta{% elif tipo == "venta" %}En venta{% elif tipo == "compra" %}Buscan comprar{% elif tipo == "personal" %}Chamba: talleres que buscan personal{% elif tipo == "trabajo" %}Maquinistas que ofrecen su trabajo{% elif tipo == "servicio" %}Servicios textiles{% else %}Avisos{% endif %}</h1><p>{% if tipo == "taller" and not request.GET.mios %}Marcas y emprendedores que buscan quién les confeccione. Revisa la prenda y la cantidad antes de cotizar.{% elif tipo == "venta" and request.GET.categoria == "ropa" %}Mayoristas y talleres que venden prendas por docena o por lote.{% elif tipo == "compra" and request.GET.categoria == "ropa" %}Tiendas y revendedores que buscan prendas por mayor.{% elif venta_maquinas %}Compara rectas, remalladoras y otras máquinas nuevas o usadas. {% elif tipo == "venta" %}Máquinas, telas, insumos y ropa por mayor. {% elif tipo == "compra" %}Quién busca comprar máquinas, telas, insumos o ropa por mayor.{% else %}Talleres que buscan personal, maquinistas que ofrecen su trabajo, proveedores y marcas.<span class="solo-escritorio"> Los avisos con ficha muestran su calificación; los de clientes y marcas no.</span>{% endif %}</p></div>
 {% if not request.GET.mios %}<form class="search search-avisos" role="search" method="get" action="{% url 'avisos:lista' %}">
   {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+  {% if venta_maquinas %}<input type="hidden" name="categoria" value="maquina">{% elif ropa %}<input type="hidden" name="categoria" value="ropa">{% endif %}
   <input type="hidden" name="orden" value="{{ orden }}">
   <label><span>Qué buscas</span><input type="search" name="q" value="{{ q }}" placeholder="Ej.: polos, remalladora, Gamarra" enterkeyhint="search" autocomplete="off" aria-label="Qué buscas en avisos"></label>
   <button class="btn btn-primary" type="submit"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Buscar</button>
 </form>{% endif %}</header>
+{% if venta_maquinas %}<p class="small"><a class="link-tocable" href="{% url 'avisos:nuevo' %}?tipo=compra&amp;categoria=maquina">Publicar que busco una máquina</a></p>{% endif %}
 {% if oferta == "nuevo" %}<div class="oferta" role="note"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><p><b>¿Quieres que más gente lo vea?</b> Con un plan, si tienes ficha sale primero en su lista; además publicas más avisos y ves cuántos te escriben cada día.</p><a class="btn btn-primary" href="{% url 'avisos:planes' %}">Ver planes</a></div>
 {% elif oferta == "vencido" %}<div class="oferta" role="note"><i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i><p><b>Se venció tu aviso.</b> Vuelve a publicarlo gratis cuando quieras, o con un plan publicas varios a la vez y salen 30 días.</p><span class="row"><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}">Publicar gratis</a><a class="btn" href="{% url 'avisos:planes' %}">Ver planes</a></span></div>{% endif %}
 {# Claude 27-11-2026 (laterales + council): en escritorio, tipos de aviso con conteo y orden a la izquierda; a la #}
@@ -23,14 +25,14 @@
     {% if tipo %}<details class="tipos-plegable"><summary><h2 id="t-tipos-aviso">{% for t in tipos_lateral %}{% if t.valor == tipo %}<i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}{% endif %}{% endfor %}</h2><span class="tipos-cambiar">Cambiar <i class="ph ph-caret-down" aria-hidden="true"></i></span></summary>{% else %}<h2 id="t-tipos-aviso">Tipo de aviso</h2>{% endif %}
     <nav aria-label="Filtrar por tipo de aviso">
       <ul class="lista-tipos" role="list">
-        <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes }}<span class="sr"> avisos</span></span></a></li>
+        <li><a href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i><span>Todos</span><span class="n">{{ total_vigentes|miles }}<span class="sr"> avisos</span></span></a></li>
         {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor or t.valor == "taller" %}
         <li>
           <a href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}{% if not t.conteo %} class="cero"{% endif %}>
             <i class="ph {{ t.icono }}" aria-hidden="true"></i>
             <span>{{ t.etiqueta }}</span>
             <span class="n">
-              {{ t.conteo }}
+              {{ t.conteo|miles }}
               {% if t.desglose %}
                 <span class="sr"> ({{ t.desglose.chambatex }} avisos ChambaTex + {{ t.desglose.fb }} pedidos de FB)</span>
                 
@@ -50,15 +52,15 @@
   <div class="avisos-centro" id="resultados" tabindex="-1" aria-labelledby="t-resultados" data-resultados>
     {% if not request.GET.mios %}
     <nav class="pills pills-tipos" aria-label="Tipo de aviso (pestañas)">
-      <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Todos<span class="n">{{ total_vigentes }}</span></a>
+      <a class="pill" href="{{ url_todos }}" {% if not tipo %}aria-current="page"{% endif %}><i class="ph ph-megaphone" aria-hidden="true"></i>Todos<span class="n">{{ total_vigentes|miles }}</span></a>
       {% for t in tipos_lateral %}{% if t.conteo or tipo == t.valor or t.valor == "taller" %}
-        <a class="pill pill-tipo-{{ t.valor }}" href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}><i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}<span class="n">{{ t.conteo }}</span></a>
+        <a class="pill pill-tipo-{{ t.valor }}" href="{{ t.url }}" {% if tipo == t.valor %}aria-current="page"{% endif %}><i class="ph {{ t.icono }}" aria-hidden="true"></i>{{ t.etiqueta }}<span class="n">{{ t.conteo|miles }}</span></a>
       {% endif %}{% endfor %}
     </nav>
     {% endif %}
     {% if not request.GET.mios %}
     <div class="bar av-bar">
-      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %}{% if tipo_nombre and tipo != "taller" %} en {{ tipo_nombre }}{% endif %} para «{{ q }}»{% endif %}</h2>
+      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados|miles }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %}{% if tipo_nombre and tipo != "taller" %} en {{ tipo_nombre }}{% endif %} para «{{ q }}»{% endif %}</h2>
       <div class="bar-right">
         {% if filtros_grupos %}<button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</button>{% endif %}
         <form class="ordenar" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos">
@@ -79,7 +81,8 @@
     <div class="list">{% for a in pagina %}
       {% include "avisos/_aviso_item.html" with enlazar=True %}
     {% empty %}
-      {% if not n_resultados and not request.GET.mios and q or not n_resultados and not request.GET.mios and filtros_chips %}<div class="empty" role="status"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>{% if q %}No encontramos «{{ q }}»{% if tipo_nombre %} en {{ tipo_nombre }}{% endif %}.{% else %}Nada coincide con esos filtros.{% endif %}</p>
+      {% if ropa and not request.GET.mios and not q and filtros_chips|length <= 1 %}<div class="empty" role="status"><i class="ph ph-t-shirt" aria-hidden="true"></i><p>{% if tipo == "venta" %}Todavía no hay avisos de ropa por mayor en venta.{% else %}Todavía no hay avisos de personas que buscan comprar ropa por mayor.{% endif %}</p><a class="btn btn-primary" href="{% url 'avisos:nuevo' %}?tipo={{ tipo }}&amp;categoria=ropa"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso gratis</a></div>
+      {% elif not n_resultados and not request.GET.mios and q or not n_resultados and not request.GET.mios and filtros_chips %}<div class="empty" role="status"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><p>{% if q %}No encontramos «{{ q }}»{% if tipo_nombre %} en {{ tipo_nombre }}{% endif %}.{% else %}Nada coincide con esos filtros.{% endif %}</p>
         {% if sugerencia %}<p>¿Quisiste decir <a href="?{% if tipo %}tipo={{ tipo|urlencode }}&amp;{% endif %}q={{ sugerencia|urlencode }}"><b>{{ sugerencia }}</b></a>?</p>{% endif %}
         {% if filtros_chips %}<a class="btn btn-primary" href="{{ url_limpiar }}">Quitar filtros</a>{% elif tipo_nombre %}<a class="btn btn-primary" href="?tipo={{ tipo|urlencode }}">Ver todo en {{ tipo_nombre }}</a>{% else %}<a class="btn btn-primary" href="?">Ver todos los avisos</a>{% endif %}
         {% if q and tipo_nombre %}<a class="btn" href="{{ url_todos }}">Buscar en todos los avisos</a>{% endif %}</div>
@@ -105,8 +108,9 @@
       <h2>¿Qué buscas hoy?</h2>
       <ul class="lista-atajos" role="list">
         <li><a href="/avisos/?tipo=personal"><i class="ph ph-user-plus" aria-hidden="true"></i><span><b>Busco chamba</b><span class="small">Talleres que buscan personal</span></span></a></li>
-        <li><a href="/avisos/?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i><span><b>Busco taller (clientes)</b><span class="small">Marcas que buscan quién les confeccione</span></span></a></li>
+        <li><a href="/avisos/?tipo=taller"><i class="ph ph-storefront" aria-hidden="true"></i><span><b>Pedidos de clientes</b><span class="small">Marcas que buscan quién les confeccione</span></span></a></li>
         <li><a href="/avisos/?tipo=venta"><i class="ph ph-tag" aria-hidden="true"></i><span><b>Máquinas e insumos</b><span class="small">En venta y quién busca comprar</span></span></a></li>
+        <li><a href="/avisos/?tipo=venta&amp;categoria=ropa"><i class="ph ph-t-shirt" aria-hidden="true"></i><span><b>Ropa por mayor</b><span class="small">Quién vende y quién busca comprar</span></span></a></li>
       </ul>
       <p class="small muted">No pongas tu celular en el texto: te escriben por Mensajes o con «Responder».</p>
     </div>

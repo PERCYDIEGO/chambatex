@@ -39,7 +39,10 @@ class WhatsappAtencionTests(TestCase):
     def test_numero_del_pie_es_enlace_con_icono(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(respuesta.status_code, 200)
-        self.assert_enlace(respuesta.content.decode())
+        # Percy 21-12-2026: en el pie va junto a Facebook y TikTok, con su símbolo y su nombre
+        pie = respuesta.content.decode().split('class="redes-pie"', 1)[1].split("</div>", 1)[0]
+        self.assertIn(f'href="https://wa.me/51{Configuracion.actual().whatsapp_soporte}"', pie)
+        self.assertIn("ico-wa", pie)
 
     def test_planes_visible_en_navegacion(self):
         html = self.client.get(reverse("inicio")).content.decode()

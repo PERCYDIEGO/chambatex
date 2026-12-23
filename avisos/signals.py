@@ -38,10 +38,13 @@ def avisar_espera_telegram(sender, instance, created, **kwargs):
         return
     from django.db import transaction
     from sitio.notificaciones import avisar_telegram, enlace_admin
+    import html as _html
+    enlace = enlace_admin("cuentas", "usuario", instance.autor_id)
     texto = (
-        "⏳ Aviso esperando confirmar celular en ChambaTex\n"
-        f"Aviso #{instance.pk} · {instance.get_tipo_display()} · «{instance.titulo[:60]}»\n"
-        f"Cuenta #{instance.autor_id}: confírmala y el aviso se publica solo\n"
-        f"{enlace_admin('cuentas', 'usuario', instance.autor_id)}"
+        "⏳ <b>Aviso esperando confirmar celular</b>\n"
+        f"📌 Aviso #{instance.pk} · {_html.escape(instance.get_tipo_display())}\n"
+        f"«{_html.escape(instance.titulo[:60])}»\n"
+        f"👤 Cuenta #{instance.autor_id}: confírmala y el aviso se publica solo\n"
+        f"<a href=\"{_html.escape(enlace)}\">Confirmar la cuenta</a>"
     )
-    transaction.on_commit(lambda: avisar_telegram(texto))
+    transaction.on_commit(lambda: avisar_telegram(texto, boton=("Confirmar la cuenta", enlace), html=True))

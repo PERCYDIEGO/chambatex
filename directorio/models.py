@@ -197,6 +197,10 @@ class Perfil(models.Model):
                                  help_text="Calle, número, galería o referencia. Solo se muestra si el dueño lo elige.")
     mostrar_direccion = models.BooleanField("mostrar la dirección exacta", default=False, db_default=False,
                                             help_text="Si no, en la ficha solo se ve el distrito.")
+    # Percy 14-12-2026: dirección exacta y GPS obligatorios (del taller; del taller o la vivienda en el maquinista).
+    # Nunca se muestran al público: sirven para verificar y para buscar «cerca de mí».
+    latitud = models.DecimalField("latitud (GPS)", max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField("longitud (GPS)", max_digits=9, decimal_places=6, null=True, blank=True)
     verificado = models.BooleanField("celular verificado", default=False)
     destacado_hasta = models.DateTimeField(null=True, blank=True)
     activo = models.BooleanField(default=True)
@@ -406,8 +410,7 @@ class Perfil(models.Model):
                 ("prendas", "Prendas en que es experto" if not self.es_muestrista else "Prendas que hace en muestra",
                  "ph-t-shirt", prendas),
                 ("experiencia", "Experiencia", "ph-calendar", anios),
-                ("tarifa", "Modalidad y tarifa", "ph-money",
-                 " · ".join(x for x in (self.modalidad, self.tarifa) if x) or None),
+                ("tarifa", "Modalidad", "ph-money", self.modalidad or None),
                 ("disponibilidad", "Disponibilidad", "ph-clock", self.get_disponibilidad_display() or None),
                 ("zona", "Zona", "ph-map-pin", zona),
             ]
@@ -515,8 +518,10 @@ class Perfil(models.Model):
             mejor = armado(timezone.localtime(a.creado), "Busca personal")
         if mejor:
             return mejor
-        if not self.ultimo_anuncio:
-            return None
+        if not self.ultimo_anuncio or self.creado:
+            # Sin anuncio, o con una fecha de anuncio sin hora: se muestra cuándo se creó la ficha, con su hora
+            # real (Percy 14-12-2026: toda ficha debe mostrar fecha y hora).
+            return armado(timezone.localtime(self.creado), "Ficha creada") if self.creado else None
         corta = f"{self.ultimo_anuncio.day} {meses[self.ultimo_anuncio.month - 1]}"
         larga = f"{corta} {self.ultimo_anuncio.year}" if self.ultimo_anuncio.year != anio else corta
         return {"fecha": corta, "hora": "", "texto": larga, "iso": self.ultimo_anuncio.isoformat(),
@@ -592,7 +597,7 @@ class Perfil(models.Model):
         donde = f" en {self.zona.nombre}" if self.zona else " en Lima"
         if self.tipo == Tipo.TIENDA:
             rubro = next(iter(self.rubros.all()), None)
-            maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
+            maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas_publicas)[:2])
             if rubro and rubro.slug == "maquinas-de-coser" and maquinas:  # council 19-11: que se distingan entre sí
                 return f"Venta de {maquinas}{donde}"
             return f"{rubro.nombre} en {self.zona.nombre if self.zona else 'Lima'}" if rubro else f"Tienda textil{donde}"
@@ -606,7 +611,7 @@ class Perfil(models.Model):
             if (self.especialidad and self.especialidad.slug in ("cortador", "planchador", "bordador")
                     and len(self.oficios) < 2):
                 return f"{self.especialidad.nombre}{donde}"
-            maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas.all())[:2])
+            maquinas = " y ".join(oficio.get(m.tipo.slug, m.tipo.nombre.lower()) for m in list(self.maquinas_publicas)[:2])
             if maquinas:
                 return f"Maquinista de {maquinas}{donde}"
             labores = [oficio.get(n.lower(), n.lower()) for n in self.oficios]
@@ -615,7 +620,7 @@ class Perfil(models.Model):
         if prendas:
             return f"Taller de {prendas}{donde}"
         # sin prendas: las máquinas lo distinguen de los demás «Taller de confección en Ate»
-        maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas.all())[:2])
+        maquinas = " y ".join(m.tipo.nombre.lower() for m in list(self.maquinas_publicas)[:2])
         return f"Taller con {maquinas}{donde}" if maquinas else f"Taller de confección{donde}"
 
     @property
@@ -661,10 +666,11 @@ class Perfil(models.Model):
                  ("descripcion", "Descripción breve", bool((self.descripcion or "").strip()), editar + "#id_descripcion", "ph-article")]
         if self.tipo == Tipo.MAQUINISTA:
             items += [
+                ("direccion", "Dirección de tu vivienda", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"),
+                ("gps", "Activar tu ubicación", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"),
                 ("oficio", "Tu oficio", bool(self.especialidad_id), editar + "#id_especialidad", "ph-needle"),
                 ("prendas", "Prendas en que eres experto", bool(self.pk and self.prendas.exists()), editar + "#id_prendas", "ph-t-shirt"),
                 ("maquinas", "Máquinas que manejas", bool(maquinas), editar + "#maquinas", "ph-gear"),
-                ("tarifa", "Tarifa o modalidad", bool(self.tarifa or self.modalidad), editar + "#id_tarifa", "ph-money"),
                 ("trabajando", "Foto tuya trabajando", "trabajando" in fotos_tipo, editar + "#fotos", "ph-camera"),
             ]
             if self.es_muestrista:
@@ -675,6 +681,7 @@ class Perfil(models.Model):
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("personal", "Cuántas personas trabajan", bool(self.trabajadores), editar + "#id_trabajadores", "ph-users-three"))
             items.append(("direccion", "Dirección del local", bool((self.direccion or "").strip()), editar + "#id_direccion", "ph-map-pin"))
+            items.append(("gps", "Activar tu ubicación", self.tiene_gps, editar + "#ubicacion-gps", "ph-crosshair"))
             if self.tipo in (Tipo.TALLER, Tipo.PROVEEDOR):
                 items.append(("maquinas", "Tus máquinas", bool(maquinas), editar + "#maquinas", "ph-gear"))
                 if maquinas:  # council 07-12: sin máquinas, foto y serie no cuentan como 3 pendientes por una sola acción
@@ -691,6 +698,10 @@ class Perfil(models.Model):
                           reverse("directorio:verificar"), "ph-shield-check"))
         return [{"clave": c, "titulo": t, "listo": ok, "url": u, "icono": i, "para": PARA_QUE.get(c, "")}
                 for c, t, ok, u, i in items]
+
+    @property
+    def tiene_gps(self):
+        return self.latitud is not None and self.longitud is not None
 
     def avance_ficha(self):
         # council 07-12: se usa varias veces por página (lista del dueño, «Confianza»): se calcula una vez
@@ -711,6 +722,12 @@ class Perfil(models.Model):
         return sum(m.cantidad or 1 for m in self.maquinas.all())
 
     @property
+    def maquinas_publicas(self):
+        """Máquinas cuya existencia puede respaldarse con foto; los oficios del maquinista son habilidades."""
+        maquinas = list(self.maquinas.all())
+        return maquinas if self.tipo == Tipo.MAQUINISTA else [m for m in maquinas if m.foto]
+
+    @property
     def maquinas_con_foto(self):
         return sum(1 for m in self.maquinas.all() if m.foto)
 
@@ -722,6 +739,7 @@ class Perfil(models.Model):
 # Para qué sirve cada dato (recordatorio en «Para ti») y cómo se le dice al visitante lo que falta (council UX 07-12-2026)
 PARA_QUE = {"avatar": "Los clientes lo ven primero", "descripcion": "Cuenta qué haces en dos líneas",
             "personal": "Muestra tu capacidad", "direccion": "Sirve para verificar tu local",
+            "gps": "Te recomendamos clientes y talleres cerca de ti; no se muestra al público",
             "maquinas": "Te buscan por la máquina que su prenda necesita", "fotos_maquinas": "Prueba que las tienes",
             "serie": "Hace única a cada máquina", "local": "Da confianza antes del primer pedido",
             "verificado": "Te da el sello «Verificado»", "oficio": "Los talleres te buscan por tu oficio",

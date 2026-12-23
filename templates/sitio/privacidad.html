@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="form-page" style="max-width:760px">
   <div class="page-head den-cab den-cab-mini"><h1>Política de privacidad</h1>
-    <p class="small muted">Versión {{ politica_version }}. Vigente desde el 21 de noviembre de 2026.</p></div>
+    <p class="small muted">Versión {{ politica_version }}. Vigente desde el 14 de diciembre de 2026.</p></div>
   <div class="stack" style="gap:16px">
     <h2>Quién es el responsable</h2>
     <p><b>{{ sitio.responsable_nombre|default:sitio.nombre_sitio }}</b> es el responsable del tratamiento de tus datos. Las solicitudes se atienden por el <a href="{% url 'datos' %}">formulario de datos personales</a>{% if sitio.responsable_correo %} o en {{ sitio.responsable_correo }}{% elif sitio.correo_contacto %} o en {{ sitio.correo_contacto }}{% endif %}.</p>
@@ -19,7 +19,7 @@
     <p>Guardamos una huella del celular para reconocer fichas publicadas antes de que existiera tu cuenta. La huella no permite leer tu número. También guardamos la fecha de cada contacto para aplicar el límite diario.</p>
     <p>Si activas los <b>avisos en tu celular</b> (en «Para ti»), guardamos la dirección técnica que nos da tu navegador para enviarlos y el tipo de navegador; no es tu número. Te avisamos como máximo cada 4 horas, de 8 a. m. a 9 p. m. Los apagas en «Para ti» o en los ajustes de tu navegador, y si esa dirección deja de funcionar, la borramos. También guardamos cuándo abriste «Para ti» por última vez, para mostrarte solo lo nuevo.</p>
     <p>Si aceptas los <b>avisos por WhatsApp</b> (en «Para ti»), usamos tu celular para mandarte como máximo un resumen al día con lo nuevo que te sirve, desde el número oficial de ChambaTex. El envío lo hace WhatsApp (Meta) por encargo nuestro. Guardamos la fecha en que aceptaste. Lo apagas en «Para ti» o respondiendo BAJA, y dejamos de escribirte.</p>
-    <p id="cursos">Si pides que te <b>avisemos de un curso</b>, guardamos tu celular, el curso y la fecha. Lo usamos solo para escribirte por WhatsApp cuando abra ese curso y solo lo ve el equipo. No hace falta tener cuenta. Lo borramos 30 días después de avisarte, o al año si el curso no abre. Puedes quitarlo en la misma página del curso o pedir que lo borremos con el <a href="{% url 'datos' %}">formulario de datos personales</a>.</p>
+    <p id="cursos">Si pides que te <b>avisemos de un curso</b>, guardamos tu celular, el curso y la fecha; en las clases presenciales, también el día y la zona que prefieras, si los indicas. Lo usamos solo para elegir dónde y cuándo darla y para escribirte por WhatsApp cuando abra ese curso o tenga fecha y solo lo ve el equipo. No hace falta tener cuenta. Lo borramos 30 días después de avisarte, o al año si el curso no abre. Puedes quitarlo en la misma página del curso o pedir que lo borremos con el <a href="{% url 'datos' %}">formulario de datos personales</a>.</p>
     <p>Todavía no mandamos SMS, así que tu celular queda <b>sin verificar</b>: crear la cuenta no demuestra que el número sea tuyo. No pedimos correo para entrar. Si olvidas tu contraseña, nos escribes por WhatsApp y te damos una temporal.</p>
 
     <h2>Para qué los usamos</h2>

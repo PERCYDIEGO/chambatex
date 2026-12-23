@@ -3,6 +3,6 @@
   <a class="tab" href="{% url 'guia:precios' %}" {% if u == "precios" %}aria-current="page"{% endif %}><i class="ph ph-tag" aria-hidden="true"></i>Precios</a>
   <a class="tab" href="{% url 'guia:guias' %}" {% if u == "guias" or u == "articulo" %}aria-current="page"{% endif %}><i class="ph ph-book-open-text" aria-hidden="true"></i>Guías y ferias</a>
   <a class="tab" href="{% url 'guia:zonas' %}" {% if u == "zonas" %}aria-current="page"{% endif %}><i class="ph ph-map-pin" aria-hidden="true"></i>Zonas</a>
-  <a class="tab" href="{% url 'cursos:lista' %}" {% if request.resolver_match.app_name == "cursos" %}aria-current="page"{% endif %}><i class="ph ph-needle" aria-hidden="true"></i>Cursos</a>
+  <a class="tab" href="{% url 'comunidad:lista' %}" {% if request.resolver_match.app_name == "comunidad" %}aria-current="page"{% endif %}><i class="ph ph-chat-circle-text" aria-hidden="true"></i>Preguntas</a>
 </nav>
 {% endwith %}

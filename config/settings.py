@@ -115,6 +115,7 @@ MIDDLEWARE = [
     "sitio.middleware.FrenoLoginAdmin",
     "cuentas.dispositivo.RecordarDispositivo",
     "cuentas.dispositivo.ObligarCambioClave",
+    "sitio.visitas.RegistrarEnLinea",
     "sitio.visitas.ContarVisitantes",  # visitantes distintos por día, sin IP ni equipo (01-12-2026)
 ]
 

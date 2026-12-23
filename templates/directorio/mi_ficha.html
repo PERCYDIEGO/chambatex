@@ -61,6 +61,14 @@
     {# Guía «Mi ficha» paso 3 (claude 26-11-2026): nombre y zona juntos para poder señalarlos #}
     <div class="form" data-tour="ficha-datos">{% for campo in form.basicos %}{% if campo.name == "nombre" or campo.name == "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}</div>
     {% for campo in form.basicos %}{% if campo.name != "nombre" and campo.name != "zona" %}{% include "includes/campo.html" %}{% endif %}{% endfor %}
+    {% if form.pide_gps %}{# Percy 14-12-2026: GPS obligatorio; en el celular toma la ubicación del teléfono #}
+    <div class="field gps-campo" id="ubicacion-gps" tabindex="-1" data-gps role="group" aria-labelledby="gps-titulo">
+      {{ form.latitud }}{{ form.longitud }}
+      <span class="field-label" id="gps-titulo"><i class="ph ph-crosshair" aria-hidden="true"></i> Tu ubicación <span class="muted small">(opcional)</span></span>
+      <button type="button" class="btn" data-gps-boton aria-describedby="gps-estado"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-gps-texto>{% if perfil.tiene_gps %}Volver a tomar mi ubicación{% else %}Usar mi ubicación actual{% endif %}</span></button>
+      <span class="hint" id="gps-estado" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación guardada. Tu ubicación en el mapa nunca se muestra al público.{% else %}Toca el botón y acepta el permiso del celular. Nos ayuda a ubicarte en tu zona; tu ubicación en el mapa nunca se muestra al público.{% endif %}</span>
+    </div>
+    {% endif %}
     {% if maquinas %}
     <fieldset class="maquinas-editor" id="maquinas" tabindex="-1" data-tour="ficha-maquinas">
       <legend class="field-label">Las máquinas que tienes <span class="muted small">(opcional)</span></legend>

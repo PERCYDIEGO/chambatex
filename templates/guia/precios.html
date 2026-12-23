@@ -33,14 +33,14 @@
           </div>
           <div class="precio-der">
             <b class="precio-rango">{{ p.desde|soles }} – {{ p.hasta|soles }}</b>
-            {% if p.origen == "demo" %}<span class="small muted">Ejemplo</span>{% else %}<span class="small muted">Act. {{ p.actualizado|date:"M Y" }}</span>{% endif %}
+            {% if p.origen == "demo" %}<span class="small muted">Ejemplo</span>{% else %}<span class="small muted">{{ p.get_origen_display }} · {{ p.actualizado|date:"j M Y" }}</span>{% endif %}
           </div>
         </li>
         {% endfor %}
       </ul>
     </section>
     {% empty %}
-    <div class="empty"><i class="ph ph-tag" aria-hidden="true"></i><p>¿Cuánto cuesta coser tu prenda? Mira el precio de armado de 10 prendas, operación por operación.</p><a class="btn btn-primary" href="{% url 'armado:index' %}"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver precios de armado</a> <a class="btn" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion">Pedir otro precio</a></div>
+    <div class="empty"><i class="ph ph-tag" aria-hidden="true"></i><p>Aún no hay precios de referencia confirmados en esta sección. Pide una cotización a la comunidad o revisa los costos de armado disponibles.</p><a class="btn btn-primary" href="{% url 'comunidad:nuevo' %}?tipo=cotizacion">Pedir una cotización</a> <a class="btn" href="{% url 'armado:index' %}"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver costos de armado</a></div>
     {% endfor %}
 
     {% if cotizaciones %}

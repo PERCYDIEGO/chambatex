@@ -171,6 +171,13 @@ class ReclamoConNumerosTests(TestCase):
         self.p.refresh_from_db()
         self.assertFalse(self.p.activo)
         self.assertTrue(gancho.pidio_quitar(hash_celular("987111222")))
+        # otra ficha suya que estaba sin número y ahora lo trae (se leyó de su foto) tampoco queda visible
+        from directorio.management.commands.importar_hipertex import Command
+        otra = Perfil.objects.create(tipo="taller", nombre="Taller importado", origen=Perfil.Origen.IMPORTADO, origen_ref="hipertex:x")
+        self.assertEqual(Command()._una({"tipo": "taller"}, "987111222", "x", "hipertex:x", otra, {}, {}, {}, {}, {}, {}, {}, {}),
+                         (None, False))
+        otra.refresh_from_db()
+        self.assertEqual((otra.activo, otra.whatsapp_anuncio), (False, ""))
 
 
 class AvisosWhatsappTests(TestCase):

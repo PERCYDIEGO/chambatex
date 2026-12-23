@@ -77,6 +77,14 @@ def salud(request):
     return JsonResponse({"ok": cache.get("salud") == 1})
 
 
+def salud_avisos(request):
+    from sitio.context import leads_actualizados
+
+    datos = leads_actualizados()
+    al_dia = bool(datos and not datos["retrasados"])
+    return JsonResponse({"ok": al_dia}, status=200 if al_dia else 503)
+
+
 def acceso_dev_telegram(request, token):
     if not settings.DEBUG:
         raise Http404

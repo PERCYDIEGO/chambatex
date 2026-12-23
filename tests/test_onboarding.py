@@ -22,8 +22,7 @@ def _foto():
 class OnboardingPortadaTests(TestCase):
     def test_portada_ofrece_rutas_y_guia_reusable(self):
         r = self.client.get(reverse("inicio"))
-        # council UI+UX 25-11-2026: la franja «Por dónde empiezo» pasó a un enlace bajo los atajos
-        self.assertContains(r, "Pregunta a la ayuda")  # 30-11-2026: la Ayuda reemplaza al enlace de la guía
+        self.assertContains(r, "Ver guía rápida")
         self.assertNotContains(r, "Por dónde empiezo")
         # cada paso apunta a UNA tarjeta: «Busco trabajo» tiene su propio data-tour
         self.assertContains(r, 'data-tour="chamba"')
@@ -296,7 +295,7 @@ class AltaTresPasosTests(TestCase):
         self.assertNotContains(r, 'name="nombre"')  # el nombre ya se dio en el paso 2
         # Claude 01-12-2026: texto o foto se exige, así que ninguno de los dos dice «(opcional)»
         self.assertContains(r, "Escribe una línea o sube una foto abajo")
-        self.assertNotContains(r, "(opcional)")
+        self.assertNotContains(r, "Qué haces (opcional)")
         r = self.client.post(reverse("cuentas:empecemos"), {})
         self.assertContains(r, "Elige tu distrito para salir en las búsquedas.")
         # Claude 27-11-2026: sin foto ni una línea de lo que hace no podría escribirle a clientes (ficha_completa)

@@ -355,6 +355,8 @@ def items_venta(categoria="maquina"):
             es_maquina = c["maquina"] or (vende_maquinas and not c["insumo"])
             if (categoria == "maquina") != es_maquina:
                 continue
+            if categoria == "maquina" and not e.get("img"):
+                continue
             precio = precio_venta(texto)
             # Claude 01-12-2026: «REMALLADORA JUKI S/29», «MÁQUINA … S/1»: precio gancho de Marketplace, no el real.
             # Una máquina entera no baja de S/ 100; un repuesto sí puede.
@@ -377,7 +379,7 @@ def items_venta(categoria="maquina"):
                               fecha=_fecha_enlace(e), vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "",
                               perfil=p,
                               tiene_whatsapp=p.tiene_whatsapp, texto=plano(f"{texto} {zona} {' '.join(c['tipos'])}"),
-                              destacado=destacado, detalle=frase if plano(frase) != plano(titulo) else "",
+                              destacado=bool(destacado and e.get("img")), detalle=frase if plano(frase) != plano(titulo) else "",
                               texto_completo=texto, url_publicacion=e.get("url") or "", sobre=producto_venta(texto),
                               rubro=rubro_insumo))
         for f in filas:
@@ -388,7 +390,7 @@ def items_venta(categoria="maquina"):
 
     if categoria == "maquina":
         # talleres y tiendas con cuenta: entran por las máquinas que marcaron EN VENTA en Mi ficha
-        for m in (MaquinaPerfil.objects.filter(en_venta=True, perfil__activo=True)
+        for m in (MaquinaPerfil.objects.filter(en_venta=True, foto__gt="", perfil__activo=True)
                   .exclude(perfil_id__in=con_publicaciones)
                   .select_related("perfil__zona", "tipo")):
             p = m.perfil
@@ -398,14 +400,16 @@ def items_venta(categoria="maquina"):
                                url=f"/maquinas/ver/{slug}/",
                                tipos=[m.tipo.slug], marca=m.marca, estado=m.estado, precio=None,
                                zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
-                               foto=_media(p.avatar.name) if p.avatar else "",
+                               foto=_media(m.foto.name),
                                fecha=p.actualizado, vendedor="tienda", vendedor_nombre=p.nombre if p.dueno_id else "", perfil=p,
                                tiene_whatsapp=p.tiene_whatsapp,
                                texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre if p.dueno_id else ''}"),
-                               destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora), slug=slug))
+                               destacado=False, slug=slug))  # Percy 14-12-2026: destacada solo con foto de la máquina; la tienda no tiene
 
     for a in (Aviso.vigentes().filter(tipo=Aviso.Tipo.VENTA, categoria=categoria)
               .select_related("zona", "tipo_maquina", "rubro", "autor", "perfil")):
+        if categoria == "maquina" and not (a.imagen or a.foto):
+            continue
         salida.append(_item_aviso(a))
     return salida
 
@@ -418,17 +422,18 @@ def items_talleres(categoria="maquina"):
     from .models import MaquinaPerfil, Tipo, q_registrado
     ahora = timezone.now()
     salida = []
-    for m in (MaquinaPerfil.objects.filter(q_registrado("perfil__"), perfil__tipo=Tipo.TALLER)
+    for m in (MaquinaPerfil.objects.filter(q_registrado("perfil__"), perfil__tipo=Tipo.TALLER, foto__gt="")
               .select_related("perfil__zona", "tipo").order_by("-perfil__actualizado", "pk")):
         p = m.perfil
         salida.append(Item(clave=f"m{m.pk}", titulo=" ".join(x for x in (m.tipo.nombre, m.marca) if x),
                            url=p.get_absolute_url(), tipos=[m.tipo.slug], marca=m.marca, estado=m.estado,
                            zona=p.zona.nombre if p.zona_id else "", zona_slug=p.zona.slug if p.zona_id else "",
-                           foto=_media(m.foto.name) if m.foto else (_media(p.avatar.name) if p.avatar else ""),
+                           foto=_media(m.foto.name),
                            fecha=p.actualizado, vendedor="taller", vendedor_nombre=p.nombre, perfil=p, tiene_whatsapp=p.tiene_whatsapp,
                            texto=plano(f"{m.tipo.nombre} {m.marca} {p.nombre}"),
                            detalle=f"{m.cantidad} en el taller" if m.cantidad > 1 else "",
-                           destacado=bool(p.destacado_hasta and p.destacado_hasta > ahora)))
+                           # Percy 14-12-2026: «las máquinas del directorio solo se destacan si tienen foto cargada»
+                           destacado=bool(m.foto and p.destacado_hasta and p.destacado_hasta > ahora)))
     return salida
 
 

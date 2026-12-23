@@ -19,8 +19,9 @@ def _versiones():
             except OSError:
                 pass
         return m.hexdigest()[:8]
-    # Claude 09-12-2026: denim.css también va con ?v=css; sin él, los cambios de denim no llegaban a quien ya tenía el viejo
-    return {"css": h("css/chambatex.css", "css/denim.css", "js/chambatex.js", "vendor/fuentes/fuentes.css", "vendor/phosphor/phosphor.css"),
+    return {"css": h("css/chambatex.css"), "denim": h("css/denim.css"),
+            "js": h("js/chambatex.js"), "cuenta_css": h("css/cuenta_cta.css"),
+            "fuentes_css": h("vendor/fuentes/fuentes.css"),
             "fuente": h("vendor/fuentes/instrument.woff2"), "iconos": h("vendor/phosphor/phosphor.css"),
             "font_iconos": h("vendor/phosphor/Phosphor.woff2"),
             "qr": h(RUTA_QR_REPO)}
@@ -44,13 +45,14 @@ def leads_actualizados():
         return None
     if not fin:
         return None
-    loc = tz.localtime(fin) if tz.is_aware(fin) else fin
+    loc = tz.localtime(fin if tz.is_aware(fin) else tz.make_aware(fin))
     h = loc.hour % 12 or 12
     ampm = "a. m." if loc.hour < 12 else "p. m."
     dias = (tz.localdate() - loc.date()).days
     meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
     dia = "hoy" if dias == 0 else "ayer" if dias == 1 else f"el {loc.day} {meses[loc.month - 1]}"
-    return {"fin": fin, "txt": f"{dia} a {'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {ampm}",
+    retrasados = (tz.localtime() - loc).total_seconds() >= 24 * 3600
+    return {"fin": fin, "retrasados": retrasados, "txt": f"{dia} a {'la' if h == 1 else 'las'} {h}:{loc.minute:02d} {ampm}",
             "corto": f"{dia.removeprefix('el ')} {h}:{loc.minute:02d} {ampm}"}
 
 
@@ -79,12 +81,37 @@ def sitio(request):
             return 0
         from avisos.models import Aviso
         return Aviso.objects.filter(autor=u, estado=Aviso.Estado.ESPERA).count()
+    def _falta_ubicacion():  # Percy 14-12-2026: quien aún no dejó dirección exacta y GPS ve un aviso en todas las páginas
+        if not (u and u.is_authenticated) or u.is_staff or url_name in {"mi_ficha", "salir"}:
+            return None
+        try:
+            from .novedades import perfil_de
+            p = perfil_de(u)
+        except Exception:  # noqa: BLE001
+            return None
+        if p is None or not p.activo or p.tipo not in ("taller", "maquinista", "proveedor", "tienda"):
+            return None
+        if (p.direccion or "").strip() and p.tiene_gps:
+            return None
+        sin_dir = not (p.direccion or "").strip()
+        sin_gps = not p.tiene_gps
+        lugar = "tu vivienda" if p.tipo == "maquinista" else "tu local"
+        # Solo se promete lo que ya existe: guardar el dato. La cercanía se anuncia cuando salga.
+        if sin_dir and sin_gps:
+            msg = "Completa la dirección de " + lugar + " y activa tu ubicación (opcional)."
+        elif sin_dir:
+            msg = "Falta la dirección de " + lugar + ". La usamos para verificar tu ficha."
+        else:
+            msg = "Activa tu ubicación (opcional): es 1 toque y nos ayuda a ubicarte en tu zona."
+        confianza = "Tu ubicación en el mapa nunca se muestra al público."
+        return {"msg": msg, "sin_dir": sin_dir, "sin_gps": sin_gps, "confianza": confianza}
     return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "novedades_n": SimpleLazyObject(lambda: _novedades(u)),
             "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
+            "falta_ubicacion": SimpleLazyObject(_falta_ubicacion),
             "datos_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),
             "codigo_en_pantalla": settings.OTP_MOSTRAR_EN_PANTALLA,
             "politica_version": POLITICA_VERSION, "static_v": _VERSIONES,

@@ -5,10 +5,13 @@
 
 El turno marca el latido de la PC (Configuracion.pc_latido): el admin muestra si la PC está prendida.
 """
+import json
+import logging
 import re
 import sys
 from datetime import timedelta
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -22,6 +25,47 @@ NADA = 3  # código de salida: no toca actualizar
 COLGADA = timedelta(hours=1)  # una «corriendo» de más de 1 h (el límite de la tarea) se dio por perdida (la PC se apagó a la mitad)
 # el registro no debería traer celulares, pero por si acaso: series de 7+ dígitos se tapan
 RE_NUMERO = re.compile(r"(?<!\d)(?:\+?51[\s.\-]?)?9(?:[\s.\-]?\d){8}(?!\d)")  # celular peruano (no fechas)
+HUELLA = Path(__file__).resolve().parents[3] / "datos" / "huella_carga.json"
+FUENTES_LEADS = [
+    Path(r"D:\proyectos\hipertex\hipertex-avisos\datos") / nombre
+    for nombre in ("avisos.jsonl", "avisos_chambatex.jsonl", "avisos_conectafit_grupos.jsonl")
+]
+log = logging.getLogger(__name__)
+
+
+def huella_leads():
+    """Detecta altas, reemplazos y ediciones sin recorrer los archivos de avisos."""
+    huella = {}
+    for fuente in FUENTES_LEADS:
+        try:
+            stat = fuente.stat()
+        except OSError:
+            continue
+        huella[fuente.name] = [stat.st_size, stat.st_mtime_ns]
+    return huella
+
+
+def leer_huella(archivo):
+    try:
+        datos = json.loads(archivo.read_text(encoding="utf-8"))
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def escribir_huella(archivo, datos):
+    temporal = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=archivo.parent, delete=False) as salida:
+            temporal = Path(salida.name)
+            json.dump(datos, salida)
+        temporal.replace(archivo)
+    except OSError:
+        # Si no puede persistirse, la siguiente vuelta vuelve a comprobar las fuentes.
+        log.warning("No se pudo guardar el estado local de la carga de avisos")
+    finally:
+        if temporal is not None:
+            temporal.unlink(missing_ok=True)
 
 
 def resumir(lineas):
@@ -56,6 +100,7 @@ class Command(BaseCommand):
         parser.add_argument("--etapa", default="")
         parser.add_argument("--estado", choices=["ok", "error"], default="ok")
         parser.add_argument("--archivo", help="Registro de la corrida (texto)")
+        parser.add_argument("--resultado", action="store_true", help="Imprime el estado para el proceso vigilante")
         parser.add_argument("--texto", default="", help="Texto para la acción avisar")
 
     def handle(self, *args, **o):
@@ -125,6 +170,7 @@ class Command(BaseCommand):
             corriendo.resumen = "No terminó (la PC se apagó, se cortó internet o se colgó). Se vuelve a intentar."
             corriendo.save()
         pedida = qs.filter(estado=Actualizacion.Estado.PEDIDA).order_by("pedida").first()
+        huella = huella_leads()
         if pedida is None and corriendo:  # la cortada se reintenta ya, sin esperar las 3 horas
             pedida = Actualizacion(origen=corriendo.origen, pedida_por=corriendo.pedida_por, pedida=ahora)
         if pedida is None and cada_horas is None:
@@ -139,10 +185,14 @@ class Command(BaseCommand):
             anterior = ultima.inicio.replace(second=0, microsecond=0) if ultima else None
             if anterior and momento - anterior < timedelta(hours=cada_horas):
                 return NADA
+            if ultima and ultima.estado == Actualizacion.Estado.OK and huella and huella == leer_huella(HUELLA):
+                return NADA
             pedida = Actualizacion(origen=Actualizacion.Origen.AUTO, pedida=ahora)
         pedida.estado, pedida.inicio = Actualizacion.Estado.CORRIENDO, ahora
         pedida.progreso, pedida.etapa, pedida.progreso_actualizado = 0, "Preparando la PC", ahora
         pedida.save()
+        if huella:
+            escribir_huella(HUELLA.with_suffix(".pendiente.json"), {"id": pedida.pk, "fuentes": huella})
         avisar_telegram(f"🔄 Actualización #{pedida.pk} iniciada · 0% · {pedida.etapa}")
         self.stdout.write(str(pedida.pk))
         return 0
@@ -186,10 +236,17 @@ class Command(BaseCommand):
             avisar_telegram(f"🔄 Actualización #{act.pk}: {act.progreso}% · {act.etapa}")
         self.stdout.write(f"{porcentaje}% {act.etapa}")
 
+    @transaction.atomic
     def terminar(self, o):
-        act = Actualizacion.objects.filter(pk=o["id"]).first()
+        Configuracion.objects.select_for_update().filter(pk=1).first()
+        act = Actualizacion.objects.select_for_update().filter(pk=o["id"]).first()
         if act is None:
             raise CommandError("No existe esa actualización")
+        if act.fin is not None:
+            self.stdout.write(act.resumen)
+            if o["resultado"]:
+                self.stdout.write(f"ESTADO|{act.estado}")
+            return
         lineas = []
         if o["archivo"] and Path(o["archivo"]).is_file():
             crudo = Path(o["archivo"]).read_text(encoding="utf-8-sig", errors="replace")
@@ -205,6 +262,12 @@ class Command(BaseCommand):
         act.detalle = "\n".join(lineas[-15:])[:4000]
         act.save()
         Configuracion.objects.filter(pk=1).update(pc_latido=act.fin)
+        if act.estado == Actualizacion.Estado.OK and any(" OK nube |" in x for x in lineas):
+            pendiente = leer_huella(HUELLA.with_suffix(".pendiente.json"))
+            if pendiente.get("id") == act.pk and pendiente.get("fuentes"):
+                transaction.on_commit(lambda: escribir_huella(HUELLA, pendiente["fuentes"]))
         estado = "✅ Actualización lista" if act.estado == Actualizacion.Estado.OK else "⚠️ Actualización con error"
         avisar_telegram(f"{estado} #{act.pk}: {act.resumen or act.etapa}")
         self.stdout.write(act.resumen)
+        if o["resultado"]:
+            self.stdout.write(f"ESTADO|{act.estado}")

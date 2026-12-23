@@ -439,6 +439,14 @@ def _poner(perfil, campo, objetos, nuevo):
 OFICIOS_EN_TEXTO = [(re.compile(r"\b(habilitad\w*|ayudant\w*)\b", re.I), "ayudante-de-costura"),
                     (re.compile(r"\bmuestrist\w*\b", re.I), "muestrista")]
 
+def fichas_del_buzon():
+    """Fichas con un aviso que publicó el buzón del monitor (sitio/buzon_consumidor.py)."""
+    from avisos.models import Aviso
+    from sitio.models import RecepcionBuzon
+    recibos = RecepcionBuzon.objects.filter(estado="confirmada", tipo_objeto="aviso", objeto_id__isnull=False)
+    return Aviso.objects.filter(pk__in=recibos.values("objeto_id"), perfil__isnull=False).values("perfil_id")
+
+
 class Command(BaseCommand):
     help = "Importa talleres y proveedores del buscador de Hipertex como fichas sin reclamar"
 
@@ -559,7 +567,8 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(resumen))
             return
         a_ocultar = (Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:", dueno__isnull=True,
-                                           activo=True).exclude(origen_ref__in=vistas))
+                                           activo=True).exclude(origen_ref__in=vistas)
+                     .exclude(pk__in=fichas_del_buzon()))  # no vienen en la exportación: las trae el monitor
         refs = list(a_ocultar.values_list("origen_ref", flat=True))
         ocultas = a_ocultar.update(activo=False, oculto_por="sync")
         al_dia.olvidar(refs)  # si reaparecen, se vuelven a revisar
@@ -576,9 +585,13 @@ class Command(BaseCommand):
         if perfil and perfil.reclamado:
             return None, False  # ya es de alguien: no se toca lo que el dueño editó
         nuevo = perfil is None
-        if nuevo and len(cel) == 9:  # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar
-            from directorio.gancho import pidio_quitar
+        # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar. 21-12-2026: tampoco por una ficha
+        # que ya existía sin número y ahora lo trae (se rescató del texto o de la foto): esa ficha también se oculta.
+        if len(cel) == 9 and (nuevo or perfil.celular_huella != hash_celular(cel)):
+            from directorio.gancho import OCULTO_QUITAR, pidio_quitar
             if pidio_quitar(hash_celular(cel)):
+                if not nuevo:
+                    Perfil.objects.filter(pk=perfil.pk).update(activo=False, oculto_por=OCULTO_QUITAR)
                 return None, False
         perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
         perfil.zona = encontrar(zonas, f.get("zona"))

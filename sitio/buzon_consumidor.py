@@ -1,0 +1,469 @@
+"""Adaptador de consumo configurado por destino, con acuses en la propia base receptora."""
+import hashlib
+import hmac
+import importlib.util
+import json
+import os
+import re
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.db import connection, transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from avisos.models import REF_SIN_FICHA, Aviso, PedidoBloqueo, PedidoVisto
+from cuentas.models import hash_celular, normalizar_celular
+from directorio.carga_manual import cargar, CargaError
+from directorio.management.commands.importar_hipertex import ENLACE_OK, texto_anuncio, ref_privada
+from directorio.models import Perfil, TipoMaquina, Zona
+from sitio.models import RecepcionBuzon
+
+
+class Descartar(ValueError):
+    pass
+
+
+def ruta_registro():
+    return Path(os.environ.get("MONITOR_REGISTRO") or
+                Path(settings.BASE_DIR).parent / "monitor-scraping" / "datos" / "registro_cuentas.json")
+
+
+@lru_cache(maxsize=1)
+def detalles_monitor():
+    """El lector guarda el lead sin prendas ni cantidad: se sacan aquí con las mismas reglas del monitor. Si el archivo
+    falta, el error deja el lead en «error» (se reintenta), nunca en «descartada»."""
+    spec = importlib.util.spec_from_file_location("detalles_monitor", ruta_registro().parent.parent / "detalles.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+# Lo que la captura de Facebook pega delante del anuncio: «bKcPNsb.com / Luis / [Texto de la imagen] …» (dominio al
+# azar y cuenta lectora) o «m.me Fotos de la publicación de X 23 h, hace 23 horas, ver publicación lunes, 21 de
+# diciembre de 2026 a las 10:22 am · …». texto_anuncio() corta ahí mismo y el anuncio quedaba vacío.
+_DOMINIO = r"(?:(?=\w*[A-Z0-9])[A-Za-z0-9]{4,14}\.com|m\.me)"
+RE_CABECERA = re.compile(rf"^\s*(?:{_DOMINIO}\s|Fotos de la publicación|\d+ (?:min|h|d|días?|sem)\b|(?:\S+\s+){{1,5}}\d+ (?:min|h|d|días?),)"
+                         r".{0,260}?ver publicación\s+\w+, (\d{1,2}) de (\w+) de (\d{4})"
+                         r"(?: a las [\d:]+\s*[ap]\.?\s?m\.?)?\s*(?:\d+ (?:min|h|d|días?)\s*)?·?\s*", re.S)
+RE_DOMINIO_INICIO = re.compile(rf"^\s*(?:[A-Za-z0-9]{{4,14}}\.com|m\.me)\s*\n[^\n]{{1,40}}(?:\n|$)|^\s*{_DOMINIO}\s+(?:\S+\s+)?(?=\[Texto de la imagen\])")
+# «SVbIXk.com Diego Busco costurera»: en una sola línea, la cuenta lectora es una palabra suelta que no empieza el anuncio
+RE_CUENTA_INICIO = re.compile(rf"^\s*{_DOMINIO}\s+(?:(?!(?:Busc|Neces|Neses|Requ|Solic|Se|Vend|Ofre|Hola|Buen|Urge|Taller|Remat)[a-z]*\b)"
+                              r"[A-Z][a-z]+\s+(?=[A-ZÁÉÍÓÚ¡¿*\[]))?")
+RE_DOMINIO = re.compile(rf"(?<=\s){_DOMINIO}(?=\s|$)")
+RE_OCR_INICIO = re.compile(r"^\s*\[Texto de la imagen\]\s*")
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+         "diciembre")
+
+
+def limpiar_captura(texto):
+    """(texto del anuncio sin lo que pega la captura, fecha que dice Facebook o None)."""
+    t = re.sub(r"[\u034f\u200b-\u200f]", "", str(texto or "")).replace("\u202f", " ").strip()
+    fecha = None
+    cabecera = RE_CABECERA.match(t)
+    if cabecera:
+        dia, mes, anio = cabecera.groups()
+        if mes.lower() in MESES:
+            try:
+                fecha = timezone.make_aware(datetime(int(anio), MESES.index(mes.lower()) + 1, int(dia), 12))
+            except ValueError:
+                pass
+        t = t[cabecera.end():]
+    t = RE_CUENTA_INICIO.sub("", RE_DOMINIO_INICIO.sub("", t))
+    medio = RE_DOMINIO.search(t)
+    if medio:  # «ANUNCIO xyz.com Luis ANUNCIO» o «título / xyz.com / Diego / [Texto de la imagen] …»
+        antes, despues = t[:medio.start()].strip(), t[medio.start():]
+        ocr = despues.find("[Texto de la imagen]")
+        t = f"{antes}\n{despues[ocr + 20:]}" if ocr >= 0 and len(antes) < 40 else antes
+    return RE_OCR_INICIO.sub("", t).strip(), fecha
+
+
+RE_PIDE = re.compile(r"\b(busc|necesit|nesec|nesesi|requier|solicit|alg[uú]n|alguien|qui[eé]n)", re.I)
+RE_CONFECCION = re.compile(r"\b(taller|confecc|costur|servicio|coser|ensambl|hacer|haga)", re.I)
+# lugares de Chile que detalles.py no conoce
+RE_OTRO_PAIS = re.compile(r"\b(maip[uú]|rancagua)\b", re.I)
+
+
+def completar(dato):
+    """El lead tal como lo guarda el lector, con lo que le falta para publicarse bien. Devuelve una copia."""
+    from avisos.management.commands.importar_avisos_personal import RE_PIDE_SERVICIO, RE_POSTULANTE
+    from directorio.maquinas import clasificar
+    d, reglas = dict(dato), detalles_monitor()
+    crudo = str(dato.get("texto") or "")
+    d["texto"], fecha = limpiar_captura(crudo)
+    d["texto_crudo"] = crudo
+    if fecha and not d.get("fecha_publicacion") and fecha < timezone.now() - timedelta(days=1):
+        d["fecha_publicacion"] = fecha.isoformat()
+    if re.search(r"\bchambatex\b", crudo, re.I):
+        raise Descartar("publicidad_propia")
+    propio = texto_anuncio(d["texto"])  # sin los comentarios: «te hago polos» lo dice otra persona
+    if not d.get("distrito") and not d.get("fuera_de_peru") and (
+            reglas.es_extranjero(d["texto"]) or RE_OTRO_PAIS.search(d["texto"]) or clasificar(d["texto"])["extranjero"]):
+        d["fuera_de_peru"] = "si"
+    if d.get("tipo") == "cliente" and not d.get("prendas"):
+        extra = reglas.extraer("cliente", propio, distrito=d.get("distrito") or "")
+        d["prendas"] = extra["prendas"] or extra["servicios"]
+        d["cantidad"] = d.get("cantidad") or extra["cantidad"]
+        if not d["prendas"] and RE_PIDE.search(propio[:200]) and RE_CONFECCION.search(propio):
+            d["prendas"] = "confección"
+    elif d.get("tipo") == "taller":
+        # el lector marca «taller» tanto al que ofrece como al que contrata; lo distingue su regla (keyword)
+        normal = reglas.RE_NECESITA_MAL.sub("necesit", reglas._n(d["texto"]))
+        if (d.get("keyword") == "contrata_personal" or reglas.RE_CONTRATA_PERSONAL.search(normal)) \
+                and not RE_PIDE_SERVICIO.search(d["texto"]) and not RE_POSTULANTE.search(d["texto"]):
+            d["tipo"] = "personal"
+    return d
+
+
+def exportar_acuses(destino):
+    """Proyección local de acuses de la BD remota, sin copiar datos personales."""
+    if not os.environ.get("DATABASE_URL") or not destino.get("acuse_monitor"):
+        return
+    ruta = Path(destino["acuse_monitor"])
+    if not ruta.is_absolute():
+        ruta = ruta_registro().parent.parent / ruta
+    filas = RecepcionBuzon.objects.filter(destino=destino["id"]).values(
+        "origen_id", "estado", "detalle", "tipo_objeto", "objeto_id")
+    dato = {"destino": destino["id"], "actualizado": timezone.now().isoformat(), "acuses": list(filas)}
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_suffix(f".tmp.{os.getpid()}")
+    temporal.write_text(json.dumps(dato, ensure_ascii=False), encoding="utf-8")
+    os.replace(temporal, ruta)
+
+
+def configuracion():
+    archivo = ruta_registro()
+    registro = json.loads(archivo.read_text(encoding="utf-8-sig"))
+    config = registro.get("config", {})
+    destinos = config.get("entregas", {}).get("web", {}).get("consumidores", [])
+    elegido = os.environ.get("MONITOR_CONSUMIDOR")
+    candidatos = [d for d in destinos if d.get("id") == elegido] if elegido else [
+        d for d in destinos if Path(d.get("raiz", "")).resolve() == Path(settings.BASE_DIR).resolve()]
+    if len(candidatos) != 1:
+        raise ImproperlyConfigured("Declara un consumidor web único para esta instalación en el registro del monitor")
+    destino = candidatos[0]
+    if not isinstance(destino.get("id"), str) or not destino.get("tipos"):
+        raise ImproperlyConfigured("El consumidor debe declarar ID y reglas de tipos")
+    if not destino.get("nichos") and not destino.get("todos_los_nichos"):
+        raise ImproperlyConfigured("El consumidor debe declarar sus nichos o autorizar explícitamente todos")
+    ruta = Path(os.environ.get("MONITOR_BUZON") or config.get("buzon", "datos/avisos_genericos.jsonl"))
+    if not ruta.is_absolute():
+        ruta = archivo.parent.parent / ruta
+    return destino, ruta
+
+
+def leer(ruta, nichos):
+    salida = {}
+    with Path(ruta).open(encoding="utf-8-sig") as f:
+        for linea in f:
+            if not linea.strip():
+                continue
+            try:
+                dato = json.loads(linea)
+            except ValueError:
+                if not linea.endswith("\n"):
+                    break  # última línea todavía en escritura; se recoge en la siguiente vuelta
+                raise ValueError("Hay una línea inválida en el buzón; no se avanza silenciosamente") from None
+            if isinstance(dato, dict) and dato.get("id") and (nichos is None or dato.get("nicho") in nichos):
+                salida.setdefault(str(dato["id"]), dato)
+    return list(salida.values())
+
+
+def momento(dato):
+    try:
+        valor = timezone.datetime.fromisoformat(str(dato.get("fecha_publicacion") or dato.get("capturado") or "").replace("Z", "+00:00"))
+        return timezone.make_aware(valor) if timezone.is_naive(valor) else valor
+    except ValueError:
+        raise Descartar("fecha_no_valida") from None
+
+
+def telefono(dato):
+    cel = normalizar_celular(dato.get("contacto") or "")
+    return cel if len(cel) == 9 and cel.startswith("9") else ""
+
+
+PRENDAS_SIN_TITULO = {"ojal y botón", "deportiva", "bebé/niños", "gorras/accesorios"}  # rasgos del lector, no prendas
+
+
+def titulo_ropa(dato, tipo):
+    prendas = [p.strip().lower() for p in str(dato.get("prendas") or "").split(",")]
+    prendas = [p.split("/")[0] for p in prendas if p and p not in PRENDAS_SIN_TITULO][:2]
+    verbo = "Vende" if tipo == Aviso.Tipo.VENTA else "Busca comprar"
+    return f"{verbo} {' y '.join(prendas) or 'ropa'} por mayor"
+
+
+def importar_sin_ficha(dato, destino, regla, cuando, dias, url, zona):
+    """Percy 22-12-2026: compra de máquinas y ropa por mayor van a Avisos sin ficha (no son talleres ni tiendas de
+    insumos) y se contactan por su publicación; por eso sin enlace no sirven."""
+    from avisos.management.commands.importar_avisos_personal import RE_REVISAR
+    from directorio import maquinas as M
+    tipo, categoria = regla["aviso"], regla.get("categoria", "")
+    if categoria not in Aviso.Categoria.values:
+        raise Descartar("regla_de_tipo_invalida")
+    if not url:
+        raise Descartar("sin_enlace")
+    crudo = dato.get("texto") or ""
+    publico = texto_anuncio(crudo)
+    if not publico:
+        raise Descartar("texto_publicable_insuficiente")
+    c = M.clasificar(crudo)
+    if c["extranjero"]:
+        raise Descartar("fuera_de_zona")
+    ref = REF_SIN_FICHA + hmac.new(settings.HUELLA_KEY.encode(), f"{destino['id']}:{dato['id']}".encode(),
+                                   hashlib.sha256).hexdigest()[:50]
+    previos = Aviso.objects.filter(tipo=tipo, categoria=categoria, origen=Aviso.Origen.IMPORTADO,
+                                   origen_ref__startswith=REF_SIN_FICHA)
+    # el mismo anuncio pegado en varios grupos es un solo aviso; si se ocultó, sigue oculto
+    existente = previos.filter(Q(origen_ref=ref) | Q(enlace=url) | Q(detalle=publico[:1200]) & (
+        Q(vence__gt=timezone.now()) | Q(estado=Aviso.Estado.OCULTO))).first()
+    if existente:
+        return "aviso", existente.pk
+    unico = None
+    if categoria == Aviso.Categoria.ROPA:
+        titulo = titulo_ropa(dato, tipo)
+    else:
+        tipos = [t for t in c["tipos"] if t != "repuestos-y-motores"]
+        unico = TipoMaquina.objects.filter(slug=tipos[0]).first() if len(tipos) == 1 else None
+        titulo = "Compra máquinas de coser"  # nombra varias o ninguna: no se elige una por él
+        if unico:
+            titulo = f"Busca comprar: {M.titulo_item(crudo, c, {unico.slug: unico.nombre})}"
+    aviso = Aviso.objects.create(
+        origen=Aviso.Origen.IMPORTADO, origen_ref=ref, tipo=tipo, titulo=titulo[:90], detalle=publico[:1200],
+        zona=zona, enlace=url, categoria=categoria, tipo_maquina=unico,
+        marca=c["marca"][:40] if unico else "", creado=cuando, vence=cuando + timedelta(days=dias),
+        estado=Aviso.Estado.OCULTO if RE_REVISAR.search(crudo) else Aviso.Estado.ACTIVO)
+    return "aviso", aviso.pk
+
+
+def copias_sin_ficha():
+    """Copias invisibles que dejaba importar_avisos_leads hasta el 23-12-2026. No cuentan como publicadas."""
+    return Aviso.objects.filter(perfil__isnull=True, autor__isnull=True, origen=Aviso.Origen.IMPORTADO,
+                                origen_ref__startswith="hxl:", estado=Aviso.Estado.ACTIVO)
+
+
+def importar(dato, destino, contexto):
+    dato = completar(dato)
+    if dato.get("tipo") == "personal" and "personal" not in destino.get("tipos", {}):
+        dato["tipo"] = "taller"  # el destino no recibe avisos de personal
+    regla = destino.get("tipos", {}).get(dato.get("tipo"))
+    if not regla:
+        raise Descartar("tipo_sin_regla_en_destino")
+    if destino.get("excluir_fuera_zona", True) and dato.get("fuera_de_peru"):
+        raise Descartar("fuera_de_zona")
+    cuando = momento(dato)
+    dias = int(regla.get("dias", 14))
+    if cuando < timezone.now() - timedelta(days=dias) or cuando > timezone.now() + timedelta(hours=1):
+        raise Descartar("fuera_de_vigencia")
+    url = str(dato.get("url") or "").split("?")[0]
+    url = url if ENLACE_OK.match(url) else ""
+    zona = contexto["zonas"].get(str(dato.get("distrito") or "").casefold())
+    cel = telefono(dato)
+    if regla["clase"] == "pedido":
+        prendas = [p.strip().lower() for p in str(dato.get("prendas") or "").split(",") if p.strip()][:4]
+        if not prendas:
+            raise Descartar("pedido_sin_prenda")
+        if (dato.get("encontrado_en") not in ("publicacion", "mensaje") or cel in contexto["otro_tipo"]
+                or len(contexto["pedidos_tel"].get(cel, ())) > 3
+                or len(set(re.findall(r"9\d{8}", re.sub(r"[ .-]", "", dato.get("texto_crudo") or "")))) > 1):
+            cel = ""
+        cantidad = re.search(r"\d[\d.,]*", str(dato.get("cantidad") or ""))
+        unidades = int(re.sub(r"\D", "", cantidad.group())) if cantidad else None
+        if unidades and unidades >= 1_000_000:
+            unidades = None
+        bloqueado = bool(cel and PedidoBloqueo.huella_de(cel) in contexto["bloqueados"])
+        datos = {"prendas": ", ".join(prendas)[:120], "cantidad": unidades, "zona": zona,
+                 "publicado": cuando, "whatsapp": "" if bloqueado else cel, "enlace": url}
+        if bloqueado:
+            datos.update(oculto=True, enlace="", facebook="", foto="")
+        obj, _ = PedidoVisto.objects.update_or_create(
+            ref=ref_privada("pedido:" + (url or str(dato["id"]))), defaults=datos)
+        return "pedido", obj.pk
+    ficha, tipo = regla.get("ficha"), regla.get("aviso")
+    if not ficha and tipo in (Aviso.Tipo.COMPRA, Aviso.Tipo.VENTA):
+        return importar_sin_ficha(dato, destino, regla, cuando, dias, url, zona)
+    if ficha not in ("taller", "proveedor", "maquinista", "tienda", "personal") or tipo not in dict(Aviso.Tipo.choices):
+        raise Descartar("regla_de_tipo_invalida")
+    if ficha == "maquinista":
+        url = ""  # El enlace de una persona expone su nombre; misma regla que carga_manual.
+    if cel:
+        previo = Perfil.objects.filter(tipo="taller" if ficha == "personal" else ficha,
+                                       celular_huella=hash_celular(cel)).first()
+        # «sync» y «sin_datos» los pone la carga automática, no el equipo: un anuncio nuevo la vuelve a mostrar
+        if previo and (previo.reclamado or not previo.activo and previo.oculto_por not in ("sync", "sin_datos")):
+            raise Descartar("perfil_protegido_o_moderado")
+    publico = texto_anuncio(dato.get("texto") or "", persona=ficha == "maquinista")
+    if not publico:
+        raise Descartar("texto_publicable_insuficiente")
+    ref = hmac.new(settings.HUELLA_KEY.encode(), f"{destino['id']}:{dato['id']}".encode(), hashlib.sha256).hexdigest()
+    huella = "hxl:" + hashlib.sha1(f"0|{publico[:120]}".encode()).hexdigest()[:40]
+    copias_sin_ficha().filter(Q(origen_ref=huella) | (Q(enlace=url) if url else Q(pk__in=[]))).delete()
+    existente = Aviso.objects.filter(origen_ref=ref).first()
+    if not existente and url:
+        existente = Aviso.objects.filter(enlace=url, tipo=tipo, origen=Aviso.Origen.IMPORTADO).first()
+    if existente:
+        return "aviso", existente.pk  # nunca desoculta ni modifica una moderación previa
+    from avisos.management.commands.importar_avisos_personal import RE_REVISAR
+    if ficha == "personal":  # el mismo anuncio en varios grupos es un solo aviso (misma huella que carga_manual)
+        existente = Aviso.objects.filter(origen_ref=huella).first()
+        if existente:
+            return "aviso", existente.pk
+    try:
+        perfil, aviso, _ = cargar(tipo=ficha, texto=dato.get("texto") or "", zona=zona, whatsapp=cel, enlace=url)
+    except CargaError as exc:
+        if "ya está" not in str(exc):
+            raise Descartar("validacion_o_perfil_protegido") from None
+        perfil = Perfil.objects.filter(tipo="taller" if ficha == "personal" else ficha,
+                                       celular_huella=hash_celular(cel), dueno=None).first() if cel else None
+        if not perfil:
+            raise Descartar("duplicado_sin_perfil_resoluble") from None
+        aviso = None
+    if aviso:
+        aviso.creado, aviso.vence = cuando, cuando + timedelta(days=dias)
+        if RE_REVISAR.search(dato["texto"]):
+            aviso.estado = Aviso.Estado.OCULTO
+        aviso.save(update_fields=["creado", "vence", "estado"])
+        return "aviso", aviso.pk
+    aviso = Aviso.objects.create(perfil=perfil, origen=Aviso.Origen.IMPORTADO, origen_ref=ref, tipo=tipo,
+                                 titulo=publico.splitlines()[0][:90], detalle=publico[:1200], zona=zona,
+                                 enlace=url, categoria=regla.get("categoria", ""), creado=cuando,
+                                 vence=cuando + timedelta(days=dias),
+                                 estado=Aviso.Estado.OCULTO if RE_REVISAR.search(dato.get("texto") or "") else Aviso.Estado.ACTIVO)
+    return "aviso", aviso.pk
+
+
+def sincronizar(destino, ruta, limite=50, nicho=None, dry_run=False):
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("SET lock_timeout = '5s'")
+            cursor.execute("SET statement_timeout = '30s'")
+    nichos = None if destino.get("todos_los_nichos") else set(destino["nichos"])
+    if nicho:
+        if nichos is not None and nicho not in nichos:
+            raise ImproperlyConfigured("El nicho no está autorizado para este consumidor")
+        nichos = {nicho}
+    filas = leer(ruta, nichos)
+    acuses = {r.origen_id: r for r in RecepcionBuzon.objects.filter(destino=destino["id"])}
+    pendientes = [d for d in filas if not acuses.get(d["id"]) or acuses[d["id"]].estado not in ("confirmada", "descartada")]
+    pendientes.sort(key=lambda d: (acuses[d["id"]].intentos if d["id"] in acuses else 0, d.get("capturado", "")))
+    lote = pendientes[:limite]
+    resultado = {"destino": destino["id"], "procesadas": 0, "confirmadas": 0, "descartadas": 0,
+                 "errores": 0, "pendientes_antes": len(pendientes), "simulacion": dry_run}
+    if dry_run:
+        resultado["ids"] = [d["id"] for d in lote]
+        return resultado
+    contexto = {"zonas": {z.nombre.casefold(): z for z in Zona.objects.filter(activo=True)},
+                "bloqueados": set(PedidoBloqueo.objects.values_list("huella", flat=True)),
+                "otro_tipo": {telefono(d) for d in filas if d.get("tipo") != "cliente"},
+                "pedidos_tel": defaultdict(set)}
+    for d in filas:
+        if d.get("tipo") == "cliente":
+            contexto["pedidos_tel"][telefono(d)].add(d.get("url") or d["id"])
+    for dato in lote:
+        try:
+            with transaction.atomic():
+                recibo, _ = RecepcionBuzon.objects.get_or_create(destino=destino["id"], origen_id=dato["id"])
+                recibo = RecepcionBuzon.objects.select_for_update().get(pk=recibo.pk)
+                if recibo.estado in ("confirmada", "descartada"):
+                    continue
+                with transaction.atomic():
+                    tipo, pk = importar(dato, destino, contexto)
+                recibo.estado, recibo.tipo_objeto, recibo.objeto_id = "confirmada", tipo, pk
+                recibo.detalle = ""
+                recibo.intentos += 1
+                recibo.actualizado = timezone.now()
+                recibo.save()
+                resultado["confirmadas"] += 1
+        except Exception as exc:
+            estado = "descartada" if isinstance(exc, Descartar) else "error"
+            recibo, _ = RecepcionBuzon.objects.get_or_create(destino=destino["id"], origen_id=dato["id"])
+            recibo.estado, recibo.detalle = estado, str(exc) if isinstance(exc, Descartar) else type(exc).__name__
+            recibo.intentos += 1
+            recibo.actualizado = timezone.now()
+            recibo.save()
+            resultado["descartadas" if estado == "descartada" else "errores"] += 1
+        resultado["procesadas"] += 1
+    resultado["pendientes_despues"] = RecepcionBuzon.objects.filter(destino=destino["id"], estado="error").count() + max(0, len(pendientes)-len(lote))
+    return resultado
+
+
+# Descartes normales: no dicen que algo se rompió
+MOTIVOS_NORMALES = ("fuera_de_zona", "fuera_de_vigencia", "publicidad_propia", "duplicado_sin_perfil_resoluble")
+
+
+def revisar_salud(destino, ruta, horas=24, minimo=5):
+    """Percy 23-12-2026 («que no vuelva a pasar»): del 19 al 22-12 se descartó el 100 % de los clientes y nadie se
+    enteró. Devuelve los problemas de las últimas `horas`, por tipo de lead; lista vacía = todo bien."""
+    desde = timezone.now() - timedelta(hours=horas)
+    filas = leer(ruta, None if destino.get("todos_los_nichos") else set(destino["nichos"]))
+    tipos = {str(d["id"]): d.get("tipo") for d in filas}
+    grupos = defaultdict(list)
+    for r in RecepcionBuzon.objects.filter(destino=destino["id"], actualizado__gte=desde):
+        if r.detalle not in MOTIVOS_NORMALES and tipos.get(r.origen_id):
+            grupos[tipos[r.origen_id]].append(r)
+    problemas = []
+    for tipo, recibos in sorted(grupos.items()):
+        malos = [r for r in recibos if r.estado != "confirmada"]
+        if len(recibos) >= minimo and len(malos) > len(recibos) / 2:
+            motivo = Counter(r.detalle for r in malos).most_common(1)[0][0]
+            problemas.append(f"{tipo}: {len(malos)} de {len(recibos)} no se publicaron ({motivo})")
+    if not any(str(d.get("capturado") or "") >= timezone.localtime(desde).isoformat() for d in filas):
+        problemas.append(f"no llegó ningún lead en {horas} horas")
+    return problemas
+
+
+def avisar_si_hay_perdida(destino, ruta):
+    """Una alerta de Telegram al día como máximo; solo la carga de la web (no la base local)."""
+    if not os.environ.get("DATABASE_URL"):
+        return []
+    from sitio.notificaciones import avisar_telegram
+    problemas = revisar_salud(destino, ruta)
+    marca = Path(settings.BASE_DIR) / "datos" / "alerta_buzon.txt"
+    hoy = timezone.localdate().isoformat()
+    if problemas and not (marca.is_file() and marca.read_text(encoding="utf-8").strip() == hoy):
+        if avisar_telegram("🚨 ChambaTex está perdiendo leads:\n• " + "\n• ".join(problemas)):
+            marca.write_text(hoy, encoding="utf-8")
+    return problemas
+
+
+REPONIBLES = ("pedido_sin_prenda", "texto_publicable_insuficiente", "perfil_protegido_o_moderado")
+
+
+def reponer(destino, ruta, aplicar=False):
+    """Reabre lo que se descartó por estas fallas y quita los avisos de «se busca personal» que salieron como servicio,
+    para que la próxima carga los publique bien. Sin `aplicar` solo cuenta."""
+    filas = {str(d["id"]): d for d in leer(ruta, None if destino.get("todos_los_nichos") else set(destino["nichos"]))}
+    abrir, avisos = [], []
+    invisibles = set(copias_sin_ficha().values_list("pk", flat=True))
+    servicios = set(Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO, tipo=Aviso.Tipo.SERVICIO).values_list("pk", flat=True))
+    for r in RecepcionBuzon.objects.filter(destino=destino["id"], origen_id__in=list(filas)):
+        if r.estado == "descartada" and r.detalle in REPONIBLES:
+            abrir.append(r.pk)
+        elif r.estado == "confirmada" and r.tipo_objeto == "aviso" and r.objeto_id in invisibles:
+            abrir.append(r.pk)
+        elif r.estado == "confirmada" and r.tipo_objeto == "aviso" and filas[r.origen_id].get("tipo") == "taller":
+            try:
+                personal = completar(filas[r.origen_id])["tipo"] == "personal"
+            except Descartar:
+                continue
+            if personal and r.objeto_id in servicios:
+                abrir.append(r.pk)
+                avisos.append(r.objeto_id)
+    # solo los que creó el buzón y siguen visibles: lo que ocultó el equipo no se toca
+    malos = Aviso.objects.filter(pk__in=avisos, tipo=Aviso.Tipo.SERVICIO, origen=Aviso.Origen.IMPORTADO,
+                                 autor__isnull=True, estado=Aviso.Estado.ACTIVO)
+    ocultos = set(Aviso.objects.filter(pk__in=avisos).exclude(estado=Aviso.Estado.ACTIVO).values_list("pk", flat=True))
+    recibos = RecepcionBuzon.objects.filter(pk__in=abrir).exclude(tipo_objeto="aviso", objeto_id__in=ocultos)
+    from directorio.management.commands.importar_hipertex import fichas_del_buzon
+    apagadas = Perfil.objects.filter(pk__in=fichas_del_buzon(), activo=False, oculto_por="sync", dueno__isnull=True)
+    resultado = {"leads_por_reabrir": recibos.count(), "avisos_mal_puestos": malos.count(),
+                 "fichas_por_encender": apagadas.count(), "aplicado": aplicar}
+    if aplicar:
+        with transaction.atomic():
+            apagadas.update(activo=True, oculto_por="")
+            malos.update(estado=Aviso.Estado.OCULTO)
+            recibos.update(estado="pendiente", detalle="", intentos=0, tipo_objeto="", objeto_id=None)
+    return resultado

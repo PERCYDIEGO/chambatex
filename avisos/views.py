@@ -134,13 +134,15 @@ class AvisoForm(forms.ModelForm):
         if tipo in (Aviso.Tipo.VENTA, Aviso.Tipo.COMPRA):
             cat = datos.get("categoria")
             if not cat:
-                self.add_error("categoria", "Elige si es una máquina o telas, hilos e insumos.")
+                self.add_error("categoria", "Elige si es una máquina, telas e insumos o ropa por mayor.")
             elif cat == Aviso.Categoria.MAQUINA:
                 if not datos.get("tipo_maquina"):
                     self.add_error("tipo_maquina", "Elige el tipo de máquina: así te encuentran en los filtros.")
                 datos["rubro"] = None
             else:
                 datos["tipo_maquina"], datos["marca"], datos["estado_item"] = None, "", ""
+                if cat == Aviso.Categoria.ROPA:
+                    datos["rubro"] = None
             if tipo == Aviso.Tipo.COMPRA:
                 datos["estado_item"] = ""
             datos["pago"] = ""
@@ -278,6 +280,7 @@ def lista(request):
                                                   "filtros_grupos": filtros_grupos, "filtros_chips": filtros_chips,
                                                   "n_resultados": pagina.paginator.count + len(ids_pedidos or []),
                                                   "venta_maquinas": venta_maquinas,
+                                                  "ropa": tipo in Aviso.TIPOS_COMERCIO and request.GET.get("categoria") == Aviso.Categoria.ROPA,
                                                   "filtros_titulo": " · ".join(c["texto"].split(": ", 1)[1] for c in filtros_chips),
                                                   "url_todos": "?" + urlencode({"q": q}) if q else "?",
                                                   "tipo_nombre": next((t["etiqueta"] for t in tipos_lateral if t["valor"] == tipo), ""),
@@ -512,7 +515,12 @@ def detalle(request, pk):
                                                  or (aviso.perfil_id and aviso.perfil.dueno_id == request.user.id))
     if not (aviso.vigente or es_mio) or aviso.estado == Aviso.Estado.OCULTO:
         raise Http404
-    volver = ("/maquinas/" if aviso.categoria == Aviso.Categoria.MAQUINA else "/tiendas/") if aviso.es_comercio         else f"/avisos/?tipo={aviso.tipo}"
+    if aviso.es_comercio and aviso.categoria == Aviso.Categoria.ROPA:
+        volver = f"/avisos/?tipo={aviso.tipo}&categoria=ropa"
+    elif aviso.es_comercio:
+        volver = "/maquinas/" if aviso.categoria == Aviso.Categoria.MAQUINA else "/tiendas/"
+    else:
+        volver = f"/avisos/?tipo={aviso.tipo}"
     return render(request, "avisos/detalle.html", {"a": aviso, "volver": volver})
 
 

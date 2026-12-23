@@ -6,13 +6,13 @@
 {% block meta %}{% if not a.vigente or a.origen == "importado" %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026: un aviso con su propio enlace (antes /avisos/?tipo=…#aviso-N caía en otra página de la lista) #}
-<p class="volver"><a href="{{ volver }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if a.categoria == "maquina" %}Volver a Máquinas{% elif a.es_comercio %}Volver a Telas e insumos{% else %}Volver a Avisos{% endif %}</a></p>
+<p class="volver"><a href="{{ volver }}"><i class="ph ph-arrow-left" aria-hidden="true"></i>{% if a.categoria == "maquina" %}Volver a Máquinas{% elif a.categoria == "ropa" %}Volver a Ropa por mayor{% elif a.es_comercio %}Volver a Telas e insumos{% else %}Volver a Avisos{% endif %}</a></p>
 <div class="layout-2">
   <div class="list aviso-detalle">{% include "avisos/_aviso_item.html" with encabezado="h1" %}</div>
   <aside class="panel aviso-lado">
     {% if a.es_comercio %}
     <h2>{% if a.tipo == "venta" %}¿Vendes algo tú también?{% else %}¿Tienes lo que busca?{% endif %}</h2>
-    <p class="small">{% if a.tipo == "venta" %}Publica tu máquina, telas o hilos gratis, con foto y precio.{% elif a.autor_id or a.perfil_id %}Escríbele por Mensajes o WhatsApp con tu precio y una foto.{% else %}Escríbele en su publicación con tu precio y una foto.{% endif %}</p>
+    <p class="small">{% if a.tipo == "venta" and a.categoria == "ropa" %}Publica tu ropa por mayor gratis, con foto y precio.{% elif a.tipo == "venta" %}Publica tu máquina, telas o hilos gratis, con foto y precio.{% elif a.autor_id or a.perfil_id %}Escríbele por Mensajes o WhatsApp con tu precio y una foto.{% else %}Escríbele en su publicación con tu precio y una foto.{% endif %}</p>
     <a class="btn btn-primary btn-block" href="{% url 'avisos:nuevo' %}?tipo=venta{% if a.categoria %}&amp;categoria={{ a.categoria }}{% endif %}"><i class="ph ph-plus" aria-hidden="true"></i>Vender gratis</a>
     {% else %}
     <h2>Publica tu aviso</h2>

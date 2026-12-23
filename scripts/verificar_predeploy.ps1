@@ -99,7 +99,7 @@ function Candado([string[]]$argumentos) {
 function Desplegar() {
     # 06-12-2026: un solo deploy a la vez y solo lo que está en un commit (ver scripts/candado_deploy.py).
     $agente = if ($env:AGENTE) { $env:AGENTE } else { "desconocido" }
-    if ((Candado @("tomar", "--agente", $agente, "--pid", "$PID")) -ne 0) { Fallar "Otro agente está desplegando." }
+    if ((Candado @("tomar", "--agente", $agente, "--pid", "$PID")) -ne 0) { Fallar "No se pudo tomar el candado del deploy (motivo arriba)." }
     try { DesplegarConCandado $agente }
     finally { Candado @("soltar", "--pid", "$PID") | Out-Null }
 }

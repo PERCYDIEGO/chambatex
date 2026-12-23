@@ -3147,3 +3147,6 @@ body{font-size:17px;line-height:1.55}
 .muestra-sigue,.muestra-tarjeta{margin:24px 0;padding:16px;border-radius:var(--r-lg);background:var(--ok-soft);border:1px solid var(--border)}
 .muestra-sigue h2,.muestra-tarjeta h2{margin:0 0 8px;font-size:1.15rem}
 .gratis-chip{color:var(--ok);font-weight:800;white-space:nowrap}
+/* Firma del autor: franja azul al pie (versión 3 elegida por Percy, 23-12-2026) */
+.firma-licares{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 -32px;padding:20px 16px;border-top:1px solid var(--border);background:#0E1430;color:#fff;font-size:14px}
+.firma-licares img{display:block;width:auto;height:44px}

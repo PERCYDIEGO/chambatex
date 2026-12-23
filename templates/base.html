@@ -19,7 +19,6 @@
 <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
 <meta property="og:image" content="{% block og_imagen %}{{ request.scheme }}://{{ request.get_host }}{% static 'icons/og-chambatex.png' %}{% endblock %}">
 <meta name="twitter:card" content="summary_large_image">
-<script>try{if(localStorage.getItem("chambatex-prueba-visto"))document.documentElement.classList.add("sin-aviso-prueba")}catch(e){}</script>
 <script>try{var t=localStorage.getItem("chambatex-tema"),r=document.documentElement;if(t==="rosado"){r.setAttribute("data-theme","light");r.setAttribute("data-tono","rosa");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.dataset.orig=m.content;m.content="#FAF3F6"})}else if(t)r.setAttribute("data-theme",t)}catch(e){}</script>{# Claude 09-12-2026: 3 temas: claro, oscuro y rosado (claro + data-tono="rosa") #}
 <script>try{var g=localStorage.getItem("chambatex-onboarding-activo");document.documentElement.setAttribute("data-onboarding",g==="0"?"0":"1")}catch(e){document.documentElement.setAttribute("data-onboarding","1")}document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("onboarding-toggle");if(!b)return;var on=document.documentElement.getAttribute("data-onboarding")!=="0";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("data-estado",on?"sí":"no");b.classList.toggle("apagado",!on);});</script>
 <link rel="icon" href="{% static 'icons/favicon-32.png' %}" sizes="32x32" type="image/png">
@@ -37,8 +36,6 @@
 </head>
 <body data-autenticado="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-rol="{{ user.rol|default:'' }}" data-tiene-ficha="{% if user.is_authenticated and user.tiene_ficha_propia %}1{% else %}0{% endif %}" data-onboarding-journey="">
 <a class="saltar" href="#contenido">Saltar al contenido</a>
-{# Claude 01-12-2026 (Percy «corrige todo»): la franja ya no ocupa todas las páginas: se cierra con × y no vuelve #}
-{% if modo_prueba %}<div class="aviso-prueba" role="note" data-aviso-prueba><span><i class="ph ph-flask" aria-hidden="true"></i> Versión de prueba: cuéntanos qué mejorar.</span><button type="button" class="aviso-prueba-x" data-cerrar-prueba aria-label="Cerrar aviso de versión de prueba"><i class="ph ph-x" aria-hidden="true"></i></button></div>{% endif %}
 <header class="top">
   <div class="wrap">
     <div class="marca">

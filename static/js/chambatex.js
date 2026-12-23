@@ -1473,15 +1473,6 @@ document.addEventListener("click", function (e) {
   if (location.hash === "#ayuda") abrir();
 })();
 
-/* Claude 01-12-2026: la franja «Versión de prueba» se cierra y no vuelve a salir en este celular */
-document.addEventListener("click", function (e) {
-  var b = e.target.closest && e.target.closest("[data-cerrar-prueba]");
-  if (!b) return;
-  try { localStorage.setItem("chambatex-prueba-visto", "1"); } catch (err) {}
-  document.documentElement.classList.add("sin-aviso-prueba");
-  var saltar = document.querySelector(".saltar"); if (saltar) saltar.focus();
-});
-
 /* Claude 01-12-2026 (revisión de onboarding): el campo de archivo del navegador decía «Choose File / No file chosen»
    según el idioma del teléfono y no se parecía al resto. Cada uno pasa a ser un botón «Elegir foto» con el nombre
    del archivo elegido. El input real sigue ahí (oculto a la vista, no al teclado ni al lector). */

@@ -105,7 +105,7 @@ def sitio(request):
             msg = "Activa tu ubicación (opcional): es 1 toque y nos ayuda a ubicarte en tu zona."
         confianza = "Tu ubicación en el mapa nunca se muestra al público."
         return {"msg": msg, "sin_dir": sin_dir, "sin_gps": sin_gps, "confianza": confianza}
-    return {"sitio": Configuracion.actual(), "modo_prueba": settings.MODO_PRUEBA,
+    return {"sitio": Configuracion.actual(),
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "novedades_n": SimpleLazyObject(lambda: _novedades(u)),

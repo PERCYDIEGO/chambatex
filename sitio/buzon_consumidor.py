@@ -301,10 +301,16 @@ def importar(dato, destino, contexto):
     ref = hmac.new(settings.HUELLA_KEY.encode(), f"{destino['id']}:{dato['id']}".encode(), hashlib.sha256).hexdigest()
     huella = "hxl:" + hashlib.sha1(f"0|{publico[:120]}".encode()).hexdigest()[:40]
     copias_sin_ficha().filter(Q(origen_ref=huella) | (Q(enlace=url) if url else Q(pk__in=[]))).delete()
-    existente = Aviso.objects.filter(origen_ref=ref).first()
+    previos = Aviso.objects.filter(origen_ref=ref)
+    if ficha == "personal":  # el que salió mal como servicio está oculto: no es este aviso
+        previos = previos.exclude(tipo=Aviso.Tipo.SERVICIO)
+    existente = previos.first()
     if not existente and url:
         existente = Aviso.objects.filter(enlace=url, tipo=tipo, origen=Aviso.Origen.IMPORTADO).first()
     if existente:
+        if existente.estado == Aviso.Estado.ACTIVO:  # la carga apagó su ficha mientras el lead esperaba en la cola
+            Perfil.objects.filter(pk=existente.perfil_id, activo=False, oculto_por="sync",
+                                  dueno__isnull=True).update(activo=True, oculto_por="")
         return "aviso", existente.pk  # nunca desoculta ni modifica una moderación previa
     from avisos.management.commands.importar_avisos_personal import RE_REVISAR
     if ficha == "personal":  # el mismo anuncio en varios grupos es un solo aviso (misma huella que carga_manual)
@@ -432,6 +438,9 @@ def avisar_si_hay_perdida(destino, ruta):
 REPONIBLES = ("pedido_sin_prenda", "texto_publicable_insuficiente", "perfil_protegido_o_moderado")
 
 
+REPOSICION = datetime.fromisoformat("2026-12-23T07:28:00-05:00")
+
+
 def reponer(destino, ruta, aplicar=False):
     """Reabre lo que se descartó por estas fallas y quita los avisos de «se busca personal» que salieron como servicio,
     para que la próxima carga los publique bien. Sin `aplicar` solo cuenta."""
@@ -456,7 +465,9 @@ def reponer(destino, ruta, aplicar=False):
     malos = Aviso.objects.filter(pk__in=avisos, tipo=Aviso.Tipo.SERVICIO, origen=Aviso.Origen.IMPORTADO,
                                  autor__isnull=True, estado=Aviso.Estado.ACTIVO)
     ocultos = set(Aviso.objects.filter(pk__in=avisos).exclude(estado=Aviso.Estado.ACTIVO).values_list("pk", flat=True))
-    recibos = RecepcionBuzon.objects.filter(pk__in=abrir).exclude(tipo_objeto="aviso", objeto_id__in=ocultos)
+    # los que ocultó la reposición del 23-12-2026 y volvieron a caer en su aviso viejo sí se reabren
+    recibos = RecepcionBuzon.objects.filter(pk__in=abrir).exclude(
+        tipo_objeto="aviso", objeto_id__in=ocultos, actualizado__lt=REPOSICION)
     from directorio.management.commands.importar_hipertex import fichas_del_buzon
     apagadas = Perfil.objects.filter(pk__in=fichas_del_buzon(), activo=False, oculto_por="sync", dueno__isnull=True)
     resultado = {"leads_por_reabrir": recibos.count(), "avisos_mal_puestos": malos.count(),

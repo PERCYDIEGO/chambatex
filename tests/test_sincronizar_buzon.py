@@ -238,6 +238,30 @@ class LeadsPerdidosTests(TestCase):
         self.assertEqual(PedidoVisto.objects.count(), 1)
         self.assertEqual(Aviso.objects.filter(tipo='personal', estado=Aviso.Estado.ACTIVO).count(), 1)
 
+    def test_personal_repuesto_no_se_queda_en_su_aviso_viejo_oculto(self):
+        self.escribir({'tipo': 'taller', 'texto': 'Se busca costurera para taller en Gamarra'})
+        with patch('sitio.buzon_consumidor.completar', side_effect=lambda d: d):  # como salía antes del 23-12
+            sincronizar(self.destino, self.ruta)
+        malo = Aviso.objects.get(tipo='servicio')
+        malo.estado = Aviso.Estado.OCULTO
+        malo.save()
+        RecepcionBuzon.objects.update(actualizado=timezone.datetime.fromisoformat('2026-12-22T10:00:00-05:00'))
+        self.assertEqual(reponer(self.destino, self.ruta)['leads_por_reabrir'], 0)  # lo ocultó el equipo
+        RecepcionBuzon.objects.update(actualizado=timezone.now())
+        self.assertEqual(reponer(self.destino, self.ruta, aplicar=True)['leads_por_reabrir'], 1)
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+        self.assertEqual(Aviso.vigentes().filter(tipo='personal').count(), 1)
+        self.assertEqual(reponer(self.destino, self.ruta)['leads_por_reabrir'], 0)
+
+    def test_lead_repuesto_enciende_la_ficha_que_apago_la_carga(self):
+        self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
+        sincronizar(self.destino, self.ruta)
+        for motivo, activa in (('sync', True), ('quitar', False)):
+            RecepcionBuzon.objects.update(estado='pendiente', tipo_objeto='', objeto_id=None)
+            Perfil.objects.update(activo=False, oculto_por=motivo)
+            sincronizar(self.destino, self.ruta)
+            self.assertEqual(Perfil.objects.get().activo, activa, motivo)
+
     def test_copia_sin_ficha_no_tapa_el_aviso(self):
         self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
         copia = Aviso.objects.create(tipo='servicio', origen=Aviso.Origen.IMPORTADO, origen_ref='hxl:vieja', titulo='t', detalle='d',

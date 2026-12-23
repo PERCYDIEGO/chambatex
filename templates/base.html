@@ -177,6 +177,62 @@
 {% include "includes/onboarding.html" %}
 {% include "includes/ayuda.html" %}
 <script src="{% static 'js/chambatex.js' %}?v={{ static_v.js }}" defer></script>
+
+{# Botón flotante para instalar ChambaTex (Versión 2) #}
+<div id="card-instalar" class="card-instalar-app" style="display:none">
+  <div class="card-instalar-app-head">
+    <img src="/static/icons/icon-192.png" alt="ChambaTex">
+    <div>
+      <b>Instala ChambaTex</b><br>Entra más rápido, desde su ícono.
+    </div>
+    <button type="button" class="aviso-prueba-x" id="btn-cerrar-instalar" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="card-instalar-app-btns">
+    <button type="button" class="btn" id="btn-ahora-no">Ahora no</button>
+    <button type="button" class="btn btn-primary" id="btn-instalar-app">Instalar</button>
+  </div>
+</div>
+<script>
+(function(){
+  if (localStorage.getItem("chambatex-app-instalada") || localStorage.getItem("chambatex-instalar-visto")) return;
+  // Mostrar la tarjeta después de 5 segundos si el navegador soporta PWA
+  setTimeout(function(){
+    if (window.matchMedia('(display-mode: standalone)').matches) return;
+    var el = document.getElementById("card-instalar");
+    if (el) el.style.display = "flex";
+  }, 5000);
+
+  var deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  document.getElementById("btn-cerrar-instalar")?.addEventListener("click", function(){
+    document.getElementById("card-instalar").style.display = "none";
+    try { localStorage.setItem("chambatex-instalar-visto", "1"); } catch(e){}
+  });
+  document.getElementById("btn-ahora-no")?.addEventListener("click", function(){
+    document.getElementById("card-instalar").style.display = "none";
+    try { localStorage.setItem("chambatex-instalar-visto", "1"); } catch(e){}
+  });
+  document.getElementById("btn-instalar-app")?.addEventListener("click", function(){
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(choiceResult){
+        if (choiceResult.outcome === 'accepted') {
+          try { localStorage.setItem("chambatex-app-instalada", "1"); } catch(e){}
+        }
+        deferredPrompt = null;
+        document.getElementById("card-instalar").style.display = "none";
+      });
+    } else {
+      // Si el navegador no dispara el prompt nativo, explicamos cómo agregarlo
+      alert("Para instalar ChambaTex, usa el menú de tu navegador (⋮) y selecciona 'Agregar a pantalla principal' o 'Instalar aplicación'.");
+    }
+  });
+})();
+</script>
 </body>
 </html>
 

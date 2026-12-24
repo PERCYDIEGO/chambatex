@@ -103,11 +103,11 @@ class OnboardingBienvenidaTests(TestCase):
         self.assertRegex(js, r"""cuenta: \[\s*(?://[^\n]*\n\s*)*\{[^}]*sel: '\[data-tour="crear-cuenta"\]'""")
         self.assertContains(self.client.get("/"), 'data-tour="crear-cuenta"')
 
-    def test_la_tarjeta_de_instalacion_no_usa_alerta_ni_clase_huerfana(self):
+    def test_la_franja_de_instalacion_no_usa_alerta_ni_clase_huerfana(self):
         r = self.client.get("/")
-        self.assertContains(r, 'id="card-instalar"')
-        tarjeta = r.content.decode().split('id="card-instalar"', 1)[1].split("</script>", 1)[0]
-        self.assertNotIn("alert(", tarjeta)
+        self.assertContains(r, 'id="franja-instalar"')
+        franja = r.content.decode().split('id="franja-instalar"', 1)[1].split("</script>", 1)[0]
+        self.assertNotIn("alert(", franja)
         self.assertNotContains(r, "aviso-prueba-x")
 
     def test_guia_no_pide_el_tipo_antes_de_la_cuenta(self):

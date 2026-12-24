@@ -87,6 +87,95 @@
     </div>
   </div>
 </header>
+{# Instalar ChambaTex: franja bajo la cabecera (versión 2 elegida por Percy, 24-12-2026) #}
+<aside id="franja-instalar" class="franja-instalar" aria-label="Instala ChambaTex" hidden>
+  <div class="franja-instalar-in">
+    <img src="{% static 'icons/icon-192.png' %}" alt="" width="40" height="40">
+    <div class="franja-instalar-txt">
+      <p id="texto-instalar-app"><b>Instala ChambaTex</b> <span class="solo-pc">Es gratis y la abres con un toque, desde su ícono.</span><span class="solo-cel">Ábrela con un toque</span></p>
+      <p id="pasos-instalar-app" role="status" hidden></p>
+    </div>
+    <button type="button" class="btn franja-instalar-btn" id="btn-instalar-app">Instalar</button>
+    <button type="button" class="btn btn-ghost btn-icon" id="btn-cerrar-instalar" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+</aside>
+<script>
+(function(){
+  var franja = document.getElementById("franja-instalar");
+  var instalar = document.getElementById("btn-instalar-app");
+  var cerrar = document.getElementById("btn-cerrar-instalar");
+  var texto = document.getElementById("texto-instalar-app");
+  var pasos = document.getElementById("pasos-instalar-app");
+  var qr = new URLSearchParams(window.location.search).get("instalar") === "1";
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var standalone = window.matchMedia("(display-mode: standalone)");
+  var deferredPrompt = null, espera, cerrada = false, aplazada = false;
+  try {
+    var visto = Number(localStorage.getItem("chambatex-instalar-visto"));
+    aplazada = visto > 1 && Date.now() - visto < 7 * 864e5;
+  } catch (e) {}
+
+  function mostrar() {
+    clearTimeout(espera);
+    if (cerrada || standalone.matches || navigator.standalone) return;
+    if (!qr && (aplazada || (!deferredPrompt && !ios))) return;
+    if (document.querySelector("dialog[open]")) {
+      espera = setTimeout(mostrar, 1000);
+      return;
+    }
+    franja.hidden = false;
+  }
+
+  function ocultar() {
+    cerrada = true;
+    clearTimeout(espera);
+    franja.hidden = true;
+  }
+
+  function aplazar() {
+    ocultar();
+    try { localStorage.setItem("chambatex-instalar-visto", String(Date.now())); } catch (e) {}
+  }
+
+  function mostrarPasos() {
+    if (cerrada) return;
+    texto.hidden = true;
+    pasos.hidden = false;
+    pasos.textContent = ios
+      ? "Toca Compartir (el cuadro con la flecha hacia arriba) y elige «Agregar a inicio»."
+      : "Abre el menú de tu navegador (⋮) y elige «Instalar aplicación» o «Agregar a pantalla principal».";
+    instalar.hidden = true;
+    cerrar.focus();
+  }
+
+  window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    mostrar();
+  });
+  window.addEventListener("appinstalled", ocultar);
+  cerrar.addEventListener("click", aplazar);
+  instalar.addEventListener("click", async function() {
+    if (!deferredPrompt) {
+      mostrarPasos();
+      return;
+    }
+    var prompt = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      await prompt.prompt();
+      var choice = await prompt.userChoice;
+      if (choice.outcome === "dismissed") aplazar();
+      else ocultar();
+    } catch (e) {
+      mostrarPasos();
+    }
+  });
+
+  mostrar();  // apenas carga: más tarde empujaría la página cuando ya están tocando algo
+})();
+</script>
 
 <main id="contenido" class="wrap" tabindex="-1">
 {% if falta_ubicacion %}<aside class="aviso-ubicacion" role="region" aria-label="Completa tu ubicación" data-aviso-ubic>
@@ -177,105 +266,6 @@
 {% include "includes/onboarding.html" %}
 {% include "includes/ayuda.html" %}
 <script src="{% static 'js/chambatex.js' %}?v={{ static_v.js }}" defer></script>
-
-{# Botón flotante para instalar ChambaTex (Versión 2) #}
-<div id="card-instalar" class="card-instalar-app" role="region" aria-label="Instala ChambaTex" hidden>
-  <div class="card-instalar-app-head">
-    <img src="{% static 'icons/icon-192.png' %}" alt="">
-    <div>
-      <b>Instala ChambaTex</b><br>Entra más rápido, desde su ícono.
-    </div>
-    <button type="button" class="btn btn-ghost btn-icon" id="btn-cerrar-instalar" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
-  </div>
-  <p id="pasos-instalar-app" role="status" hidden></p>
-  <div class="card-instalar-app-btns">
-    <button type="button" class="btn" id="btn-ahora-no">Ahora no</button>
-    <button type="button" class="btn btn-primary" id="btn-instalar-app">Instalar</button>
-  </div>
-</div>
-<script>
-(function(){
-  var tarjeta = document.getElementById("card-instalar");
-  var instalar = document.getElementById("btn-instalar-app");
-  var ahoraNo = document.getElementById("btn-ahora-no");
-  var pasos = document.getElementById("pasos-instalar-app");
-  var qr = new URLSearchParams(window.location.search).get("instalar") === "1";
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-    (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  var standalone = window.matchMedia("(display-mode: standalone)");
-  var deferredPrompt = null, espera, lista = qr, cerrada = false, aplazada = false;
-  try {
-    var visto = Number(localStorage.getItem("chambatex-instalar-visto"));
-    aplazada = visto > 1 && Date.now() - visto < 7 * 864e5;
-  } catch (e) {}
-
-  function mostrar() {
-    clearTimeout(espera);
-    if (!lista || cerrada || standalone.matches || navigator.standalone) return;
-    if (!qr && (aplazada || (!deferredPrompt && !ios))) return;
-    if (document.querySelector("dialog[open]")) {
-      espera = setTimeout(mostrar, 1000);
-      return;
-    }
-    tarjeta.hidden = false;
-  }
-
-  function ocultar() {
-    cerrada = true;
-    clearTimeout(espera);
-    tarjeta.hidden = true;
-  }
-
-  function aplazar() {
-    ocultar();
-    try { localStorage.setItem("chambatex-instalar-visto", String(Date.now())); } catch (e) {}
-  }
-
-  function mostrarPasos() {
-    if (cerrada) return;
-    pasos.hidden = false;
-    pasos.textContent = ios
-      ? "Toca Compartir (el cuadro con la flecha hacia arriba) y elige «Agregar a inicio»."
-      : "Abre el menú de tu navegador (⋮) y elige «Instalar aplicación» o «Agregar a pantalla principal».";
-    instalar.hidden = true;
-    ahoraNo.textContent = "Entendido";
-    ahoraNo.focus();
-  }
-
-  window.addEventListener("beforeinstallprompt", function(e) {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (lista) mostrar();
-  });
-  window.addEventListener("appinstalled", ocultar);
-  document.getElementById("btn-cerrar-instalar").addEventListener("click", aplazar);
-  ahoraNo.addEventListener("click", aplazar);
-  instalar.addEventListener("click", async function() {
-    if (!deferredPrompt) {
-      mostrarPasos();
-      return;
-    }
-    var prompt = deferredPrompt;
-    deferredPrompt = null;
-    try {
-      await prompt.prompt();
-      var choice = await prompt.userChoice;
-      if (choice.outcome === "dismissed") aplazar();
-      else ocultar();
-    } catch (e) {
-      mostrarPasos();
-    }
-  });
-
-  if (qr) mostrar();
-  else if (!aplazada && !standalone.matches && !navigator.standalone) {
-    espera = setTimeout(function() {
-      lista = true;
-      mostrar();
-    }, 5000);
-  }
-})();
-</script>
 </body>
 </html>
 

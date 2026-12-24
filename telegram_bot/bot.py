@@ -702,9 +702,14 @@ def estado_red(red, dato):
     return f"{marca} <b>{REDES_MONITOR[red]}</b>: {esc(dato['motivo'])}"
 
 
-def publicar_por_monitor(chat, mensaje, simular):
+def publicar_por_monitor(chat, mensaje, simular, solo=""):
+    """Lanza por el monitor la red `solo`; vacía = Facebook y WhatsApp."""
     try:
         campana, redes = campana_monitor()
+        if solo:
+            if solo not in redes:
+                raise RuntimeError(f"la campaña no tiene {REDES_MONITOR[solo]}")
+            redes = {solo: redes[solo]}
     except Exception as error:
         enviar(chat, f"⚠️ No pude publicar: {esc(error)}", MAIN_KB, html=True)
         return
@@ -769,29 +774,36 @@ def vigilar_publicidad(chat, lanzadas):
         enviar(chat, "⏱️ La publicidad sigue después de 4 h. Revisa el panel :8095.", MAIN_KB)
 
 
-def cmd_lanzar(chat, _=""):
+def cmd_lanzar(chat, args=""):
+    pedida = args.strip().lower()[:1]  # «/lanzar whatsapp» o «/lanzar facebook», aunque venga mal escrito
+    if solo := {"w": "whatsapp", "f": "facebook"}.get(pedida):
+        confirmar_modo_dios(chat, None, solo)
+        return
     try:
         _campana, redes = campana_monitor()
         estado = "\n".join(estado_red(red, dato) for red, dato in redes.items())
     except Exception as error:
         estado = f"⚠️ {esc(error)}"
-    enviar(chat, f"<b>🚀 Publicidad de ChambaTex</b>\n\n{estado}\n\nCada grupo recibe el video de su tema.",
+    enviar(chat, f"<b>🚀 Publicidad de ChambaTex</b>\n\n{estado}\n\nCada grupo recibe el video de su tema.\n"
+                 "⚡ Modo dios: publica ya en la red que elijas.",
            {"inline_keyboard": [
-               [boton("⚡ Publicar ahora (modo dios)", "lanz:dios:")],
+               [boton("⚡ WhatsApp", "lanz:dios:whatsapp"), boton("⚡ Facebook", "lanz:dios:facebook")],
+               [boton("⚡ Las dos redes", "lanz:dios:")],
                [boton("🎵 TikTok", "lanz:tk:")],
                [boton("🖥 Simular", "lanz:sim:"), boton("❌ Cancelar", "lanz:x")],
            ]}, html=True)
 
 
-def confirmar_modo_dios(chat, mensaje):
-    texto = ("<b>⚡ Modo dios</b>\n\n"
-             "Publica YA en Facebook y WhatsApp, sin esperar la hora programada.\n"
+def confirmar_modo_dios(chat, mensaje, solo=""):
+    donde = REDES_MONITOR.get(solo, "Facebook y WhatsApp")
+    texto = (f"<b>⚡ Modo dios · {donde}</b>\n\n"
+             f"Publica YA en {donde}, sin esperar la hora programada.\n"
              "Los grupos en descanso y el tope del día se respetan, para que no bloqueen las cuentas.")
     teclado = {"inline_keyboard": [
-        [boton("⚡ Sí, publicar ya", "lanz:diosok:")],
-        [boton("🖥 Simular", "lanz:sim:"), boton("❌ Cancelar", "lanz:x")],
+        [boton("⚡ Sí, publicar ya", f"lanz:diosok:{solo}")],
+        [boton("🖥 Simular", f"lanz:sim:{solo}"), boton("❌ Cancelar", "lanz:x")],
     ]}
-    if editar(chat, mensaje, texto, teclado, html=True) is None:
+    if not mensaje or editar(chat, mensaje, texto, teclado, html=True) is None:
         enviar(chat, texto, teclado, html=True)
 
 
@@ -1498,11 +1510,12 @@ def manejar_callback(cq):
     if datos.startswith("lanz:"):
         partes = datos.split(":")
         accion = partes[1] if len(partes) > 1 else ""
+        solo = partes[2] if len(partes) > 2 and partes[2] in REDES_MONITOR else ""
         if accion == "x":
             editar(chat, mid, "Cancelado.", MAIN_KB)
             return
         if accion in ("dios", "real"):  # «real» viene de mensajes viejos: también pide confirmar
-            confirmar_modo_dios(chat, mid)
+            confirmar_modo_dios(chat, mid, solo)
             return
         if accion == "tk":
             menu_tiktok(chat, mid, partes[2] if len(partes) > 2 else "")
@@ -1511,7 +1524,7 @@ def manejar_callback(cq):
             lanzar_tiktok(chat, mid, partes[2] if len(partes) > 2 else "", prueba=(accion == "tksim"))
             return
         if accion in ("diosok", "diossim", "sim"):
-            publicar_por_monitor(chat, mid, simular=accion != "diosok")
+            publicar_por_monitor(chat, mid, simular=accion != "diosok", solo=solo)
         return
     if datos.startswith("lw:"):
         lw_callback(chat, mid, datos[3:])

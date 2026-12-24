@@ -62,6 +62,25 @@ class BotTests(TestCase):
         self.assertIn("En descanso", self.textos())
         hilo.assert_called_once()
 
+    def test_modo_dios_de_una_red_no_toca_la_otra(self):
+        for elegida in ("whatsapp", "facebook"):
+            for accion, ruta in (("diosok", "publicidad-lanzar"), ("sim", "publicidad-simular")):
+                with self.subTest(red=elegida, accion=accion):
+                    pedidos, _ = self.publicar(f"lanz:{accion}:{elegida}", campanas(facebook=red(), whatsapp=red()))
+                    self.assertEqual([(r, d["red"]) for r, d in pedidos], [(ruta, elegida)])
+
+    def test_red_que_la_campana_no_tiene_no_lanza_la_otra(self):
+        pedidos, _ = self.publicar("lanz:diosok:whatsapp", campanas(facebook=red()))
+        self.assertEqual(pedidos, [])
+        self.assertIn("no tiene WhatsApp", self.textos())
+
+    def test_elegir_la_red_pide_confirmar_esa_red(self):
+        for pedir, elegida in ((lambda: self.tocar("lanz:dios:facebook"), "facebook"),
+                               (lambda: self.escribir("/lanzar whatssap"), "whatsapp")):
+            self.enviados.clear()
+            pedir()
+            self.assertIn(f"lanz:diosok:{elegida}", str(self.enviados))
+
     def test_red_pausada_no_se_publica(self):
         pedidos, hilo = self.publicar("lanz:diosok:", campanas(whatsapp=red(estado="pausada", motivo="Pausada")))
         self.assertEqual(pedidos, [])

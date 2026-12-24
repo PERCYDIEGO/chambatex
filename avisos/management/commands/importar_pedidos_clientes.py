@@ -6,6 +6,11 @@ HTML. Nunca el texto ni el nombre. Percy 06-12-2026 («coloca la foto del lead»
 solo limpia (OCR + subir_foto: celulares tapados, sin autor); sin OCR no se sube. De la clave solo se guarda la huella HMAC. No se toca `oculto`
 (lo que el cliente pidió quitar sigue quitado). Lo de más de 7 días se BORRA (no se oculta): no hay por qué guardarlo.
 """
+Percy 21-12-2026: grupos de Facebook sospechosos o de otro país se bloquean automáticamente.
+"""Conjunto de IDs de grupos de Facebook sospechosos o de otro país que no deben aparecer en ChambaTex."""
+GRUPOS_FB_NEGROS = {
+    "1040842253195369",  # grupo detectado en lead de otro país (21-12-2026)
+}
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -82,7 +87,7 @@ class Command(BaseCommand):
                          "zona": zonas.get(plano(f.get("distrito"))), "publicado": cuando,
                          "enlace": enlace if ENLACE_OK.match(enlace) else "",
                          "whatsapp": tel if len(tel) == 9 and tel.isdigit() and tel.startswith("9") else "",
-                         "facebook": f.get("facebook") if PERFIL_FB.match(f.get("facebook") or "") else "",
+                         "facebook": f.get("facebook") if PERFIL_FB.match(f.get("facebook") or "") and not any(g in (f.get("facebook") or "") for g in GRUPOS_FB_NEGROS) else "",
                          "foto": fotos.get(str(f.get("imagen") or ""), "")}
                 bloqueado = bool(datos["whatsapp"]) and PedidoBloqueo.huella_de(datos["whatsapp"]) in bloqueados
                 if bloqueado:  # pidió no aparecer: ni su número ni su pedido, aunque vuelva a publicar

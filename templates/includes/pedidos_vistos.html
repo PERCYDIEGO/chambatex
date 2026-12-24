@@ -61,6 +61,7 @@
             <span><i class="ph ph-map-pin" aria-hidden="true"></i>{% if p.zona %}{{ p.zona.nombre }}{% else %}Zona sin decir{% endif %}</span>
             <span><i class="ph ph-clock" aria-hidden="true"></i><time datetime="{{ p.publicado|date:'c' }}" title="{{ p.publicado|date:'j M Y, H:i' }}">{{ p.publicado|date:"j M"|lower }}, {{ p.publicado|date:"g:i a"|lower }}</time> <span class="muted">· {{ p.publicado|hace }}</span></span>
             {% if not es_visitante and p.n_contactos %}<span><i class="ph ph-users-three" aria-hidden="true"></i>Le escribieron {{ p.n_contactos }} de {{ max_talleres }} talleres</span>{% endif %}
+            {% if p.texto %}<span class="pedido-extracto">{{ p.texto|linebreaksbr|truncatewords:30 }}</span>{% endif %}
           </span>
           <span class="pedido-ir">{% if p.ya_escribi %}Ver pedido (ya le escribiste){% elif not p.libres and not es_visitante %}Ver pedido (ya no recibe talleres){% elif acceso.motivo == "ficha" or acceso.motivo == "rol" %}Ver pedido{% else %}Ver pedido y escribirle{% endif %}<i class="ph ph-arrow-right" aria-hidden="true"></i></span>
         </span>

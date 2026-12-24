@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 import hashlib
 import json
 import tempfile
@@ -339,12 +340,32 @@ class FotosBuzonTests(TestCase):
         self.destino = {'id': 'd', 'nichos': ['n'], 'tipos': {
             'servicio': {'clase': 'aviso', 'ficha': 'proveedor', 'aviso': 'servicio', 'dias': 14}}}
 
-    def cargar(self, **extra):
+    def cargar(self, con_foto=False, **extra):
         self.ruta.write_text(json.dumps({'id': '1', 'nicho': 'n', 'tipo': 'servicio', 'url': self.URL,
             'encontrado_en': 'publicacion', 'texto': 'Ofrezco servicio de bordado para polos en Lima, entregas puntuales.',
             'capturado': timezone.now().isoformat(), **extra}) + '\n', encoding='utf-8')
-        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+        with nullcontext() if con_foto else patch('sitio.buzon_consumidor.fotos_del_lote', return_value={}):
+            self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
         return Aviso.objects.get()
+
+    def test_el_lead_nace_con_su_foto(self):
+        aviso = self.cargar(con_foto=True)
+        self.assertEqual(aviso.foto, self.foto)
+        self.assertEqual(aviso.perfil.enlaces[0]['img'], self.foto)
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        Aviso.objects.update(foto='')  # la quitó el equipo: no vuelve
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+
+    def test_si_la_foto_falla_el_lead_entra_y_se_reintenta(self):
+        with patch('sitio.buzon_consumidor.preparar_fotos', side_effect=RuntimeError):
+            self.assertEqual(self.cargar(con_foto=True).foto, '')
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 1)
+
+    def test_el_lead_con_celular_en_la_foto_entra_sin_ella(self):
+        linea = {'t': '907 502 789', 'w': [['907502789', 0, 5, 9, 9]]}
+        self.ocr.side_effect = lambda rutas, **k: {r: [linea] for r in rutas}
+        self.assertEqual(self.cargar(con_foto=True).foto, '')
+        self.assertTrue(fotos_anuncio.rechazada(self.dir / self.nombre))
 
     def test_pone_foto_y_la_carga_de_fichas_no_la_borra(self):
         aviso = self.cargar()
@@ -449,7 +470,9 @@ class FotosBuzonTests(TestCase):
             'encontrado_en': 'publicacion', 'texto': 'Busco taller que confeccione 500 polos en Lima.',
             'capturado': timezone.now().isoformat()}) + '\n', encoding='utf-8')
         self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
-        PedidoVisto.objects.update(oculto=True)
+        self.assertEqual(PedidoVisto.objects.get().foto, self.foto)  # nace con ella
+        RecepcionBuzon.objects.update(detalle='')
+        PedidoVisto.objects.update(oculto=True, foto='')
         self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
         PedidoVisto.objects.update(oculto=False)
         self.assertEqual(completar_fotos(self.destino, self.ruta), 1)

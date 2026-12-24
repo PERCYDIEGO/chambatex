@@ -88,14 +88,13 @@ def cargar_registro_cuentas():
         return {"cuentas": []}
 
 
-REGISTRO_CUENTAS = cargar_registro_cuentas()
 NICHO_GLOBAL = CFG.get("NICHO_GLOBAL", "textil")
 
 def obtener_config_cuenta(alias_o_id):
     """Obtener la configuración de una cuenta por su alias o ID."""
     if not alias_o_id:
         return None
-    registro = REGISTRO_CUENTAS.get("cuentas", [])
+    registro = cargar_registro_cuentas()["cuentas"]
     for cuenta in registro:
         alias_match = alias_o_id in cuenta.get("alias", [])
         id_match = cuenta.get("id") == alias_o_id
@@ -105,7 +104,7 @@ def obtener_config_cuenta(alias_o_id):
 
 def obtener_cuentas_por_nicho(nicho=NICHO_GLOBAL):
     """Obtener todas las cuentas activas de un nicho (para escuchar todas del mismo nicho)."""
-    registro = REGISTRO_CUENTAS.get("cuentas", [])
+    registro = cargar_registro_cuentas()["cuentas"]
     resultado = []
     for cuenta in registro:
         if (cuenta.get("nicho_cuenta") or "") == nicho:
@@ -247,7 +246,7 @@ MAIN_KB = {
         [{"text": "👥 Usuarios"}, {"text": "✅ Verificar"}],
         [{"text": "⏰ Horas pico"}, {"text": "👀 Visitas hoy"}],
         [{"text": "📤 Enviar leads"}, {"text": "⚙️ Más"}],
-        [{"text": "📥 Leads buzón central"}, {"text": "📊 Estado"}],
+        [{"text": "📥 Leads buzón central"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -293,23 +292,24 @@ REMOTE_PROMPT = (
 
 
 def enviar(chat, texto, teclado=None, html=False):
+    """Devuelve el id del último mensaje (el agente lo edita para mostrar el avance)."""
     partes = [str(texto)[i:i + TG_LIMIT] for i in range(0, len(str(texto)), TG_LIMIT)] or [""]
+    enviado = None
     for indice, parte in enumerate(partes):
-        datos = {"chat_id": chat, "text": parte if html else esc(parte)}
+        datos = {"chat_id": chat, "text": parte}
         if html:
             datos["parse_mode"] = "HTML"
         if teclado and indice == len(partes) - 1:
             datos["reply_markup"] = teclado
-        tg("sendMessage", datos, timeout=20)
+        enviado = tg("sendMessage", datos, timeout=20)
+    return (enviado or {}).get("message_id")
 
 
 def editar(chat, mensaje, texto, teclado=None, html=False):
     datos = {"chat_id": chat, "message_id": mensaje, "text": str(texto)[:TG_LIMIT]}
     if html:
         datos.update(parse_mode="HTML")
-    else:
-        datos["text"] = esc(datos["text"])
-    if teclado:
+    if teclado and "inline_keyboard" in teclado:  # al editar, Telegram rechaza el teclado fijo (MAIN_KB)
         datos["reply_markup"] = teclado
     return tg("editMessageText", datos, timeout=20)
 
@@ -426,7 +426,7 @@ def panel_agente():
              f"📂 <code>{esc(PROJECT)}</code>\n{estado}\n\n"
              "Escribe cualquier instrucción y se la paso a OpenCode en esta carpeta.")
     filas = [[boton("🆕 Nueva conversación", "a:nuevo")],
-             [boton("🛑 Detener", "a:stop") if AGENTE.ocupado else boton("📁 Abrir carpeta", "a:folder")],
+             *([[boton("🛑 Detener", "a:stop")]] if AGENTE.ocupado else []),
              [boton("📊 Estado", "a:estado"), boton("⚙️ Más", "a:mas")]]
     return texto, {"inline_keyboard": filas}
 
@@ -528,7 +528,7 @@ def cmd_pico(chat, argumento="", mid=None, vista="hoy"):
         texto = horas_pico.reporte(vista)
     except Exception as exc:  # noqa: BLE001
         log(f"horas pico falló: {exc}")
-        texto = "No pude leer los leads de Hipertex ahora. Prueba en un momento."
+        texto = "No pude leer los leads del monitor ahora. Prueba en un momento."
     if mid:
         editar(chat, mid, texto, teclado_pico(vista), html=True)
     else:
@@ -661,121 +661,135 @@ def lanzar_tiktok(chat, mensaje, video_id, prueba):
     threading.Thread(target=vigilar, daemon=True).start()
 
 
-def video_para_lanzar(texto=""):
-    """'' = cada grupo recibe su propio video (por tema en WhatsApp, variado por peso en Facebook).
-    Solo se fuerza uno si Percy escribe un tema: «/lanzar busco taller» (02-12-2026)."""
-    if not (texto or "").strip():
-        return ""
-    videos = publicidad_pesos.cargar_videos()
-    return publicidad_pesos.video_por_tema(texto, videos) or ""
+# Publicidad por el monitor (Percy 24-12-2026: nada de Hipertex, todo sale del monitor): él elige la cuenta,
+# el grupo y el video, y cuida los descansos y topes para que no bloqueen las cuentas.
+MONITOR_URL = CFG.get("MONITOR_URL", "http://127.0.0.1:8095")
+MONITOR_MARCA = CFG.get("MONITOR_MARCA", "ChambaTex")
+MONITOR_DIR = os.path.join(PROJECT, "..", "monitor-scraping")
+REDES_MONITOR = {"facebook": "Facebook", "whatsapp": "WhatsApp"}  # TikTok tiene su propio botón
+CADA_MONITOR = 20
 
 
-def lanzar_publicidad_proceso(chat, mensaje, *, video_id, simular, dios=False):
-    # Usa SIEMPRE el python del venv (ruta absoluta): `shutil.which("python")` puede devolver
-    # el alias de la Microsoft Store y el proceso no arranca sin avisar (01-12-2026:
-    # "Publicar ahora" no hacía nada). Además guardamos su salida para poder diagnosticar.
-    interprete = PY if os.path.exists(PY) else (shutil.which("python") or "python")
-    if dios:
-        # Modo dios (Percy 03-12-2026): sin restricciones diarias (tope diario, 3 h entre mensajes,
-        # 1 anuncio por tipo y día, 3 días para repetir campaña, tope por video) pero SIN --video:
-        # cada grupo sigue recibiendo el video del tema que habla. lanzar_forzado.py solo parchea
-        # el proceso donde corre, por eso va UN proceso por red (WhatsApp y Facebook a la vez).
-        script = os.path.join(PROJECT, "publicidad", "lanzar_forzado.py")
-        tandas = [(red, [interprete, script, "--forzar", "todos", "--", "--sin-topes", "--tope", "99",
-                         "--redes", red] + (["--simular"] if simular else []))
-                  for red in ("whatsapp", "facebook")]
-    else:
-        script = os.path.join(PROJECT, "publicidad", "lanzar_publicidad.py")
-        tandas = [("", [interprete, script] + (["--video", video_id] if video_id else [])
-                   + (["--simular"] if simular else []))]
-    salida = os.path.join(PROJECT, "publicidad", "logs", f"lanzar_bot_{timezone.now():%Y%m%d}.log")
-    os.makedirs(os.path.dirname(salida), exist_ok=True)
-    # UTF-8 en la salida: los emojis de los grupos («🪡🧵») tumbaban el envío en cp1252 (02-12-2026).
-    entorno = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-    reintento = "lanz:diosok:" if dios else f"lanz:real:{video_id}"
-    lanzados = []
-    for red, argumentos in tandas:
+def monitor(ruta, datos=None):
+    cuerpo = None if datos is None else json.dumps(datos).encode("utf-8")
+    peticion = urllib.request.Request(f"{MONITOR_URL}/api/{ruta}", data=cuerpo,
+                                      headers={"Content-Type": "application/json", "X-Monitor": "1"})
+    try:
+        with urllib.request.urlopen(peticion, timeout=60) as respuesta:
+            return json.loads(respuesta.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
         try:
-            archivo = open(salida, "a", encoding="utf-8", errors="replace")
-            inicio = archivo.tell()
-            proceso = subprocess.Popen(argumentos, cwd=PROJECT, stdin=subprocess.DEVNULL,
-                                       stdout=archivo, stderr=archivo, env=entorno,
-                                       creationflags=NO_WINDOW | DETACHED_PROCESS)
-            archivo.close()
-            log(f"lanzar publicidad: {' '.join(argumentos)}")
-        except Exception as error:
-            log(f"no pude lanzar la publicidad {red}: {type(error).__name__}: {error}")
-            enviar(chat, f"No pude lanzar la publicidad {esc(red)}: {esc(error)}", MAIN_KB, html=True)
-            continue
-        nombre = f"modo dios {red}" if dios else ETIQUETAS_VIDEO.get(video_id, video_id)
-        threading.Thread(target=vigilar_lanzamiento, args=(chat, proceso, salida, inicio, nombre, reintento),
-                         daemon=True).start()
-        lanzados.append(red)
-    if not lanzados:
-        return
-    accion = "Simulando" if simular else "Publicando"
-    if dios:
-        texto = (f"⚡ {accion} en <b>modo dios</b> (sin topes diarios) en WhatsApp y Facebook: "
-                 "cada grupo recibe el video de su tema. Te aviso por aquí cuando termine.")
-    else:
-        texto = (f"{accion} " + (f"el video «{ETIQUETAS_VIDEO.get(video_id, video_id)}»" if video_id
-                                  else "un video distinto por grupo") + ". "
-                 "Te aviso por aquí cuando termine.")
-    # editMessageText solo acepta teclado inline: con MAIN_KB (teclado de abajo) Telegram
-    # respondía «400 inline keyboard expected». Se edita sin teclado (quita los botones).
-    if editar(chat, mensaje, texto, None, html=True) is None:
-        enviar(chat, texto, MAIN_KB, html=True)
+            motivo = json.loads(error.read().decode("utf-8")).get("error")
+        except ValueError:
+            motivo = ""
+        raise RuntimeError(motivo or f"el monitor respondió {error.code}") from None
+    except (OSError, ValueError):
+        raise RuntimeError("el monitor (:8095) no responde. No publiqué nada por otro lado.") from None
 
 
-def vigilar_lanzamiento(chat, proceso, salida, inicio, nombre, reintento):
-    """Si el envío de publicidad termina con error, avisa por Telegram con las últimas líneas del log."""
-    codigo = proceso.wait()
-    if codigo == 0:
-        return  # lanzar_publicidad.py ya avisa por Telegram al terminar bien
+def campana_monitor():
+    """La campaña de la marca que tiene Facebook o WhatsApp, con el estado de cada red."""
+    for campana in monitor("publicidad")["campanas"]:
+        redes = {red: dato for red, dato in campana["redes"].items() if red in REDES_MONITOR}
+        if campana.get("marca") == MONITOR_MARCA and redes:
+            return campana, redes
+    raise RuntimeError(f"el monitor no tiene una campaña de {MONITOR_MARCA}")
+
+
+def estado_red(red, dato):
+    listo = dato["estado"] == "activa" and dato["cupo_ahora"]
+    marca = "⏳" if dato["en_curso"] else "🟢" if listo else "⚪"
+    return f"{marca} <b>{REDES_MONITOR[red]}</b>: {esc(dato['motivo'])}"
+
+
+def publicar_por_monitor(chat, mensaje, simular):
     try:
-        with open(salida, encoding="utf-8", errors="replace") as archivo:
-            archivo.seek(inicio)
-            lineas = [linea.rstrip() for linea in archivo if linea.strip()]
-    except OSError:
-        lineas = []
-    detalle = "\n".join(lineas[-6:])[-1200:]
-    log(f"lanzar publicidad terminó con error (código {codigo})")
-    enviar(chat, f"⚠️ La publicidad «{esc(nombre)}» se detuvo con un error "
-                 f"(código {codigo}). Puede que no se haya publicado nada.\n\n<pre>{esc(detalle)}</pre>",
-           {"inline_keyboard": [[boton("🔁 Reintentar", reintento)]]}, html=True)
-
-
-def cmd_lanzar(chat, texto=""):
-    try:
-        video_id = video_para_lanzar(texto)
+        campana, redes = campana_monitor()
     except Exception as error:
-        enviar(chat, f"⚠️ No pude preparar la publicidad: {esc(error)}", MAIN_KB, html=True)
+        enviar(chat, f"⚠️ No pude publicar: {esc(error)}", MAIN_KB, html=True)
         return
-    etiqueta = ETIQUETAS_VIDEO.get(video_id, video_id) if video_id else "uno distinto por grupo (según su tema o variado)"
-    aviso = ("<b>🚀 Publicidad de ChambaTex</b>\n\n"
-             f"Video: {esc(etiqueta)}\nRedes: Facebook + WhatsApp (TikTok con su botón 🎵)\n\n"
-             "Para mandar un solo video a todos, escribe el tema: /lanzar busco taller. "
-             "Revisa y decide:")
-    teclado = {"inline_keyboard": [
-        [boton("🚀 Publicar ahora", f"lanz:real:{video_id}")],
-        [boton("⚡ Publicar modo dios", "lanz:dios:")],
-        [boton("🎵 TikTok", f"lanz:tk:{video_id}")],
-        [boton("🖥 Simular", f"lanz:sim:{video_id}"), boton("❌ Cancelar", "lanz:x")],
-    ]}
-    enviar(chat, aviso, teclado, html=True)
+    lanzadas, lineas = {}, []
+    for red, dato in redes.items():
+        puede = dato["prueba_disponible"] if simular else dato["estado"] == "activa" and dato["cupo_ahora"]
+        if dato["en_curso"] or not puede:
+            lineas.append(estado_red(red, dato))
+            continue
+        try:
+            monitor("publicidad-simular" if simular else "publicidad-lanzar",
+                    {"campana": campana["id"], "red": red, "confirmar": not simular})
+        except Exception as error:
+            lineas.append(f"⚠️ <b>{REDES_MONITOR[red]}</b>: {esc(error)}")
+            continue
+        lanzadas[red] = (dato.get("ultima") or {}).get("inicio")
+        lineas.append(f"🚀 <b>{REDES_MONITOR[red]}</b>: " + ("simulando." if simular else
+                      f"publicando en {dato['cupo_ahora']} grupo(s)."))
+    log(f"publicidad por el monitor simular={simular} redes={list(lanzadas)}")
+    titulo = "🖥 Simulación" if simular else "⚡ Modo dios"
+    cierre = "Te aviso cuando termine." if lanzadas else "No se lanzó nada."
+    texto = f"<b>{titulo}</b>\n\n" + "\n".join(lineas) + f"\n\n{cierre}"
+    if editar(chat, mensaje, texto, html=True) is None:
+        enviar(chat, texto, html=True)
+    if lanzadas:
+        threading.Thread(target=vigilar_publicidad, args=(chat, lanzadas), daemon=True).start()
+
+
+def vigilar_publicidad(chat, lanzadas):
+    """Espera a que el monitor termine cada red y cuenta el resultado por Telegram."""
+    quietas, sin_respuesta = {}, 0
+    limite = time.time() + 4 * 3600
+    while lanzadas and time.time() < limite:
+        time.sleep(CADA_MONITOR)
+        try:
+            _, redes = campana_monitor()
+            sin_respuesta = 0
+        except Exception:
+            sin_respuesta += 1
+            if sin_respuesta == 15:
+                enviar(chat, "⚠️ Dejé de ver el monitor mientras publicaba. Revisa el panel :8095.", MAIN_KB)
+                return
+            continue
+        for red, antes in list(lanzadas.items()):
+            dato = redes.get(red) or {}
+            if dato.get("en_curso"):
+                quietas.pop(red, None)
+                continue
+            ultima = dato.get("ultima") or {}
+            if ultima.get("inicio") == antes:
+                quietas[red] = quietas.get(red, 0) + 1
+                if quietas[red] < 6:  # recién arranca: dale 2 minutos antes de darlo por caído
+                    continue
+                texto = f"⚠️ {REDES_MONITOR[red]}: se detuvo sin dejar resultado. Revisa el panel :8095."
+            else:
+                ok, fallos = ultima.get("ok") or 0, ultima.get("fallos") or 0
+                texto = (f"{'✅' if ok and not fallos else '⚠️'} {REDES_MONITOR[red]} terminó: {ok} bien, "
+                         f"{fallos} con falla. {ultima.get('motivo') or ''}").strip()
+            del lanzadas[red]
+            enviar(chat, texto, MAIN_KB)
+    if lanzadas:
+        enviar(chat, "⏱️ La publicidad sigue después de 4 h. Revisa el panel :8095.", MAIN_KB)
+
+
+def cmd_lanzar(chat, _=""):
+    try:
+        _campana, redes = campana_monitor()
+        estado = "\n".join(estado_red(red, dato) for red, dato in redes.items())
+    except Exception as error:
+        estado = f"⚠️ {esc(error)}"
+    enviar(chat, f"<b>🚀 Publicidad de ChambaTex</b>\n\n{estado}\n\nCada grupo recibe el video de su tema.",
+           {"inline_keyboard": [
+               [boton("⚡ Publicar ahora (modo dios)", "lanz:dios:")],
+               [boton("🎵 TikTok", "lanz:tk:")],
+               [boton("🖥 Simular", "lanz:sim:"), boton("❌ Cancelar", "lanz:x")],
+           ]}, html=True)
 
 
 def confirmar_modo_dios(chat, mensaje):
-    """Paso de confirmación: el modo dios se salta todos los topes diarios (Percy 03-12-2026)."""
-    texto = ("<b>⚡ Publicar modo dios</b>\n\n"
-             "Manda YA a todos los grupos de WhatsApp y Facebook, aunque hoy ya hayan recibido su anuncio:\n"
-             "• sin tope diario ni 3 h entre mensajes\n"
-             "• sin «1 anuncio por día» ni espera de 3 días por campaña\n\n"
-             "Se respeta: cada grupo recibe el video del tema que habla, y la pausa de /pausar.\n"
-             "⚠️ Varios anuncios seguidos pueden hacer que un admin saque la cuenta del grupo.")
+    texto = ("<b>⚡ Modo dios</b>\n\n"
+             "Publica YA en Facebook y WhatsApp, sin esperar la hora programada.\n"
+             "Los grupos en descanso y el tope del día se respetan, para que no bloqueen las cuentas.")
     teclado = {"inline_keyboard": [
-        [boton("⚡ Sí, publicar modo dios", "lanz:diosok:")],
-        [boton("🖥 Simular modo dios", "lanz:diossim:"), boton("❌ Cancelar", "lanz:x")],
+        [boton("⚡ Sí, publicar ya", "lanz:diosok:")],
+        [boton("🖥 Simular", "lanz:sim:"), boton("❌ Cancelar", "lanz:x")],
     ]}
     if editar(chat, mensaje, texto, teclado, html=True) is None:
         enviar(chat, texto, teclado, html=True)
@@ -1283,7 +1297,7 @@ def wizard_mensaje(chat, mensaje):
             texto  = "<b>➕ Cargar lead</b>\n¿Qué encontraste?"
             enviar(chat, texto, {"inline_keyboard": filas}, html=True)
             return True
-    if paso == "zona_texto":
+    if paso in ("zona", "zona_texto"):
         zona = Zona.objects.filter(nombre__icontains=texto, activo=True).first()
         if zona is None:
             enviar(chat, "No encontré esa zona. Escribe otra o /cancelar.")
@@ -1341,7 +1355,7 @@ def guardar_lead(chat, mensaje):
     borrar_wizard(chat)
     enlace = aviso.get_absolute_url() if aviso else perfil.get_absolute_url()
     log(f"lead guardado cuenta_nicho={cuenta_nicho} perfil={perfil.pk} nuevo={nuevo}")
-    editar(chat, mensaje, f"✅ Guardado: {esc(aviso.titulo if aviso else perfil.nombre)}")
+    editar(chat, mensaje, f"✅ Guardado: {aviso.titulo if aviso else perfil.nombre}")
     enviar(chat, f"Abre la ficha: {esc(PROD_URL + enlace)}", MAIN_KB, html=True)
 
 
@@ -1360,7 +1374,7 @@ def leer_leads_buzon(nicho=NICHO_GLOBAL, limite=20):
         from buzon import Almacen
         from pathlib import Path
         almacen = Almacen(Path(ruta), Path(ruta + ".csv"))
-        todos = almacen.todos()
+        todos = reversed(list(almacen.todos()))  # los más nuevos primero
     except Exception as error:
         log(f"no se pudo leer buzon central: {error}")
         return []
@@ -1398,106 +1412,14 @@ def cmd_leads_buzon(chat, _=""):
         enviar(chat, f"No hay leads nuevos del buzon central para el nicho '{NICHO_GLOBAL}'.", MAIN_KB)
         return
     lineas = [f"<b>📥 Leads del buzon central · nicho {NICHO_GLOBAL}</b>\n"]
-    teclado_filas = []
     for i, l in enumerate(leads[:10]):
-        cuenta = l["cuenta_id"] or l["negocio"] or "?"
-        texto_corto = esc(l["texto"][:80])
         lineas.append(
-            f"{i+1}. <b>{esc(l['nombre'])}</b> · {esc(l['red'])} · {esc(cuenta)}\n"
-            f"   {texto_corto}\n   Contacto: {esc(l['contacto'] or '-')} · Zona: {esc(l['zona'] or '-')}"
-        )
-        teclado_filas.append([boton(f"✅ Guardar #{i+1}", f"buzon:guardar:{i}")])
-    teclado_filas.append([boton("🔄 Refrescar", "buzon:refrescar"), boton("❌ Cerrar", "x:cancel")])
-    enviar(chat, "\n".join(lineas), {"inline_keyboard": teclado_filas}, html=True)
-
-
-def guardar_lead_buzon(chat, mid, idx):
-    """Guarda un lead del buzon central en ChambaTex usando la misma estructura (Perfil + Aviso)."""
-    leads = leer_leads_buzon()
-    if idx < 0 or idx >= len(leads):
-        editar(chat, mid, "⚠️ Lead no encontrado.", MAIN_KB)
-        return
-    l = leads[idx]
-    # Buscar zona por nombre si existe
-    zona = None
-    if l["zona"]:
-        from directorio.models import Zona
-        zona = Zona.objects.filter(nombre__icontains=l["zona"], activo=True).first()
-    try:
-        perfil, aviso, nuevo = carga_manual.cargar(
-            tipo=l.get("tipo", "taller"),
-            texto=l["texto"],
-            zona=zona,
-            whatsapp=l["contacto"],
-            enlace=l.get("fuente_url", "") or "",
-        )
-    except Exception as error:
-        editar(chat, mid, f"⚠️ No se pudo guardar: {esc(error)}", html=True)
-        return
-    editar(chat, mid, f"✅ Guardado del buzon central: {esc(aviso.titulo if aviso else perfil.nombre)}")
-    enviar(chat, f"Abre la ficha: {esc(PROD_URL + (aviso.get_absolute_url() if aviso else perfil.get_absolute_url()))}", MAIN_KB, html=True)
-    log(f"lead buzon guardado id={l['id']} cuenta={l['cuenta_id']} perfil={perfil.pk} nuevo={nuevo}")
-
-
-def cmd_sincronizar_buzon(chat, _=""):
-    """Sincroniza leads del buzon central de monitor-scraping hacia ChambaTex (nicho textil, sin duplicados)."""
-    try:
-        sys.path.insert(0, os.path.join(PROJECT, "..", "monitor-scraping"))
-        from buzon import Almacen
-        from pathlib import Path
-        ruta = ruta_buzon_central()
-        almacen = Almacen(Path(ruta), Path(ruta + ".csv"))
-        todos = almacen.todos()
-    except Exception as error:
-        enviar(chat, f"⚠️ No se pudo leer el buzon central: {esc(error)}", MAIN_KB)
-        return
-    nicho = NICHO_GLOBAL
-    leads_nuevos = []
-    vistos = set()
-    for a in todos:
-        if (a.nicho or "") != nicho:
-            continue
-        if a.id in vistos:
-            continue
-        vistos.add(a.id)
-        leads_nuevos.append(a)
-    if not leads_nuevos:
-        enviar(chat, f"No hay leads nuevos del buzon central para el nicho '{nicho}'.", MAIN_KB)
-        return
-    guardados = 0
-    duplicados = 0
-    errores = 0
-    for a in leads_nuevos:
-        zona = None
-        if a.distrito:
-            try:
-                from directorio.models import Zona
-                zona = Zona.objects.filter(nombre__icontains=a.distrito, activo=True).first()
-            except Exception:
-                pass
-        try:
-            perfil, aviso, nuevo = carga_manual.cargar(
-                tipo=a.tipo or "taller",
-                texto=a.texto or "",
-                zona=zona,
-                whatsapp=a.contacto or "",
-                enlace=a.fuente_url or "",
-            )
-            if nuevo:
-                guardados += 1
-            else:
-                duplicados += 1
-        except Exception as error:
-            errores += 1
-            log(f"sincronizar buzon error id={a.id}: {error}")
-    resumen = (f"📥 Buzon central → ChambaTex (nicho {nicho})\n"
-               f"✅ {guardados} nuevos · ⏭ {duplicados} duplicados · ⚠️ {errores} errores de {len(leads_nuevos)} leads.")
-    enviar(chat, resumen, MAIN_KB, html=True)
-    log(f"sincronizar buzon: {guardados} nuevos, {duplicados} duplicados, {errores} errores")
-
-    # Notificación adicional al admin
-    if chat.id != OWNER_ID:
-        enviar(chat, f"✅ Sincronización completada. Revisa el panel en www.chambatex.pe/panel-pipeline/ para ver los leads importados.", MAIN_KB, html=True)
+            f"{i+1}. <b>{esc(l['nombre'])}</b> · {esc(l['red'])} · {esc(l['fecha'])}\n"
+            f"   {esc(l['texto'][:80])}\n   Zona: {esc(l['zona'] or '-')}")
+    lineas.append("\nSe cargan solos a la web, sin repetidos.")
+    enviar(chat, "\n".join(lineas), {"inline_keyboard": [
+        [boton("🔄 Cargarlos ahora", "a:actualizar")],
+        [boton("🔄 Refrescar", "buzon:refrescar"), boton("❌ Cerrar", "x:cancel")]]}, html=True)
 
 
 def manejar_texto(chat, mensaje):
@@ -1547,6 +1469,8 @@ def manejar_texto(chat, mensaje):
         guardar_estado()
         cmd_buscar(chat, texto)
         return
+    if ESTADO.get("wizard") and (texto in BOTONES_TEXTO or (texto.startswith("/") and texto != "/saltar")):
+        borrar_wizard(chat)  # tocó otro botón del menú: no es el texto del anuncio
     if wizard_mensaje(chat, mensaje):
         return
     if texto in BOTONES_TEXTO:
@@ -1577,7 +1501,7 @@ def manejar_callback(cq):
         if accion == "x":
             editar(chat, mid, "Cancelado.", MAIN_KB)
             return
-        if accion == "dios":
+        if accion in ("dios", "real"):  # «real» viene de mensajes viejos: también pide confirmar
             confirmar_modo_dios(chat, mid)
             return
         if accion == "tk":
@@ -1586,11 +1510,8 @@ def manejar_callback(cq):
         if accion in ("tkok", "tksim"):
             lanzar_tiktok(chat, mid, partes[2] if len(partes) > 2 else "", prueba=(accion == "tksim"))
             return
-        if accion in ("diosok", "diossim"):
-            lanzar_publicidad_proceso(chat, mid, video_id="", simular=(accion == "diossim"), dios=True)
-            return
-        video_id = partes[2] if len(partes) > 2 else ""
-        lanzar_publicidad_proceso(chat, mid, video_id=video_id, simular=(accion == "sim"))
+        if accion in ("diosok", "diossim", "sim"):
+            publicar_por_monitor(chat, mid, simular=accion != "diosok")
         return
     if datos.startswith("lw:"):
         lw_callback(chat, mid, datos[3:])
@@ -1627,8 +1548,8 @@ def manejar_callback(cq):
         ritmo = obtener_rhythmocuenta(cuenta_id)
         if ritmo:
             ESTADO["ritmo_default"] = ritmo.get("tope_diario", 0)
-        guardar_estado()
         ESTADO["wizard"] = {"paso": "tipo"}
+        guardar_estado()
         texto, teclado = panel_tipos()
         editar(chat, mid, texto, teclado, html=True)
         return
@@ -1637,6 +1558,9 @@ def manejar_callback(cq):
         guardar_estado()
         texto, teclado = panel_zonas()
         editar(chat, mid, texto, teclado, html=True)
+        return
+    if (datos.startswith("lead:zona:") or datos == "lead:guardar") and not ESTADO.get("wizard"):
+        editar(chat, mid, "Ese lead ya no está pendiente. Toca «➕ Cargar lead».")
         return
     if datos.startswith("lead:zona:"):
         w = ESTADO.get("wizard", {})
@@ -1653,10 +1577,6 @@ def manejar_callback(cq):
         return
     if datos == "lead:guardar":
         guardar_lead(chat, mid)
-        return
-    if datos.startswith("buzon:guardar:"):
-        idx = int(datos.split(":", 2)[2])
-        guardar_lead_buzon(chat, mid, idx)
         return
     if datos == "buzon:refrescar":
         cmd_leads_buzon(chat, "")
@@ -1675,8 +1595,8 @@ def manejar_callback(cq):
 
 
 # ---------------------------------------------------------------- Enviar leads por WhatsApp (Percy 08-12-2026)
-HIPERTEX_PY = CFG.get("HIPERTEX_PY", r"D:\proyectos\hipertex\hipertex-publicar\.venv\Scripts\python.exe")
-ENVIAR_WA = os.path.join(PROJECT, "scripts", "enviar_leads_whatsapp.py")
+ENVIAR_WA = os.path.join(MONITOR_DIR, "enviar_whatsapp.py")
+MONITOR_PY = CFG.get("MONITOR_PY") or os.path.join(sys.base_prefix, "pythonw.exe")  # el mismo Python del monitor
 ENVIOS_WA = os.path.join(BASE, "envios_wa")
 LW_ZONAS_VISIBLES = 10
 LW_PRENDAS_VISIBLES = 10
@@ -1830,7 +1750,7 @@ def lw_vista_previa(chat, mid=None):
     aviso = f"Hay {nuevos} sin enviar a este numero" + (f" (de {datos['total']})" if datos.get("total", 0) > nuevos else "")
     restantes = envio_leads.TOPE_DIA - lw_hoy()
     texto = (cabeza + f"{aviso}. Le llegara asi:\n\n<blockquote expandable>{esc(w['texto'])}</blockquote>\n\n"
-             f"Sale desde el WhatsApp de Hipertex - hoy quedan {restantes} envios.")
+             f"Sale desde el WhatsApp del monitor - hoy quedan {restantes} envios.")
     teclado = {"inline_keyboard": [[boton(f"Enviar {len(items)} a {envio_leads.bonito(w['tel'])}", "lw:enviar")],
                                    [boton("Cambiar filtros", "lw:atras"), boton("Cancelar", "lw:x")]]}
     editar(chat, mid, texto, teclado, html=True)
@@ -1894,13 +1814,14 @@ def lw_enviar(chat, mid):
     os.makedirs(ENVIOS_WA, exist_ok=True)
     ruta = os.path.join(ENVIOS_WA, f"{timezone.localtime():%Y%m%d_%H%M%S}_{w['tel']}.json")
     with open(ruta, "w", encoding="utf-8") as archivo:
-        json.dump({"tel": w["tel"], "texto": w["texto"], "claves": [x["clave"] for x in w["items"]]},
+        json.dump({"marca": MONITOR_MARCA, "tel": w["tel"], "texto": w["texto"], "claves": [x["clave"] for x in w["items"]]},
                   archivo, ensure_ascii=False)
     try:
-        proceso = subprocess.Popen([HIPERTEX_PY, ENVIAR_WA, ruta], cwd=PROJECT, creationflags=NO_WINDOW,
+        proceso = subprocess.Popen([MONITOR_PY, ENVIAR_WA, ruta], cwd=MONITOR_DIR, creationflags=NO_WINDOW,
+                                   env={k: v for k, v in os.environ.items() if k != "__PYVENV_LAUNCHER__"},
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as error:
-        editar(chat, mid, f"No pude abrir WhatsApp: {esc(error)}")
+        editar(chat, mid, f"No pude abrir WhatsApp: {error}")
         return
     ESTADO["lw_enviando"] = time.time()
     guardar_estado()
@@ -2030,7 +1951,7 @@ COMANDOS_TEXTO = {
     "/actualizar": cmd_actualizar,
     "/lead": cmd_lead,
     "/leads_buzon": cmd_leads_buzon,
-    "/sincronizar_buzon": cmd_sincronizar_buzon,
+    "/sincronizar_buzon": cmd_actualizar,  # la actualización ya carga el buzón
     "/enviar": lw_inicio,
     "/buscar": cmd_buscar,
     "/fichas": cmd_fichas,
@@ -2053,6 +1974,7 @@ BOTONES_TEXTO = {
     "📈 Progreso": cmd_progreso,
     "➕ Cargar lead": cmd_lead,
     "📤 Enviar leads": lw_inicio,
+    "📥 Leads buzón central": cmd_leads_buzon,
     "🔎 Buscar": cmd_buscar,
     "📁 Fichas": cmd_fichas,
     "📣 Avisos": cmd_avisos,
@@ -2087,7 +2009,11 @@ ACCIONES = {
 
 def manejar_actualizacion(actualizacion):
     if "callback_query" in actualizacion:
-        manejar_callback(actualizacion["callback_query"])
+        try:
+            manejar_callback(actualizacion["callback_query"])
+        except Exception as error:
+            log(f"error manejando botón: {type(error).__name__}: {error}")
+            enviar(OWNER_ID, f"⚠️ Error con ese botón: {error}")
         return
     mensaje = actualizacion.get("message") or {}
     chat = mensaje.get("chat", {}).get("id")
@@ -2097,7 +2023,7 @@ def manejar_actualizacion(actualizacion):
         manejar_texto(chat, mensaje)
     except Exception as error:
         log(f"error manejando mensaje: {type(error).__name__}: {error}")
-        enviar(chat, f"⚠️ Error: {esc(error)}")
+        enviar(chat, f"⚠️ Error: {error}")
 
 
 PUERTO_CANDADO = 47831  # Claude 29-11-2026: un solo bot (regla «un servicio = un proceso»)

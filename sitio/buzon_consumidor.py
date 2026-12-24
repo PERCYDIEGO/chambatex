@@ -411,12 +411,15 @@ def sincronizar(destino, ruta, limite=50, nicho=None, dry_run=False):
 
 
 def archivo_foto(dato, carpeta):
-    """Miniatura que guardó el buscador: sha1(enlace del post)[:16], como scripts/exportar_leads.py::_img."""
-    url = str(dato.get("url") or "").split("?")[0].rstrip("/")
+    """Miniatura que guardó el buscador: sha1(enlace del post o «whatsapp:<id>»)[:16], como scripts/exportar_leads.py::_img."""
+    whatsapp = dato.get("red") == "whatsapp"
+    url = f"whatsapp:{dato['id']}" if whatsapp else str(dato.get("url") or "").split("?")[0].rstrip("/")
     if not url or dato.get("encontrado_en") == "comentario":  # quien comenta no es dueño de la foto del post
         return ""
     clave = hashlib.sha1(url.encode()).hexdigest()[:16]
-    return next((clave + ext for ext in (".jpg", ".jpeg", ".png", ".webp") if (carpeta / (clave + ext)).is_file()), "")
+    # en WhatsApp el .png es una captura de la pantalla del lector (chats, nombres), no la foto del mensaje
+    tipos = (".jpg", ".jpeg", ".webp") if whatsapp else (".jpg", ".jpeg", ".png", ".webp")
+    return next((clave + ext for ext in tipos if (carpeta / (clave + ext)).is_file()), "")
 
 
 def foto_apta(nombre, bloqueadas):
@@ -440,6 +443,8 @@ def preparar_fotos(nombres):
     listas = {n for n, w in webps.items() if H.foto_publicada(w) and not H.foto_cambio(n)}
     faltan = sorted(str(H.MINIATURAS / n) for n in webps if n not in listas)
     cajas = {Path(r).name: c for r, c in ocr_cajas(faltan, timeout=240).items()} if faltan else {}
+    if len(faltan) > 1 and not cajas:  # sin esto la carga diría «fotos: 0», igual que cuando no hay nada que poner
+        raise RuntimeError("El OCR no leyó ninguna foto: se reintenta en la próxima carga")
     limpias = {n: im for n, c in cajas.items() if (im := limpiar(H.MINIATURAS / n, c)) is not None}
     for n in listas:  # ya está en la web por otro importador: se revisa tal como se ve
         with default_storage.open(webps[n]) as f, Image.open(f) as im:

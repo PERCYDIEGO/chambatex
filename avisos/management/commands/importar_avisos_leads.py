@@ -149,6 +149,9 @@ class Command(BaseCommand):
         fotos_personal = set(Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO)
                              .exclude(foto="").values_list("foto", flat=True))
         vistos = set()
+        # foto que puso el buzón: la ficha que llega sin ella no la borra
+        from sitio.models import RecepcionBuzon
+        con_foto = set(RecepcionBuzon.objects.filter(tipo_objeto="aviso", detalle="con_foto").values_list("objeto_id", flat=True))
         guardados = avisos_guardados("hxl:")
         rubros_insumo = M.rubros_de_insumos()
         qs = (Perfil.objects.filter(activo=True, dueno__isnull=True, origen=Perfil.Origen.IMPORTADO)
@@ -243,6 +246,8 @@ class Command(BaseCommand):
                     if img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO:
                         aviso.estado = Aviso.Estado.OCULTO
                         aviso.save(update_fields=["estado"])
+                    if not img and aviso.pk in con_foto and aviso.foto not in bloqueadas:
+                        base["foto"] = aviso.foto
                     cambios = {k: v for k, v in base.items() if getattr(aviso, k) != v}
                     if not cambios:
                         n["sin_cambios"] += 1

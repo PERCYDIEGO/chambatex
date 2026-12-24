@@ -356,6 +356,26 @@ class FotosBuzonTests(TestCase):
         Aviso.objects.update(foto='')  # la quitó el equipo: no vuelve
         self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
 
+    def test_la_ficha_que_llega_sin_foto_no_borra_la_del_buzon(self):
+        aviso = self.cargar(con_foto=True)
+        perfil = aviso.perfil
+        perfil.enlaces[0]['img'] = ''
+        perfil.save()
+        call_command('importar_avisos_leads', dias=30, stdout=StringIO())
+        self.assertEqual(set(Aviso.objects.values_list('foto', flat=True)), {self.foto})
+        with patch('avisos.management.commands.importar_avisos_leads.fotos_bloqueadas', return_value={self.foto}):
+            call_command('importar_avisos_leads', dias=30, stdout=StringIO())
+        self.assertEqual(set(Aviso.objects.values_list('foto', flat=True)), {''})
+
+    def test_foto_de_whatsapp_por_id_y_nunca_la_captura_de_pantalla(self):
+        from sitio.buzon_consumidor import archivo_foto
+        dato = {'id': 'w1', 'red': 'whatsapp', 'url': '', 'encontrado_en': 'mensaje'}
+        clave = hashlib.sha1(b'whatsapp:w1').hexdigest()[:16]
+        (self.dir / f'{clave}.png').write_bytes(b'x')
+        self.assertEqual(archivo_foto(dato, self.dir), '')
+        (self.dir / f'{clave}.jpg').write_bytes(b'x')
+        self.assertEqual(archivo_foto(dato, self.dir), f'{clave}.jpg')
+
     def test_si_la_foto_falla_el_lead_entra_y_se_reintenta(self):
         with patch('sitio.buzon_consumidor.preparar_fotos', side_effect=RuntimeError):
             self.assertEqual(self.cargar(con_foto=True).foto, '')

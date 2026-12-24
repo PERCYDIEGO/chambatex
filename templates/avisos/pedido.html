@@ -29,6 +29,7 @@
       </div>
       {% endif %}
       {% if not es_visitante %}<div><dt><i class="ph ph-users-three" aria-hidden="true"></i>Talleres que le escribieron</dt><dd>{{ p.n_contactos }} de {{ max_talleres }}{% if not p.libres %} · ya no recibe más{% endif %}</dd></div>{% endif %}
+      {% if es_equipo %}<div><dt><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Origen (solo equipo)</dt><dd>{% if p.enlace %}<a href="{{ p.enlace }}" target="_blank" rel="noopener nofollow external">{% if 'facebook.com' in p.enlace %}Facebook{% else %}Publicación original{% endif %} · ver post <i class="ph ph-arrow-square-out" aria-hidden="true"></i></a>{% else %}Sin enlace guardado (WhatsApp o flyer): no sabemos el grupo{% endif %}</dd></div>{% endif %}
     </dl>
     <section class="pedido-respuesta" aria-labelledby="respuesta-titulo">
       <h2 id="respuesta-titulo" class="pedido-respuesta-titulo"><i class="ph ph-robot" aria-hidden="true"></i>Respuesta automática</h2>

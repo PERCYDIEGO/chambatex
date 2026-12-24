@@ -1879,15 +1879,27 @@ document.addEventListener("change", function (e) {
 /* Percy 14-12-2026: ubicación (opcional) del local o la vivienda. Toma la ubicación del teléfono y la deja en los campos ocultos hasta pulsar Guardar. */
 (function () {
   document.addEventListener("click", function (ev) {
-    var boton = ev.target.closest && ev.target.closest("[data-gps-boton]");
-    if (!boton || boton.getAttribute("aria-disabled") === "true") return;
-    var caja = boton.closest("[data-gps]"), estado = caja.querySelector("[data-gps-estado]"), texto = boton.querySelector("[data-gps-texto]");
+    var accion = ev.target.closest && ev.target.closest("[data-gps-boton], [data-gps-quitar]");
+    if (!accion) return;
+    var caja = accion.closest("[data-gps]"), boton = caja.querySelector("[data-gps-boton]");
+    if (boton.getAttribute("aria-disabled") === "true") return;
+    var estado = caja.querySelector("[data-gps-estado]"), texto = boton.querySelector("[data-gps-texto]");
     var lat = caja.querySelector('input[name="latitud"]'), lng = caja.querySelector('input[name="longitud"]');
+    var quitar = caja.querySelector("[data-gps-quitar]");
     caja.classList.remove("con-error"); estado.setAttribute("role", "status");
+    if (accion === quitar) {
+      lat.value = ""; lng.value = "";
+      quitar.hidden = true;
+      texto.textContent = "Usar mi ubicación actual";
+      estado.textContent = "Se quitará tu ubicación. Toca «Guardar» al final para confirmarlo.";
+      boton.focus();
+      return;
+    }
     if (!navigator.geolocation) { caja.classList.add("con-error"); estado.setAttribute("role", "alert"); estado.textContent = "Tu navegador no permite ubicación. Prueba desde el celular."; return; }
     boton.setAttribute("aria-disabled", "true"); estado.textContent = "Buscando tu ubicación… acepta el permiso si el celular lo pide.";
     navigator.geolocation.getCurrentPosition(function (pos) {
       lat.value = pos.coords.latitude.toFixed(6); lng.value = pos.coords.longitude.toFixed(6);
+      if (quitar) quitar.hidden = false;
       boton.removeAttribute("aria-disabled"); texto.textContent = "Volver a tomar mi ubicación";
       estado.textContent = "Ubicación tomada (precisión de unos " + Math.round(pos.coords.accuracy) + " m). Toca «Guardar» al final para dejarla guardada. Tu ubicación en el mapa nunca se muestra al público.";
     }, function (err) {

@@ -6,6 +6,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from avisos import alertas, servicios
@@ -299,6 +300,25 @@ class SinMostrarTodoTests(Base):
         self.aviso("Se necesita maquinistas")
         self.assertEqual(len(self.titulos()), 6)
         self.assertNotIn("Busco remalladora lejos", self.titulos())
+
+
+class UbicacionMiFichaTests(Base):
+    def test_guardar_sin_coordenadas_borra_la_ubicacion(self):
+        Perfil.objects.filter(pk=self.perfil.pk).update(latitud=-11.94, longitud=-77.06)
+        self.client.force_login(self.m)
+        url = reverse("directorio:mi_ficha")
+        boton = '<button type="button" class="btn btn-ghost" data-gps-quitar'
+        self.assertContains(self.client.get(url), boton + ">")
+
+        r = self.client.post(url, {
+            "nombre": self.perfil.nombre, "zona": self.comas.pk, "especialidad": self.remalle.pk,
+            "direccion": "Calle Los Álamos 123", "latitud": "", "longitud": "",
+        })
+        self.assertRedirects(r, self.perfil.get_absolute_url(), fetch_redirect_response=False)
+        self.perfil.refresh_from_db()
+        self.assertIsNone(self.perfil.latitud)
+        self.assertIsNone(self.perfil.longitud)
+        self.assertContains(self.client.get(url), boton + " hidden>")
 
 
 class AlertaTests(Base):

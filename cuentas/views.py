@@ -472,7 +472,7 @@ def eliminar(request):
     Las fichas que eran suyas quedan sin dueño y ocultas."""
     if request.method == "POST" and request.POST.get("confirmar") == "ELIMINAR":
         u = request.user
-        u.perfiles.update(dueno=None, tiene_dueno=False, activo=False)
+        u.perfiles.update(dueno=None, tiene_dueno=False, activo=False, latitud=None, longitud=None)
         if u.celular_verificado:  # también los avisos de cursos que pidió sin entrar; sin verificar, el número puede ser ajeno
             InteresCurso.objects.filter(celular=u.celular).delete()
         logout(request)

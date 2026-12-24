@@ -48,6 +48,17 @@ class Base(TestCase):
         self.taller = Perfil.objects.create(tipo="taller", nombre="Taller Ana", dueno=self.ana, zona=self.zona)
 
 
+class EliminarCuentaTests(Base):
+    def test_eliminar_cuenta_borra_las_coordenadas_de_la_ficha(self):
+        Perfil.objects.filter(pk=self.taller.pk).update(latitud=-12.05, longitud=-77.04)
+        self.client.force_login(self.ana)
+        r = self.client.post(reverse("cuentas:eliminar"), {"confirmar": "ELIMINAR"})
+        self.assertRedirects(r, "/", fetch_redirect_response=False)
+        self.taller.refresh_from_db()
+        self.assertIsNone(self.taller.latitud)
+        self.assertIsNone(self.taller.longitud)
+
+
 class FormatoTests(TestCase):
     def test_soles_como_en_peru(self):
         self.assertEqual(soles(1500), "S/ 1,500.00")
@@ -357,6 +368,7 @@ class PoliticaTests(TestCase):
         self.assertNotContains(privacidad, "Borrador")
         self.assertContains(privacidad, POLITICA_VERSION)
         self.assertContains(privacidad, "Ley 29733")
+        self.assertContains(privacidad, 'id="ubicacion"')
         terminos = self.client.get(reverse("terminos"))
         self.assertContains(terminos, POLITICA_VERSION)
         self.assertContains(terminos, "Términos de uso")

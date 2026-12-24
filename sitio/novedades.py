@@ -14,6 +14,7 @@ Qué coincide y en qué orden: sitio/recomendar.py (14-12-2026).
 """
 from datetime import timedelta
 
+from django.db.models import F
 from django.utils import timezone
 
 DIAS_MAX = 7          # nunca se cuenta más atrás: es la misma ventana de todo lo traído del buscador
@@ -111,8 +112,7 @@ def _nota_cupo(acceso, hay_gratis=False):
     if acceso.motivo == "ficha":
         return "Completa tu ficha para poder escribirles."
     if acceso.restantes:
-        return (f"Te queda{'n' if acceso.restantes != 1 else ''} {acceso.restantes} contacto{'s' if acceso.restantes != 1 else ''} "
-                f"esta semana.{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
+        return (f"{acceso.queda_txt} esta semana (WhatsApp gasta 1; Messenger o comentario, medio).{' Los marcados «Gratis» no gastan ninguno.' if hay_gratis else ''} Con el plan Ilimitado les escribes a todos.")
     if hay_gratis:
         return ("Ya usaste tus contactos de esta semana, pero a los marcados «Gratis» sí les puedes escribir. "
                 "Con el plan Ilimitado les escribes a todos hoy.")
@@ -136,6 +136,9 @@ def _pedidos_clientes(desde, perfil, usuario=None, con_respaldo=True):
     # council 14-12-2026: el que ya tiene sus 5 talleres no se recomienda ni suma en la campanita (salvo si ya le escribió)
     recientes = [p for p in PedidoVisto.contactables().annotate(n_contactos=Count("contactos")).order_by("-publicado")[:300]
                  if p.n_contactos < PedidoVisto.MAX_TALLERES or p.pk in mios][:200]
+    # Percy 14-12-2026: con solo medio cliente de cupo no se recomiendan los de WhatsApp (gastan 1 y se rechazarían)
+    if acceso is not None and acceso.medios is not None and acceso.medios < 2 and acceso.motivo != "cupo":
+        recientes = [p for p in recientes if p.peso_cupo <= acceso.medios or p.pk in mios]
 
     def item(p, nuevo):
         cerca = recomendar.cercania(p.zona, mia)
@@ -384,7 +387,8 @@ def marcar_vistas(usuario, momento=None, id_pedido=None):
     defaults = {"vistas_en": momento or timezone.now()}
     if toca_recordar(usuario) and pendientes_confianza(usuario):
         defaults["ficha_recordada"] = timezone.now()
-    Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
+    fila, _ = Novedad.objects.update_or_create(usuario=usuario, defaults=defaults)
+    Novedad.objects.filter(pk=fila.pk).update(vistas=F("vistas") + 1)
     cache.delete(f"novedades:n:{usuario.pk}")
 
 

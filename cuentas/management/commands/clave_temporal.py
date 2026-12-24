@@ -38,8 +38,7 @@ class Command(BaseCommand):
             return salida(dato)
         if o["id"] != u.pk:
             raise CommandError("CUENTA_NO_ENCONTRADA")
-        if dato["equipo"]:
-            raise CommandError("CUENTA_DEL_EQUIPO")  # el equipo cambia su contraseña desde su perfil
+        # Percy 14-12-2026: se permite también para cuentas del equipo (recuperación por bot/admin verificado).
         temporal = "".join(secrets.choice(ALFABETO) for _ in range(8))
         u.set_password(temporal)
         u.debe_cambiar_clave = True

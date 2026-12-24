@@ -11,7 +11,9 @@ from sitio.imagenes import almacen_privado, limpiar
 DIAS_OFICIOS_ESCASOS = 14
 # Percy 09-12-2026: «máquinas y personal, últimos 30 días los avisos» (servicios, «ofrezco mi trabajo»… siguen en 7)
 DIAS_MAQUINAS_PERSONAL = 30
-# Percy 09-12-2026: «a 14 días»: pedidos de clientes, servicios y «ofrezco mi trabajo» importados
+# Avisos del buzón sin ficha: compra de máquinas y venta o compra de ropa por mayor.
+REF_SIN_FICHA = "buzon:"
+# «A 14 días»: pedidos de clientes, servicios, «ofrezco mi trabajo» y ropa por mayor importados.
 DIAS_OTROS_LEADS = 14
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
 
@@ -126,6 +128,7 @@ class Aviso(models.Model):
     class Categoria(models.TextChoices):
         MAQUINA = "maquina", "Una máquina o repuesto"
         INSUMO = "insumo", "Telas, hilos o insumos"
+        ROPA = "ropa", "Ropa por mayor"
 
     class EstadoItem(models.TextChoices):
         NUEVA = "nueva", "Nueva"
@@ -229,14 +232,16 @@ class Aviso(models.Model):
         from directorio.models import DIAS_RECIENTES
         ahora = timezone.now()
         return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=ahora)
-                .exclude(autor__isnull=True, perfil__isnull=True)
+                # Los avisos sin ficha del buzón se contactan por su publicación. La referencia distingue esos avisos
+                # de los que se quedaron sin ficha al borrarla.
+                .exclude(models.Q(autor__isnull=True, perfil__isnull=True) & ~models.Q(origen_ref__startswith=REF_SIN_FICHA))
                 .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
                 .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_MAQUINAS_PERSONAL))
                              & (models.Q(tipo=cls.Tipo.PERSONAL) | models.Q(categoria="maquina")))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OTROS_LEADS))
-                             & models.Q(tipo__in=[cls.Tipo.SERVICIO, cls.Tipo.TRABAJO]))))
+                             & (models.Q(tipo__in=[cls.Tipo.SERVICIO, cls.Tipo.TRABAJO]) | models.Q(categoria=cls.Categoria.ROPA)))))
 
     @staticmethod
     def q_oficio_escaso():
@@ -254,6 +259,8 @@ class Aviso(models.Model):
     @property
     def que_es(self):
         """«Recta automática Juki · usada» o «Hilos»: lo que se vende o se busca, en corto."""
+        if self.categoria == self.Categoria.ROPA:
+            return self.Categoria.ROPA.label
         if self.categoria == self.Categoria.MAQUINA:
             partes = [self.tipo_maquina.nombre if self.tipo_maquina_id else "Máquina", self.marca]
         else:

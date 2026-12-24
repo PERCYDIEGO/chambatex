@@ -43,6 +43,11 @@ POR_TIPO = {
     Aviso.Tipo.TALLER: ["prenda", "zona", "fecha"],
 }
 TODOS = ["zona", "fecha"]
+FILTROS_NO_APLICAN = {
+    Aviso.Categoria.MAQUINA: ("rubro",),
+    Aviso.Categoria.INSUMO: ("tipo_maquina", "marca", "estado_item"),
+    Aviso.Categoria.ROPA: ("tipo_maquina", "marca", "estado_item", "rubro"),
+}
 # Percy 07-12-2026 («¿nadie busca ayudante o habilitador?»): oficios que se piden sin nombrar máquina. El taller los
 # tiene en busca_personal, pero solo cuentan los avisos que los NOMBRAN (si no, salen todos los avisos del taller).
 PALABRAS_OFICIO = {"ayudante-de-costura": ("habilit", "ayudant"), "muestrista": ("muestrist",)}
@@ -105,6 +110,8 @@ def _existe(clave, valor):
     """Council QA 07-12-2026: solo valores reales (si no, la URL pinta texto ajeno como chip: «Zona: Escribe al 9…»)."""
     if clave == "fecha":
         return valor in {v for v, _, _ in FECHAS}
+    if clave == "categoria":  # vale aunque aún no tenga avisos: si no, el filtro se ignora y sale otra cosa
+        return valor in Aviso.Categoria.values
     if len(valor) > 60:
         return False
     from directorio.models import Prenda, Zona
@@ -135,11 +142,8 @@ def elegidos(get, tipo):
         if vals:
             sel[c] = vals if varias(c) else vals[:1]
     cat = (sel.get("categoria") or [None])[0]
-    if cat == "insumo":
-        for c in ("tipo_maquina", "marca", "estado_item"):
-            sel.pop(c, None)
-    if cat == "maquina":
-        sel.pop("rubro", None)
+    for c in FILTROS_NO_APLICAN.get(cat, ()):
+        sel.pop(c, None)
     return sel
 
 
@@ -246,12 +250,11 @@ def _sumar_pedidos(clave, opciones_n, get, fechas=False):
 def grupos(base, get, tipo):
     """[{clave, titulo, varias, neutro, opciones:[{valor, etiqueta, n, activa}]}] para el panel de filtros."""
     sel = elegidos(get, tipo)
+    cat = (sel.get("categoria") or [None])[0]
     con_pedidos = tipo == Aviso.Tipo.TALLER
     salida = []
     for clave in claves_de(tipo):
-        if clave in ("tipo_maquina", "marca", "estado_item") and (sel.get("categoria") or [""])[0] == "insumo":
-            continue
-        if clave == "rubro" and (sel.get("categoria") or [""])[0] == "maquina":
+        if clave in FILTROS_NO_APLICAN.get(cat, ()):
             continue
         activos = sel.get(clave, [])
         qs = aplicar(base, get, tipo, excepto=clave)

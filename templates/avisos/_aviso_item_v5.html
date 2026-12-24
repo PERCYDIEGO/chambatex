@@ -1,0 +1,21 @@
+{% load chambatex %}{# V5: Tarjeta móvil-first, optimizada para celular con información esencial #}
+<article class="item card-movil{% if a.destacado %} card-destacada aviso-destacado{% endif %}" id="aviso-{{ a.pk }}">
+  {% if a.destacado %}<span class="marbete"><span class="marbete-hilo" aria-hidden="true"></span><span class="marbete-tag"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><span class="sr-only">Aviso </span>Destacado<span class="sr-only">:</span></span></span>{% endif %}
+  <div class="item-top">
+    <a class="aviso-foto" href="{{ a.imagen.url }}" target="_blank" rel="noopener"><img src="{{ a.imagen.url | default:'/static/avisos/default.jpg' }}" alt="{{ a.titulo }}" width="100%" height="auto" loading="lazy" decoding="async"></a>
+    <span class="badge badge-tipo {% if a.tipo == 'personal' or a.tipo == 'taller' or a.tipo == 'compra' %}badge-pide{% else %}badge-ofrece{% endif %}"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{% if a.tipo == "taller" %}Busco taller (cliente){% else %}{{ a.get_tipo_display }}{% endif %}</span>
+    <div class="top-right">
+      {% if a.precio %}<span class="precio-tag">S/ {{ a.precio }}{% endif %}<span class="hora-tag"><i class="ph ph-clock" aria-hidden="true"></i> {{ a.creado|hace }}</span>
+    </div>
+  </div>
+  <h2 class="aviso-titulo"><a href="{% url 'avisos:detalle' a.pk %}">{{ a.titulo|sin_gritos }}</a></h2>
+  {% if a.es_comercio %}<p class="aviso-venta"><span class="aviso-que">{{ a.que_es }}</span> <b class="aviso-precio">{% if a.precio %}{% if a.tipo == "compra" %}Hasta {% endif %}{{ a.precio|soles }}{% else %}Precio a conversar{% endif %}</b></p>{% endif %}
+  <p class="aviso-detalle">{{ a.detalle|linebreaksbr }}</p>
+  <div class="item-foot">
+    <div class="footer-mobile">
+      {% if a.perfil and a.perfil.activo %}<a class="by" href="{{ a.perfil.get_absolute_url }}"><span class="avatar-sm" style="background:hsl({{ a.perfil.slug|tono }} 30% 36%)" aria-hidden="true">{{ a.perfil.nombre|iniciales }}</span><small>{{ a.perfil.nombre }}</small></a>{% endif %}
+      {% if not a.es_comercio and a.pago %}<span class="aviso-pago">Pago: {{ a.pago }}{% endif %}
+      {% if request.GET.mios %}<form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn btn-icon" type="submit" aria-label="Pausar aviso">{% if a.estado == "pausado" %}▶{% else %}⏸{% endif %}</button></form>{% endif %}
+    </div>
+  </div>
+</article>

@@ -240,6 +240,33 @@ def limpiar(ruta, lineas) -> Image.Image | None:
     return recortar_captura(im)
 
 
+# correo o currículum a la vista: es el dato personal de alguien, no la foto de un aviso (Ley 29733)
+PERSONAL = re.compile(r"\S@\S+\.\w|\b(gmail|hotmail|outlook)\b|(resumen|perfil) profesional|formaci[oó]n acad[eé]mica", re.I)
+
+
+def con_datos_personales(fotos: dict) -> set | None:
+    """Claude 24-12-2026: segunda revisión de las fotos YA limpias ({nombre: Image}). El OCR en gris no ve un número de
+    color sobre fondo de color (4 de 148 salían con el celular legible); por canal y en alto contraste sí. Devuelve los
+    nombres que no se deben publicar, o None si el OCR no está disponible."""
+    if not fotos:
+        return set()
+    with tempfile.TemporaryDirectory() as d:
+        copias = {}
+        for i, (nombre, im) in enumerate(fotos.items()):
+            im = im.convert("RGB")
+            im.thumbnail((640, 640))  # el tamaño en que se publica
+            r, g, b = im.split()
+            for j, v in enumerate((im, r, g, b, im.convert("L").point(lambda x: 255 if x > 200 else 0))):
+                ruta = Path(d).resolve() / f"{i}_{j}.png"
+                v.save(ruta)
+                copias[str(ruta)] = nombre
+        leidas = ocr_cajas(list(copias))
+    if len(leidas) < len(copias):
+        return None
+    return {copias[r] for r, lineas in leidas.items()
+            if _numeros(lineas) or any(PERSONAL.search(l["t"]) for l in lineas)}
+
+
 def _franjas_negras(im):
     """Filas casi negras y lisas (las bandas de una foto vista en la galería del celular)."""
     from PIL import ImageStat

@@ -409,10 +409,11 @@ def archivo_foto(dato, carpeta):
 def completar_fotos(destino, ruta, maximo=60, dry_run=False):
     """Percy 24-12-2026 («está el lead pero no su imagen»): el buzón publicaba el aviso sin foto. Pone la foto ya limpia
     en los avisos activos del buzón que no la tienen y en el anuncio de su ficha (importar_avisos_leads copia de ahí y
-    la volvería a vaciar). Corre en cada carga: también reintenta la que no se pudo subir."""
+    la volvería a vaciar), y en los pedidos de clientes. La que aún muestra un celular, un correo o un currículum no se
+    publica. Corre en cada carga: también reintenta la que no se pudo subir."""
     from avisos.management.commands.importar_avisos_leads import fotos_bloqueadas
     from avisos.management.commands.importar_avisos_personal import limpiar_extra
-    from directorio.fotos_anuncio import ocr_cajas
+    from directorio.fotos_anuncio import con_datos_personales, limpiar, ocr_cajas
     from directorio.management.commands import importar_hipertex as H
     if connection.vendor == "postgresql" and not hasattr(default_storage, "listar"):
         raise ImproperlyConfigured("Faltan las claves del Storage: la foto quedaría solo en la PC")
@@ -421,16 +422,21 @@ def completar_fotos(destino, ruta, maximo=60, dry_run=False):
         nombre = archivo_foto(d, H.MINIATURAS)
         if nombre:
             nombres[str(d["id"])] = nombre
-    recibos = dict(RecepcionBuzon.objects.filter(destino=destino["id"], estado="confirmada", tipo_objeto="aviso")
-                   .order_by("actualizado").values_list("objeto_id", "origen_id"))
-    avisos = [a for a in Aviso.objects.filter(foto="", imagen="", estado=Aviso.Estado.ACTIVO, autor__isnull=True,
-                                              origen=Aviso.Origen.IMPORTADO, vence__gt=timezone.now())
-              .select_related("perfil").order_by("-creado")
-              if recibos.get(a.pk) in nombres and not (a.perfil and a.perfil.dueno_id)]
+    recibos = {(t, pk): origen for t, pk, origen in RecepcionBuzon.objects.filter(
+        destino=destino["id"], estado="confirmada", tipo_objeto__in=("aviso", "pedido"))
+        .order_by("actualizado").values_list("tipo_objeto", "objeto_id", "origen_id")}
+    objetos = [(a, recibos[("aviso", a.pk)]) for a in Aviso.objects.filter(
+        foto="", imagen="", estado=Aviso.Estado.ACTIVO, autor__isnull=True, origen=Aviso.Origen.IMPORTADO,
+        vence__gt=timezone.now()).select_related("perfil").order_by("-creado")
+        if ("aviso", a.pk) in recibos and not (a.perfil and a.perfil.dueno_id)]
+    objetos += [(p, recibos[("pedido", p.pk)]) for p in PedidoVisto.recientes().filter(foto="")
+                if ("pedido", p.pk) in recibos]
     bloqueadas = fotos_bloqueadas()
     pares = []
-    for a in avisos:
-        nombre = nombres[recibos[a.pk]]
+    for a, origen in objetos:
+        nombre = nombres.get(origen)
+        if not nombre:
+            continue
         webp = f"anuncios/{nombre.rsplit('.', 1)[0]}.webp"
         publicada = H.foto_publicada(webp)
         # con huella guardada y sin publicar: limpiar() ya la rechazó, no se repite el OCR en cada vuelta
@@ -438,13 +444,24 @@ def completar_fotos(destino, ruta, maximo=60, dry_run=False):
             pares.append((a, nombre, publicada))
     pares = pares[:maximo]
     if dry_run:
-        return [a.pk for a, _, _ in pares]
+        return [(type(a).__name__, a.pk, nombre) for a, nombre, _ in pares]
     faltan = sorted({str(H.MINIATURAS / n) for _, n, publicada in pares if not publicada or H.foto_cambio(n)})
     cajas = {Path(r).name: c for r, c in ocr_cajas(faltan).items()} if faltan else {}
+    limpias = {n: im for n, c in cajas.items() if (im := limpiar(H.MINIATURAS / n, c)) is not None}
+    delatan = con_datos_personales(limpias)
+    if delatan is None:
+        raise RuntimeError("El OCR no revisó las fotos: no se publica ninguna")
+    for nombre in delatan:
+        H._anotar_huella(nombre, H.MINIATURAS / nombre)
     puestas = 0
     for a, nombre, _ in pares:
+        if nombre in delatan:
+            continue
         foto = H.subir_foto(nombre, cajas=cajas.get(nombre))
         if not foto:
+            continue
+        if isinstance(a, PedidoVisto):
+            puestas += PedidoVisto.objects.filter(pk=a.pk, foto="", oculto=False).update(foto=foto)
             continue
         with transaction.atomic():
             puestas += Aviso.objects.filter(pk=a.pk, foto="").update(foto=foto)

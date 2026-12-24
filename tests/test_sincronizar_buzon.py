@@ -378,6 +378,40 @@ class FotosBuzonTests(TestCase):
         self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
         self.ocr.assert_not_called()
 
+    def test_no_publica_si_un_canal_de_color_muestra_celular_correo_o_curriculum(self):
+        from directorio.management.commands import importar_hipertex as H
+        aviso = self.cargar()
+        for texto in ('907 502 789', 'CV a ana.perez@correo.pe', 'RESUMEN PROFESIONAL'):
+            H._HUELLAS.clear()
+            linea = {'t': texto, 'w': [[p, 10 * i, 5, 9, 9] for i, p in enumerate(texto.split())]}
+            # solo la copia del canal rojo («_1.png») lo deja leer
+            self.ocr.side_effect = lambda rutas: {r: [linea] if r.endswith('_1.png') else [] for r in rutas}
+            with self.subTest(texto):
+                self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+                aviso.refresh_from_db()
+                self.assertEqual((aviso.foto, aviso.estado), ('', Aviso.Estado.ACTIVO))
+                self.assertIn(self.nombre, H._HUELLAS)
+        self.subir.assert_not_called()
+
+    def test_si_la_segunda_revision_no_corre_no_publica(self):
+        self.cargar()
+        self.ocr.side_effect = lambda rutas: {} if rutas[0].endswith('_0.png') else {r: [] for r in rutas}
+        with self.assertRaises(RuntimeError):
+            completar_fotos(self.destino, self.ruta)
+        self.subir.assert_not_called()
+
+    def test_pedido_de_cliente_recibe_foto_salvo_si_esta_oculto(self):
+        self.destino['tipos'] = {'cliente': {'clase': 'pedido'}}
+        self.ruta.write_text(json.dumps({'id': '1', 'nicho': 'n', 'tipo': 'cliente', 'url': self.URL,
+            'encontrado_en': 'publicacion', 'texto': 'Busco taller que confeccione 500 polos en Lima.',
+            'capturado': timezone.now().isoformat()}) + '\n', encoding='utf-8')
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+        PedidoVisto.objects.update(oculto=True)
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        PedidoVisto.objects.update(oculto=False)
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 1)
+        self.assertEqual(PedidoVisto.objects.get().foto, self.foto)
+
     def test_la_tarea_pasa_las_claves_del_storage(self):
         ps1 = (Path(__file__).parents[1] / 'scripts' / 'vigilar_actualizacion.ps1').read_text(encoding='utf-8-sig')
         con_nube = ps1.split('function Con-Nube')[1].split('\n}')[0]

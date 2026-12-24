@@ -38,3 +38,23 @@ class PortadaNumerosTest(TestCase):
         self.assertNotIn("fecha=", tablero)
         # el enlace viejo con 14 días también da el total
         self.assertEqual(self.client.get("/avisos/?tipo=personal&fecha=14d&conteo=1").json()["n"], 6)
+
+
+class UsuariosActivosSoloAdminTest(TestCase):
+    """Percy 14-12-2026: «solo pa el admin» el número de usuarios activos en la portada, con coma de miles."""
+
+    def setUp(self):
+        cache.clear()
+        from django.contrib.auth import get_user_model
+        U = get_user_model()
+        self.admin = U.objects.create_user(celular="900000001", password="x", nombre="Admin", is_staff=True)
+        for i in range(1, 4):
+            U.objects.create_user(celular=f"91000000{i}", password="x", nombre=f"U{i}")
+
+    def test_anonimo_no_lo_ve(self):
+        self.assertNotIn("usuarios activos", self.client.get("/").content.decode())
+
+    def test_admin_lo_ve(self):
+        self.client.force_login(self.admin)
+        h = self.client.get("/").content.decode()
+        self.assertRegex(h, r"3 usuarios activos")

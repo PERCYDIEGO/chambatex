@@ -17,7 +17,7 @@
       {% if o.grupo %}<div class="opcion-grupo{% if o.extra %} opcion-extra{% endif %}">{% endif %}
       <label class="opcion{% if o.hija %} opcion-hija{% endif %}{% if o.extra and not o.grupo %} opcion-extra{% endif %}{% if not o.n and not o.activa %} cero{% endif %}"{% if o.hija %} data-padre="{{ g.clave }}-{{ o.padre }}"{% if not o.abierto %} hidden{% endif %}{% endif %}>
         <input type="{% if g.varias %}checkbox{% else %}radio{% endif %}" name="{{ g.clave }}" value="{{ o.valor }}" {% if o.activa %}checked{% endif %}{% if o.grupo %} data-abre="{{ g.clave }}-{{ o.valor }}"{% endif %}>
-        <span class="opcion-txt">{% if o.hija %}<span class="sr">variante de {{ o.padre_etiqueta }}: </span>{% endif %}{{ o.etiqueta }}{% if o.grupo %}<span class="sr"> (todas)</span>{% endif %}</span><span class="sr">,</span> <span class="n" data-n>{{ o.n }}<span class="sr"> avisos</span></span>
+        <span class="opcion-txt">{% if o.hija %}<span class="sr">variante de {{ o.padre_etiqueta }}: </span>{% endif %}{{ o.etiqueta }}{% if o.grupo %}<span class="sr"> (todas)</span>{% endif %}</span><span class="sr">,</span> <span class="n" data-n>{{ o.n|miles }}<span class="sr"> avisos</span></span>
       </label>
       {% if o.grupo %}<button type="button" class="opcion-abrir" data-grupo="{{ g.clave }}-{{ o.valor }}" aria-expanded="{% if o.abierto %}true{% else %}false{% endif %}"><i class="ph ph-caret-down" aria-hidden="true"></i><span class="sr">Ver tipos de {{ o.etiqueta }}</span></button></div>{% endif %}
       {% endfor %}
@@ -27,7 +27,7 @@
   {% endfor %}
   <div class="filtros-pie">
     <a class="btn btn-ghost" href="{{ url_limpiar }}">Limpiar</a>
-    <button class="btn btn-primary" type="submit" data-ver data-unidad="{% if tipo == 'taller' %}pedido,pedidos{% else %}aviso,avisos{% endif %}">Ver {{ n_resultados }} {% if tipo == "taller" %}pedido{% else %}aviso{% endif %}{{ n_resultados|pluralize }}</button>
+    <button class="btn btn-primary" type="submit" data-ver data-unidad="{% if tipo == 'taller' %}pedido,pedidos{% else %}aviso,avisos{% endif %}">Ver {{ n_resultados|miles }} {% if tipo == "taller" %}pedido{% else %}aviso{% endif %}{{ n_resultados|pluralize }}</button>
   </div>
 </form>
 {% comment %}Percy 09-12-2026: «al hacer click en Recta se despliega mecánica, automática…». El panel se redibuja en cada

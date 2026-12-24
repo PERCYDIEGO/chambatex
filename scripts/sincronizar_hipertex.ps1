@@ -25,6 +25,7 @@ $DIAS = 7
 $DIAS_LARGOS = 30
 # Percy 09-12-2026: «a 14 días» los pedidos de clientes (servicios y «ofrezco mi trabajo» entran con los leads de 30 y se ven 14)
 $DIAS_CLIENTES = 14
+$fallos = @()
 $script:ultimoProgreso = [datetime]::MinValue
 
 function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $log -Encoding utf8 }
@@ -73,13 +74,13 @@ try {
     Progreso 57 "Fichas en la PC al día" -siempre
     # Percy 19-11-2026: cada «se necesita costurero» de un taller = aviso aparte (servicio = ficha, personal = aviso)
     $avp = & $pyChamba manage.py importar_avisos_personal --dias $DIAS_LARGOS 2>&1
-    if ($LASTEXITCODE -ne 0) { Anotar "ERROR avisos personal | $($avp | Select-Object -Last 1)" }
+    if ($LASTEXITCODE -ne 0) { $fallos += 'local personal'; Anotar "ERROR avisos personal | $($avp | Select-Object -Last 1)" }
     # Percy 25-11-2026: pedidos de clientes = solo resumen anónimo (prenda, cantidad, zona, fecha), sin contacto
     $ped = & $pyChamba manage.py importar_pedidos_clientes --dias $DIAS_CLIENTES 2>&1
-    if ($LASTEXITCODE -ne 0) { Anotar "ERROR pedidos clientes | $($ped | Select-Object -Last 1)" }
+    if ($LASTEXITCODE -ne 0) { $fallos += 'local pedidos'; Anotar "ERROR pedidos clientes | $($ped | Select-Object -Last 1)" }
     # Percy 07-12-2026: las fichas importadas salen del Directorio; lo que publicaron (ventas, servicios, chamba) = aviso
     $avl = & $pyChamba manage.py importar_avisos_leads --dias $DIAS_LARGOS 2>&1
-    if ($LASTEXITCODE -ne 0) { Anotar "ERROR avisos leads | $($avl | Select-Object -Last 1)" }
+    if ($LASTEXITCODE -ne 0) { $fallos += 'local avisos'; Anotar "ERROR avisos leads | $($avl | Select-Object -Last 1)" }
     Progreso 60 "Avisos en la PC al día" -siempre
     Anotar "OK | $($exp | Select-Object -Last 1) | $($lineasImp | Select-Object -Last 1)"
 
@@ -96,7 +97,7 @@ try {
         Progreso 62 "Subiendo fichas a la web" -siempre
         # 19-11-2026: si la nube no tiene todas las migraciones del código local, importar fallaría: se omite y se anota
         $null = & $pyChamba manage.py migrate --check --skip-checks 2>&1
-        if ($LASTEXITCODE -ne 0) { Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY; Anotar "NUBE OMITIDA | faltan migraciones en la nube: aplicarlas y desplegar"; return }
+        if ($LASTEXITCODE -ne 0) { throw 'Faltan migraciones en la nube: carga detenida' }
         function Invocar-Nube([string]$nombre, [string[]]$cmdArgs) {
             $salida = @()
             for ($i = 1; $i -le 3; $i++) {
@@ -129,9 +130,12 @@ try {
             $r4 = Invocar-Nube "avisos leads" @('manage.py','importar_avisos_leads','--dias',"$DIAS_LARGOS"); if (-not $r4[0]) { Anotar "ERROR nube avisos leads | $(($r4[1] | Where-Object { $_ -notmatch 'RequestsDependencyWarning|charset_normalizer|warnings\.warn' } | Select-Object -Last 1))" }
         }
         Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY
+        if ($codigo -eq 0 -and (-not $r2[0] -or -not $r3[0] -or -not $r4[0])) { $codigo = 1 }
+        if ($codigo -ne 0) { $fallos += 'nube' }
         if ($codigo -ne 0) { Anotar "ERROR nube | $($lineasSub | Select-Object -Last 1)" }
         else { Progreso 98 "Subida a la web lista" -siempre; Anotar "OK nube | $($lineasSub | Select-Object -Last 1)" }
-    }
+    } else { $fallos += 'configuracion nube ausente' }
+    if ($fallos.Count) { throw ('Etapas fallidas: ' + ($fallos -join ', ')) }
 }
 catch {
     Anotar "ERROR | $_"

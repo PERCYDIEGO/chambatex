@@ -310,7 +310,7 @@ class GrupoTests(TestCase):
         with patch("chat.moderador.urlopen", side_effect=OSError) as abrir:
             self.assertTrue(self.enviar("Escríbeme al inbox: 987654321").json()["ok"])
             peticion = abrir.call_args.args[0]
-            self.assertEqual(abrir.call_args.kwargs["timeout"], 4)
+            self.assertEqual(abrir.call_args.kwargs["timeout"], 6)
             self.assertNotIn("clave-sintetica", peticion.full_url)
             self.assertNotIn(b"987654321", peticion.data)
             self.assertIsNone(moderador.consultar_ia(self.conv, "Un texto"))

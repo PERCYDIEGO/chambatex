@@ -19,8 +19,8 @@ from PIL import Image, ImageOps
 from avisos.models import Aviso
 from cuentas.models import hash_celular, normalizar_celular
 
-from .management.commands.importar_hipertex import (ENLACE_OK, MAQUINA_A_ESPECIALIDAD, buscador, plano, ref_privada,
-                                                     texto_anuncio)
+from .management.commands.importar_hipertex import (ENLACE_MARKETPLACE, ENLACE_OK, MAQUINA_A_ESPECIALIDAD, buscador, plano,
+                                                     ref_privada, texto_anuncio)
 from .models import Especialidad, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina
 
 PERSONAL = "personal"  # «taller busca personal»: va a Avisos, no a una ficha
@@ -69,7 +69,8 @@ def cargar(*, tipo, texto, zona, whatsapp="", enlace="", foto=None, rubros=()):
     if not limpio and not foto:
         raise CargaError("Pega el texto del anuncio o sube su foto.")
     url = enlace.split("?")[0].strip() if enlace else ""
-    url = url if ENLACE_OK.match(url) and not persona else ""  # maquinista = persona: su post muestra su nombre
+    valido = ENLACE_OK.match(url) or tipo != PERSONAL and ENLACE_MARKETPLACE.match(url)
+    url = url if valido and not persona else ""  # maquinista = persona: su post muestra su nombre
     perfil = None
     if cel:
         perfil = Perfil.objects.filter(tipo=ficha_tipo, celular_huella=hash_celular(cel)).first()

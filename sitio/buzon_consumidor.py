@@ -22,7 +22,7 @@ from avisos.models import REF_SIN_FICHA, Aviso, PedidoBloqueo, PedidoVisto
 from avisos.repetidos import Indice, mismo_anuncio
 from cuentas.models import hash_celular, normalizar_celular
 from directorio.carga_manual import cargar, CargaError
-from directorio.management.commands.importar_hipertex import ENLACE_OK, texto_anuncio, ref_privada
+from directorio.management.commands.importar_hipertex import ENLACE_MARKETPLACE, ENLACE_OK, texto_anuncio, ref_privada
 from directorio.models import Perfil, TipoMaquina, Zona
 from sitio.models import RecepcionBuzon
 
@@ -159,6 +159,13 @@ def configuracion():
     return destino, ruta
 
 
+def nicho_de(dato):
+    """Percy 24-12-2026: 180 leads se perdían por no traer nicho. Las búsquedas de Marketplace son todas textiles, y los
+    guardados antes de que existiera la etiqueta (sin la clave «nicho») también."""
+    sin_etiqueta = dato.get("encontrado_en") == "marketplace" or dato.get("nicho") is None
+    return dato.get("nicho") or ("textil" if sin_etiqueta else "")
+
+
 def leer(ruta, nichos):
     salida = {}
     with Path(ruta).open(encoding="utf-8-sig") as f:
@@ -171,7 +178,7 @@ def leer(ruta, nichos):
                 if not linea.endswith("\n"):
                     break  # última línea todavía en escritura; se recoge en la siguiente vuelta
                 raise ValueError("Hay una línea inválida en el buzón; no se avanza silenciosamente") from None
-            if isinstance(dato, dict) and dato.get("id") and (nichos is None or dato.get("nicho") in nichos):
+            if isinstance(dato, dict) and dato.get("id") and (nichos is None or nicho_de(dato) in nichos):
                 salida.setdefault(str(dato["id"]), dato)
     return list(salida.values())
 
@@ -273,7 +280,9 @@ def importar(dato, destino, contexto):
     if cuando < timezone.now() - timedelta(days=dias) or cuando > timezone.now() + timedelta(hours=1):
         raise Descartar("fuera_de_vigencia")
     url = str(dato.get("url") or "").split("?")[0]
-    url = url if ENLACE_OK.match(url) else ""
+    # el artículo de Marketplace es su único contacto; no vale en pedidos ni avisos de personal (importar_hipertex)
+    marketplace = regla["clase"] != "pedido" and regla.get("ficha") != "personal" and ENLACE_MARKETPLACE.match(url)
+    url = url if ENLACE_OK.match(url) or marketplace else ""
     zona = contexto["zonas"].get(str(dato.get("distrito") or "").casefold())
     cel = telefono(dato)
     if regla["clase"] == "pedido":

@@ -129,3 +129,33 @@ class CargaSinCopiasTests(TestCase):
             call_command("importar_avisos_personal", archivo=str(f), stdout=StringIO())
         self.assertEqual(Aviso.objects.filter(enlace=URL.format(1)).count(), 1)
         self.assertEqual(Aviso.objects.get(enlace=URL.format(1)).foto, "anuncios/a.webp")
+
+
+class MarketplaceTests(TestCase):
+    """Los de Marketplace llegaban sin nicho y sin su enlace: no entraban o quedaban sin contacto (24-12-2026)."""
+    ITEM = "https://www.facebook.com/marketplace/item/123/"
+
+    def buzon_mk(self, quitar=(), **extra):
+        ruta = Path(tempfile.mkdtemp()) / "b.jsonl"
+        dato = {"id": "mk", "nicho": "", "tipo": "servicio", "url": self.ITEM, "texto": TEXTO,
+                "encontrado_en": "marketplace", "capturado": timezone.now().isoformat(), **extra}
+        ruta.write_text(json.dumps({k: v for k, v in dato.items() if k not in quitar}) + "\n", encoding="utf-8")
+        return sincronizar({"id": "d", "nichos": ["textil"], "tipos": {
+            "servicio": {"clase": "aviso", "ficha": "proveedor", "aviso": "servicio", "dias": 14}}}, ruta)
+
+    def test_sin_nicho_entra_con_su_enlace_y_su_ficha(self):
+        self.assertEqual(self.buzon_mk()["confirmadas"], 1)
+        a = Aviso.objects.get()
+        self.assertEqual((a.enlace, a.perfil.enlaces[0]["url"]), (self.ITEM, self.ITEM))
+        self.assertTrue(Aviso.vigentes().filter(pk=a.pk).exists())
+
+    def test_reemplaza_la_copia_sin_ficha(self):
+        Aviso.objects.create(origen="importado", origen_ref="hxl:vieja", tipo="servicio", titulo="x", detalle="otro",
+                             enlace=self.ITEM)
+        self.buzon_mk()
+        self.assertIsNotNone(Aviso.objects.get().perfil_id)
+
+    def test_anterior_a_la_etiqueta_entra_y_el_de_otro_nicho_no(self):
+        self.assertEqual(self.buzon_mk(quitar=["nicho"], encontrado_en="publicacion", url=URL.format(5))["confirmadas"], 1)
+        self.assertEqual(self.buzon_mk(id="z", nicho="", encontrado_en="publicacion")["procesadas"], 0)
+        self.assertEqual(self.buzon_mk(id="y", nicho="nutricion")["procesadas"], 0)

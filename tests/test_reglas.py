@@ -50,13 +50,16 @@ class Base(TestCase):
 
 class EliminarCuentaTests(Base):
     def test_eliminar_cuenta_borra_las_coordenadas_de_la_ficha(self):
-        Perfil.objects.filter(pk=self.taller.pk).update(latitud=-12.05, longitud=-77.04)
+        Perfil.objects.filter(pk=self.taller.pk).update(latitud=-12.05, longitud=-77.04, direccion="Av. Prueba 123",
+                                                         mostrar_direccion=True)
         self.client.force_login(self.ana)
         r = self.client.post(reverse("cuentas:eliminar"), {"confirmar": "ELIMINAR"})
         self.assertRedirects(r, "/", fetch_redirect_response=False)
         self.taller.refresh_from_db()
         self.assertIsNone(self.taller.latitud)
         self.assertIsNone(self.taller.longitud)
+        self.assertEqual(self.taller.direccion, "")
+        self.assertFalse(self.taller.mostrar_direccion)
 
 
 class FormatoTests(TestCase):

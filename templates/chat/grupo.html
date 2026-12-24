@@ -97,7 +97,6 @@ body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;pa
       </form>
       <div class="menu-hoja grupo-campana" id="grupo-campana-texto" hidden>
         <p role="status">{% if not participante or solo_respuestas %}Solo te avisamos si te responden{% else %}Te avisamos de todo{% endif %}</p>
-        {% if not user.is_authenticated %}<a href="{{ entrar }}">Entra para elegir qué avisos recibir</a>{% endif %}
         <a href="/para-ti/">Avísame si sale algo de mi oficio</a>
       </div>
       {% endwith %}
@@ -119,7 +118,7 @@ body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;pa
     </nav>
     <a class="grupo-ir-escribir" href="#texto-grupo" hidden>Ir a escribir</a>
     <div class="chat-box" id="mensajes-grupo" role="log" aria-label="Mensajes del grupo" tabindex="0"{% if solo_avisos %} data-solo-avisos{% endif %}>
-      <p class="chat-consejo" role="note">{% if conv.publico %}Cualquiera puede leer este grupo.{% else %}Este grupo lo leen sus invitados.{% endif %} Sin enlaces ni cadenas; una oferta por semana. No pongas tu número: publica un aviso y te escriben en privado.</p>
+      <p class="chat-consejo" role="note">{% if conv.publico %}Este grupo lo leen personas con cuenta en ChambaTex.{% else %}Este grupo lo leen sus invitados.{% endif %} Sin enlaces ni cadenas; una oferta por semana. No pongas tu número: publica un aviso y te escriben en privado.</p>
       {% for m in mensajes %}
         {% ifchanged m.creado|date:"Y-m-d" %}{% include "chat/_mensaje_grupo.html" %}
         {% else %}{% include "chat/_mensaje_grupo.html" with ocultar_dia=True %}{% endifchanged %}

@@ -168,7 +168,10 @@ class GrupoTests(TestCase):
         aviso_oculto = self.mensaje("aviso oculto", tipo=Mensaje.Tipo.AVISO, aviso=self.aviso(estado=Aviso.Estado.OCULTO))
         post = Post.objects.create(autor=self.autora, titulo="post oculto", tipo=Post.Tipo.PREGUNTA, estado=Post.Estado.OCULTO)
         post_oculto = self.mensaje("post oculto", post=post, tipo=Mensaje.Tipo.PREGUNTA)
-        self.assertEqual(self.abrir()["X-Robots-Tag"], "noindex")
+        sin_cuenta = self.client.get(reverse("chat:grupo"))
+        self.assertRedirects(sin_cuenta, f'{reverse("cuentas:entrar")}?next={reverse("chat:grupo")}')
+        self.assertEqual(sin_cuenta["X-Robots-Tag"], "noindex")
+        self.assertEqual(self.abrir(desde=0).json()["mensajes"], [])
         self.client.force_login(self.lector)
         Bloqueo.objects.create(bloqueador=self.lector, bloqueado=self.autora)
         datos = self.abrir(desde="incorrecto").json()
@@ -196,13 +199,12 @@ class GrupoTests(TestCase):
         self.conv.publico = True
         self.conv.save(update_fields=["publico"])
         self.assertContains(self.client.get(comunidad), "Conversar en Gamarra al toque")
-        for rol, permitidos in ((None, {"trabajo", "personal", "taller"}), ("maquinista", {"trabajo"}),
+        for rol, permitidos in (("maquinista", {"trabajo"}),
                                 ("taller", {"personal", "taller"}), ("particular", set())):
             with self.subTest(rol=rol):
-                if rol:
-                    self.autora.rol = rol
-                    self.autora.save(update_fields=["rol"])
-                    self.client.force_login(self.autora)
+                self.autora.rol = rol
+                self.autora.save(update_fields=["rol"])
+                self.client.force_login(self.autora)
                 respuesta = self.abrir()
                 for tipo in ("trabajo", "personal", "taller"):
                     enlace = f'{reverse("avisos:nuevo")}?tipo={tipo}&amp;grupo=1'

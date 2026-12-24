@@ -86,12 +86,15 @@ def _participante(conv, usuario):
 
 
 def _acceso(conv, usuario, participante):
-    return conv.publico or usuario.is_staff or bool(participante and not participante.expulsado)
+    return usuario.is_authenticated and (
+        conv.publico or usuario.is_staff or bool(participante and not participante.expulsado)
+    )
 
 
 def grupo_disponible(usuario):
     conv = _grupos().first()
-    return conv is not None and _acceso(conv, usuario, _participante(conv, usuario))
+    # Abierto, el botón también sale sin cuenta: lleva a entrar.
+    return conv is not None and (conv.publico or _acceso(conv, usuario, _participante(conv, usuario)))
 
 
 def _visibles(conv, usuario):
@@ -155,6 +158,8 @@ def sala(request):
     if not _acceso(conv, usuario, participante):
         if fetch:
             return JsonResponse({"mensajes": [], "ocultos": [], "cuantos": 0})
+        if conv.publico and not usuario.is_authenticated:
+            return redirect(_volver(resolve_url(settings.LOGIN_URL)))
         return render(request, "chat/grupo.html", {"cerrado": True, "conv": conv})
     _pregunta_del_dia(conv)
     visibles = _visibles(conv, usuario)

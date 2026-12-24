@@ -18,6 +18,14 @@ DIAS_OTROS_LEADS = 14
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
 
 
+def tapar_contactos(texto):
+    """Sin celulares, correos, enlaces ni usuarios (Ley 29733)."""
+    from directorio.management.commands import importar_hipertex as H
+    for regla in (H.RE_CORREO, H.RE_ENLACE, H.RE_USUARIO, H.RE_CELULAR, H.RE_CELULAR_CORTO):
+        texto = regla.sub(H.OCULTO, texto or "")
+    return texto
+
+
 class Plan(models.Model):
     """Planes editables desde el panel: precio, cantidad de avisos y duración."""
     codigo = models.SlugField(max_length=30, unique=True)
@@ -271,6 +279,9 @@ class Aviso(models.Model):
     def save(self, *args, **kwargs):
         if not self.vence:
             self.vence = timezone.now() + timedelta(days=15)
+        # Claude 24-12-2026: una vía de carga guardó 83 avisos con el celular a la vista. Se tapa aquí, venga de donde venga
+        if self.origen == self.Origen.IMPORTADO:
+            self.titulo, self.detalle = tapar_contactos(self.titulo)[:90], tapar_contactos(self.detalle)[:1200]
         if self.imagen and not getattr(self.imagen, "_committed", True) and not self.imagen.name.endswith(".webp"):
             self.imagen = limpiar(self.imagen.file)  # sin EXIF (ubicación del celular) y liviana
         super().save(*args, **kwargs)

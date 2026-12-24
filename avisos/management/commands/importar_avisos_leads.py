@@ -22,9 +22,9 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from avisos.management.commands.importar_avisos_personal import (RE_REVISAR, avisos_guardados, limpiar_extra, momento,
-                                                                     sin_cambios, titulo_aviso)
-from avisos.models import Aviso
+from avisos.management.commands.importar_avisos_personal import RE_REVISAR, limpiar_extra, momento, sin_cambios, titulo_aviso
+from avisos.models import REF_SIN_FICHA, Aviso
+from avisos.repetidos import Indice
 from directorio import maquinas as M
 from directorio.models import Perfil, Tipo, TipoMaquina
 # El buzón del monitor lo publica solo sitio/buzon_consumidor.py. Hasta el 23-12-2026 este comando también lo leía:
@@ -101,26 +101,6 @@ def _ref_lead(crudo, url="", img=""):
     return "hxl:" + hashlib.sha1(f"0|{clave}".encode()).hexdigest()[:40]
 
 
-def _aviso_existente(crudo, url, img, perfil, tipo, cuando):
-    """El Aviso de esta publicación ya existe? Primero por ref exacto; luego por perfil+mismo texto
-    (capta duplicados hechos por corridas anteriores con la clave vieja, cuando el enlace y la foto
-    no eran los mismos). Devuelve (aviso, ref)."""
-    ref = _ref_lead(crudo, url, img)
-    a = Aviso.objects.filter(origen_ref=ref).first()
-    if a is not None:
-        return a, ref
-    # mismo texto (mismo detalle): evita duplicados aunque el ref viejo fuera distinto
-    # (rutas anteriores usaban el enlace como clave y otro prefijo de hash).
-    a = Aviso.objects.filter(detalle=(crudo or "")[:1200]).first()
-    if a is not None:
-        return a, ref
-    if perfil is not None and getattr(perfil, "pk", 0):
-        a = Aviso.objects.filter(perfil=perfil, tipo=tipo, detalle=(crudo or "")[:1200]).first()
-        if a is not None:
-            return a, ref
-    return None, ref
-
-
 TIPO_POR_FICHA = {Tipo.PROVEEDOR: Aviso.Tipo.SERVICIO, Tipo.TALLER: Aviso.Tipo.SERVICIO, Tipo.MAQUINISTA: Aviso.Tipo.TRABAJO}
 
 
@@ -152,7 +132,9 @@ class Command(BaseCommand):
         # foto que puso el buzón: la ficha que llega sin ella no la borra
         from sitio.models import RecepcionBuzon
         con_foto = set(RecepcionBuzon.objects.filter(tipo_objeto="aviso", detalle="con_foto").values_list("objeto_id", flat=True))
-        guardados = avisos_guardados("hxl:")
+        indice = Indice(Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO).exclude(tipo=Aviso.Tipo.PERSONAL).order_by("pk"))
+        fichas_activas = set(Perfil.objects.filter(activo=True).values_list("pk", flat=True))
+        tocados = set()  # la misma publicación en varios grupos: vale la más nueva
         rubros_insumo = M.rubros_de_insumos()
         qs = (Perfil.objects.filter(activo=True, dueno__isnull=True, origen=Perfil.Origen.IMPORTADO)
               .exclude(enlaces=[]).select_related("zona").prefetch_related("rubros"))
@@ -162,7 +144,7 @@ class Command(BaseCommand):
             listos = []
             rubros = [r.slug for r in p.rubros.all()]
             vende_maquinas = not rubros or any("maquina" in r or "repuesto" in r for r in rubros)
-            for e in p.enlaces or []:
+            for e in sorted(p.enlaces or [], key=lambda e: str(e.get("iso") or e.get("fecha") or ""), reverse=True):
                 crudo = str(e.get("texto") or "")
                 img = str(e.get("img") or "")
                 if not (crudo or img):
@@ -221,40 +203,51 @@ class Command(BaseCommand):
                         "titulo": titulo[:90], "detalle": (texto or "Mira la foto del anuncio.")[:1200], "zona": p.zona,
                         "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
                         "enlace": url, "foto": img[:200], **datos}
-                g = guardados.get(ref)
-                if g and sin_cambios(g, base) and (img not in bloqueadas or g.estado == Aviso.Estado.OCULTO):
-                    n["sin_cambios"] += 1
-                    continue
-                listos.append((tipo, crudo, img, cuando, ref, base))
+                aviso = indice.buscar(ref=ref, enlace=url, texto=base["detalle"], perfil_id=p.pk, tipo=tipo)
+                if aviso is None:
+                    aviso = Aviso(origen_ref=ref, **base)  # se guarda abajo; anotado ya para no repetirlo en esta vuelta
+                    indice.anotar(aviso)
+                else:
+                    if id(aviso) in tocados:
+                        n["repetidos"] += 1
+                        continue
+                    tapar = img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO
+                    # ya salió con otra ficha que se ve, o sin ficha a propósito (compra de máquinas y ropa por mayor)
+                    ajeno = (aviso.perfil_id != p.pk and aviso.perfil_id in fichas_activas
+                             or aviso.origen_ref.startswith(REF_SIN_FICHA))
+                    if ajeno and not tapar:
+                        n["repetidos"] += 1
+                        continue
+                    if not img and aviso.pk in con_foto and aviso.foto not in bloqueadas:
+                        base["foto"] = aviso.foto
+                    if not tapar and sin_cambios(aviso, base):
+                        tocados.add(id(aviso))
+                        n["sin_cambios"] += 1
+                        continue
+                    if ajeno:
+                        base = {}  # solo se oculta
+                tocados.add(id(aviso))
+                listos.append((aviso, crudo, img, base))
             if not listos:
                 continue
             with transaction.atomic():
-                for tipo, crudo, img, cuando, ref, base in listos:
-                    aviso, ref = _aviso_existente(crudo, url, img, p, tipo, cuando)
-                    if aviso is None:
+                for aviso, crudo, img, base in listos:
+                    if aviso.pk is None:
                         revisar = bool(RE_REVISAR.search(crudo)) or img in bloqueadas
                         n["revision"] += revisar
-                        Aviso.objects.create(origen_ref=ref, **base,
-                                             estado=Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO)
+                        aviso.estado = Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO
+                        aviso.save()
                         n["creados"] += 1
-                        por_tipo[tipo] = por_tipo.get(tipo, 0) + 1
+                        por_tipo[aviso.tipo] = por_tipo.get(aviso.tipo, 0) + 1
                         continue
-                    if aviso.origen_ref != ref:
-                        # publicación que ya existía con clave vieja: unifica el ref (no crea copia)
-                        aviso.origen_ref = ref
-                        aviso.save(update_fields=["origen_ref"])
-                    if img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO:
-                        aviso.estado = Aviso.Estado.OCULTO
-                        aviso.save(update_fields=["estado"])
-                    if not img and aviso.pk in con_foto and aviso.foto not in bloqueadas:
-                        base["foto"] = aviso.foto
-                    cambios = {k: v for k, v in base.items() if getattr(aviso, k) != v}
-                    if not cambios:
-                        n["sin_cambios"] += 1
-                        continue
-                    for k, v in cambios.items():  # no cambia su estado: si moderación lo ocultó, sigue oculto
+                    if not Aviso.objects.filter(pk=aviso.pk).exists():
+                        continue  # lo borraron mientras corría la carga
+                    if img in bloqueadas:
+                        base["estado"] = Aviso.Estado.OCULTO
+                    for k, v in base.items():  # no cambia su estado: si moderación lo ocultó, sigue oculto
                         setattr(aviso, k, v)
-                    aviso.save()
+                    # solo estos campos: el aviso se leyó al empezar y el equipo pudo ocultarlo mientras tanto
+                    aviso.save(update_fields=list(base))
                     n["actualizados"] += 1
         etiquetas = dict(Aviso.Tipo.choices)
         detalle = ", ".join(f"{etiquetas[t]} {c}" for t, c in sorted(por_tipo.items(), key=lambda x: -x[1])) or "ninguno"

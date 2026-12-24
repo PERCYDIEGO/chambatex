@@ -19,6 +19,7 @@ from django.utils import timezone
 from PIL import Image
 
 from avisos.models import REF_SIN_FICHA, Aviso, PedidoBloqueo, PedidoVisto
+from avisos.repetidos import Indice, mismo_anuncio
 from cuentas.models import hash_celular, normalizar_celular
 from directorio.carga_manual import cargar, CargaError
 from directorio.management.commands.importar_hipertex import ENLACE_OK, texto_anuncio, ref_privada
@@ -222,6 +223,9 @@ def importar_sin_ficha(dato, destino, regla, cuando, dias, url, zona):
     # el mismo anuncio pegado en varios grupos es un solo aviso; si se ocultó, sigue oculto
     existente = previos.filter(Q(origen_ref=ref) | Q(enlace=url) | Q(detalle=publico[:1200]) & (
         Q(vence__gt=timezone.now()) | Q(estado=Aviso.Estado.OCULTO))).first()
+    if not existente:  # ya salió con su ficha
+        existente = next((a for a in Aviso.objects.filter(enlace=url, origen=Aviso.Origen.IMPORTADO, perfil__activo=True,
+                                                          estado=Aviso.Estado.ACTIVO) if mismo_anuncio(a.detalle, publico)), None)
     if existente:
         return "aviso", existente.pk
     unico = None
@@ -245,6 +249,14 @@ def copias_sin_ficha():
     """Copias invisibles que dejaba importar_avisos_leads hasta el 23-12-2026. No cuentan como publicadas."""
     return Aviso.objects.filter(perfil__isnull=True, autor__isnull=True, origen=Aviso.Origen.IMPORTADO,
                                 origen_ref__startswith="hxl:", estado=Aviso.Estado.ACTIVO)
+
+
+def renovar(aviso, cuando, dias, url):
+    """Lo volvieron a publicar: el mismo aviso con la fecha y el enlace nuevos (si no, el vencido se tragaría al nuevo)."""
+    if aviso.estado == Aviso.Estado.ACTIVO and cuando > aviso.creado:
+        aviso.creado, aviso.vence, aviso.enlace = cuando, cuando + timedelta(days=dias), url or aviso.enlace
+        aviso.save(update_fields=["creado", "vence", "enlace"])
+    return aviso.pk
 
 
 def importar(dato, destino, contexto):
@@ -308,7 +320,11 @@ def importar(dato, destino, contexto):
         previos = previos.exclude(tipo=Aviso.Tipo.SERVICIO)
     existente = previos.first()
     if not existente and url:
-        existente = Aviso.objects.filter(enlace=url, tipo=tipo, origen=Aviso.Origen.IMPORTADO).first()
+        mismos = Aviso.objects.filter(enlace=url, origen=Aviso.Origen.IMPORTADO)
+        if ficha == "personal":
+            mismos = mismos.exclude(tipo=Aviso.Tipo.SERVICIO)
+        existente = min((a for a in mismos if a.tipo == tipo or mismo_anuncio(a.detalle, publico)),
+                        key=lambda a: a.estado != Aviso.Estado.ACTIVO, default=None)
     if existente:
         if existente.estado == Aviso.Estado.ACTIVO:  # la carga apagó su ficha mientras el lead esperaba en la cola
             Perfil.objects.filter(pk=existente.perfil_id, activo=False, oculto_por="sync",
@@ -318,7 +334,7 @@ def importar(dato, destino, contexto):
     if ficha == "personal":  # el mismo anuncio en varios grupos es un solo aviso (misma huella que carga_manual)
         existente = Aviso.objects.filter(origen_ref=huella).first()
         if existente:
-            return "aviso", existente.pk
+            return "aviso", renovar(existente, cuando, dias, url)
     try:
         perfil, aviso, _ = cargar(tipo=ficha, texto=dato.get("texto") or "", zona=zona, whatsapp=cel, enlace=url)
     except CargaError as exc:
@@ -335,6 +351,11 @@ def importar(dato, destino, contexto):
             aviso.estado = Aviso.Estado.OCULTO
         aviso.save(update_fields=["creado", "vence", "estado"])
         return "aviso", aviso.pk
+    # la misma persona pegó el mismo texto en otro grupo
+    existente = Indice(Aviso.objects.filter(perfil=perfil, origen=Aviso.Origen.IMPORTADO)).buscar(
+        ref=ref, enlace=url, texto=publico, perfil_id=perfil.pk, tipo=tipo)
+    if existente:
+        return "aviso", renovar(existente, cuando, dias, url)
     aviso = Aviso.objects.create(perfil=perfil, origen=Aviso.Origen.IMPORTADO, origen_ref=ref, tipo=tipo,
                                  titulo=publico.splitlines()[0][:90], detalle=publico[:1200], zona=zona,
                                  enlace=url, categoria=regla.get("categoria", ""), creado=cuando,

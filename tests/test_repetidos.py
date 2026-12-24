@@ -159,3 +159,10 @@ class MarketplaceTests(TestCase):
         self.assertEqual(self.buzon_mk(quitar=["nicho"], encontrado_en="publicacion", url=URL.format(5))["confirmadas"], 1)
         self.assertEqual(self.buzon_mk(id="z", nicho="", encontrado_en="publicacion")["procesadas"], 0)
         self.assertEqual(self.buzon_mk(id="y", nicho="nutricion")["procesadas"], 0)
+
+    def test_lo_ajeno_al_rubro_no_entra_y_el_tapete_de_polos_si(self):
+        for i, texto in enumerate(("Tapete de niños S/30 · La Victoria, LM Enviar mensaje",
+                                   "REMATO hoy!!!! Máquina de Remo Semiprofesional S/499 · Surco, LM",
+                                   "🔧 Molde para Corte de Codos de 90° en 3D S/5 · Surco, LM")):
+            self.assertEqual(self.buzon_mk(id=f"a{i}", texto=texto)["descartadas"], 1, texto)
+        self.assertEqual(self.buzon_mk(id="ok", texto="Tapete de hombro a hombro para polos S/1 · Comas, LM")["confirmadas"], 1)

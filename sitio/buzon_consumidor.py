@@ -266,6 +266,11 @@ def renovar(aviso, cuando, dias, url):
     return aviso.pk
 
 
+# Percy 24-12-2026: «tapete» es costura solo si habla de prendas; si no, es una alfombra
+RE_AJENO = re.compile(r"^\W*tapetes?\b(?!.*\b(?:polos?|prendas?|costur\w*|servicios?|tapeteras?|remall\w*)\b)"
+                      r"|\bm[aá]quina de remo\b|\bcodos de 90", re.I | re.S)
+
+
 def importar(dato, destino, contexto):
     dato = completar(dato)
     if dato.get("tipo") == "personal" and "personal" not in destino.get("tipos", {}):
@@ -282,6 +287,8 @@ def importar(dato, destino, contexto):
     url = str(dato.get("url") or "").split("?")[0]
     # el artículo de Marketplace es su único contacto; no vale en pedidos ni avisos de personal (importar_hipertex)
     marketplace = regla["clase"] != "pedido" and regla.get("ficha") != "personal" and ENLACE_MARKETPLACE.match(url)
+    if marketplace and RE_AJENO.search(dato.get("texto") or ""):
+        raise Descartar("ajeno_al_rubro")
     url = url if ENLACE_OK.match(url) or marketplace else ""
     zona = contexto["zonas"].get(str(dato.get("distrito") or "").casefold())
     cel = telefono(dato)
@@ -578,7 +585,7 @@ def completar_fotos(destino, ruta, maximo=20, dry_run=False):
 
 
 # Descartes normales: no dicen que algo se rompió
-MOTIVOS_NORMALES = ("fuera_de_zona", "fuera_de_vigencia", "publicidad_propia", "duplicado_sin_perfil_resoluble")
+MOTIVOS_NORMALES = ("fuera_de_zona", "ajeno_al_rubro", "fuera_de_vigencia", "publicidad_propia", "duplicado_sin_perfil_resoluble")
 
 
 def revisar_salud(destino, ruta, horas=24, minimo=5):

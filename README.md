@@ -22,11 +22,24 @@ Abre http://127.0.0.1:8100. A mano:
 - **Administración:** http://127.0.0.1:8100/admin/. Ahí se validan los pagos de Yape, se moderan las reseñas, se aprueban los reclamos y se editan los planes, precios, zonas, prendas, servicios y el número de Yape.
 - **Pruebas:** `.venv\Scripts\python.exe manage.py test tests` (tienen que pasar todas antes de subir un cambio).
 
-## Datos de Hipertex
+## Exportar leads
+
+Usa un Python con las dependencias del módulo de directorio.
+
 ```bat
-D:\proyectos\hipertex\hipertex-publicar\.venv\Scripts\python.exe scripts\exportar_hipertex.py
-.venv\Scripts\python.exe manage.py importar_hipertex
+python scripts\exportar_leads.py --help
+python scripts\exportar_leads.py --avisos-jsonl ruta\a\avisos.jsonl --directorio-modulo ruta\a\directorio.py
+.venv\Scripts\python.exe manage.py importar_hipertex --archivo datos\leads.json
 ```
+
+Las opciones de la línea de comandos tienen prioridad sobre las variables de entorno indicadas en la ayuda.
+Por defecto, el exportador busca `datos/avisos.jsonl` y `directorio.py` en la raíz del repositorio y escribe
+`datos/leads.json` y `datos/pedidos_clientes.json`. Busca las miniaturas junto al JSONL y la configuración y
+los módulos opcionales en la carpeta de la fuente (un nivel por encima si el JSONL está en `datos/`).
+
+`scripts/exportar_hipertex.py` sigue disponible como entrada de compatibilidad. Conserva las ubicaciones de
+la fuente anterior y la salida `datos/hipertex.json` que usa la sincronización existente.
+
 Crea fichas **sin reclamar**: sin el nombre de la persona y sin celular visible. Solo se guarda una huella del celular,
 para que el dueño reclame su ficha al instante cuando entra con ese mismo número. Las fichas sin zona, prendas ni
 servicios quedan ocultas. El JSON exportado tiene celulares y vive solo en `datos/` (no se sube a ningún lado).

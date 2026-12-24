@@ -1,8 +1,10 @@
-2026-12-07 22:05 | claude | Cintillo de tips de costura en video (modelo TipVideo, cintillo bajo el menú, 5 videos animados) | sitio/models.py, sitio/admin.py, sitio/context.py, templates/base.html, templates/includes/cintillo_tip.html, static/css/tips.css, static/js/tips.js, scripts/tips_video/
-2026-12-07 22:30 | claude (sesión colorimetría) | DEPLOY 3884812+15e1395 con OK de Percy (migra armado 0003, cargar_tarifario en prod) | producción
-2026-12-07 22:38 | opencode | Tomo cintillo tips video (Claude en_curso 22:05 sin integrar web; render 5/5 listo). Integrar + deploy con OK Percy | scripts/tips_video/, sitio/models.py, sitio/admin.py, sitio/context.py, templates/base.html, templates/includes/cintillo_tip.html, static/css/tips.css, static/js/tips.js
-2026-12-08 08:15 | claude (correcciones prioridad alta) | CORREGIDO: 1) Hero2 colorimetría (hero-a: #E7EAF6, hero-b: #FFFFFF claro), 2) Storytelling section "¿Por qué ChambaTex?" con 3 cards y iconos Phosphor, 3) Foco buscador WCAG >=3:1. Estado: listo para review visual. | static/css/chambatex.css templates/guia/inicio.html | chambatex.css.bak.20261208_mural_2 inicio.html.bak.20261208_story
-2026-12-09 20:45 | claude (deploy pendiente) | Desplegar commits en main no publicados: 66cade5, 2d0b29c (y todo lo posterior a 263ba16 que aún no está en prod). Stash de cambios sin commit de otras sesiones durante el deploy. | — | .agentes/en_curso.md.bak.20261209
-2026-12-10 06:35 | claude | Auditoría completa 10/10 (funciones + recorridos + council + diseño/enganche), SOLO LECTURA, copia local en puerto de prueba | — (sin editar código)
-2026-12-13 19:41 | claude (página de Facebook) | Convertir la página Productopia en ChambaTex (pedido de Percy): perfil, portada, publicaciones y textos | publicidad/pagina_facebook/ (carpeta nueva)
-2026-12-13 20:05 | claude | Portada y Avisos con el mismo número (total vigente, sin periodo de 14 días) y «vendo mi remalladora» en Inicio | guia/views.py, templates/guia/inicio.html, templates/includes/saludo.html, avisos/filtros.py, tests/test_portada_numeros.py
+﻿# Quién está trabajando AHORA en este proyecto
+# Una línea por agente: AAAA-MM-DD HH:MM | agente | tarea | archivos o carpetas
+# Agrégala al empezar y bórrala al terminar. Regla: D:\proyectos\COORDINACION_AGENTES.md
+2026-12-21 13:05 | opencode | lanzar publicidad ChambaTex a wa-001 (Hipertex), autorizado por Percy | publicidad/lanzar_publicidad.py, hipertex-publicar/estado_whatsapp.json, chambatex/publicidad/publicacion_estado.json | backup: en_curso.md.bak.20261221publicidad-wa001
+
+
+
+2026-12-22 12:03 | claude | (compra de máquina: HECHO 22:43) pendiente: alta del Marketplace de servicios sobre el motor de la etapa 2 | registro_cuentas.json (tipos y regla web), reglas_avisos.py, revision_filtro.py, presentacion_leads.py, entregas_config.py, hipertex-avisos/avisos.py, chambatex/sitio/buzon_consumidor.py, importar_avisos_leads.py | paso: editando
+2026-12-22 12:20 | claude+codex | mostrar el texto (limpio) de los pedidos de clientes, OK de Percy, incluye deploy | avisos/{models,views,texto_pedido}.py, migración avisos 0028, importar_pedidos_clientes.py, scripts/exportar_leads.py (_pedidos_clientes), templates/avisos/pedido.html, includes/pedidos_vistos.html, sitio/privacidad.html, css/pedidos.css; copia .claude/worktrees/texto-pedidos | paso: PAUSADO por límite de uso, Codex sin avanzar; detalle en avance_texto-pedidos.md
+2026-12-23 08:07 | claude (sesión Licares) | quitar la franja «Versión de prueba» (pedido de Percy) | base.html, chambatex.css/js, sitio/context.py en worktree firma-licares | paso: listo, espera OK de Percy para publicar

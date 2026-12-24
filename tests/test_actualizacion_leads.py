@@ -1,10 +1,12 @@
 """13-12-2026: la actualización de leads se cayó (dirección solo IPv6, scripts sin BOM, 36-47 min por consultas aviso
 por aviso, candado sin soltar). Estas pruebas fallan si alguien repite alguno de esos cambios."""
 import io
+import importlib.util
 import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -25,6 +27,45 @@ from directorio.models import Perfil, Tipo, Zona
 from sitio.models import Actualizacion
 
 SCRIPTS = Path(settings.BASE_DIR) / "scripts"
+
+
+def exportador_sin_central():
+    """Carga el exportador con la fuente aislada; no abre servicios reales."""
+    spec = importlib.util.spec_from_file_location("exportador_prueba", SCRIPTS / "exportar_hipertex.py")
+    modulo = importlib.util.module_from_spec(spec)
+    with patch.object(sys, "path", list(sys.path)), patch.dict(sys.modules, {"directorio": object()}):
+        spec.loader.exec_module(modulo)
+    return modulo
+
+
+class ExportacionTextoTests(SimpleTestCase):
+    def test_whatsapp_solo_texto_sin_exponer_invitacion_y_sin_repetir(self):
+        exportador = exportador_sin_central()
+        aviso = {"red": "whatsapp", "url": "https://chat.whatsapp.com/invite/NO_PUBLICAR",
+                 "texto": "Ofrezco servicio de bordado en Lima", "fecha": "2026-12-19 12:00"}
+        with patch.object(exportador, "_img", return_value=""):
+            salida = exportador._enlaces({"avisos": [aviso, aviso]})
+        self.assertEqual(len(salida), 1)
+        self.assertEqual(salida[0]["texto"], aviso["texto"])
+        self.assertEqual((salida[0]["url"], salida[0]["img"]), ("", ""))
+
+    def test_mismo_afiche_republicado_sale_una_vez_y_otra_maquina_no_se_junta(self):
+        exportador = exportador_sin_central()
+        afiche = "[Texto de la imagen] Vendo ({}, Bayobar): 01 Recta Juki 8300 mecánica (Servo) escribir al 900000000 {}"
+        remalle = "Vendo máquina remalladora industrial Consew en San Juan de Lurigancho S/{}"
+        textos = [afiche.format("SJL", ""), afiche.format("SJL", "259"), afiche.format("SJL", "215 p.m."),
+                  afiche.format("SJLt", "10:02"), remalle.format(200), remalle.format(150),
+                  remalle.format(150).replace("Consew", "Siruba"), "Recta Juki", "Recta Juki"]
+        avisos = [{"red": "whatsapp", "id": str(i), "texto": t, "fecha": f"2026-12-{20 - i} 12:00"}
+                  for i, t in enumerate(textos)]
+        with patch.object(exportador.exportar_leads, "_img", side_effect=lambda a: f"{a['id']}.jpg"):
+            salida = exportador._enlaces({"avisos": avisos}, 10)
+        self.assertEqual([e["img"] for e in salida], [f"{i}.jpg" for i in (0, 4, 5, 6, 7, 8)])
+
+    def test_no_inventa_aviso_sin_texto_foto_ni_enlace(self):
+        exportador = exportador_sin_central()
+        with patch.object(exportador, "_img", return_value=""):
+            self.assertEqual(exportador._enlaces({"avisos": [{"red": "whatsapp"}]}), [])
 
 
 class ScriptsTests(SimpleTestCase):
@@ -124,6 +165,26 @@ class ImportadoresRapidosTests(TestCase):
         call_command("importar_avisos_leads", "--dias", "7", stdout=io.StringIO())
         self.assertFalse(Aviso.objects.filter(titulo="viejo").exists())
         self.assertFalse(Aviso.objects.filter(tipo="trabajo", zona=None).exists())
+
+    def test_servicio_de_texto_llega_a_avisos_anonimizado_y_no_se_duplica(self):
+        exportador = exportador_sin_central()
+        ahora = timezone.localtime()
+        texto = "Ofrezco servicio de bordado en Lima. WhatsApp 999111222"
+        with patch.object(exportador, "_img", return_value=""):
+            enlaces = exportador._enlaces({"avisos": [{"red": "whatsapp", "texto": texto,
+                        "url": "https://chat.whatsapp.com/invite/NO_PUBLICAR",
+                        "fecha": ahora.strftime("%Y-%m-%d %H:%M")}]})
+        # Recorre la misma anonimización previa que importar_hipertex aplica a la ficha.
+        enlaces_publicos = importar_hipertex.enlaces_validos(enlaces)
+        perfil = Perfil.objects.create(tipo=Tipo.PROVEEDOR, nombre="Servicio de prueba", origen="importado",
+                                       ultimo_anuncio=ahora.date(), enlaces=enlaces_publicos)
+        for _ in range(2):
+            call_command("importar_avisos_leads", "--dias", "7", stdout=io.StringIO())
+        aviso = Aviso.objects.get(perfil=perfil)
+        self.assertEqual(aviso.tipo, Aviso.Tipo.SERVICIO)
+        self.assertEqual(aviso.enlace, "")
+        self.assertNotIn("999111222", aviso.detalle)
+        self.assertNotIn("chat.whatsapp.com", aviso.detalle)
 
 
 class OmitidaTests(TestCase):

@@ -2,6 +2,15 @@
 
 Responde en español. Contexto del proyecto: `CLAUDE.md` y `README.md`. No es Hipertex.
 
+## Facebook: cuenta y página (OBLIGATORIO)
+- La página ChambaTex (`https://www.facebook.com/profile.php?id=100075436767104`) se administra desde la cuenta
+  personal **percy.licaresascona**, la misma del perfil
+  `D:\proyectos\hipertex\hipertex-avisos\perfiles\facebook_hipertex` (verificado 13-12-2026).
+- Para publicar o responder como ChambaTex, usar **Cambiar** a la página ChambaTex; no publicar como el perfil
+  personal ni crear otra cuenta.
+- La cuenta también administra otros activos; no asumir que todo lo que aparece en el perfil es ChambaTex. Si hay
+  que usar otra sesión, confirmar con Percy.
+
 ## Coordinación entre agentes (OBLIGATORIO)
 Claude, Hermes y OpenCode trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
 1. Lee `.agentes\en_curso.md` y el final de `.agentes\bitacora.md`. Si otro agente está con los mismos archivos

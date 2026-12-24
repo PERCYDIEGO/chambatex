@@ -1,54 +1,17 @@
 {
+  "dia": "2026-12-23",
   "whatsapp": {
-    "clientes": {
-      "conteo": 30,
-      "ultima": "2026-12-12T18:06:28.165825+00:00"
-    },
     "maquinista": {
-      "conteo": 46,
-      "ultima": "2026-12-11T17:00:51.404696+00:00"
+      "conteo": 2,
+      "ultima": "2026-12-23T19:32:06.129604+00:00"
     },
     "personal": {
-      "conteo": 37,
-      "ultima": "2026-12-12T17:56:37.040425+00:00"
-    },
-    "maquinas_compra": {
-      "conteo": 8,
-      "ultima": "2026-12-12T18:14:18.086477+00:00"
-    },
-    "maquinas_venta": {
-      "conteo": 8,
-      "ultima": "2026-12-11T16:39:23.940855+00:00"
-    },
-    "presentacion": {
       "conteo": 1,
-      "ultima": "2026-12-11T16:49:11.684661+00:00"
-    }
-  },
-  "facebook": {
-    "maquinista": {
-      "conteo": 35,
-      "ultima": "2026-12-13T13:40:53.848638+00:00"
-    },
-    "maquinas_venta": {
-      "conteo": 30,
-      "ultima": "2026-12-13T13:40:53.857149+00:00"
-    },
-    "clientes": {
-      "conteo": 32,
-      "ultima": "2026-12-13T13:40:53.831585+00:00"
-    },
-    "personal": {
-      "conteo": 32,
-      "ultima": "2026-12-13T13:40:53.840630+00:00"
-    },
-    "maquinas_compra": {
-      "conteo": 27,
-      "ultima": "2026-12-13T13:40:53.867734+00:00"
+      "ultima": "2026-12-23T19:12:53.646212+00:00"
     },
     "presentacion": {
-      "conteo": 11,
-      "ultima": "2026-12-11T22:20:02.870960+00:00"
+      "conteo": 3,
+      "ultima": "2026-12-23T19:47:24.520034+00:00"
     }
   }
 }

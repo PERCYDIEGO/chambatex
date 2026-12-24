@@ -1,0 +1,301 @@
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from django.test import TestCase
+from django.utils import timezone
+from avisos.models import Aviso, PedidoVisto
+from directorio.maquinas import items_compra, items_venta
+from directorio.models import Perfil
+from sitio.models import RecepcionBuzon
+from sitio.buzon_consumidor import avisar_si_hay_perdida, limpiar_captura, reponer, revisar_salud, sincronizar
+
+
+class ColaBuzonTests(TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ruta = Path(self.tmp.name) / 'buzon.jsonl'
+        self.destino = {'id': 'destino-prueba', 'nichos': ['nicho-prueba'], 'tipos': {
+            'cliente': {'clase': 'pedido', 'dias': 14},
+            'servicio': {'clase': 'aviso', 'ficha': 'proveedor', 'aviso': 'servicio', 'dias': 14}}}
+
+    def escribir(self, n):
+        filas = [{'id': str(i), 'nicho': 'nicho-prueba', 'tipo': 'servicio',
+                  'texto': 'Ofrezco servicio de bordado para polos en Lima, entregas puntuales.',
+                  'capturado': timezone.now().isoformat()} for i in range(n)]
+        self.ruta.write_text(''.join(json.dumps(f)+'\n' for f in filas), encoding='utf-8')
+        return filas
+
+    def test_avanza_mas_alla_de_cincuenta_y_no_repite_confirmadas(self):
+        self.escribir(65)
+        with patch('sitio.buzon_consumidor.importar', return_value=('aviso', 123)) as importar:
+            a = sincronizar(self.destino, self.ruta, limite=50)
+            b = sincronizar(self.destino, self.ruta, limite=50)
+            c = sincronizar(self.destino, self.ruta, limite=50)
+        self.assertEqual([a['confirmadas'], b['confirmadas'], c['procesadas']], [50, 15, 0])
+        self.assertEqual(importar.call_count, 65)
+
+    def test_error_reintentable_no_bloquea_otras_filas(self):
+        self.escribir(2)
+        with patch('sitio.buzon_consumidor.importar', side_effect=RuntimeError('temporal')):
+            self.assertEqual(sincronizar(self.destino, self.ruta, limite=1)['errores'], 1)
+        with patch('sitio.buzon_consumidor.importar', return_value=('aviso', 1)):
+            sincronizar(self.destino, self.ruta, limite=1)
+        self.assertEqual(RecepcionBuzon.objects.get(origen_id='1').estado, 'confirmada')
+        self.assertEqual(RecepcionBuzon.objects.get(origen_id='0').estado, 'error')
+
+    def test_mapeo_real_crea_aviso_limpio_una_sola_vez(self):
+        self.escribir(1)
+        a = sincronizar(self.destino, self.ruta)
+        self.assertEqual(a['errores'], 0)
+        self.assertEqual(a['confirmadas'], 1)
+        self.assertEqual(Aviso.objects.get().tipo, 'servicio')
+        sincronizar(self.destino, self.ruta)
+        self.assertEqual(Aviso.objects.count(), 1)
+
+    def test_cliente_no_publica_texto_nombre_ni_telefono(self):
+        filas = self.escribir(1)
+        filas[0].update(tipo='cliente', prendas='polos', cantidad='100', contacto='999888777',
+                        encontrado_en='mensaje', texto='Soy Persona Privada y busco taller. Mi numero 999888777')
+        self.ruta.write_text(json.dumps(filas[0])+'\n', encoding='utf-8')
+        r = sincronizar(self.destino, self.ruta)
+        self.assertEqual(r['confirmadas'], 1)
+        pedido = PedidoVisto.objects.get()
+        self.assertEqual(pedido.prendas, 'polos')
+        self.assertEqual(pedido.cantidad, 100)
+        self.assertEqual(Aviso.objects.count(), 0)
+
+    def test_tipo_sin_regla_no_se_confunde_con_duplicado(self):
+        filas = self.escribir(1)
+        filas[0]['tipo'] = 'sin-regla'
+        self.ruta.write_text(json.dumps(filas[0])+'\n', encoding='utf-8')
+        r = sincronizar(self.destino, self.ruta)
+        self.assertEqual(r['descartadas'], 1)
+        self.assertEqual(RecepcionBuzon.objects.get().detalle, 'tipo_sin_regla_en_destino')
+
+    def test_otro_nicho_no_se_importa(self):
+        self.escribir(1)
+        self.destino['nichos'] = ['otro']
+        self.assertEqual(sincronizar(self.destino, self.ruta)['procesadas'], 0)
+
+
+class CompraMaquinaTests(TestCase):
+    """Percy 22-12-2026: quien compra máquinas sale en Avisos, sin ficha de tienda, y se contacta por su publicación."""
+    TEXTO = 'COMPRO MÁQUINAS DE COSER INDUSTRIALES de todas las marcas, recubridoras, tapeteras, multiagujas 988 877 766'
+
+    def importar(self, *filas):
+        destino = {'id': 'destino-prueba', 'nichos': ['n'], 'tipos': {
+            'compra_maquina': {'clase': 'aviso', 'aviso': 'compra', 'categoria': 'maquina', 'dias': 30}}}
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / 'b.jsonl'
+            ruta.write_text(''.join(json.dumps({'nicho': 'n', 'tipo': 'compra_maquina', 'contacto': '988877766',
+                                                'capturado': timezone.now().isoformat(), **f}) + '\n' for f in filas), encoding='utf-8')
+            return sincronizar(destino, ruta)
+
+    def fila(self, n, texto=None):
+        return {'id': str(n), 'texto': texto or self.TEXTO, 'url': f'https://www.facebook.com/groups/{n}/posts/{n}/'}
+
+    def test_un_aviso_sin_ficha_aunque_lo_pegue_en_varios_grupos(self):
+        self.assertEqual(self.importar(self.fila(1), self.fila(2))['confirmadas'], 2)
+        a = Aviso.objects.get()
+        self.assertEqual((a.tipo, a.categoria, a.perfil, a.tipo_maquina, a.titulo),
+                         ('compra', 'maquina', None, None, 'Compra máquinas de coser'))
+        self.assertFalse(Perfil.objects.exists())
+        self.assertEqual([i.aviso for i in items_compra('maquina')], [a])
+        self.assertEqual(items_venta('maquina'), [])
+
+    def test_se_ve_en_la_web_sin_celular_y_con_su_publicacion(self):
+        self.importar(self.fila(1))
+        for url in ('/avisos/?tipo=compra', f'/avisos/{Aviso.objects.get().pk}/'):
+            html = self.client.get(url).content.decode()
+            self.assertIn('https://www.facebook.com/groups/1/posts/1/', html)
+            self.assertIn('Comprador', html)
+            self.assertNotIn('Ver taller', html)
+            self.assertNotRegex(html, r'988\W?877\W?766')
+
+    def test_si_nombra_una_sola_maquina_el_titulo_la_dice(self):
+        self.importar(self.fila(1, 'Busco comprar máquina recta Juki usada en buen estado para mi taller'))
+        a = Aviso.objects.get()
+        self.assertEqual((a.titulo, a.marca), ('Busca comprar: Recta Juki', 'Juki'))
+        self.assertIsNotNone(a.tipo_maquina)
+
+    def test_sin_enlace_no_entra_y_lo_oculto_no_vuelve(self):
+        self.assertEqual(self.importar({'id': '9', 'texto': self.TEXTO})['descartadas'], 1)
+        self.importar(self.fila(1))
+        Aviso.objects.update(estado=Aviso.Estado.OCULTO)
+        self.importar(self.fila(3))
+        self.assertEqual(Aviso.objects.get().estado, Aviso.Estado.OCULTO)
+
+    def test_un_aviso_cuya_ficha_se_borro_sigue_sin_mostrarse(self):
+        self.importar(self.fila(1))
+        Aviso.objects.update(origen_ref='hxl:abc')
+        self.assertFalse(Aviso.vigentes().exists())
+
+
+class RopaPorMayorTests(TestCase):
+    """Percy 22-12-2026: quien vende o compra ropa por mayor sale en Avisos sin ficha."""
+
+    def importar(self, *filas):
+        regla = {'clase': 'aviso', 'categoria': 'ropa', 'dias': 14}
+        destino = {'id': 'destino-prueba', 'nichos': ['n'], 'tipos': {
+            'venta_ropa': {**regla, 'aviso': 'venta'}, 'compra_ropa': {**regla, 'aviso': 'compra'}}}
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / 'b.jsonl'
+            ruta.write_text(''.join(json.dumps({'id': str(n), 'nicho': 'n', 'contacto': '988877766',
+                                                'url': f'https://www.facebook.com/groups/{n}/posts/{n}/',
+                                                'capturado': timezone.now().isoformat(), **f}) + '\n'
+                                    for n, f in enumerate(filas, 1)), encoding='utf-8')
+            return sincronizar(destino, ruta)
+
+    def test_venta_y_compra_quedan_en_ropa_y_no_en_maquinas_ni_insumos(self):
+        self.importar({'tipo': 'venta_ropa', 'texto': 'Vendemos polos y buzos por mayor en Gamarra, precio por docena 988 877 766',
+                       'prendas': 'polos, buzos, deportiva'},
+                      {'tipo': 'compra_ropa', 'texto': 'Compro ropa por mayor para mi tienda, pago al contado'})
+        self.assertEqual(set(Aviso.vigentes().values_list('tipo', 'categoria', 'titulo')),
+                         {('venta', 'ropa', 'Vende polos y buzos por mayor'), ('compra', 'ropa', 'Busca comprar ropa por mayor')})
+        self.assertFalse(Perfil.objects.exists())
+        for categoria in ('maquina', 'insumo'):
+            self.assertEqual([*items_venta(categoria), *items_compra(categoria)], [])
+        html = self.client.get('/avisos/?tipo=venta&categoria=ropa').content.decode()
+        self.assertIn('Vende polos y buzos por mayor', html)
+        self.assertNotRegex(html, r'988\W?877\W?766')
+
+    def test_sin_enlace_no_entra(self):
+        self.assertEqual(self.importar({'tipo': 'venta_ropa', 'texto': 'Vendemos polos por mayor en Gamarra', 'url': ''})['descartadas'], 1)
+
+
+class LeadsPerdidosTests(TestCase):
+    """Percy 23-12-2026: del 19 al 22-12 los leads llegaban y se descartaban casi todos sin que nadie se enterara."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.ruta = Path(tmp.name) / 'b.jsonl'
+        aviso = {'clase': 'aviso', 'dias': 14}
+        self.destino = {'id': 'destino-prueba', 'nichos': ['n'], 'tipos': {
+            'cliente': {'clase': 'pedido', 'dias': 14},
+            'taller': {**aviso, 'ficha': 'taller', 'aviso': 'servicio'},
+            'personal': {**aviso, 'ficha': 'personal', 'aviso': 'personal', 'dias': 30}}}
+
+    def escribir(self, *filas):
+        base = {'nicho': 'n', 'contacto': '', 'encontrado_en': 'publicacion', 'capturado': timezone.now().isoformat()}
+        self.ruta.write_text(''.join(json.dumps({**base, 'id': str(n), 'url': f'https://www.facebook.com/groups/{n}/posts/{n}/', **f})
+                                     + '\n' for n, f in enumerate(filas, 1)), encoding='utf-8')
+
+    def test_cliente_sin_prendas_del_lector_se_publica(self):
+        self.escribir({'tipo': 'cliente', 'texto': 'Algún taller disponible para ensamblar 350 shorts'},
+                      {'tipo': 'cliente', 'texto': 'Necesito taller para la confección de ponchos para coro'})
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 2)
+        self.assertEqual(set(PedidoVisto.objects.values_list('prendas', 'cantidad')), {('shorts', 350), ('confección', None)})
+
+    def test_quien_contrata_sale_en_personal_y_repetido_es_uno(self):
+        texto = 'Se busca costurera con experiencia en remalladora para taller en Gamarra, pago semanal'
+        self.escribir({'tipo': 'taller', 'texto': texto}, {'tipo': 'taller', 'texto': texto},
+                      {'tipo': 'taller', 'texto': 'Taller de confección ofrece servicio de armado de polos y buzos'})
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 3)
+        self.assertEqual(sorted(Aviso.objects.values_list('tipo', flat=True)), ['personal', 'servicio'])
+
+    def test_limpia_lo_que_pega_la_captura(self):
+        anuncio = 'SE NECESITA OPERARIAS para taller'
+        for crudo in (f'bKcPNsb.com\nLuis\n[Texto de la imagen] {anuncio}', f'[Texto de la imagen] {anuncio}',
+                      f'{anuncio} rvQlLpC.com Luis {anuncio}', f'SVbIXk.com Diego {anuncio}', f'SVbIXk.com {anuncio}',
+                      'm.me\nFotos de la publicación de ANA 23 h, hace 23 horas, ver publicación\nlunes, 21 de diciembre '
+                      f'de 2026 a las 10:22\u202fam ·\n{anuncio}'):
+            self.assertEqual(limpiar_captura(crudo)[0], anuncio)
+        for normal in ('Escríbeme a taller@gmail.com para polos', 'Polos en mitienda.com por mayor'):
+            self.assertEqual(limpiar_captura(normal)[0], normal)
+
+    def test_ficha_oculta_por_la_carga_se_reactiva_y_la_del_equipo_no(self):
+        fila = {'tipo': 'taller', 'contacto': '988877766', 'texto': 'Taller de confección ofrece armado de polos 988877766'}
+        self.escribir(fila)
+        sincronizar(self.destino, self.ruta)
+        for motivo, esperado in (('sin_datos', 'confirmadas'), ('quitar', 'descartadas'), ('', 'descartadas')):
+            Aviso.objects.all().delete()
+            RecepcionBuzon.objects.all().delete()
+            Perfil.objects.update(activo=False, oculto_por=motivo)
+            self.assertEqual(sincronizar(self.destino, self.ruta)[esperado], 1, motivo)
+
+    def test_sin_las_reglas_del_monitor_queda_para_reintentar(self):
+        self.escribir({'tipo': 'cliente', 'texto': 'Busco taller para polos'})
+        with patch('sitio.buzon_consumidor.detalles_monitor', side_effect=FileNotFoundError):
+            self.assertEqual(sincronizar(self.destino, self.ruta)['errores'], 1)
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+
+    def test_reponer_reabre_lo_perdido_y_corrige_el_personal(self):
+        self.escribir({'tipo': 'cliente', 'texto': 'Busco taller para polos'},
+                      {'tipo': 'taller', 'texto': 'Se busca costurera para taller en Gamarra'})
+        malo = Aviso.objects.create(tipo='servicio', origen=Aviso.Origen.IMPORTADO, origen_ref='x', titulo='t', detalle='d',
+                                    vence=timezone.now() + timezone.timedelta(days=9), estado=Aviso.Estado.ACTIVO)
+        RecepcionBuzon.objects.create(destino='destino-prueba', origen_id='1', estado='descartada', detalle='pedido_sin_prenda')
+        RecepcionBuzon.objects.create(destino='destino-prueba', origen_id='2', estado='confirmada', tipo_objeto='aviso', objeto_id=malo.pk)
+        self.assertEqual(reponer(self.destino, self.ruta)['leads_por_reabrir'], 2)
+        self.assertEqual(sincronizar(self.destino, self.ruta)['procesadas'], 0)  # contar no cambia nada
+        reponer(self.destino, self.ruta, aplicar=True)
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 2)
+        malo.refresh_from_db()
+        self.assertEqual(malo.estado, Aviso.Estado.OCULTO)
+        self.assertEqual(PedidoVisto.objects.count(), 1)
+        self.assertEqual(Aviso.objects.filter(tipo='personal', estado=Aviso.Estado.ACTIVO).count(), 1)
+
+    def test_personal_repuesto_no_se_queda_en_su_aviso_viejo_oculto(self):
+        self.escribir({'tipo': 'taller', 'texto': 'Se busca costurera para taller en Gamarra'})
+        with patch('sitio.buzon_consumidor.completar', side_effect=lambda d: d):  # como salía antes del 23-12
+            sincronizar(self.destino, self.ruta)
+        malo = Aviso.objects.get(tipo='servicio')
+        malo.estado = Aviso.Estado.OCULTO
+        malo.save()
+        RecepcionBuzon.objects.update(actualizado=timezone.datetime.fromisoformat('2026-12-22T10:00:00-05:00'))
+        self.assertEqual(reponer(self.destino, self.ruta)['leads_por_reabrir'], 0)  # lo ocultó el equipo
+        RecepcionBuzon.objects.update(actualizado=timezone.now())
+        self.assertEqual(reponer(self.destino, self.ruta, aplicar=True)['leads_por_reabrir'], 1)
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+        self.assertEqual(Aviso.vigentes().filter(tipo='personal').count(), 1)
+        self.assertEqual(reponer(self.destino, self.ruta)['leads_por_reabrir'], 0)
+
+    def test_lead_repuesto_enciende_la_ficha_que_apago_la_carga(self):
+        self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
+        sincronizar(self.destino, self.ruta)
+        for motivo, activa in (('sync', True), ('quitar', False)):
+            RecepcionBuzon.objects.update(estado='pendiente', tipo_objeto='', objeto_id=None)
+            Perfil.objects.update(activo=False, oculto_por=motivo)
+            sincronizar(self.destino, self.ruta)
+            self.assertEqual(Perfil.objects.get().activo, activa, motivo)
+
+    def test_copia_sin_ficha_no_tapa_el_aviso(self):
+        self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
+        copia = Aviso.objects.create(tipo='servicio', origen=Aviso.Origen.IMPORTADO, origen_ref='hxl:vieja', titulo='t', detalle='d',
+                                     enlace='https://www.facebook.com/groups/1/posts/1/', estado=Aviso.Estado.ACTIVO,
+                                     vence=timezone.now() + timezone.timedelta(days=9))
+        RecepcionBuzon.objects.create(destino='destino-prueba', origen_id='1', estado='confirmada', tipo_objeto='aviso', objeto_id=copia.pk)
+        self.assertEqual(Aviso.vigentes().count(), 0)
+        self.assertEqual(reponer(self.destino, self.ruta, aplicar=True)['leads_por_reabrir'], 1)
+        sincronizar(self.destino, self.ruta)
+        self.assertEqual(Aviso.vigentes().count(), 1)
+        self.assertFalse(Aviso.objects.filter(pk=copia.pk).exists())
+
+    def test_la_carga_de_fichas_no_apaga_las_del_buzon(self):
+        from directorio.management.commands.importar_hipertex import fichas_del_buzon
+        self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
+        sincronizar(self.destino, self.ruta)
+        ficha = Perfil.objects.get()
+        self.assertEqual([f['perfil_id'] for f in fichas_del_buzon()], [ficha.pk])
+        Perfil.objects.update(activo=False, oculto_por='sync')
+        self.assertEqual(reponer(self.destino, self.ruta, aplicar=True)['fichas_por_encender'], 1)
+        self.assertEqual(Aviso.vigentes().count(), 1)
+
+    def test_freno_avisa_una_vez_al_dia(self):
+        self.escribir(*[{'tipo': 'cliente', 'texto': 'x'}] * 6)
+        for n in range(1, 7):
+            RecepcionBuzon.objects.create(destino='destino-prueba', origen_id=str(n), estado='descartada', detalle='pedido_sin_prenda')
+        self.assertIn('cliente: 6 de 6', revisar_salud(self.destino, self.ruta)[0])
+        (self.ruta.parent / 'datos').mkdir()
+        with self.settings(BASE_DIR=self.ruta.parent), patch.dict('os.environ', {'DATABASE_URL': 'x'}), \
+                patch('sitio.notificaciones.avisar_telegram', return_value=True) as avisar:
+            avisar_si_hay_perdida(self.destino, self.ruta)
+            avisar_si_hay_perdida(self.destino, self.ruta)
+        self.assertEqual(avisar.call_count, 1)
+        RecepcionBuzon.objects.update(estado='confirmada')
+        self.assertEqual(revisar_salud(self.destino, self.ruta), [])
+        self.escribir({'tipo': 'cliente', 'texto': 'x', 'capturado': '2026-01-01T00:00:00-05:00'})
+        self.assertIn('no llegó ningún lead', revisar_salud(self.destino, self.ruta)[0])

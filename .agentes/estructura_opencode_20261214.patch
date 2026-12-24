@@ -1,0 +1,29 @@
+diff --git a/templates/directorio/_estructura.html b/templates/directorio/_estructura.html
+index 65b783a..8bf975e 100644
+--- a/templates/directorio/_estructura.html
++++ b/templates/directorio/_estructura.html
+@@ -6,9 +6,22 @@
+   <h2 id="t-estructura">{{ perfil.titulo_estructura }}</h2>
+   <dl class="estr-lista">
+     {% for f in perfil.estructura %}
+-    <div class="estr-fila{% if not f.valor %} vacia{% endif %}">
++    <div class="estr-fila{% if not f.valor %} vacia{% endif %}" style="--space-bottom: var(--space-8);">
+       <dt><i class="ph {{ f.icono }}" aria-hidden="true"></i>{{ f.titulo }}</dt>
+-      <dd>{% if f.valor %}{{ f.valor }}{% elif es_dueno %}<a href="{% url 'directorio:mi_ficha' %}{% if f.clave == "donde" %}#id_direccion{% elif f.clave == "personal" %}#id_trabajadores{% elif f.clave == "capacidad" %}#id_capacidad_semana{% elif f.clave == "minimo" %}#id_pedido_minimo{% elif f.clave == "experiencia" %}#id_anios_experiencia{% elif f.clave == "oficio" %}#id_especialidad{% elif f.clave == "otros" %}#id_otros_oficios{% elif f.clave == "tarifa" %}#id_tarifa{% else %}#id_{{ f.clave }}{% endif %}">Agregar<span class="sr-only"> {{ f.titulo|lower }}</span></a>{% else %}Aún no lo registró{% endif %}</dd>
++      {% if f.valor %}
++        <dd>{{ f.valor }}</dd>
++      {% else %}
++        <!-- Estado vacío con formato Council/UX -->
++        <div class="empty-state" style="margin: var(--space-4) 0;">
++          <i class="ph ph-plus-circle" aria-hidden="true" style="font-size: 20px;"></i>
++          <span>{{ f.titulo }}</span>
++          <p class="small muted">Aún no lo registró</p>
++          <a href="{% url 'directorio:mi_ficha' %}#{{ f.clave }}" class="btn btn-secondary small">
++            <i class="ph ph-plus-circle"></i> Agregar {{ f.titulo|lower }}
++            <span class="sr-only"> {{ f.titulo|lower }}</span>
++          </a>
++        </div>
++      {% endif %}
+     </div>
+     {% endfor %}
+   </dl>

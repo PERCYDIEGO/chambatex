@@ -21,6 +21,7 @@ import django
 django.setup()
 
 from avisos.models import Aviso
+from cuentas.management.commands.usuarios_activos import filas_activas
 from cuentas.models import Usuario, normalizar_celular
 from publicidad import reporte as reporte_leads
 from publicidad import horas_pico
@@ -66,10 +67,78 @@ OPENCODE = CFG.get("OPENCODE_PATH", "opencode")
 LOCAL_URL = CFG.get("LOCAL_URL", "http://127.0.0.1:8100")
 PROD_URL = CFG.get("PROD_URL", "https://www.chambatex.pe")
 ADMIN_RUTA = CFG.get("ADMIN_RUTA", "panel-7385270d0317")
+MONITOR_ACCOUNT = CFG.get("MONITOR_ACCOUNT", "")
 ESTADO_PATH = os.path.join(BASE, "estado.json")
 LOG_PATH = os.path.join(BASE, "bot.log")
-FOTOS = {}
 
+
+def cargar_registro_cuentas():
+    """Carga el registro de cuentas del monitor-scraping (fuente unica de cuentas/alias/nicho).
+    Devuelve {"cuentas": [...]} para obtener_config_cuenta/obtener_cuentas_por_nicho.
+    Si no existe o falla, devuelve {"cuentas": []} (nunca rompe el bot)."""
+    ruta = os.path.join(PROJECT, "..", "monitor-scraping", "datos", "registro_cuentas.json")
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+        cuentas = datos.get("cuentas") or []
+        return {"cuentas": cuentas}
+    except FileNotFoundError:
+        return {"cuentas": []}
+    except Exception:
+        return {"cuentas": []}
+
+
+REGISTRO_CUENTAS = cargar_registro_cuentas()
+NICHO_GLOBAL = CFG.get("NICHO_GLOBAL", "textil")
+
+def obtener_config_cuenta(alias_o_id):
+    """Obtener la configuración de una cuenta por su alias o ID."""
+    if not alias_o_id:
+        return None
+    registro = REGISTRO_CUENTAS.get("cuentas", [])
+    for cuenta in registro:
+        alias_match = alias_o_id in cuenta.get("alias", [])
+        id_match = cuenta.get("id") == alias_o_id
+        if alias_match or id_match:
+            return cuenta
+    return None
+
+def obtener_cuentas_por_nicho(nicho=NICHO_GLOBAL):
+    """Obtener todas las cuentas activas de un nicho (para escuchar todas del mismo nicho)."""
+    registro = REGISTRO_CUENTAS.get("cuentas", [])
+    resultado = []
+    for cuenta in registro:
+        if (cuenta.get("nicho_cuenta") or "") == nicho:
+            if cuenta.get("activa") and cuenta.get("lector", {}).get("habilitado"):
+                resultado.append(cuenta)
+    return resultado
+
+def obtener_rhythmocuenta(alias_o_id):
+    """Obtener el ritmo de publicación de una cuenta."""
+    cuenta = obtener_config_cuenta(alias_o_id)
+    if not cuenta:
+        return None
+    ritmo = cuenta.get("ritmo", {})
+    return ritmo
+
+def obtener_pausa_publicaciones(alias_o_id):
+    """Obtener el estado de pausa de una cuenta desde su registro."""
+    cuenta = obtener_config_cuenta(alias_o_id)
+    if not cuenta:
+        return {"activa": False}
+    pausas = cuenta.get("pausa_publicaciones", {"activa": False})
+    if pausas is None:
+        pausas = {"activa": False}
+    return pausas
+
+def obtener_perfil_cuenta(alias_o_id):
+    """Obtener el perfil de una cuenta."""
+    cuenta = obtener_config_cuenta(alias_o_id)
+    if not cuenta:
+        return None
+    return cuenta.get("perfil", {})
+
+FOTOS = {}
 
 def log(texto):
     with open(LOG_PATH, "a", encoding="utf-8") as archivo:
@@ -178,6 +247,7 @@ MAIN_KB = {
         [{"text": "👥 Usuarios"}, {"text": "✅ Verificar"}],
         [{"text": "⏰ Horas pico"}, {"text": "👀 Visitas hoy"}],
         [{"text": "📤 Enviar leads"}, {"text": "⚙️ Más"}],
+        [{"text": "📥 Leads buzón central"}, {"text": "📊 Estado"}],
     ],
     "resize_keyboard": True,
     "is_persistent": True,
@@ -197,11 +267,14 @@ COMANDOS = [
     {"command": "actualizar", "description": "Pedir carga de leads"},
     {"command": "progreso", "description": "Ver porcentaje de la carga"},
     {"command": "lead", "description": "Cargar un lead a mano"},
+    {"command": "leads_buzon", "description": "Leads del buzón central (nicho textil)"},
+    {"command": "sincronizar_buzon", "description": "Sincronizar leads del buzón central"},
     {"command": "enviar", "description": "Mandar leads por WhatsApp a un número"},
     {"command": "buscar", "description": "Buscar fichas por texto"},
     {"command": "fichas", "description": "Contar fichas"},
     {"command": "avisos", "description": "Contar avisos"},
     {"command": "usuarios", "description": "Últimas cuentas creadas"},
+    {"command": "activos", "description": "Usuarios más activos y WhatsApp para preguntarles"},
     {"command": "verificar", "description": "Confirmar el celular de una cuenta"},
     {"command": "clave", "description": "Dar contraseña temporal a quien no puede entrar"},
     {"command": "cancelar", "description": "Cancelar la acción en curso"},
@@ -367,7 +440,7 @@ def panel_mas():
         [boton("📣 Avisos", "a:avisos"), boton("📜 Logs", "a:logs")],
         [boton("⏱️ Frecuencia de carga", "a:frecuencia")],
         [boton("👥 Usuarios", "a:usuarios"), boton("✅ Verificar celular", "v:pedir")],
-        [boton("🔑 Contraseña temporal", "k:pedir")],
+        [boton("Más activos", "a:activos"), boton("🔑 Contraseña temporal", "k:pedir")],
         [boton("❓ Ayuda", "a:ayuda"), boton("🔗 Admin", "a:admin")],
         [boton("🔙 Menú", "a:menu")],
     ]}
@@ -518,6 +591,76 @@ ETIQUETAS_VIDEO = {
 }
 
 
+# TikTok dentro de /lanzar (Percy 21-12-2026): usa la skill tiktok-chambatex, cuenta del monitor por negocio.
+TIKTOK_SUBIR = os.path.join(os.path.expanduser("~"), ".claude", "skills", "tiktok-chambatex", "tiktok_subir.py")
+TIKTOK_NEGOCIO = os.environ.get("CHAMBATEX_TIKTOK_NEGOCIO", "ChambaTex")
+
+
+def menu_tiktok(chat, mensaje, video_id=""):
+    videos = {v.get("id"): v for v in publicidad_pesos.cargar_videos()}
+    if video_id not in videos:
+        texto = "<b>🎵 TikTok de ChambaTex</b>\n\n¿Qué video subo? Se publica ya, con su descripción y www.chambatex.pe."
+        filas = [[boton(f"🎬 {ETIQUETAS_VIDEO.get(vid, 'Presentación general' if vid == 'presentacion' else vid)}",
+                        f"lanz:tk:{vid}")] for vid in videos]
+        filas.append([boton("❌ Cancelar", "lanz:x")])
+    else:
+        etiqueta = ETIQUETAS_VIDEO.get(video_id, "Presentación general" if video_id == "presentacion" else video_id)
+        texto = (f"<b>🎵 TikTok de ChambaTex</b>\n\nVideo: {esc(etiqueta)}\nSe publica ahora en la cuenta TikTok "
+                 "del monitor, sin etiqueta de IA. Tarda ~2-5 min (más si hay que abrir la sesión).")
+        filas = [[boton("🚀 Publicar en TikTok", f"lanz:tkok:{video_id}")],
+                 [boton("🖥 Probar sin publicar", f"lanz:tksim:{video_id}"), boton("❌ Cancelar", "lanz:x")]]
+    if editar(chat, mensaje, texto, {"inline_keyboard": filas}, html=True) is None:
+        enviar(chat, texto, {"inline_keyboard": filas}, html=True)
+
+
+def lanzar_tiktok(chat, mensaje, video_id, prueba):
+    videos = {v.get("id"): v for v in publicidad_pesos.cargar_videos()}
+    video = videos.get(video_id)
+    if not video:
+        enviar(chat, f"⚠️ No conozco el video «{esc(video_id)}».", MAIN_KB, html=True)
+        return
+    interprete = PY if os.path.exists(PY) else (shutil.which("python") or "python")
+    argumentos = [interprete, TIKTOK_SUBIR, "--negocio", TIKTOK_NEGOCIO, "--abrir-sesion",
+                  "--video", os.path.join(PROJECT, video["ruta"]), "--texto-clave", video_id, "--cuando", "ahora"]
+    if prueba:
+        argumentos.append("--prueba")
+    salida = os.path.join(PROJECT, "publicidad", "logs", f"tiktok_bot_{timezone.now():%Y%m%d}.log")
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    entorno = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    try:
+        archivo = open(salida, "a", encoding="utf-8", errors="replace")
+        inicio = archivo.tell()
+        proceso = subprocess.Popen(argumentos, cwd=PROJECT, stdin=subprocess.DEVNULL, stdout=archivo,
+                                   stderr=archivo, env=entorno, creationflags=NO_WINDOW | DETACHED_PROCESS)
+        archivo.close()
+        log(f"lanzar tiktok: {' '.join(argumentos)}")
+    except Exception as error:
+        enviar(chat, f"No pude lanzar TikTok: {esc(error)}", MAIN_KB, html=True)
+        return
+    texto = ("🖥 Probando" if prueba else "🎵 Publicando") + " en TikTok. Te aviso por aquí cuando termine."
+    if editar(chat, mensaje, texto, None, html=True) is None:
+        enviar(chat, texto, MAIN_KB, html=True)
+
+    def vigilar():
+        codigo = proceso.wait()
+        try:
+            with open(salida, encoding="utf-8", errors="replace") as f:
+                f.seek(inicio)
+                lineas = [linea.rstrip() for linea in f if linea.strip()]
+        except OSError:
+            lineas = []
+        detalle = "\n".join(lineas[-5:])[-1200:]
+        if codigo == 0:
+            enviar(chat, ("✅ Prueba de TikTok OK (no se publicó nada)." if prueba else
+                          "✅ Publicado en TikTok. La captura llegó como constancia.") + f"\n<pre>{esc(detalle)}</pre>",
+                   MAIN_KB, html=True)
+        else:
+            log(f"tiktok terminó con error (código {codigo})")
+            enviar(chat, f"⚠️ TikTok se detuvo (código {codigo}). Revisa:\n<pre>{esc(detalle)}</pre>",
+                   {"inline_keyboard": [[boton("🔁 Reintentar", f"lanz:tk:{video_id}")]]}, html=True)
+    threading.Thread(target=vigilar, daemon=True).start()
+
+
 def video_para_lanzar(texto=""):
     """'' = cada grupo recibe su propio video (por tema en WhatsApp, variado por peso en Facebook).
     Solo se fuerza uno si Percy escribe un tema: «/lanzar busco taller» (02-12-2026)."""
@@ -610,12 +753,13 @@ def cmd_lanzar(chat, texto=""):
         return
     etiqueta = ETIQUETAS_VIDEO.get(video_id, video_id) if video_id else "uno distinto por grupo (según su tema o variado)"
     aviso = ("<b>🚀 Publicidad de ChambaTex</b>\n\n"
-             f"Video: {esc(etiqueta)}\nRedes: Facebook + WhatsApp\n\n"
+             f"Video: {esc(etiqueta)}\nRedes: Facebook + WhatsApp (TikTok con su botón 🎵)\n\n"
              "Para mandar un solo video a todos, escribe el tema: /lanzar busco taller. "
              "Revisa y decide:")
     teclado = {"inline_keyboard": [
         [boton("🚀 Publicar ahora", f"lanz:real:{video_id}")],
         [boton("⚡ Publicar modo dios", "lanz:dios:")],
+        [boton("🎵 TikTok", f"lanz:tk:{video_id}")],
         [boton("🖥 Simular", f"lanz:sim:{video_id}"), boton("❌ Cancelar", "lanz:x")],
     ]}
     enviar(chat, aviso, teclado, html=True)
@@ -816,9 +960,7 @@ def cmd_clave(chat, texto=""):
         enviar(chat, "No hay ninguna cuenta con ese celular. Seguro la creó con otro número: pídele el otro y "
                "vuelve a tocar 🔑. Si nunca la creó, que toque «Crear mi cuenta gratis».", MAIN_KB)
         return
-    if dato.get("equipo"):
-        enviar(chat, "Esa es una cuenta del equipo: cambia su contraseña desde su perfil.", MAIN_KB)
-        return
+    # Percy 14-12-2026: permitir también equipo (confirmado por WhatsApp).
     ESTADO["clave"] = {"id": dato["id"], "celular": celular}
     ESTADO.pop("esperando", None)
     guardar_estado()
@@ -991,6 +1133,40 @@ def cmd_usuarios(chat, _=""):
            ("\n".join(lineas) or "Sin cuentas todavía."), MAIN_KB, html=True)
 
 
+def _activos(limite=10):
+    """Filas activas: primero la nube; si falla, la BD local (misma máscara de celular)."""
+    crudo = manage_nube("usuarios_activos", "--limit", str(limite))
+    if crudo:
+        try:
+            filas = json.loads(crudo).get("usuarios", [])
+            if filas:
+                return filas, "Producción"
+        except (TypeError, ValueError):
+            log("activos: respuesta de la nube no válida")
+    return filas_activas(limite), "BD local"
+
+
+def cmd_activos(chat, _=""):
+    filas, origen = _activos(10)
+    lineas = []
+    botones = []
+    for u in filas:
+        ident = esc(u.get("id", ""))
+        ultimo = u.get("para_ti") or u.get("entrada") or "sin registro"
+        celular = esc(u.get("celular", ""))
+        lineas.append(
+            f"• <b>#{ident} {esc(u.get('nombre', ''))}</b> · {esc(u.get('rol', ''))}\n"
+            f"  {esc(u.get('vistas', 0))}x Para ti · último: {esc(ultimo)} · {celular}")
+        if u.get("wa"):
+            botones.append({"text": f"WhatsApp #{ident}", "url": u["wa"]})
+    teclado = {"inline_keyboard": [botones[i:i + 2] for i in range(0, len(botones), 2)]}
+    teclado["inline_keyboard"].append([boton("Actualizar", "a:activos")])
+    enviar(chat, "<b>Más activos en ChambaTex</b>\n"
+                 "Veces que abrieron Para ti (el conteo empieza hoy)\n\n" +
+           ("\n".join(lineas) or "Sin actividad todavía.") + f"\n\nFuente: {origen}",
+           teclado, html=True)
+
+
 def cmd_ficha(chat, pk=""):
     if not pk.isdigit():
         enviar(chat, "Uso: /ficha_123")
@@ -1020,6 +1196,27 @@ def panel_zonas():
 
 
 def cmd_lead(chat, _=""):
+    cuentas_nicho = obtener_cuentas_por_nicho()
+    if not cuentas_nicho:
+        enviar(chat, f"No hay cuentas activas del nicho '{NICHO_GLOBAL}' en el registro.", MAIN_KB)
+        return
+    if len(cuentas_nicho) == 1:
+        c = cuentas_nicho[0]
+        ESTADO["cuenta_id"] = c["id"]
+        ESTADO["cuenta_nombre"] = c.get("negocio", "")
+        ESTADO["cuenta_rol"] = c.get("rol", "")
+        ESTADO["cuenta_nicho"] = c.get("nicho_cuenta", "")
+        ritmo = obtener_rhythmocuenta(c["id"])
+        if ritmo:
+            ESTADO["ritmo_default"] = ritmo.get("tope_diario", 0)
+    else:
+        ESTADO["cuentas_pendientes"] = [c["id"] for c in cuentas_nicho]
+        filas = [[boton(f"{c.get('negocio', c['id'])} ({c['red']})", f"lead:cuenta:{c['id']}")]
+                 for c in cuentas_nicho]
+        filas.append([boton("❌ Cancelar", "x:cancel")])
+        enviar(chat, f"<b>📋 Selecciona cuenta del nicho {NICHO_GLOBAL}</b>\nEscucha todas las cuentas de este nicho. Elige con cuál cargar este lead:",
+               {"inline_keyboard": filas}, html=True)
+        return
     ESTADO["wizard"] = {"paso": "tipo"}
     ESTADO.pop("esperando", None)
     guardar_estado()
@@ -1069,6 +1266,23 @@ def wizard_mensaje(chat, mensaje):
         borrar_wizard(chat)
         enviar(chat, "Cancelado.", MAIN_KB)
         return True
+    if paso == "tipo":
+        cuenta_id = ESTADO.get("cuenta_id", MONITOR_ACCOUNT)
+        if cuenta_id:
+            config_cuenta = obtener_config_cuenta(cuenta_id)
+            if config_cuenta:
+                nicho = config_cuenta.get("nicho_cuenta", "")
+                tipos_default = {"textil": "personal", "oficios": "personal", "maquinas": "personal",
+                                "textiles": "personal", "confeccion": "personal"}
+                tipo_sugerido = tipos_default.get(nicho, "personal")
+                w["tipo"] = w.get("tipo", tipo_sugerido)
+        if "tipos" not in w:
+            nombres = dict(carga_manual.TIPOS)
+            filas = [[boton(nombres[t], f"lead:tipo:{t}")] for t in nombres]
+            filas.append([boton("❌ Cancelar", "x:cancel")])
+            texto  = "<b>➕ Cargar lead</b>\n¿Qué encontraste?"
+            enviar(chat, texto, {"inline_keyboard": filas}, html=True)
+            return True
     if paso == "zona_texto":
         zona = Zona.objects.filter(nombre__icontains=texto, activo=True).first()
         if zona is None:
@@ -1116,6 +1330,7 @@ def guardar_lead(chat, mensaje):
     w = ESTADO.get("wizard", {})
     zona = Zona.objects.filter(pk=w.get("zona_id")).first()
     foto = FOTOS.get(chat)
+    cuenta_nicho = w.get("cuenta_nicho") or ESTADO.get("cuenta_nicho", "")
     try:
         perfil, aviso, nuevo = carga_manual.cargar(
             tipo=w.get("tipo", "taller"), texto=w.get("texto", ""), zona=zona,
@@ -1125,8 +1340,164 @@ def guardar_lead(chat, mensaje):
         return
     borrar_wizard(chat)
     enlace = aviso.get_absolute_url() if aviso else perfil.get_absolute_url()
+    log(f"lead guardado cuenta_nicho={cuenta_nicho} perfil={perfil.pk} nuevo={nuevo}")
     editar(chat, mensaje, f"✅ Guardado: {esc(aviso.titulo if aviso else perfil.nombre)}")
     enviar(chat, f"Abre la ficha: {esc(PROD_URL + enlace)}", MAIN_KB, html=True)
+
+
+def ruta_buzon_central():
+    """Ruta del buzon central del monitor-scraping."""
+    return os.path.join(PROJECT, "..", "monitor-scraping", "datos", "avisos_genericos.jsonl")
+
+
+def leer_leads_buzon(nicho=NICHO_GLOBAL, limite=20):
+    """Leer leads del buzon central filtrados por nicho, sin duplicados."""
+    ruta = ruta_buzon_central()
+    if not os.path.isfile(ruta):
+        return []
+    try:
+        sys.path.insert(0, os.path.join(PROJECT, "..", "monitor-scraping"))
+        from buzon import Almacen
+        from pathlib import Path
+        almacen = Almacen(Path(ruta), Path(ruta + ".csv"))
+        todos = almacen.todos()
+    except Exception as error:
+        log(f"no se pudo leer buzon central: {error}")
+        return []
+    resultado = []
+    vistos = set()
+    for a in todos:
+        if (a.nicho or "") != nicho:
+            continue
+        if a.id in vistos:
+            continue
+        vistos.add(a.id)
+        resultado.append({
+            "id": a.id,
+            "red": a.red,
+            "cuenta_id": a.cuenta_id,
+            "negocio": a.negocio,
+            "nicho": a.nicho,
+            "tipo": a.tipo,
+            "nombre": a.nombre or a.autor or "(sin nombre)",
+            "texto": (a.texto or "")[:200],
+            "contacto": a.contacto or "",
+            "zona": a.distrito or "",
+            "fecha": a.capturado[:16] if a.capturado else "",
+            "fuente": a.fuente or "",
+        })
+        if len(resultado) >= limite:
+            break
+    return resultado
+
+
+def cmd_leads_buzon(chat, _=""):
+    """Mostrar leads del buzon central del nicho textil para revisar y guardar."""
+    leads = leer_leads_buzon()
+    if not leads:
+        enviar(chat, f"No hay leads nuevos del buzon central para el nicho '{NICHO_GLOBAL}'.", MAIN_KB)
+        return
+    lineas = [f"<b>📥 Leads del buzon central · nicho {NICHO_GLOBAL}</b>\n"]
+    teclado_filas = []
+    for i, l in enumerate(leads[:10]):
+        cuenta = l["cuenta_id"] or l["negocio"] or "?"
+        texto_corto = esc(l["texto"][:80])
+        lineas.append(
+            f"{i+1}. <b>{esc(l['nombre'])}</b> · {esc(l['red'])} · {esc(cuenta)}\n"
+            f"   {texto_corto}\n   Contacto: {esc(l['contacto'] or '-')} · Zona: {esc(l['zona'] or '-')}"
+        )
+        teclado_filas.append([boton(f"✅ Guardar #{i+1}", f"buzon:guardar:{i}")])
+    teclado_filas.append([boton("🔄 Refrescar", "buzon:refrescar"), boton("❌ Cerrar", "x:cancel")])
+    enviar(chat, "\n".join(lineas), {"inline_keyboard": teclado_filas}, html=True)
+
+
+def guardar_lead_buzon(chat, mid, idx):
+    """Guarda un lead del buzon central en ChambaTex usando la misma estructura (Perfil + Aviso)."""
+    leads = leer_leads_buzon()
+    if idx < 0 or idx >= len(leads):
+        editar(chat, mid, "⚠️ Lead no encontrado.", MAIN_KB)
+        return
+    l = leads[idx]
+    # Buscar zona por nombre si existe
+    zona = None
+    if l["zona"]:
+        from directorio.models import Zona
+        zona = Zona.objects.filter(nombre__icontains=l["zona"], activo=True).first()
+    try:
+        perfil, aviso, nuevo = carga_manual.cargar(
+            tipo=l.get("tipo", "taller"),
+            texto=l["texto"],
+            zona=zona,
+            whatsapp=l["contacto"],
+            enlace=l.get("fuente_url", "") or "",
+        )
+    except Exception as error:
+        editar(chat, mid, f"⚠️ No se pudo guardar: {esc(error)}", html=True)
+        return
+    editar(chat, mid, f"✅ Guardado del buzon central: {esc(aviso.titulo if aviso else perfil.nombre)}")
+    enviar(chat, f"Abre la ficha: {esc(PROD_URL + (aviso.get_absolute_url() if aviso else perfil.get_absolute_url()))}", MAIN_KB, html=True)
+    log(f"lead buzon guardado id={l['id']} cuenta={l['cuenta_id']} perfil={perfil.pk} nuevo={nuevo}")
+
+
+def cmd_sincronizar_buzon(chat, _=""):
+    """Sincroniza leads del buzon central de monitor-scraping hacia ChambaTex (nicho textil, sin duplicados)."""
+    try:
+        sys.path.insert(0, os.path.join(PROJECT, "..", "monitor-scraping"))
+        from buzon import Almacen
+        from pathlib import Path
+        ruta = ruta_buzon_central()
+        almacen = Almacen(Path(ruta), Path(ruta + ".csv"))
+        todos = almacen.todos()
+    except Exception as error:
+        enviar(chat, f"⚠️ No se pudo leer el buzon central: {esc(error)}", MAIN_KB)
+        return
+    nicho = NICHO_GLOBAL
+    leads_nuevos = []
+    vistos = set()
+    for a in todos:
+        if (a.nicho or "") != nicho:
+            continue
+        if a.id in vistos:
+            continue
+        vistos.add(a.id)
+        leads_nuevos.append(a)
+    if not leads_nuevos:
+        enviar(chat, f"No hay leads nuevos del buzon central para el nicho '{nicho}'.", MAIN_KB)
+        return
+    guardados = 0
+    duplicados = 0
+    errores = 0
+    for a in leads_nuevos:
+        zona = None
+        if a.distrito:
+            try:
+                from directorio.models import Zona
+                zona = Zona.objects.filter(nombre__icontains=a.distrito, activo=True).first()
+            except Exception:
+                pass
+        try:
+            perfil, aviso, nuevo = carga_manual.cargar(
+                tipo=a.tipo or "taller",
+                texto=a.texto or "",
+                zona=zona,
+                whatsapp=a.contacto or "",
+                enlace=a.fuente_url or "",
+            )
+            if nuevo:
+                guardados += 1
+            else:
+                duplicados += 1
+        except Exception as error:
+            errores += 1
+            log(f"sincronizar buzon error id={a.id}: {error}")
+    resumen = (f"📥 Buzon central → ChambaTex (nicho {nicho})\n"
+               f"✅ {guardados} nuevos · ⏭ {duplicados} duplicados · ⚠️ {errores} errores de {len(leads_nuevos)} leads.")
+    enviar(chat, resumen, MAIN_KB, html=True)
+    log(f"sincronizar buzon: {guardados} nuevos, {duplicados} duplicados, {errores} errores")
+
+    # Notificación adicional al admin
+    if chat.id != OWNER_ID:
+        enviar(chat, f"✅ Sincronización completada. Revisa el panel en www.chambatex.pe/panel-pipeline/ para ver los leads importados.", MAIN_KB, html=True)
 
 
 def manejar_texto(chat, mensaje):
@@ -1209,6 +1580,12 @@ def manejar_callback(cq):
         if accion == "dios":
             confirmar_modo_dios(chat, mid)
             return
+        if accion == "tk":
+            menu_tiktok(chat, mid, partes[2] if len(partes) > 2 else "")
+            return
+        if accion in ("tkok", "tksim"):
+            lanzar_tiktok(chat, mid, partes[2] if len(partes) > 2 else "", prueba=(accion == "tksim"))
+            return
         if accion in ("diosok", "diossim"):
             lanzar_publicidad_proceso(chat, mid, video_id="", simular=(accion == "diossim"), dios=True)
             return
@@ -1236,6 +1613,25 @@ def manejar_callback(cq):
         borrar_wizard(chat)
         editar(chat, mid, "Cancelado.", MAIN_KB)
         return
+    if datos.startswith("lead:cuenta:"):
+        cuenta_id = datos.split(":", 2)[2]
+        config_cuenta = obtener_config_cuenta(cuenta_id)
+        if not config_cuenta:
+            editar(chat, mid, "⚠️ Cuenta no encontrada.", MAIN_KB)
+            return
+        ESTADO["cuenta_id"] = cuenta_id
+        ESTADO["cuenta_nombre"] = config_cuenta.get("negocio", "")
+        ESTADO["cuenta_rol"] = config_cuenta.get("rol", "")
+        ESTADO["cuenta_nicho"] = config_cuenta.get("nicho_cuenta", "")
+        ESTADO.pop("cuentas_pendientes", None)
+        ritmo = obtener_rhythmocuenta(cuenta_id)
+        if ritmo:
+            ESTADO["ritmo_default"] = ritmo.get("tope_diario", 0)
+        guardar_estado()
+        ESTADO["wizard"] = {"paso": "tipo"}
+        texto, teclado = panel_tipos()
+        editar(chat, mid, texto, teclado, html=True)
+        return
     if datos.startswith("lead:tipo:"):
         ESTADO["wizard"] = {"paso": "zona", "tipo": datos.split(":", 2)[2]}
         guardar_estado()
@@ -1257,6 +1653,13 @@ def manejar_callback(cq):
         return
     if datos == "lead:guardar":
         guardar_lead(chat, mid)
+        return
+    if datos.startswith("buzon:guardar:"):
+        idx = int(datos.split(":", 2)[2])
+        guardar_lead_buzon(chat, mid, idx)
+        return
+    if datos == "buzon:refrescar":
+        cmd_leads_buzon(chat, "")
         return
     if datos == "a:stop":
         cmd_detener(chat)
@@ -1626,11 +2029,14 @@ COMANDOS_TEXTO = {
     "/progreso": cmd_progreso,
     "/actualizar": cmd_actualizar,
     "/lead": cmd_lead,
+    "/leads_buzon": cmd_leads_buzon,
+    "/sincronizar_buzon": cmd_sincronizar_buzon,
     "/enviar": lw_inicio,
     "/buscar": cmd_buscar,
     "/fichas": cmd_fichas,
     "/avisos": cmd_avisos,
     "/usuarios": cmd_usuarios,
+    "/activos": cmd_activos,
     "/verificar": cmd_verificar,
     "/cancelar": cmd_cancelar,
     "/cancel": cmd_cancelar,
@@ -1673,6 +2079,7 @@ ACCIONES = {
     "a:fichas": lambda c, a: cmd_fichas(c),
     "a:avisos": lambda c, a: cmd_avisos(c),
     "a:usuarios": lambda c, a: cmd_usuarios(c),
+    "a:activos": lambda c, a: cmd_activos(c),
     "a:logs": lambda c, a: cmd_logs(c),
     "a:admin": lambda c, a: cmd_admin(c),
 }

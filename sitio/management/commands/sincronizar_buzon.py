@@ -25,12 +25,12 @@ class Command(BaseCommand):
             raise CommandError("El límite debe estar entre 1 y 1000")
         resultado = sincronizar(destino, ruta, limite=limite, nicho=o["nicho"], dry_run=o["dry_run"])
         if not o["dry_run"]:
-            try:
+            exportar_acuses(destino)
+            avisar_si_hay_perdida(destino, ruta)
+            try:  # al final: el OCR tarda y los leads ya quedaron
                 resultado["fotos"] = completar_fotos(destino, ruta)
             except Exception as exc:  # una foto que falla no tumba la carga: se reintenta en la próxima
                 resultado["fotos_error"] = type(exc).__name__
-            exportar_acuses(destino)
-            avisar_si_hay_perdida(destino, ruta)
         self.stdout.write(json.dumps(resultado, ensure_ascii=False))
         if resultado["errores"]:
             raise CommandError("La importación tiene errores pendientes; se reintentará sin repetir confirmadas")

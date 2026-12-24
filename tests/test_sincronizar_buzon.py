@@ -12,6 +12,7 @@ from django.utils import timezone
 from avisos.models import Aviso, PedidoVisto
 from directorio.maquinas import items_compra, items_venta
 from directorio.models import Perfil
+from directorio import fotos_anuncio
 from sitio.models import RecepcionBuzon
 from sitio.buzon_consumidor import avisar_si_hay_perdida, completar_fotos, limpiar_captura, reponer, revisar_salud, sincronizar
 
@@ -306,6 +307,9 @@ class LeadsPerdidosTests(TestCase):
         self.assertIn('no llegó ningún lead', revisar_salud(self.destino, self.ruta)[0])
 
 
+OCR_REAL = fotos_anuncio.ocr_cajas  # las pruebas de fotos lo reemplazan
+
+
 class FotosBuzonTests(TestCase):
     """24-12-2026: el aviso salía sin la foto que el buscador sí había guardado."""
     URL = 'https://www.facebook.com/groups/1/posts/2/'
@@ -322,7 +326,10 @@ class FotosBuzonTests(TestCase):
             p = patch.object(H, attr, valor)
             p.start()
             self.addCleanup(p.stop)
-        p = patch('directorio.fotos_anuncio.ocr_cajas', side_effect=lambda rutas: {r: [] for r in rutas})
+        p = patch('directorio.fotos_anuncio._ruta_rechazadas', return_value=self.dir / 'rechazadas.txt')
+        p.start()
+        self.addCleanup(p.stop)
+        p = patch('directorio.fotos_anuncio.ocr_cajas', side_effect=lambda rutas, **k: {r: [] for r in rutas})
         self.ocr = p.start()
         self.addCleanup(p.stop)
         p = patch.object(H, 'subir_foto', side_effect=lambda n, cajas=None: self.foto if cajas is not None else '')
@@ -379,26 +386,62 @@ class FotosBuzonTests(TestCase):
         self.ocr.assert_not_called()
 
     def test_no_publica_si_un_canal_de_color_muestra_celular_correo_o_curriculum(self):
-        from directorio.management.commands import importar_hipertex as H
+        from directorio.fotos_anuncio import limpiar, rechazada
         aviso = self.cargar()
-        for texto in ('907 502 789', 'CV a ana.perez@correo.pe', 'RESUMEN PROFESIONAL'):
-            H._HUELLAS.clear()
+        for texto in ('907 502 789', 'CV a ana.perez@correo.pe', 'RESUMEN PROFESIONAL', 'CURRICULUM VITAE',
+                      'Hoja de vida', 'EXPERIENCIA LABORAL'):
+            (self.dir / 'rechazadas.txt').unlink(missing_ok=True)
             linea = {'t': texto, 'w': [[p, 10 * i, 5, 9, 9] for i, p in enumerate(texto.split())]}
             # solo la copia del canal rojo («_1.png») lo deja leer
-            self.ocr.side_effect = lambda rutas: {r: [linea] if r.endswith('_1.png') else [] for r in rutas}
+            self.ocr.side_effect = lambda rutas, **k: {r: [linea] if r.endswith('_1.png') else [] for r in rutas}
             with self.subTest(texto):
                 self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
                 aviso.refresh_from_db()
                 self.assertEqual((aviso.foto, aviso.estado), ('', Aviso.Estado.ACTIVO))
-                self.assertIn(self.nombre, H._HUELLAS)
+                self.assertTrue(rechazada(self.dir / self.nombre))
+                self.assertIsNone(limpiar(self.dir / self.nombre, []))  # tampoco por otro importador
         self.subir.assert_not_called()
 
     def test_si_la_segunda_revision_no_corre_no_publica(self):
         self.cargar()
-        self.ocr.side_effect = lambda rutas: {} if rutas[0].endswith('_0.png') else {r: [] for r in rutas}
+        self.ocr.side_effect = lambda rutas, **k: {} if rutas[0].endswith('_0.png') else {r: [] for r in rutas}
         with self.assertRaises(RuntimeError):
             completar_fotos(self.destino, self.ruta)
         self.subir.assert_not_called()
+
+    def test_revisa_la_que_ya_publico_otro_importador(self):
+        aviso = self.cargar()
+        linea = {'t': '907 502 789', 'w': [['907502789', 0, 5, 9, 9]]}
+        self.ocr.side_effect = lambda rutas, **k: {r: [linea] for r in rutas}
+        with patch('directorio.management.commands.importar_hipertex.foto_publicada', return_value=True), \
+                patch('sitio.buzon_consumidor.default_storage.open', side_effect=lambda n: (self.dir / self.nombre).open('rb')):
+            self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.foto, '')
+
+    def test_no_repone_la_foto_que_quito_el_equipo(self):
+        self.cargar()
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 1)
+        Aviso.objects.update(foto='')
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+
+    def test_no_toca_lo_que_se_reclamo_u_oculto_durante_el_ocr(self):
+        from cuentas.models import Usuario
+        dueno = Usuario.objects.create(celular='51911111111', nombre='D')
+        aviso = self.cargar()
+        for cambio in (lambda: Aviso.objects.update(estado=Aviso.Estado.OCULTO), lambda: Perfil.objects.update(dueno=dueno)):
+            Aviso.objects.update(estado=Aviso.Estado.ACTIVO)
+            self.subir.side_effect = lambda n, cajas=None: (cambio(), self.foto)[1]
+            self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+            aviso.refresh_from_db()
+            self.assertEqual(aviso.foto, '')
+
+    def test_sin_motor_de_ocr_nada_cuenta_como_leido(self):
+        from directorio import fotos_anuncio as F
+        sin_motor = F.SCRIPT.replace('[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()', '$null')
+        self.assertNotEqual(sin_motor, F.SCRIPT)
+        self.enterContext(patch.object(F, 'SCRIPT', sin_motor))
+        self.assertEqual(OCR_REAL([str(self.dir / self.nombre)]), {})
 
     def test_pedido_de_cliente_recibe_foto_salvo_si_esta_oculto(self):
         self.destino['tipos'] = {'cliente': {'clase': 'pedido'}}

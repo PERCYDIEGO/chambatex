@@ -16,6 +16,7 @@ from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
+from PIL import Image
 
 from avisos.models import REF_SIN_FICHA, Aviso, PedidoBloqueo, PedidoVisto
 from cuentas.models import hash_celular, normalizar_celular
@@ -406,14 +407,15 @@ def archivo_foto(dato, carpeta):
     return next((clave + ext for ext in (".jpg", ".jpeg", ".png", ".webp") if (carpeta / (clave + ext)).is_file()), "")
 
 
-def completar_fotos(destino, ruta, maximo=60, dry_run=False):
+def completar_fotos(destino, ruta, maximo=20, dry_run=False):
     """Percy 24-12-2026 («está el lead pero no su imagen»): el buzón publicaba el aviso sin foto. Pone la foto ya limpia
     en los avisos activos del buzón que no la tienen y en el anuncio de su ficha (importar_avisos_leads copia de ahí y
     la volvería a vaciar), y en los pedidos de clientes. La que aún muestra un celular, un correo o un currículum no se
-    publica. Corre en cada carga: también reintenta la que no se pudo subir."""
+    publica. Corre en cada carga y reintenta la que no se pudo subir; si el equipo quita una foto ya puesta, no vuelve
+    (el recibo queda «con_foto»)."""
     from avisos.management.commands.importar_avisos_leads import fotos_bloqueadas
     from avisos.management.commands.importar_avisos_personal import limpiar_extra
-    from directorio.fotos_anuncio import con_datos_personales, limpiar, ocr_cajas
+    from directorio.fotos_anuncio import con_datos_personales, limpiar, ocr_cajas, rechazada, rechazar
     from directorio.management.commands import importar_hipertex as H
     if connection.vendor == "postgresql" and not hasattr(default_storage, "listar"):
         raise ImproperlyConfigured("Faltan las claves del Storage: la foto quedaría solo en la PC")
@@ -432,47 +434,64 @@ def completar_fotos(destino, ruta, maximo=60, dry_run=False):
     objetos += [(p, recibos[("pedido", p.pk)]) for p in PedidoVisto.recientes().filter(foto="")
                 if ("pedido", p.pk) in recibos]
     bloqueadas = fotos_bloqueadas()
+    ya_puestas = set(RecepcionBuzon.objects.filter(destino=destino["id"], detalle="con_foto").values_list("tipo_objeto", "objeto_id"))
     pares = []
     for a, origen in objetos:
         nombre = nombres.get(origen)
-        if not nombre:
+        clave = ("pedido" if isinstance(a, PedidoVisto) else "aviso", a.pk)
+        if not nombre or clave in ya_puestas or rechazada(H.MINIATURAS / nombre):
             continue
         webp = f"anuncios/{nombre.rsplit('.', 1)[0]}.webp"
         publicada = H.foto_publicada(webp)
         # con huella guardada y sin publicar: limpiar() ya la rechazó, no se repite el OCR en cada vuelta
         if webp not in bloqueadas and (publicada or H.foto_cambio(nombre) or nombre not in H._huellas()):
-            pares.append((a, nombre, publicada))
+            pares.append((a, clave, nombre, publicada and not H.foto_cambio(nombre)))
     pares = pares[:maximo]
     if dry_run:
-        return [(type(a).__name__, a.pk, nombre) for a, nombre, _ in pares]
-    faltan = sorted({str(H.MINIATURAS / n) for _, n, publicada in pares if not publicada or H.foto_cambio(n)})
-    cajas = {Path(r).name: c for r, c in ocr_cajas(faltan).items()} if faltan else {}
+        return [(type(a).__name__, a.pk, nombre) for a, _, nombre, _ in pares]
+    faltan = sorted({str(H.MINIATURAS / n) for _, _, n, lista in pares if not lista})
+    cajas = {Path(r).name: c for r, c in ocr_cajas(faltan, timeout=240).items()} if faltan else {}
     limpias = {n: im for n, c in cajas.items() if (im := limpiar(H.MINIATURAS / n, c)) is not None}
-    delatan = con_datos_personales(limpias)
-    if delatan is None:
+    for _, _, n, lista in pares:
+        if lista and n not in limpias:  # ya está en la web por otro importador: se revisa tal como se ve
+            with default_storage.open(f"anuncios/{n.rsplit('.', 1)[0]}.webp") as f, Image.open(f) as im:
+                limpias[n] = im.convert("RGB")
+    delatan, sin_leer = con_datos_personales(limpias, timeout=240)
+    if not connection.in_atomic_block:
+        connection.close()  # tras minutos de OCR el pooler pudo cortarla: Django abre otra
+    if limpias and len(sin_leer) == len(limpias):
         raise RuntimeError("El OCR no revisó las fotos: no se publica ninguna")
     for nombre in delatan:
-        H._anotar_huella(nombre, H.MINIATURAS / nombre)
+        rechazar(H.MINIATURAS / nombre)
     puestas = 0
-    for a, nombre, _ in pares:
-        if nombre in delatan:
+    for a, (tipo, pk), nombre, _ in pares:
+        if nombre not in limpias and nombre in cajas:
+            H.subir_foto(nombre, cajas=cajas[nombre])  # sin aviso que mostrar: anota la huella y no se repite el OCR
+        if nombre not in limpias or nombre in delatan | sin_leer:
             continue
         foto = H.subir_foto(nombre, cajas=cajas.get(nombre))
         if not foto:
             continue
-        if isinstance(a, PedidoVisto):
-            puestas += PedidoVisto.objects.filter(pk=a.pk, foto="", oculto=False).update(foto=foto)
-            continue
         with transaction.atomic():
-            puestas += Aviso.objects.filter(pk=a.pk, foto="").update(foto=foto)
-            perfil = Perfil.objects.select_for_update().filter(pk=a.perfil_id, dueno__isnull=True).first()
-            for e in (perfil.enlaces or []) if perfil else []:
-                texto = str(e.get("texto") or "")
-                if not e.get("img") and (e.get("url") == a.enlace if a.enlace else
-                                         texto and a.detalle in (texto[:1200], limpiar_extra(texto)[:1200])):
-                    e["img"] = foto
-                    Perfil.objects.filter(pk=perfil.pk).update(enlaces=perfil.enlaces)
-                    break
+            if tipo == "pedido":
+                puesta = PedidoVisto.objects.filter(pk=pk, foto="", oculto=False).update(foto=foto)
+            else:
+                # durante el OCR alguien pudo reclamar la ficha o el equipo ocultar el aviso: se vuelve a mirar
+                perfil = Perfil.objects.select_for_update().filter(pk=a.perfil_id).first()
+                if perfil and perfil.dueno_id:
+                    continue
+                puesta = Aviso.objects.filter(pk=pk, foto="", imagen="", estado=Aviso.Estado.ACTIVO,
+                                              autor__isnull=True).update(foto=foto)
+                for e in (perfil.enlaces or []) if perfil and puesta else []:
+                    texto = str(e.get("texto") or "")
+                    if not e.get("img") and (e.get("url") == a.enlace if a.enlace else
+                                             texto and a.detalle in (texto[:1200], limpiar_extra(texto)[:1200])):
+                        e["img"] = foto
+                        Perfil.objects.filter(pk=perfil.pk).update(enlaces=perfil.enlaces)
+                        break
+            if puesta:
+                RecepcionBuzon.objects.filter(destino=destino["id"], tipo_objeto=tipo, objeto_id=pk).update(detalle="con_foto")
+                puestas += 1
     return puestas
 
 

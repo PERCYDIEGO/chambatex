@@ -33,7 +33,7 @@ def quitar_grupo(apps, schema_editor):
 class Migration(migrations.Migration):
     dependencies = [
         ("chat", "0003_chat_propuestas"),
-        ("avisos", "0029_aviso_desde_grupo"),
+        ("avisos", "0030_aviso_desde_grupo"),
         ("comunidad", "0002_initial"),
     ]
 

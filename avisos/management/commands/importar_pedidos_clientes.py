@@ -69,7 +69,7 @@ class Command(BaseCommand):
             # número ni enlace (Ley 29733) y oculto, solo para contar el cupo; se borra cuando ese contacto vence.
             viejos = PedidoVisto.objects.filter(publicado__lt=desde)
             cuentan = viejos.filter(contactos__creado__gte=ahora - timedelta(days=7)).distinct()
-            cuentan.update(whatsapp="", enlace="", facebook="", foto="", oculto=True)
+            cuentan.update(whatsapp="", enlace="", facebook="", foto="", origen="", oculto=True)
             borrados, _ = viejos.exclude(pk__in=cuentan.values("pk")).delete()
             for f in filas:
                 cuando = momento(f.get("fecha"))
@@ -80,13 +80,13 @@ class Command(BaseCommand):
                 tel = str(f.get("tel") or "")
                 datos = {"prendas": prendas, "cantidad": f.get("cantidad") or None,
                          "zona": zonas.get(plano(f.get("distrito"))), "publicado": cuando,
-                         "enlace": enlace if ENLACE_OK.match(enlace) else "",
+                         "enlace": enlace if ENLACE_OK.match(enlace) else "", "origen": str(f.get("origen") or "")[:120],
                          "whatsapp": tel if len(tel) == 9 and tel.isdigit() and tel.startswith("9") else "",
                          "facebook": f.get("facebook") if PERFIL_FB.match(f.get("facebook") or "") else "",
                          "foto": fotos.get(str(f.get("imagen") or ""), "")}
                 bloqueado = bool(datos["whatsapp"]) and PedidoBloqueo.huella_de(datos["whatsapp"]) in bloqueados
                 if bloqueado:  # pidió no aparecer: ni su número ni su pedido, aunque vuelva a publicar
-                    datos.update(whatsapp="", facebook="", foto="", oculto=True)
+                    datos.update(whatsapp="", facebook="", foto="", origen="", oculto=True)
                 obj, creado = PedidoVisto.objects.update_or_create(ref=ref_privada("pedido:" + f["clave"]), defaults=datos)
                 nuevos += creado
                 cambiados += not creado

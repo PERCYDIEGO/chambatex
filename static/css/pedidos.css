@@ -59,3 +59,10 @@
 .pedido-detalle .pedido-detalle-foto{margin:-20px -20px 0;width:calc(100% + 40px);max-width:none;border:0;border-bottom:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:480px}
 .pedido-detalle-datos dt{display:inline-flex;align-items:center;gap:6px}
 @media (max-width:599px){.card.pedido-detalle{padding:16px;gap:12px}.pedido-detalle .pedido-detalle-foto{margin:-16px -16px 0;width:calc(100% + 32px);max-height:360px}.pedido-detalle-titulo{font-size:22px}}
+
+/* 24-12-2026: detalle del pedido para el equipo (council UX): celular a WhatsApp y origen, objetivos de 44 px */
+.pedido-celular-fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pedido-celular-wa{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--wa)}
+.pedido-celular-wa i{font-size:20px}
+.pedido-detalle-datos dd>a{display:inline-flex;align-items:center;min-height:44px}
+.pedido-origen-grupo{font-size:14px}

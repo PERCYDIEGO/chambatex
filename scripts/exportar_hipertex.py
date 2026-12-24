@@ -481,13 +481,15 @@ def _pedidos_clientes() -> list[dict]:
                 # post (no comentarios ajenos); ChambaTex nunca lo pone en el HTML: pasa por /contactar/
                 "facebook": (_facebook_autor(a).get("perfil", "") if a.get("encontrado_en") == "publicacion" else ""),
                 "imagen": _img(a) if a.get("encontrado_en") in ("publicacion", "mensaje") else "",
+                # Percy 24-12-2026: el admin valida de dónde salió el lead (solo equipo, nunca visitantes)
+                "origen": " · ".join(x for x in ((a.get("red") or "").capitalize(), (a.get("fuente") or "").strip()) if x),
                 # números de comentarios o de quien ofrece servicio: no se toman de la foto
                 "_ajenos": _numeros_del_cliente(a.get("texto") or "", a.get("encontrado_en") == "mensaje")[1]
                 | (set() if RE_PIDE_TALLER.search(a.get("texto") or "") else de_otro_tipo)}
         previo = vistos.get(clave)
         if previo is None or fecha < previo["fecha"]:  # el mismo post leído varias veces: vale la primera vez
             if previo:
-                for k in ("cantidad", "distrito", "enlace", "tel", "facebook", "imagen"):
+                for k in ("cantidad", "distrito", "enlace", "tel", "facebook", "imagen", "origen"):
                     fila[k] = fila[k] or previo[k]
                 fila["_ajenos"] |= previo["_ajenos"]
             vistos[clave] = fila

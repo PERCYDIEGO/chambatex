@@ -200,7 +200,7 @@ class ChatCuentaComoContactoTests(TestCase):
     def test_chat_nuevo_suma_en_estadisticas_y_seguirlo_no(self):
         self.client.post(f"/chat/iniciar/perfil/{self.perfil.pk}/")
         self.client.post(f"/chat/iniciar/perfil/{self.perfil.pk}/")
-        self.assertEqual(Conversacion.objects.count(), 1)
+        self.assertEqual(Conversacion.objects.filter(tipo="directa").count(), 1)
         self.assertEqual(Contacto.objects.filter(perfil=self.perfil, usuario=self.marca).count(), 1)
 
     def test_chat_usa_el_mismo_freno_diario(self):
@@ -209,7 +209,7 @@ class ChatCuentaComoContactoTests(TestCase):
         for _ in range(MAX_POR_DIA):
             excede_usuario(self.marca, "wa", MAX_POR_DIA, 86400)
         self.client.post(f"/chat/iniciar/perfil/{self.perfil.pk}/")
-        self.assertFalse(Conversacion.objects.exists())
+        self.assertFalse(Conversacion.objects.filter(tipo="directa").exists())
 
 
 class ModoLanzamientoTests(TestCase):

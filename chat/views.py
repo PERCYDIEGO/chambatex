@@ -9,14 +9,14 @@ from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from avisos.models import Aviso
 from cuentas.models import Usuario
 from directorio.contacto import MAX_POR_DIA
 from directorio.models import RUTA_TIPO, Contacto, Perfil
 from sitio.limites import excede_usuario
-from . import realtime
+from . import grupo, realtime
 from . import servicios
 from .forms import MensajeForm, PropuestaForm
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta, Reporte
@@ -48,11 +48,13 @@ def bandeja(request):
             nuevos = nuevos.filter(creado__gt=leidos[c.pk])
         c.sin_leer = nuevos.count()
     convs.sort(key=lambda c: (c.sin_leer == 0,))  # primero las que tienen mensajes sin leer (sort estable)
-    return render(request, "chat/bandeja.html", {"conversaciones": convs, "hoy": timezone.localdate().strftime("%Y%m%d")})
+    return render(request, "chat/bandeja.html", {"conversaciones": convs, "grupo": grupo.resumen_bandeja(request.user),
+                                                "hoy": timezone.localdate().strftime("%Y%m%d")})
 
 
 def _conv_permitida(request, pk):
-    conv = get_object_or_404(Conversacion.objects.prefetch_related("participantes__usuario"), pk=pk, activa=True)
+    conv = get_object_or_404(Conversacion.objects.prefetch_related("participantes__usuario"),
+                            pk=pk, activa=True, tipo=Conversacion.Tipo.DIRECTA)
     if not conv.participantes.filter(usuario=request.user).exists():
         raise Http404()
     return conv
@@ -172,7 +174,7 @@ def _es_fetch(request):
 @login_required
 def adjunto(request, mensaje_id):
     """Adjuntos del chat: están en el almacén privado y solo los abren los participantes."""
-    msg = get_object_or_404(Mensaje, pk=mensaje_id, oculto=False)
+    msg = get_object_or_404(Mensaje, pk=mensaje_id, oculto=False, conversacion__tipo=Conversacion.Tipo.DIRECTA)
     if not msg.adjunto or not Participante.objects.filter(conversacion_id=msg.conversacion_id, usuario=request.user).exists():
         raise Http404()
     nombre = msg.adjunto_nombre or os.path.basename(msg.adjunto.name)
@@ -239,7 +241,8 @@ def iniciar_perfil(request, perfil_id):
 @login_required
 @require_POST
 def reportar(request, mensaje_id):
-    msg = get_object_or_404(Mensaje.objects.select_related("conversacion"), pk=mensaje_id)
+    msg = get_object_or_404(Mensaje.objects.select_related("conversacion"), pk=mensaje_id,
+                            conversacion__tipo=Conversacion.Tipo.DIRECTA)
     if not msg.conversacion.participantes.filter(usuario=request.user).exists():
         raise Http404()
     motivo = (request.POST.get("motivo") or "Reporte").strip()[:200]
@@ -353,3 +356,12 @@ def tratos(request):
         t.puede_recordar_wa = bool(t.recordatorio and t.otro and t.conversacion.participantes.filter(
             comparte_whatsapp=True, usuario_id__in=[request.user.id, t.otro.id]).count() == 2)
     return render(request, "chat/tratos.html", {"tratos": lista})
+
+
+@login_required
+@require_GET
+def realtime_token(request):
+    conv = grupo._id(request.GET.get("conv"))
+    if conv and Conversacion.objects.filter(pk=conv, tipo=Conversacion.Tipo.GRUPO).exists():
+        raise Http404()
+    return realtime.realtime_token(request)

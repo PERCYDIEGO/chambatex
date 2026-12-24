@@ -7,17 +7,21 @@ from django.db import transaction
 from django.urls import NoReverseMatch, reverse
 
 
-def enlace_admin(app_label, modelo, pk):
-    try:
-        ruta = reverse(f"admin:{app_label}_{modelo}_change", args=[pk])
-    except NoReverseMatch:
-        ruta = f"/admin/{app_label}/{modelo}/{pk}/change/"
+def url_absoluta(ruta):
     base = (getattr(settings, "SITIO_URL", "") or "").rstrip("/")
     if getattr(settings, "EN_VERCEL", False):
         host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") or os.environ.get("VERCEL_URL")
         if host:
             base = f"https://{host}"
     return f"{base or 'http://127.0.0.1:8100'}{ruta}"
+
+
+def enlace_admin(app_label, modelo, pk):
+    try:
+        ruta = reverse(f"admin:{app_label}_{modelo}_change", args=[pk])
+    except NoReverseMatch:
+        ruta = f"/admin/{app_label}/{modelo}/{pk}/change/"
+    return url_absoluta(ruta)
 
 
 def avisar_telegram(texto: str, boton: tuple | None = None, html: bool = False) -> bool:

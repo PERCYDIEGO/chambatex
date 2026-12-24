@@ -1,8 +1,16 @@
 from django import template
 
+from chat.grupo import grupo_disponible
 from chat.servicios import nombre_de
 
 register = template.Library()
+register.simple_tag(grupo_disponible)
+
+
+@register.filter
+def color_avatar_grupo(usuario_id):
+    colores = ("#8A4B2A", "#22693F", "#5B3A82", "#1F6275")
+    return colores[(usuario_id or 0) % len(colores)]
 
 
 @register.filter

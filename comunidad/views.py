@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from chat.grupo import reflejar_post, reflejar_respuesta
 from directorio.models import Prenda
 from sitio.embudo import corte, pide_cuenta
 from sitio.limites import excede_usuario
@@ -86,6 +87,7 @@ def detalle(request, pk):
                     r.post, r.autor = post, request.user
                     r.save()
                     Post.objects.filter(pk=post.pk).update(num_respuestas=F("num_respuestas") + 1)
+                    reflejar_respuesta(r)
                 messages.success(request, "Respuesta publicada.")
                 return redirect(f"/comunidad/{post.pk}/#respuestas")
     respuestas = post.respuestas.filter(estado="publicado").select_related("autor")
@@ -102,7 +104,9 @@ def nuevo(request):
         else:
             post = form.save(commit=False)
             post.autor = request.user
-            post.save()
+            with transaction.atomic():
+                post.save()
+                reflejar_post(post)
             messages.success(request, "Publicado. Te avisaremos cuando respondan.")
             return redirect("comunidad:detalle", pk=post.pk)
     return render(request, "comunidad/nuevo.html", {"form": form, "tipo": tipo})

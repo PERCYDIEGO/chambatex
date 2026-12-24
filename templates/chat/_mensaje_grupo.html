@@ -1,0 +1,64 @@
+{% load chat_extras l10n %}
+{% with ficha=m.autor.perfiles_chat.0 %}
+<div class="grupo-entrada" id="mensaje-{{ m.pk|unlocalize }}" data-mensaje="{{ m.pk|unlocalize }}" data-dia="{{ m.creado|date:'Y-m-d' }}" {% if m.aviso_id %}data-aviso{% endif %}>
+  <p class="chat-dia"{% if ocultar_dia %} hidden{% endif %}><time datetime="{{ m.creado|date:'Y-m-d' }}">{{ m.creado|dia_chat }}</time></p>
+  <article class="{% if m.aviso_id %}grupo-tarjeta grupo-aviso{% elif m.tipo == 'sistema' %}grupo-tarjeta grupo-pregunta{% else %}grupo-mensaje{% if m.autor_id and m.autor_id == user.pk and not m.anonimo_grupo %} propio{% endif %}{% endif %}" data-nombre="{{ m.nombre_grupo }}" data-extracto="{{ m.texto|truncatechars:80 }}">
+    {% if not m.aviso_id and m.tipo != 'sistema' %}
+      {% if m.anonimo_grupo %}
+        <span class="chat-av" aria-hidden="true" style="background:{{ None|color_avatar_grupo }}">A</span>
+      {% elif m.autor_id and m.autor_id != user.pk %}
+        <span class="chat-av" aria-hidden="true" style="background:{{ m.autor_id|color_avatar_grupo }}">{{ m.autor|iniciales_chat }}</span>
+      {% endif %}
+    {% endif %}
+    <div class="grupo-cuerpo">
+      {% if m.aviso_id %}<h2>{{ m.texto }}</h2>{% endif %}
+      <div class="grupo-autor">
+        {% if m.tipo == 'sistema' %}<strong>ChambaTex · pregunta del día</strong>
+        {% elif m.anonimo_grupo %}<strong>Anónimo</strong>
+        {% elif m.aviso_id or m.autor_id != user.pk or not m.autor_id %}
+          {% if ficha %}<a href="{{ ficha.get_absolute_url }}">{{ m.nombre_grupo }}</a>{% else %}<strong>{{ m.nombre_grupo }}</strong>{% endif %}
+          {% if m.aviso_id %}{% if m.aviso.zona %}<span>· {{ m.aviso.zona }}</span>{% endif %}
+          {% elif m.autor_id %}<span>{{ m.autor.get_rol_display }}</span>{% endif %}
+        {% endif %}
+      </div>
+      {% if m.nombre_citado %}<blockquote class="grupo-cita"><b>En respuesta a {{ m.nombre_citado }}</b><span>{{ m.texto_citado|truncatechars:80 }}</span></blockquote>{% endif %}
+      {% if m.aviso_id %}
+        {% if m.pago_grupo %}<p class="grupo-dato">{{ m.pago_grupo }}</p>{% endif %}
+        {% if m.aviso.tipo == 'personal' %}<p class="grupo-antifraude">Nunca pagues por una chamba.</p>{% endif %}
+      {% else %}
+        <p class="chat-texto">{{ m.texto }}</p>
+        {% if m.post_id and not m.anonimo_grupo %}<a class="grupo-accion" href="{% url 'comunidad:detalle' m.post_id %}">Ver en Comunidad</a>{% endif %}
+      {% endif %}
+      <div class="grupo-pie">
+        <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time>
+        {% if not m.aviso_id %}<button type="button" class="grupo-accion" data-responder="{{ m.pk|unlocalize }}"{% if conv.publico and m.tipo == 'pregunta' and m.post_id %} data-respuesta-publica{% endif %} hidden>Responder</button>{% endif %}
+        {% if m.aviso_id %}
+          {% if not m.aviso.vigente %}<span>Este aviso ya cerró</span>
+          {% elif m.aviso.autor_id == user.pk or not m.aviso.autor_id %}<a class="btn" href="{% url 'avisos:detalle' m.aviso_id %}">Ver aviso</a>
+          {% elif user.is_authenticated %}
+            <form method="post" action="{% url 'chat:iniciar_aviso' m.aviso_id %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Escribirle</button></form>
+          {% else %}
+            <a class="btn btn-primary" href="{% url 'cuentas:entrar' %}?next={% url 'chat:grupo' %}">Escribirle</a>
+          {% endif %}
+        {% endif %}
+        {% if m.anonimo_grupo or m.autor_id != user.pk or m.tipo == 'texto' %}
+          <details class="chat-menu grupo-menu-mensaje">
+            <summary aria-label="Acciones del mensaje">⋮</summary>
+            <div class="menu-hoja">
+              {% if not m.anonimo_grupo and m.autor_id and m.autor_id == user.pk %}
+                <form method="post" action="{% url 'chat:grupo_borrar' m.pk %}" data-grupo data-borrar="{{ m.pk|unlocalize }}" data-confirmar="¿Eliminar este mensaje del grupo?">{% csrf_token %}
+                  <button type="submit" class="peligro">Eliminar</button>
+                </form>
+              {% else %}
+                <form method="post" action="{% url 'chat:grupo_reportar' m.pk %}" data-grupo data-confirmar="¿Reportar este mensaje? El equipo de ChambaTex revisará el reporte.">{% csrf_token %}
+                  <button type="submit">Reportar</button>
+                </form>
+              {% endif %}
+            </div>
+          </details>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+</div>
+{% endwith %}

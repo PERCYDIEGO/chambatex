@@ -5,11 +5,14 @@ from django.db.models import Count, Exists, Max, OuterRef, Q, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from avisos.models import Aviso
+from comunidad.models import Post
+
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 
 
 def conversaciones_de(usuario):
-    return (Conversacion.objects.filter(participantes__usuario=usuario, activa=True)
+    return (Conversacion.objects.filter(participantes__usuario=usuario, activa=True, tipo=Conversacion.Tipo.DIRECTA)
             .annotate(ult_msg=Max("mensajes__creado"), n_msgs=Count("mensajes", filter=Q(mensajes__oculto=False), distinct=True))
             .prefetch_related("participantes__usuario", "aviso", "perfil")
             .order_by("-ult_msg", "-actualizado"))
@@ -58,7 +61,10 @@ def nombre_de(usuario) -> str:
     nombre = (usuario.nombre or "").strip()
     if nombre and not nombre.startswith("Usuario "):
         return nombre.split(" ")[0]
-    ficha = usuario.perfiles.filter(activo=True).only("nombre").first() if usuario.pk else None
+    perfiles = getattr(usuario, "perfiles_chat", None)
+    ficha = next(iter(perfiles), None) if perfiles is not None else (
+        usuario.perfiles.filter(activo=True).only("nombre").first() if usuario.pk else None
+    )
     if ficha and ficha.nombre:
         return ficha.nombre
     return usuario.get_rol_display() if getattr(usuario, "rol", "") else "Usuario"
@@ -71,7 +77,40 @@ def sin_leer_total(usuario) -> int:
     nuevos = (Mensaje.objects.filter(conversacion=OuterRef("conversacion_id"), oculto=False)
               .exclude(autor=usuario)
               .filter(creado__gt=Coalesce(OuterRef("ultimo_leido"), Value(datetime(2000, 1, 1, tzinfo=dt_timezone.utc)))))
-    return Participante.objects.filter(usuario=usuario, conversacion__activa=True).filter(Exists(nuevos)).count()
+    directas = Participante.objects.filter(
+        usuario=usuario, conversacion__activa=True, conversacion__tipo=Conversacion.Tipo.DIRECTA,
+    ).filter(Exists(nuevos)).count()
+    return directas + int(nuevos_del_grupo(usuario).exists())
+
+
+def mensajes_visibles_grupo(mensajes, usuario):
+    visibles = mensajes.filter(oculto=False).exclude(
+        Q(aviso__estado=Aviso.Estado.OCULTO) | Q(post__estado=Post.Estado.OCULTO)
+        | Q(respuesta__estado=Post.Estado.OCULTO) | Q(respuesta__post__estado=Post.Estado.OCULTO),
+    )
+    if getattr(usuario, "is_authenticated", False):
+        bloqueados = Bloqueo.objects.filter(bloqueador=usuario).values("bloqueado_id")
+        identificados = Q(post__isnull=True) | Q(post__anonimo=False)
+        visibles = visibles.exclude(identificados & Q(autor_id__in=bloqueados))
+    return visibles
+
+
+def nuevos_del_grupo(usuario, *, conversacion=None, solo_respuestas=False, desde=None):
+    grupos = Conversacion.objects.filter(tipo=Conversacion.Tipo.GRUPO, activa=True).order_by("pk")
+    grupo_id = conversacion.pk if conversacion else grupos.values("pk")[:1]
+    participacion = Participante.objects.filter(
+        conversacion_id=OuterRef("conversacion_id"), usuario=usuario, expulsado=False,
+    )
+    mensajes = Mensaje.objects.filter(conversacion_id=grupo_id).exclude(autor=usuario)
+    if desde is not None:
+        mensajes = mensajes.filter(creado__gt=desde)
+    if solo_respuestas:
+        mensajes = mensajes.filter(responde_a__autor=usuario)
+    nuevos = participacion.filter(Q(ultimo_leido__lt=OuterRef("creado")) | (
+        Q(ultimo_leido__isnull=True) & Q(creado__lt=OuterRef("creado"))
+    )).filter(Q(silenciado=False) | Q(usuario_id=OuterRef("responde_a__autor_id")))
+    visibles = mensajes_visibles_grupo(mensajes, usuario)
+    return visibles.filter(Exists(nuevos))
 
 
 def _sistema(conv, texto, propuesta=None, autor=None):
@@ -157,7 +196,8 @@ def hubo_trato(usuario, otro) -> bool:
     """¿Cerraron al menos un trato (propuesta aceptada) entre estos dos usuarios?"""
     if not usuario or not otro or usuario.pk == otro.pk:
         return False
-    return (Propuesta.objects.filter(estado=Propuesta.Estado.ACEPTADA, conversacion__participantes__usuario=usuario)
+    return (Propuesta.objects.filter(estado=Propuesta.Estado.ACEPTADA, conversacion__participantes__usuario=usuario,
+                                    conversacion__tipo=Conversacion.Tipo.DIRECTA)
             .filter(conversacion__participantes__usuario=otro).exists())
 
 

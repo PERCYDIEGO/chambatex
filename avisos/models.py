@@ -194,6 +194,7 @@ class Aviso(models.Model):
     vence = models.DateTimeField()
     # Multi-aviso lote (Percy 04-12-2026): agrupa avisos creados en el mismo lote
     lote_id = models.UUIDField("ID de lote", null=True, blank=True, db_index=True)
+    desde_grupo = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         verbose_name = "aviso"

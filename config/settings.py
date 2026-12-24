@@ -62,6 +62,10 @@ ADMIN_RUTA = os.environ.get("ADMIN_RUTA", "admin").strip("/")  # en producción,
 # Clave propia para las huellas de celular: así cambiar SECRET_KEY no invalida los reclamos de fichas
 HUELLA_KEY = os.environ.get("HUELLA_KEY") or SECRET_KEY
 SMS_TOPE_DIARIO = int(os.environ.get("SMS_TOPE_DIARIO", "500"))  # freno contra fraude de SMS
+MODERADOR_IA = env_bool("MODERADOR_IA", False)
+MODERADOR_IA_TOPE = int(os.environ.get("MODERADOR_IA_TOPE", "1000"))
+MODERADOR_IA_MODELO = os.environ.get("MODERADOR_IA_MODELO", "gemini-flash-lite-latest")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY", "")
 # Avisos al celular (Web Push, Percy 03-12-2026). La clave pública no es secreta; la privada solo vive en la PC
 # (.env.nube), que es desde donde salen los avisos. Sin clave pública la web no ofrece activar avisos.

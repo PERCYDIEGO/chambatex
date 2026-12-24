@@ -93,7 +93,9 @@ class Command(BaseCommand):
         self.stdout.write(f"Enviados {ok} de {len(subs)}")
 
     def _enviar(self, simular=False, forzar_hora=False, **kw):
+        from chat.servicios import nuevos_del_grupo
         from cuentas.models import Usuario
+        from django.urls import reverse
         from sitio import novedades
         from sitio.models import Novedad, SuscripcionPush
         ahora = timezone.localtime()
@@ -138,15 +140,22 @@ class Command(BaseCommand):
             marca = max([m for m in (fila.vistas_en if fila else None, fila.avisado_en if fila else None) if m], default=None)
             momento = timezone.now()  # antes de contar: lo que llegue después sale en el próximo aviso
             secs = novedades.secciones(u, novedades.desde_para(u, marca))
-            n = sum(x["n"] for x in secs)
+            respuestas_grupo = nuevos_del_grupo(
+                u, solo_respuestas=True, desde=fila.avisado_en if fila else None,
+            ).filter(creado__lte=momento).count()
+            n = sum(x["n"] for x in secs) + respuestas_grupo
             if not n:
                 continue
             solo_confianza = all(x.get("clave") == "confianza" for x in secs if x["n"])
             avisados.append({"usuario": u.pk, "n": n})
             if simular:
                 continue
-            datos = novedades.texto_aviso(u, n, secs)
-            if solo_confianza:  # Percy 07-12-2026: recordatorio semanal de completar la ficha o verificarse
+            if respuestas_grupo:
+                datos = {"title": "Te respondieron en ChambaTex", "body": "Lee las respuestas en el grupo.",
+                         "url": reverse("chat:grupo")}
+            else:
+                datos = novedades.texto_aviso(u, n, secs)
+            if solo_confianza and not respuestas_grupo:  # Percy 07-12-2026: recordatorio semanal de completar la ficha o verificarse
                 conf = next(x for x in secs if x.get("clave") == "confianza")
                 datos = {"title": datos["title"], "url": conf["url_todos"],
                          "body": (f"A tu ficha le faltan {conf['n']} dato{'s' if conf['n'] != 1 else ''}: "
@@ -155,6 +164,7 @@ class Command(BaseCommand):
                                  else conf["items"][0]["titulo"] + ": los talleres responden primero a quien está verificado."}
             if sum(mandar(s, datos) for s in SuscripcionPush.objects.filter(usuario=u)):
                 enviados += 1
-                extra = {"ficha_recordada": momento} if any(x.get("clave") == "confianza" and x["n"] for x in secs) else {}
+                extra = {"ficha_recordada": momento} if not respuestas_grupo and any(
+                    x.get("clave") == "confianza" and x["n"] for x in secs) else {}
                 Novedad.objects.update_or_create(usuario=u, defaults={"avisado_en": momento, **extra})
         self.stdout.write(json.dumps({"enviados": enviados, "whatsapp": por_whatsapp, "con_novedades": len(avisados), "simulado": simular}))

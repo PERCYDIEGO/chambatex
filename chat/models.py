@@ -18,6 +18,12 @@ class Conversacion(models.Model):
     activa = models.BooleanField(default=True)
     creado = models.DateTimeField(default=timezone.now)
     actualizado = models.DateTimeField(auto_now=True)
+    publico = models.BooleanField(default=False, db_default=False)
+    preguntas = models.TextField(blank=True, db_default="")
+    pregunta_fecha = models.DateField(null=True, blank=True, db_default=None)
+    pregunta_n = models.PositiveIntegerField(default=0, db_default=0)
+    ia_mes = models.CharField(max_length=7, blank=True, db_default="")
+    ia_usos = models.PositiveIntegerField(default=0, db_default=0)
 
     class Meta:
         ordering = ["-actualizado", "-id"]
@@ -46,6 +52,10 @@ class Participante(models.Model):
     silenciado = models.BooleanField(default=False)
     comparte_whatsapp = models.BooleanField(default=False, db_default=False,
                                             help_text="Aceptó mostrar su WhatsApp en esta conversación (se abre solo si los dos aceptan)")
+    faltas = models.PositiveSmallIntegerField(default=0, db_default=0)
+    falta_en = models.DateTimeField(null=True, blank=True, db_default=None)
+    silenciado_hasta = models.DateTimeField(null=True, blank=True, db_default=None)
+    expulsado = models.BooleanField(default=False, db_default=False)
     creado = models.DateTimeField(default=timezone.now)
 
     class Meta:
@@ -98,11 +108,17 @@ class Mensaje(models.Model):
         TEXTO = "texto", "Mensaje"
         PROPUESTA = "propuesta", "Propuesta"
         SISTEMA = "sistema", "Aviso del chat"
+        AVISO = "aviso", "Aviso"
+        PREGUNTA = "pregunta", "Pregunta"
 
     conversacion = models.ForeignKey(Conversacion, on_delete=models.CASCADE, related_name="mensajes")
     autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="chat_mensajes")
     tipo = models.CharField(max_length=10, choices=Tipo.choices, default=Tipo.TEXTO, db_default="texto")
     propuesta = models.ForeignKey(Propuesta, null=True, blank=True, on_delete=models.SET_NULL, related_name="mensajes")
+    aviso = models.ForeignKey("avisos.Aviso", null=True, blank=True, db_default=None, on_delete=models.CASCADE, related_name="mensajes_grupo")
+    post = models.ForeignKey("comunidad.Post", null=True, blank=True, db_default=None, on_delete=models.CASCADE, related_name="mensajes_grupo")
+    respuesta = models.OneToOneField("comunidad.Respuesta", null=True, blank=True, db_default=None, on_delete=models.CASCADE, related_name="mensaje_grupo")
+    responde_a = models.ForeignKey("self", null=True, blank=True, db_default=None, on_delete=models.SET_NULL, related_name="contestaciones")
     texto = models.TextField(max_length=4000, blank=True)
     adjunto = models.FileField(upload_to="chat/%Y/%m/", blank=True, storage=almacen_privado)  # privado: solo lo abren los participantes
     adjunto_nombre = models.CharField(max_length=180, blank=True)

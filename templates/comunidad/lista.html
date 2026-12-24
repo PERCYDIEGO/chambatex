@@ -1,8 +1,10 @@
-{% extends "base.html" %}{% load chambatex %}
+{% extends "base.html" %}{% load chambatex chat_extras %}
 {% block titulo %}Comunidad textil: preguntas y precios de confección{% endblock %}
 {% block contenido %}
 {% include "guia/_subnav.html" %}
 <div class="page-head den-cab den-cab-sola"><h1>Preguntas</h1><p>Pregunta, recomienda y pide ayuda para cotizar. Lo que responden talleres y maquinistas sirve de precio de referencia para todos.</p></div>
+{% grupo_disponible user as puede_entrar_grupo %}
+{% if puede_entrar_grupo %}<p><a class="btn" href="{% url 'chat:grupo' %}">Conversar en Gamarra al toque</a></p>{% endif %}
 <div class="layout-2">
   <div>
     <nav class="pills" aria-label="Tipo de publicación">

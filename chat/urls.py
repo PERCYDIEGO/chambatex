@@ -1,9 +1,15 @@
 from django.urls import path
-from . import views, realtime
+from . import grupo, views
 
 app_name = "chat"
 urlpatterns = [
     path("", views.bandeja, name="bandeja"),
+    path("grupo/", grupo.sala, name="grupo"),
+    path("grupo/enviar/", grupo.enviar, name="grupo_enviar"),
+    path("grupo/campana/", grupo.campana, name="grupo_campana"),
+    path("grupo/borrar/<int:mensaje_id>/", grupo.borrar, name="grupo_borrar"),
+    path("grupo/reportar/<int:mensaje_id>/", grupo.reportar, name="grupo_reportar"),
+    path("grupo/invitacion/<str:token>/", grupo.invitacion, name="grupo_invitacion"),
     path("<int:pk>/", views.detalle, name="detalle"),
     path("<int:pk>/enviar/", views.enviar, name="enviar"),
     path("<int:pk>/proponer/", views.proponer, name="proponer"),
@@ -16,6 +22,6 @@ urlpatterns = [
     path("reportar/<int:mensaje_id>/", views.reportar, name="reportar"),
     path("bloquear/<int:usuario_id>/", views.bloquear, name="bloquear"),
     path("adjunto/<int:mensaje_id>/", views.adjunto, name="adjunto"),
-    path("realtime/token/", realtime.realtime_token, name="realtime_token"),
+    path("realtime/token/", views.realtime_token, name="realtime_token"),
 ]
 

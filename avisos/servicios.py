@@ -1,6 +1,7 @@
 """Reglas de planes, cupos y pagos (probadas en tests/test_avisos.py)."""
 from dataclasses import dataclass
 from datetime import date, timedelta
+import logging
 
 from django.db import transaction
 from django.db.models import F, Q
@@ -10,6 +11,18 @@ from sitio.limites import sin_limite
 from sitio.models import Beneficio
 
 from .models import Aviso, Pago, Plan, Suscripcion
+
+
+log = logging.getLogger(__name__)
+
+
+def _anunciar_en_grupo(aviso):
+    try:
+        with transaction.atomic():
+            from chat.grupo import anunciar
+            anunciar(aviso)
+    except Exception:
+        log.exception("No se pudo anunciar el aviso %s en el grupo", aviso.pk)
 
 
 @dataclass
@@ -78,8 +91,10 @@ def publicar(usuario, **datos) -> Aviso:
     if c.suscripcion is None:
         beneficio = Beneficio.consumir(usuario, Beneficio.Tipo.AVISOS)
     ahora = timezone.now()
-    return Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion, beneficio=beneficio, creado=ahora,
-                                vence=ahora + timedelta(days=c.dias_aviso), **datos)
+    aviso = Aviso.objects.create(autor=usuario, suscripcion=c.suscripcion, beneficio=beneficio, creado=ahora,
+                                 vence=ahora + timedelta(days=c.dias_aviso), **datos)
+    _anunciar_en_grupo(aviso)
+    return aviso
 
 
 @transaction.atomic
@@ -333,6 +348,11 @@ def publicar_en_espera(usuario) -> int:
             Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ESPERA).update(estado=Aviso.Estado.PAUSADO)
             continue
         dias = max(1, (aviso.vence - aviso.creado).days) if aviso.vence and aviso.creado else 15
-        n += Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ESPERA).update(
-            estado=Aviso.Estado.ACTIVO, creado=ahora, vence=ahora + timedelta(days=dias))
+        vence = ahora + timedelta(days=dias)
+        publicado = Aviso.objects.filter(pk=aviso.pk, estado=Aviso.Estado.ESPERA).update(
+            estado=Aviso.Estado.ACTIVO, creado=ahora, vence=vence)
+        if publicado:
+            n += 1
+            aviso.estado, aviso.creado, aviso.vence = Aviso.Estado.ACTIVO, ahora, vence
+            _anunciar_en_grupo(aviso)
     return n

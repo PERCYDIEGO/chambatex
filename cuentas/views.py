@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -467,6 +468,7 @@ def salir(request):
 
 
 @login_required
+@transaction.atomic
 def eliminar(request):
     """Derecho de cancelación (Ley 29733): borra la cuenta, sus reseñas, avisos y publicaciones.
     Las fichas que eran suyas quedan sin dueño y ocultas."""
@@ -476,6 +478,9 @@ def eliminar(request):
                           direccion="", mostrar_direccion=False)
         if u.celular_verificado:  # también los avisos de cursos que pidió sin entrar; sin verificar, el número puede ser ajeno
             InteresCurso.objects.filter(celular=u.celular).delete()
+        from chat.models import Conversacion
+
+        u.chat_mensajes.filter(conversacion__tipo=Conversacion.Tipo.GRUPO).update(texto="", oculto=True)
         logout(request)
         u.delete()
         messages.info(request, "Tu cuenta y tus datos fueron eliminados.")

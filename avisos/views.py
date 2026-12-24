@@ -157,6 +157,9 @@ class AvisoForm(forms.ModelForm):
     def clean_detalle(self):
         return self._sin_celular("detalle", self.cleaned_data["detalle"])
 
+    def clean_pago(self):
+        return self._sin_celular("pago", self.cleaned_data["pago"])
+
     def _sin_celular(self, campo, valor):
         if RE_CELULAR.search(valor) or RE_CELULAR_CORTO.search(valor):
             raise forms.ValidationError("Quita el celular del texto; usa «Responder» para que te escriban.", code="celular")
@@ -392,6 +395,8 @@ def _llenar_desde_armado(form, codigo, cantidad):
 @login_required
 def nuevo(request):
     """Publicar aviso(s). Si viene 'lote' en POST, crea múltiples avisos (una prenda = un aviso)."""
+    from chat.grupo import BORRADOR, borrador_vigente
+
     if not celular_verificado(request.user):
         return pedir_verificacion(request, "Confirma tu celular para publicar avisos.")
     cupo = servicios.cupo(request.user)
@@ -401,22 +406,33 @@ def nuevo(request):
     perfil = request.user.perfiles.first() if request.user.tiene_ficha_propia else None
     form = AvisoForm(request.POST or None, request.FILES or None, rol=request.user.rol, perfil=perfil, usuario=request.user)
     pedido = request.GET.get("tipo", "")  # 25-11-2026: «Tengo un taller y busco personal» llega con ?tipo=personal
-    if request.method == "GET" and pedido in {v for v, _ in form.fields["tipo"].choices}:
+    tipos = {v for v, _ in form.fields["tipo"].choices}
+    if request.method == "GET" and pedido in tipos:
         form.fields["tipo"].initial = pedido
     if request.method == "GET" and request.GET.get("categoria") in Aviso.Categoria.values:  # «Vender mi máquina»
         form.fields["categoria"].initial = request.GET["categoria"]
     if request.method == "GET" and request.GET.get("armado"):  # Claude 09-12-2026: viene del estimador de /armado/
         _llenar_desde_armado(form, request.GET.get("armado"), request.GET.get("cantidad"))
 
+    borrador = borrador_vigente(request.session)
+    desde_grupo = request.GET.get("grupo") == "1" or bool(borrador)
+    if request.method == "GET" and request.GET.get("grupo") == "1" and borrador:
+        texto = borrador["texto"]
+        form.fields["titulo"].initial = texto.splitlines()[0][:90] if texto else ""
+        form.fields["detalle"].initial = texto
+        if pedido not in tipos and borrador["tipo"] in tipos:
+            form.fields["tipo"].initial = borrador["tipo"]
     if request.method == "POST":
         if request.POST.getlist("prendas") and form.is_valid():  # flujo multi-aviso: solo si marcó prendas
-            return _nuevo_lote(request, cupo, perfil, form)
+            return _nuevo_lote(request, cupo, perfil, form, desde_grupo=desde_grupo)
         elif form.is_valid():
             if excede_usuario(request.user, "aviso", 20, 3600):
                 form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
             else:
                 try:
-                    aviso = servicios.publicar(request.user, perfil=perfil, **form.cleaned_data)
+                    aviso = servicios.publicar(request.user, perfil=perfil, desde_grupo=desde_grupo, **form.cleaned_data)
+                    if borrador:
+                        request.session.pop(BORRADOR, None)
                     muestras.guardar(aviso, form)
                 except PermissionError as e:
                     messages.warning(request, str(e))
@@ -432,8 +448,10 @@ def nuevo(request):
                                                  "prendas": prendas, "avisos_restantes": avisos_restantes})
 
 
-def _nuevo_lote(request, cupo, perfil, form):
+def _nuevo_lote(request, cupo, perfil, form, desde_grupo=False):
     """Crea múltiples avisos a partir de un lote (una prenda = un aviso)."""
+    from chat.grupo import BORRADOR
+
     if excede_usuario(request.user, "aviso", 20, 3600):
         form.add_error(None, "Publicaste muchos avisos seguidos. Espera un momento.")
         from directorio.maquinas import MARCAS
@@ -475,8 +493,10 @@ def _nuevo_lote(request, cupo, perfil, form):
         datos["prenda_id"] = prenda_id  # se usa en clean() si el form lo espera
         datos["lote_id"] = lote_id
         try:
-            aviso = servicios.publicar(request.user, perfil=perfil, **datos)
+            aviso = servicios.publicar(request.user, perfil=perfil, desde_grupo=desde_grupo, **datos)
             avisos_creados.append(aviso)
+            if desde_grupo:
+                request.session.pop(BORRADOR, None)
         except PermissionError as e:
             messages.warning(request, str(e))
             return redirect("avisos:planes")

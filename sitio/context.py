@@ -73,7 +73,6 @@ def sitio(request):
     from resenas.servicios import pendientes_de
 
     url_name = getattr(request.resolver_match, "url_name", "")
-    pendientes = 0 if url_name in {"tratos", "escribir"} else pendientes_de(getattr(request, "user", None))
     u = getattr(request, "user", None)
 
     def _en_espera():  # Claude 27-11-2026: aviso guardado en el alta que espera la confirmación del celular
@@ -112,7 +111,7 @@ def sitio(request):
             "indexable": es_indexable(request),
             "chat_sin_leer": SimpleLazyObject(lambda: sin_leer_total(getattr(request, "user", None))),
             "novedades_n": SimpleLazyObject(lambda: _novedades(u)),
-            "resenas_pendientes": SimpleLazyObject(lambda: pendientes),
+            "resenas_pendientes": SimpleLazyObject(lambda: 0 if url_name in {"tratos", "escribir"} else pendientes_de(u)),
             "aviso_en_espera": SimpleLazyObject(_en_espera),
             "falta_ubicacion": SimpleLazyObject(_falta_ubicacion),
             "datos_actualizado": SimpleLazyObject(lambda: leads_actualizados() or {}),

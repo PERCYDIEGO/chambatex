@@ -73,6 +73,19 @@ class PedidosVistosTests(TestCase):
         self.assertTrue(PedidoVisto.objects.get(pk=p.pk).oculto)
         self.assertEqual(PedidoVisto.objects.count(), 2)
 
+    def test_origen_solo_lo_ve_el_equipo_y_el_celular_abre_whatsapp(self):
+        ahora = timezone.now()
+        self._importar([{"clave": "wa1", "prendas": ["polos"], "fecha": (ahora - timedelta(hours=2)).isoformat(),
+                         "tel": "987654321", "origen": "Whatsapp · CONO SUR TALLERES"}])
+        p = PedidoVisto.objects.get()
+        self.assertEqual(p.origen, "Whatsapp · CONO SUR TALLERES")
+        for dato in ("CONO SUR TALLERES", "987654321", "wa.me/51"):
+            self.assertNotContains(self.client.get(f"/avisos/pedido/{p.pk}/"), dato)
+        self.client.force_login(Usuario.objects.create_user("955000198", "Eq", rol="cliente", celular_verificado=True, is_staff=True))
+        r = self.client.get(f"/avisos/pedido/{p.pk}/")
+        self.assertContains(r, "CONO SUR TALLERES")
+        self.assertContains(r, "https://wa.me/51987654321")
+
     def test_visitante_ve_pedidos_sin_numero_y_le_pide_cuenta(self):
         p = self._pedido(cantidad=1200)
         r = self.client.get("/avisos/?tipo=taller")

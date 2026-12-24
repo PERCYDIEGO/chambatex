@@ -322,6 +322,8 @@ class PedidoVisto(models.Model):
     whatsapp = models.CharField(max_length=9, blank=True, default="", db_default="", help_text="Nunca se muestra")
     facebook = models.CharField("perfil de Facebook", max_length=120, blank=True, default="", db_default="",
                                 help_text="Nunca se muestra: se abre su Messenger vía /contactar/ (02-12-2026)")
+    origen = models.CharField("de dónde salió", max_length=120, blank=True, default="", db_default="",
+                              help_text="Red y grupo, ej. «WhatsApp · CONO SUR…». Solo lo ve el equipo")
     foto = models.CharField(max_length=200, blank=True, default="", db_default="",
                             help_text="Ruta en el Storage (anuncios/…webp), ya pasada por OCR; nunca la cruda")
     invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)

@@ -66,7 +66,7 @@
       {{ form.latitud }}{{ form.longitud }}
       <span class="field-label" id="gps-titulo"><i class="ph ph-crosshair" aria-hidden="true"></i> Tu ubicación <span class="muted small">(opcional)</span></span>
       <button type="button" class="btn" data-gps-boton aria-describedby="gps-estado"><i class="ph ph-map-pin" aria-hidden="true"></i><span data-gps-texto>{% if perfil.tiene_gps %}Volver a tomar mi ubicación{% else %}Usar mi ubicación actual{% endif %}</span></button>
-      <span class="hint" id="gps-estado" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación guardada. Tu ubicación en el mapa nunca se muestra al público.{% else %}Toca el botón y acepta el permiso del celular. Nos ayuda a ubicarte en tu zona; tu ubicación en el mapa nunca se muestra al público.{% endif %}</span>
+      <span class="hint" id="gps-estado" data-gps-estado role="status" aria-live="polite">{% if perfil.tiene_gps %}<i class="ph-fill ph-check-circle" aria-hidden="true"></i> Ubicación guardada. Tu ubicación en el mapa nunca se muestra al público.{% else %}Toca el botón y acepta el permiso del celular. {% if perfil.tipo == 'tienda' %}Nos ayuda a ubicarte en tu zona{% else %}Así «Para ti» te muestra primero lo de tu zona{% endif %}; tu ubicación en el mapa nunca se muestra al público.{% endif %}</span>
     </div>
     {% endif %}
     {% if maquinas %}

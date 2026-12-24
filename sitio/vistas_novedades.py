@@ -96,7 +96,7 @@ def lo_mio(usuario, perfil):
     """La pregunta que filtra «Para ti»: oficios (maquinista), prendas (taller, proveedor) o qué busca (cliente, marca).
     Se guarda en su ficha si es de su mismo tipo; si no, en Novedad.gustos. Tienda y particular: casi no hay compradores
     publicados (3 el 14-12-2026), no hay qué filtrar."""
-    from directorio.models import Especialidad, Prenda, Servicio, Zona
+    from directorio.models import Especialidad, Prenda, Servicio
     if usuario.rol not in ("maquinista", "taller", "proveedor", "cliente", "marca"):
         return None
     g = novedades.gustos_de(usuario, perfil)
@@ -120,10 +120,7 @@ def lo_mio(usuario, perfil):
         d |= {"pregunta": "¿Para qué prendas trabajas?", "ayuda": "Marca las prendas a las que les das servicio."}
     servicios = [x.nombre for x in g.servicios] if usuario.rol == "proveedor" else []
     d["vacio"] = not servicios and not any(o["si"] for o in d["opciones"] + d.get("prendas", []))
-    if not propia or not perfil.zona_id:  # la zona de la ficha se cambia en la ficha
-        d["zonas"] = [{"pk": z.pk, "nombre": z.nombre, "si": bool(g.zona and z.pk == g.zona.pk)} for z in Zona.objects.filter(activo=True)]
-    d["elegidas"] = (servicios + [o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
-                     + ([g.zona.nombre] if g.zona and "zonas" in d else []))
+    d["elegidas"] = servicios + [o["nombre"] for o in d["opciones"] + d.get("prendas", []) if o["si"]]
     modelo = {"maquinista": "Especialidad", "taller": "Prenda", "proveedor": "Prenda"}.get(usuario.rol, "Servicio")
     d["grupos"] = agrupar(modelo, d["opciones"], "op")
     d["que"] = {"Especialidad": "oficios", "Prenda": "prendas", "Servicio": "servicios"}[modelo]
@@ -133,7 +130,7 @@ def lo_mio(usuario, perfil):
     def resumen(ops):
         n = [o["nombre"] for o in ops if o["si"]]
         return "" if not n else n[0] + (f" y {len(n) - 1} más" if len(n) > 1 else "")
-    d |= {"valor_op": resumen(d["opciones"]), "valor_prenda": resumen(d.get("prendas", [])), "valor_zona": resumen(d.get("zonas", []))}
+    d |= {"valor_op": resumen(d["opciones"]), "valor_prenda": resumen(d.get("prendas", []))}
     return d
 
 
@@ -153,7 +150,6 @@ def guardar_lo_mio(request):
         validos = {str(o["pk"]): o["pk"] for o in lista}
         return [validos[v] for v in dict.fromkeys(request.POST.getlist(campo)) if v in validos]
     elegidos, prendas = elegidos_de("op", datos["opciones"]), elegidos_de("prenda", datos.get("prendas", []))
-    zona = next(iter(elegidos_de("zona", datos.get("zonas", []))), None)
     if not elegidos and not prendas:
         return redirect(f"{reverse('para_ti')}?lo_mio=vacio#lo-mio")
     if datos.get("elige_principal"):
@@ -163,7 +159,7 @@ def guardar_lo_mio(request):
     gustos = None
     if not datos["propia"]:
         es_prenda = request.user.rol in ("taller", "proveedor")
-        gustos = {"rol": request.user.rol, "op": [] if es_prenda else elegidos, "prenda": elegidos if es_prenda else prendas, "zona": zona}
+        gustos = {"rol": request.user.rol, "op": [] if es_prenda else elegidos, "prenda": elegidos if es_prenda else prendas}
     else:
         if request.user.rol == "maquinista":
             if perfil.especialidad_id != elegidos[0]:
@@ -172,9 +168,6 @@ def guardar_lo_mio(request):
             perfil.otros_oficios.set(elegidos[1:])
         else:
             perfil.prendas.set(Prenda.objects.filter(pk__in=elegidos))
-        if zona and not perfil.zona_id:
-            perfil.zona_id = zona
-            perfil.save(update_fields=["zona"])
     # que vea desde ya lo suyo de la semana, no solo lo que llegue después
     Novedad.objects.update_or_create(usuario=request.user, defaults={
         "vistas_en": timezone.now() - timedelta(days=novedades.DIAS_MAX), **({"gustos": gustos} if gustos else {})})

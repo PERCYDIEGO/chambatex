@@ -637,8 +637,8 @@
     cuenta: [
       // Claude 27-11-2026 (Percy: «primero crear una cuenta»): 2 pasos en el orden real. El tipo se elige una sola
       // vez, en Bienvenida, justo después de crear la cuenta (antes había un paso «Elige qué haces» sin nada que marcar).
-      { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Toca «Entrar». Ahí creas tu cuenta gratis: solo tu celular y una contraseña.", sel: '[data-tour="entrar"]' },
-      { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
+      { para: "Crear mi cuenta", titulo: "Crea tu cuenta", texto: "Toca «Crear», arriba. Tu cuenta es gratis: solo tu celular y una contraseña.", sel: '[data-tour="crear-cuenta"]', alt: '[data-tour="entrar"]' },
+      { para: "Crear mi cuenta", titulo: "Son 3 pasos cortos", texto: "1) Tu cuenta. 2) Qué haces y tu nombre. 3) Lo básico: tu zona, tu oficio o tu pedido. Todo gratis.", sel: '[data-tour="crear-cuenta"]', alt: '[data-tour="entrar"]', cta: "Crear cuenta gratis", ir: "/cuenta/crear-cuenta/?next=/cuenta/bienvenida/" }
     ],
     buscar: [
       { para: "Buscar información", titulo: "Escribe lo que necesitas", texto: "Polos, bordado, Gamarra… Escribe una palabra y toca Buscar. Verás fichas reales con foto, zona y WhatsApp.", sel: '[data-tour="buscar"]' },

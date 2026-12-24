@@ -72,19 +72,19 @@ def ficha_propia(usuario, perfil):
 
 
 def gustos_de(usuario, perfil=None):
-    from directorio.models import Especialidad, Prenda, Servicio, Zona
+    from directorio.models import Especialidad, Prenda, Servicio
 
     from . import recomendar
     from .models import Novedad
     perfil = perfil or perfil_de(usuario)
-    zona = perfil.zona if perfil else None
+    # Percy 24-12-2026: la zona solo cuenta si guardó su ubicación por GPS.
+    zona = perfil.zona if perfil and perfil.tiene_gps else None
     if ficha_propia(usuario, perfil):
         return Gustos(perfil.prendas.all(), perfil.servicios.all(), perfil.oficios, recomendar.oficios_de_perfil(perfil), zona)
     g = Novedad.objects.filter(usuario=usuario).values_list("gustos", flat=True).first() or {}
     if g.get("rol") != usuario.rol:
         # taller con ficha de otro tipo: al menos las prendas que puso ahí
         return Gustos(perfil.prendas.all() if perfil and usuario.rol in ("taller", "proveedor") else (), zona=zona)
-    zona = Zona.objects.filter(pk=g["zona"]).first() if g.get("zona") else None  # sin zona = eligió «Toda Lima»
     op, prendas = g.get("op") or [], Prenda.objects.filter(pk__in=g.get("prenda") or [])
     if usuario.rol == "maquinista":
         mios = {e.pk: e for e in Especialidad.objects.filter(pk__in=op)}

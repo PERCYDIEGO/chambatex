@@ -96,13 +96,16 @@ def sitio(request):
         sin_dir = not (p.direccion or "").strip()
         sin_gps = not p.tiene_gps
         lugar = "tu vivienda" if p.tipo == "maquinista" else "tu local"
-        # Solo se promete lo que ya existe: guardar el dato. La cercanía se anuncia cuando salga.
+        # Con GPS guardado, «Para ti» prioriza la zona en los roles que ordenan por cercanía.
         if sin_dir and sin_gps:
-            msg = "Completa la dirección de " + lugar + " y activa tu ubicación (opcional)."
+            msg = "Completa la dirección de " + lugar + " y activa tu ubicación (opcional)"
+            msg += "." if p.tipo == "tienda" else " para ver primero lo de tu zona."
         elif sin_dir:
             msg = "Falta la dirección de " + lugar + ". La usamos para verificar tu ficha."
-        else:
+        elif p.tipo == "tienda":
             msg = "Activa tu ubicación (opcional): es 1 toque y nos ayuda a ubicarte en tu zona."
+        else:
+            msg = "Activa tu ubicación (opcional): es 1 toque y en «Para ti» verás primero lo de tu zona."
         confianza = "Tu ubicación en el mapa nunca se muestra al público."
         return {"msg": msg, "sin_dir": sin_dir, "sin_gps": sin_gps, "confianza": confianza}
     return {"sitio": Configuracion.actual(),

@@ -98,6 +98,18 @@ class OnboardingBienvenidaTests(TestCase):
         self.assertContains(r, "Tu ficha: <b>")
         self.assertContains(r, "Cambiar tipo de ficha")
 
+    def test_el_primer_paso_de_cuenta_apunta_a_crear_en_la_portada(self):
+        js = (Path(settings.BASE_DIR) / "static/js/chambatex.js").read_text(encoding="utf-8")
+        self.assertRegex(js, r"""cuenta: \[\s*(?://[^\n]*\n\s*)*\{[^}]*sel: '\[data-tour="crear-cuenta"\]'""")
+        self.assertContains(self.client.get("/"), 'data-tour="crear-cuenta"')
+
+    def test_la_tarjeta_de_instalacion_no_usa_alerta_ni_clase_huerfana(self):
+        r = self.client.get("/")
+        self.assertContains(r, 'id="card-instalar"')
+        tarjeta = r.content.decode().split('id="card-instalar"', 1)[1].split("</script>", 1)[0]
+        self.assertNotIn("alert(", tarjeta)
+        self.assertNotContains(r, "aviso-prueba-x")
+
     def test_guia_no_pide_el_tipo_antes_de_la_cuenta(self):
         r = self.client.get("/")
         self.assertNotContains(r, "data-tour-roles")

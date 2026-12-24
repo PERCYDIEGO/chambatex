@@ -13,7 +13,7 @@ from avisos.models import Aviso, Pago, PedidoVisto, Plan, Suscripcion
 from cuentas.models import Usuario
 from directorio.models import Especialidad, Perfil, Prenda, Zona
 from sitio import novedades, recomendar
-from sitio.models import Configuracion
+from sitio.models import Configuracion, Novedad
 
 
 def _cat(modelo, slug, nombre):
@@ -90,12 +90,25 @@ class FiltroTests(Base):
         self.assertEqual(self.titulos(), ["Taller busca personal"])
 
     def test_primero_su_zona_luego_cerca_luego_lejos(self):
+        Perfil.objects.filter(pk=self.perfil.pk).update(latitud=-11.94, longitud=-77.06)
         self.aviso("Remalladora lejos", self.ves, 1)
         self.aviso("Remalladora cerca", self.olivos, 3)
         self.aviso("Remalladora en su zona", self.comas, 5)
         self.assertEqual(self.titulos(), ["Remalladora en su zona", "Remalladora cerca", "Remalladora lejos"])
         self.client.force_login(self.m)
         self.assertContains(self.client.get("/para-ti/"), 'Comas</span> <b class="rec-cerca">Tu zona</b>')
+
+    def test_sin_gps_ordena_por_fecha_y_muestra_avisos_lejanos(self):
+        self.aviso("Remalladora lejos", self.ves, 1)
+        en_su_zona = [f"Remalladora en Comas {n}" for n in range(7)]
+        for horas, titulo in enumerate(en_su_zona, start=2):
+            self.aviso(titulo, self.comas, horas)
+        self.assertEqual(self.titulos(), ["Remalladora lejos", *en_su_zona])
+        self.client.force_login(self.m)
+        r = self.client.get("/para-ti/")
+        self.assertContains(r, "Remalladora lejos")
+        self.assertNotContains(r, "Tu zona")
+        self.assertNotContains(r, "Cerca de ti")
 
     def test_los_generales_se_ven_al_final_y_no_cuentan(self):
         self.aviso("Se necesita maquinistas con experiencia", self.comas, 1)
@@ -226,13 +239,20 @@ class SinMostrarTodoTests(Base):
         self.assertContains(r, "Quién ofrece bordado")
         self.assertContains(r, "Cambiar lo que busco")
         self.assertEqual(self.items(u), ["Servicio de bordado"])
-        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
+        self.assertIsNone(novedades.gustos_de(u).zona)
+        self.assertNotIn("zona", Novedad.objects.get(usuario=u).gustos)
+        self.assertNotContains(r, "¿En qué zona?")
         self.assertContains(r, "/proveedores/?servicio=bordado")
-        self.servicio("Servicio de bordado", self.comas)  # mismo título en otra zona: es otro taller, y el suyo va primero
+        self.servicio("Servicio de bordado", self.comas)  # mismo título en otra zona: es otro taller
         s = novedades.secciones(u, timezone.now() - timedelta(days=1))[0]["items"]
-        self.assertEqual([i["cerca"] for i in s], [2, 0])
+        self.assertEqual([i["cerca"] for i in s], [0, 0])
         Usuario.objects.filter(pk=u.pk).update(rol="cliente")  # cambió de rol: se vuelve a preguntar
-        self.assertEqual(novedades.gustos_de(Usuario.objects.get(pk=u.pk)).servicios, [])
+        u.refresh_from_db()
+        self.assertEqual(novedades.gustos_de(u).servicios, [])
+        r = self.client.post("/para-ti/lo-mio/", {"op": [bordado.pk], "zona": self.comas.pk}, follow=True)
+        self.assertIsNone(novedades.gustos_de(u).zona)
+        self.assertNotIn("zona", Novedad.objects.get(usuario=u).gustos)
+        self.assertNotContains(r, "¿En qué zona?")
 
     def test_cliente_que_solo_marca_prendas_ve_talleres_de_esas_prendas(self):
         polos = _cat(Prenda, "polos", "Polos")
@@ -249,7 +269,7 @@ class SinMostrarTodoTests(Base):
         polos = _cat(Prenda, "polos", "Polos")
         u = self.cliente("taller")
         ficha = Perfil.objects.create(tipo="tienda", nombre="T", dueno=u, zona=self.comas)
-        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
+        self.assertIsNone(novedades.gustos_de(u).zona)
         for i, pr in enumerate(("polos", "casacas", "shorts", "jeans", "blusas")):
             PedidoVisto.objects.create(prendas=pr, whatsapp="987654321", publicado=timezone.now(), ref=f"y{i}")
         self.assertEqual(len(self.items(u)), 3)
@@ -257,7 +277,9 @@ class SinMostrarTodoTests(Base):
         self.client.post("/para-ti/lo-mio/", {"op": [polos.pk]})
         self.assertEqual(self.items(u), ["Busca taller para polos"])
         self.assertEqual(ficha.prendas.count(), 0)  # no toca la ficha de la tienda
-        self.assertIsNone(novedades.gustos_de(u).zona)  # eligió «Toda Lima»: no vuelve a la zona de la ficha
+        self.assertIsNone(novedades.gustos_de(u).zona)
+        Perfil.objects.filter(pk=ficha.pk).update(latitud=-11.94, longitud=-77.06)
+        self.assertEqual(novedades.gustos_de(u).zona, self.comas)
 
     def test_al_proveedor_con_servicio_no_se_le_pregunta_que_confecciona(self):
         from directorio.models import Servicio
@@ -270,6 +292,7 @@ class SinMostrarTodoTests(Base):
         self.assertContains(r, '<span class="lo-mio-si">Bordado</span>')
 
     def test_con_suficientes_cerca_no_mezcla_lo_lejano(self):
+        Perfil.objects.filter(pk=self.perfil.pk).update(latitud=-11.94, longitud=-77.06)
         for n in range(6):
             self.aviso(f"Busco remalladora {n}", self.comas, perfil=self.taller(10 + n))
         self.aviso("Busco remalladora lejos", self.ves)

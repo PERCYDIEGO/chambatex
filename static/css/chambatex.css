@@ -3163,6 +3163,10 @@ body{font-size:17px;line-height:1.55}
   flex-direction: column;
   gap: 12px;
 }
+.card-instalar-app[hidden]{display:none}
+.card-instalar-app-head .btn-icon{margin:-8px -10px -8px -6px}
+.card-instalar-app-btns button[hidden]{display:none}
+body:has(dialog[open]) .card-instalar-app{display:none}
 @media (max-width: 899px) {
   .card-instalar-app {
     left: 12px;

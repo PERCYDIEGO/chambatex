@@ -5,7 +5,8 @@ Medido en producción ese día: 7 de 9 maquinistas sin oficio marcado veían tod
 
 Reglas:
 - Oficio: manda lo que DICE el aviso. La ficha del taller solo cuenta si el texto no nombra ningún oficio.
-- Orden: puntos por zona (la misma > la misma parte de Lima) y por prenda, menos medio punto por día de antigüedad.
+- Orden: la zona puntúa solo con GPS guardado (la misma > la misma parte de Lima).
+  Sin GPS mandan el oficio o la prenda y lo más nuevo.
 - Servicios (clientes y marcas): solo los que pidió; un taller que nombra otras prendas no sale.
 - Poco y bueno: si hay SUFICIENTES cerca no se mezcla lo lejano, y los avisos que no dicen qué buscan solo rellenan.
 - Repetidos: del mismo taller y los mismos oficios queda el más nuevo.

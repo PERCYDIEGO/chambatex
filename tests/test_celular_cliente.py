@@ -176,7 +176,7 @@ class CelularYRedesTests(TestCase):
         self.client.force_login(Usuario.objects.create_user('955000199', 'Equipo', is_staff=True))
         respuesta = self.client.get(self.url)
         self.assertContains(respuesta, 'Celular del cliente')
-        self.assertContains(respuesta, 'href="tel:+51987654321"')
+        self.assertContains(respuesta, 'href="https://wa.me/51987654321"')
         self.assertContains(respuesta, '987 654 321')
         self.assertContains(respuesta, 'data-copiar="987654321"')
         self.assertContains(respuesta, 'aria-label="Copiar celular del cliente"')

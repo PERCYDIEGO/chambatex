@@ -115,7 +115,8 @@ class RepetidosTests(TestCase):
         PedidoContacto.objects.create(pedido=b, usuario=u)
         self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
 
-    def test_sin_contacto_no_se_agrupa(self):
+    def test_sin_contacto_se_agrupa_solo_si_es_del_mismo_rato(self):
         self.mk("a", 3, facebook="")
-        self.mk("b", 2, facebook="")
-        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
+        self.mk("b", 2, facebook="")  # el mismo flyer en otro grupo, 1 h después
+        self.mk("c", 0.1, facebook="")  # 3 h después: otro pedido
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 1)

@@ -357,11 +357,10 @@ class PedidoVisto(models.Model):
         vistos, repetidos = {}, []
         for p in cls.recientes().order_by("publicado", "pk"):
             autor = p.whatsapp or p.facebook
-            if not autor:
-                continue
-            clave = (autor, p.prendas, p.cantidad)
+            # Sin autor (flyer repetido en varios grupos): mismo pedido solo si coincide también la zona y es del mismo rato.
+            clave = (autor, p.prendas, p.cantidad) if autor else (None, p.prendas, p.cantidad, p.zona_id)
             primero = vistos.get(clave)
-            if primero is not None and p.publicado - primero < timedelta(hours=horas):
+            if primero is not None and p.publicado - primero < timedelta(hours=horas if autor else 2):
                 repetidos.append(p.pk)
             else:
                 vistos[clave] = p.publicado

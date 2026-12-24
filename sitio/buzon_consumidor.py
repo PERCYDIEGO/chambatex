@@ -12,6 +12,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.core.files.storage import default_storage
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -394,6 +395,68 @@ def sincronizar(destino, ruta, limite=50, nicho=None, dry_run=False):
         resultado["procesadas"] += 1
     resultado["pendientes_despues"] = RecepcionBuzon.objects.filter(destino=destino["id"], estado="error").count() + max(0, len(pendientes)-len(lote))
     return resultado
+
+
+def archivo_foto(dato, carpeta):
+    """Miniatura que guardó el buscador: sha1(enlace del post)[:16], como scripts/exportar_leads.py::_img."""
+    url = str(dato.get("url") or "").split("?")[0].rstrip("/")
+    if not url or dato.get("encontrado_en") == "comentario":  # quien comenta no es dueño de la foto del post
+        return ""
+    clave = hashlib.sha1(url.encode()).hexdigest()[:16]
+    return next((clave + ext for ext in (".jpg", ".jpeg", ".png", ".webp") if (carpeta / (clave + ext)).is_file()), "")
+
+
+def completar_fotos(destino, ruta, maximo=60, dry_run=False):
+    """Percy 24-12-2026 («está el lead pero no su imagen»): el buzón publicaba el aviso sin foto. Pone la foto ya limpia
+    en los avisos activos del buzón que no la tienen y en el anuncio de su ficha (importar_avisos_leads copia de ahí y
+    la volvería a vaciar). Corre en cada carga: también reintenta la que no se pudo subir."""
+    from avisos.management.commands.importar_avisos_leads import fotos_bloqueadas
+    from avisos.management.commands.importar_avisos_personal import limpiar_extra
+    from directorio.fotos_anuncio import ocr_cajas
+    from directorio.management.commands import importar_hipertex as H
+    if connection.vendor == "postgresql" and not hasattr(default_storage, "listar"):
+        raise ImproperlyConfigured("Faltan las claves del Storage: la foto quedaría solo en la PC")
+    nombres = {}
+    for d in leer(ruta, None if destino.get("todos_los_nichos") else set(destino["nichos"])):
+        nombre = archivo_foto(d, H.MINIATURAS)
+        if nombre:
+            nombres[str(d["id"])] = nombre
+    recibos = dict(RecepcionBuzon.objects.filter(destino=destino["id"], estado="confirmada", tipo_objeto="aviso")
+                   .order_by("actualizado").values_list("objeto_id", "origen_id"))
+    avisos = [a for a in Aviso.objects.filter(foto="", imagen="", estado=Aviso.Estado.ACTIVO, autor__isnull=True,
+                                              origen=Aviso.Origen.IMPORTADO, vence__gt=timezone.now())
+              .select_related("perfil").order_by("-creado")
+              if recibos.get(a.pk) in nombres and not (a.perfil and a.perfil.dueno_id)]
+    bloqueadas = fotos_bloqueadas()
+    pares = []
+    for a in avisos:
+        nombre = nombres[recibos[a.pk]]
+        webp = f"anuncios/{nombre.rsplit('.', 1)[0]}.webp"
+        publicada = H.foto_publicada(webp)
+        # con huella guardada y sin publicar: limpiar() ya la rechazó, no se repite el OCR en cada vuelta
+        if webp not in bloqueadas and (publicada or H.foto_cambio(nombre) or nombre not in H._huellas()):
+            pares.append((a, nombre, publicada))
+    pares = pares[:maximo]
+    if dry_run:
+        return [a.pk for a, _, _ in pares]
+    faltan = sorted({str(H.MINIATURAS / n) for _, n, publicada in pares if not publicada or H.foto_cambio(n)})
+    cajas = {Path(r).name: c for r, c in ocr_cajas(faltan).items()} if faltan else {}
+    puestas = 0
+    for a, nombre, _ in pares:
+        foto = H.subir_foto(nombre, cajas=cajas.get(nombre))
+        if not foto:
+            continue
+        with transaction.atomic():
+            puestas += Aviso.objects.filter(pk=a.pk, foto="").update(foto=foto)
+            perfil = Perfil.objects.select_for_update().filter(pk=a.perfil_id, dueno__isnull=True).first()
+            for e in (perfil.enlaces or []) if perfil else []:
+                texto = str(e.get("texto") or "")
+                if not e.get("img") and (e.get("url") == a.enlace if a.enlace else
+                                         texto and a.detalle in (texto[:1200], limpiar_extra(texto)[:1200])):
+                    e["img"] = foto
+                    Perfil.objects.filter(pk=perfil.pk).update(enlaces=perfil.enlaces)
+                    break
+    return puestas
 
 
 # Descartes normales: no dicen que algo se rompió

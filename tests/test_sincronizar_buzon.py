@@ -1,14 +1,19 @@
+import hashlib
 import json
 import tempfile
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
+from PIL import Image
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 from avisos.models import Aviso, PedidoVisto
 from directorio.maquinas import items_compra, items_venta
 from directorio.models import Perfil
 from sitio.models import RecepcionBuzon
-from sitio.buzon_consumidor import avisar_si_hay_perdida, limpiar_captura, reponer, revisar_salud, sincronizar
+from sitio.buzon_consumidor import avisar_si_hay_perdida, completar_fotos, limpiar_captura, reponer, revisar_salud, sincronizar
 
 
 class ColaBuzonTests(TestCase):
@@ -299,3 +304,83 @@ class LeadsPerdidosTests(TestCase):
         self.assertEqual(revisar_salud(self.destino, self.ruta), [])
         self.escribir({'tipo': 'cliente', 'texto': 'x', 'capturado': '2026-01-01T00:00:00-05:00'})
         self.assertIn('no llegó ningún lead', revisar_salud(self.destino, self.ruta)[0])
+
+
+class FotosBuzonTests(TestCase):
+    """24-12-2026: el aviso salía sin la foto que el buscador sí había guardado."""
+    URL = 'https://www.facebook.com/groups/1/posts/2/'
+
+    def setUp(self):
+        from directorio.management.commands import importar_hipertex as H
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.nombre = hashlib.sha1(self.URL.rstrip('/').encode()).hexdigest()[:16] + '.jpg'
+        self.foto = f'anuncios/{self.nombre[:16]}.webp'
+        Image.new('RGB', (400, 400), 'white').save(self.dir / self.nombre)
+        for attr, valor in (('MINIATURAS', self.dir), ('_REHECHAS', {}), ('_HUELLAS', {})):
+            p = patch.object(H, attr, valor)
+            p.start()
+            self.addCleanup(p.stop)
+        p = patch('directorio.fotos_anuncio.ocr_cajas', side_effect=lambda rutas: {r: [] for r in rutas})
+        self.ocr = p.start()
+        self.addCleanup(p.stop)
+        p = patch.object(H, 'subir_foto', side_effect=lambda n, cajas=None: self.foto if cajas is not None else '')
+        self.subir = p.start()
+        self.addCleanup(p.stop)
+        self.ruta = self.dir / 'buzon.jsonl'
+        self.destino = {'id': 'd', 'nichos': ['n'], 'tipos': {
+            'servicio': {'clase': 'aviso', 'ficha': 'proveedor', 'aviso': 'servicio', 'dias': 14}}}
+
+    def cargar(self, **extra):
+        self.ruta.write_text(json.dumps({'id': '1', 'nicho': 'n', 'tipo': 'servicio', 'url': self.URL,
+            'encontrado_en': 'publicacion', 'texto': 'Ofrezco servicio de bordado para polos en Lima, entregas puntuales.',
+            'capturado': timezone.now().isoformat(), **extra}) + '\n', encoding='utf-8')
+        self.assertEqual(sincronizar(self.destino, self.ruta)['confirmadas'], 1)
+        return Aviso.objects.get()
+
+    def test_pone_foto_y_la_carga_de_fichas_no_la_borra(self):
+        aviso = self.cargar()
+        self.assertEqual(aviso.foto, '')
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 1)
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.foto, self.foto)
+        self.assertEqual(aviso.perfil.enlaces[0]['img'], self.foto)
+        call_command('importar_avisos_leads', dias=30, stdout=StringIO())
+        self.assertEqual(set(Aviso.objects.values_list('foto', flat=True)), {self.foto})
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+
+    def test_no_toca_ocultos_ni_fotos_bloqueadas_ni_comentarios(self):
+        self.cargar()
+        with patch('avisos.management.commands.importar_avisos_leads.fotos_bloqueadas', return_value={self.foto}):
+            self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        Aviso.objects.update(estado=Aviso.Estado.OCULTO)
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        Aviso.objects.update(estado=Aviso.Estado.ACTIVO)
+        dato = json.loads(self.ruta.read_text(encoding='utf-8'))
+        self.ruta.write_text(json.dumps({**dato, 'encontrado_en': 'comentario'}) + '\n', encoding='utf-8')
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        self.ocr.assert_not_called()
+
+    def test_en_la_nube_sin_claves_del_storage_no_guarda_rutas_rotas(self):
+        aviso = self.cargar()
+        with patch('sitio.buzon_consumidor.connection') as conexion:
+            conexion.vendor = 'postgresql'
+            with self.assertRaises(ImproperlyConfigured):
+                completar_fotos(self.destino, self.ruta)
+        aviso.refresh_from_db()
+        self.assertEqual(aviso.foto, '')
+
+    def test_una_foto_rechazada_no_repite_el_ocr(self):
+        from directorio.management.commands import importar_hipertex as H
+        self.cargar()
+        H._HUELLAS[self.nombre] = H._md5(self.dir / self.nombre)
+        self.assertEqual(completar_fotos(self.destino, self.ruta), 0)
+        self.ocr.assert_not_called()
+
+    def test_la_tarea_pasa_las_claves_del_storage(self):
+        ps1 = (Path(__file__).parents[1] / 'scripts' / 'vigilar_actualizacion.ps1').read_text(encoding='utf-8-sig')
+        con_nube = ps1.split('function Con-Nube')[1].split('\n}')[0]
+        self.assertIn('$env:SUPABASE_URL = ', con_nube)
+        self.assertIn('$env:SUPABASE_SERVICE_KEY = ', con_nube)
+        self.assertIn('Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY', con_nube)

@@ -1,7 +1,7 @@
 """Consume el buzón configurado con acuses durables y reintentos idempotentes."""
 import json
 from django.core.management.base import BaseCommand, CommandError
-from sitio.buzon_consumidor import avisar_si_hay_perdida, configuracion, exportar_acuses, reponer, sincronizar
+from sitio.buzon_consumidor import avisar_si_hay_perdida, completar_fotos, configuracion, exportar_acuses, reponer, sincronizar
 
 
 class Command(BaseCommand):
@@ -25,6 +25,10 @@ class Command(BaseCommand):
             raise CommandError("El límite debe estar entre 1 y 1000")
         resultado = sincronizar(destino, ruta, limite=limite, nicho=o["nicho"], dry_run=o["dry_run"])
         if not o["dry_run"]:
+            try:
+                resultado["fotos"] = completar_fotos(destino, ruta)
+            except Exception as exc:  # una foto que falla no tumba la carga: se reintenta en la próxima
+                resultado["fotos_error"] = type(exc).__name__
             exportar_acuses(destino)
             avisar_si_hay_perdida(destino, ruta)
         self.stdout.write(json.dumps(resultado, ensure_ascii=False))

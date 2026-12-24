@@ -24,9 +24,13 @@ $MAX_MINUTOS = 45
 function Anotar($texto) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') $texto" | Add-Content -Path $logVig -Encoding utf8 }
 
 function Con-Nube([scriptblock]$bloque) {
-    $env:DATABASE_URL = Url-Nube (Leer-Nube $nube)
+    $cfg = Leer-Nube $nube
+    $env:DATABASE_URL = Url-Nube $cfg
+    # fotos del buzón al Storage de la web (24-12-2026): sin esto quedarían solo en la PC
+    $env:SUPABASE_URL = $cfg.PROD_SUPABASE_URL
+    $env:SUPABASE_SERVICE_KEY = $cfg.PROD_SUPABASE_SERVICE_KEY
     $env:PYTHONUTF8 = "1"
-    try { & $bloque } finally { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue }
+    try { & $bloque } finally { Remove-Item Env:DATABASE_URL, Env:SUPABASE_URL, Env:SUPABASE_SERVICE_KEY -ErrorAction SilentlyContinue }
 }
 
 if (-not (Test-Path $nube)) { Anotar "Sin .env.nube: no hay a dónde subir"; exit 0 }

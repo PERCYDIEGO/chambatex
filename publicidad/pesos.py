@@ -12,11 +12,23 @@ from __future__ import annotations
 
 import json
 import random
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "pesos.json"
 ESTADO_PATH = BASE_DIR / "publicacion_estado.json"
+
+try:
+    LIMA = ZoneInfo("America/Lima")
+except ZoneInfoNotFoundError:
+    # Windows sin tzdata: Lima usa UTC-5 todo el año.
+    LIMA = timezone(timedelta(hours=-5), "America/Lima")
+
+
+def dia_en_lima(momento: datetime | None = None) -> str:
+    return (momento or datetime.now(timezone.utc)).astimezone(LIMA).date().isoformat()
 
 
 def cargar_datos() -> dict:
@@ -89,7 +101,9 @@ def guardar_estado(estado: dict) -> None:
 
 
 def conteo_por_video(estado: dict, red: str) -> dict[str, int]:
-    """Cuántas veces se publicó cada video en una red: {"v1": 2, "v2": 0, ...}."""
+    """Cuántas veces se publicó hoy cada video en una red."""
+    if estado.get("dia") != dia_en_lima():
+        return {}
     return {video_id: int(dato.get("conteo", 0)) if isinstance(dato, dict) else int(dato)
             for video_id, dato in estado.get(red, {}).items()}
 
@@ -221,19 +235,29 @@ def puedo_publicar(
     red: str,
     tope: int = 3,
 ) -> bool:
-    return int(estado.get(red, {}).get(video_id, {}).get("conteo", 0)) < tope
+    return conteo_por_video(estado, red).get(video_id, 0) < tope
+
+
+def sumar_publicacion(estado: dict, *, video_id: str, red: str) -> dict:
+    ultima = ahora_iso()
+    dia = dia_en_lima(datetime.fromisoformat(ultima))
+    if estado.get("dia") != dia:
+        estado.clear()
+        estado["dia"] = dia
+    grupo = estado.setdefault(red, {})
+    actual = grupo.setdefault(video_id, {"conteo": 0, "ultima": None})
+    if not isinstance(actual, dict):
+        actual = grupo[video_id] = {"conteo": int(actual), "ultima": None}
+    actual["conteo"] = int(actual.get("conteo", 0)) + 1
+    actual["ultima"] = ultima
+    return actual
 
 
 def registrar_publicacion(estado: dict, *, video_id: str, red: str) -> dict:
     # WhatsApp y Facebook publican en paralelo (dos procesos): se relee el archivo antes
     # de sumar para no pisar lo que registró el otro, y se refresca el dict en memoria.
     fresco = cargar_estado()
-    grupo = fresco.setdefault(red, {})
-    actual = grupo.setdefault(video_id, {"conteo": 0, "ultima": None})
-    if not isinstance(actual, dict):
-        actual = grupo[video_id] = {"conteo": int(actual), "ultima": None}
-    actual["conteo"] = int(actual.get("conteo", 0)) + 1
-    actual["ultima"] = ahora_iso()
+    actual = sumar_publicacion(fresco, video_id=video_id, red=red)
     guardar_estado(fresco)
     estado.clear()
     estado.update(fresco)
@@ -241,5 +265,4 @@ def registrar_publicacion(estado: dict, *, video_id: str, red: str) -> dict:
 
 
 def ahora_iso() -> str:
-    from datetime import datetime, timezone
     return datetime.now(timezone.utc).isoformat()

@@ -1,16 +1,17 @@
-"""Lanza la publicidad de ChambaTex a Facebook y WhatsApp con el publicador de Hipertex.
+"""Lanza la publicidad de ChambaTex a Facebook y WhatsApp.
 
 Elige uno de los 5 videos (uno por público):
-- En WhatsApp, antes de enviar a cada grupo, LEE sus mensajes recientes y manda el
-  video cuyo tema coincida (clientes, maquinista, personal, máquina compra/venta).
+- En WhatsApp, usa el tema fijado con --temas o lee los mensajes recientes del grupo
+  para elegir el video (clientes, maquinista, personal, máquina compra/venta).
   Si el grupo no tiene tema (o ese video ya llegó al tope), elige al azar con los
   pesos de `publicidad/pesos.json`.
-- En Facebook se elige un video para toda la tanda: si `--mensajes` trae lo último
-  de un grupo se usa su tema; si no, al azar con los pesos. `--video` fuerza uno.
+- En Facebook, lee las últimas publicaciones de cada grupo y elige el video por
+  el tema detectado (clientes, maquinista, personal, máquinas). Si no hay tema
+  claro, elige al azar con los pesos. `--video` fuerza uno.
 
 La estructura de grupos sale de `publicidad/campanas_video/chambatex-video-leads.json`;
 el video y su texto se sobreescriben según el elegido. Respeta la pausa, los topes
-diarios y los descansos por grupo de `armar_plan` de hipertex-publicar.
+diarios y los descansos por grupo de `armar_plan`.
 
 Uso:
     python publicidad/lanzar_publicidad.py --simular
@@ -29,12 +30,13 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 PROYECTO = Path(__file__).resolve().parent.parent
-RAIZ = Path(r"D:\proyectos\hipertex\hipertex-publicar")
-BASE_CAMP = PROYECTO / "publicidad" / "campanas_video" / "chambatex-video-leads.json"
+PUBLICIDAD = PROYECTO / "publicidad"
+BASE_CAMP = PUBLICIDAD / "campanas_video" / "chambatex-video-leads.json"
 
-sys.path.insert(0, str(PROYECTO / "publicidad"))
+sys.path.insert(0, str(PUBLICIDAD))
 from pesos import (  # noqa: E402
     cargar_estado,
     cargar_pesos,
@@ -44,7 +46,9 @@ from pesos import (  # noqa: E402
     explicar_tema,
     video_por_defecto,
     mensaje_de_video,
+    puedo_publicar,
     registrar_publicacion,
+    sumar_publicacion,
     video_por_tema,
 )
 
@@ -105,6 +109,47 @@ def armar_campana(video: dict, red: str = "whatsapp") -> dict:
     return camp
 
 
+def datos_grupo_fb(grupo: str) -> tuple[str, str]:
+    """Devuelve el identificador y la URL de un grupo recibido del monitor."""
+    grupo = grupo.removeprefix("facebook:")
+    url = urlsplit(grupo)
+    if url.scheme in ("http", "https"):
+        ruta = url.path.partition("/groups/")[2]
+        return ruta.split("/", 1)[0] or grupo, grupo
+    return grupo, f"https://www.facebook.com/groups/{grupo}"
+
+
+def armar_plan_fb(publicar_mod, campana: dict, cfg: dict, grupos: list[str] | None) -> list[dict]:
+    if grupos is None:
+        return publicar_mod.armar_plan([campana], cfg, None)
+
+    catalogo = publicar_mod.hx_json.leer(publicar_mod.GRUPOS).get("grupos", [])
+    nombres_por_url = {}
+    nombres_por_id = {}
+    for grupo in catalogo:
+        nombre = grupo["nombre"]
+        if grupo.get("url"):
+            identificador, url = datos_grupo_fb(grupo["url"])
+            nombres_por_url[url] = nombre
+            nombres_por_id[identificador] = nombre
+        if grupo.get("id"):
+            identificador, _ = datos_grupo_fb(str(grupo["id"]))
+            nombres_por_id[identificador] = nombre
+
+    urls = {}
+    for grupo in grupos:
+        identificador, url = datos_grupo_fb(grupo)
+        nombre = nombres_por_url.get(url) or nombres_por_id.get(identificador) or identificador
+        urls.setdefault(nombre, url)
+
+    # El planificador aplica cupos y descansos usando el nombre del grupo.
+    campana = {**campana, "grupos_facebook": list(urls)}
+    plan = publicar_mod.armar_plan([campana], cfg, None)
+    for item in plan:
+        item["url"] = urls[item["grupo"]]
+    return plan
+
+
 def repartir_videos(plan: list[dict], videos: list[dict], pesos: dict, estado: dict, red: str, tope: int,
                     forzado: str | None, publicar_mod) -> list[str]:
     """Percy 02-12-2026: «¿por qué mandas solo una misma publicidad?». A cada grupo de la tanda le toca un video
@@ -123,7 +168,7 @@ def repartir_videos(plan: list[dict], videos: list[dict], pesos: dict, estado: d
                 usados_tanda.clear()
                 libres = {k: p for k, p in pesos.items() if k in por_id}
             con_cupo = {k: p for k, p in libres.items()
-                        if int(estado.get(red, {}).get(k, {}).get("conteo", 0)) < tope} or libres
+                        if puedo_publicar(estado, video_id=k, red=red, tope=tope)} or libres
             vid = random.choices(list(con_cupo), weights=[max(p, 0.01) for p in con_cupo.values()], k=1)[0]
         usados_tanda.append(vid)
         elegidos.append(vid)
@@ -156,13 +201,20 @@ def _grupo_de_item(item: dict) -> dict:
     }
 
 
+def _tema_fijado(item: dict, temas: dict, ids: set[str]) -> str | None:
+    for clave in (item["clave"], item["grupo"]):
+        tema = temas.get(clave)
+        if isinstance(tema, str) and tema in ids:
+            return tema
+    return None
+
+
 def vista_simulada(plan: list[dict], videos: list[dict], pesos_wa: dict, estado: dict,
-                   tope: int, forzado: str | None, mensajes: str) -> None:
+                   tope: int, forzado: str | None, mensajes: str, temas: dict | None = None) -> None:
     """Muestra, sin abrir el navegador, el video que tocaría a cada grupo.
 
-    No lee el contexto real (eso necesita WhatsApp Web). Si se pasó `--mensajes`,
-    se usa como tema para todos; si no, se elige por pesos con un azar estable
-    por grupo y avanzando el tope en una copia (para que se vea variedad).
+    Usa el tema fijado para cada grupo o el que se detecte en `--mensajes`.
+    El azar es estable por grupo y el tope avanza en una copia del estado.
     """
     import copy
     import hashlib
@@ -171,22 +223,23 @@ def vista_simulada(plan: list[dict], videos: list[dict], pesos_wa: dict, estado:
     if not plan:
         return
     estado_sim = copy.deepcopy(estado)
+    temas = temas or {}
+    ids = {v["id"] for v in videos if v["id"] in pesos_wa}
     print("")
     print("  (simulación por grupo: sin leer el contexto real; en el envío real cada")
-    print("   grupo usa el tema de sus mensajes recientes y, si no hay, los pesos)")
+    print("   grupo usa el tema fijado o el de sus mensajes recientes y, si no hay, los pesos)")
     fuente = [mensajes] if mensajes else []
     for item in plan:
         if forzado:
             video_id = forzado
         else:
             semilla = int(hashlib.md5(item["clave"].encode("utf-8")).hexdigest(), 16)
-            video_id = elegir_video_para_textos(
-                fuente, pesos_wa, estado_sim, "whatsapp", tope=tope,
-                rng=random.Random(semilla), videos=videos,
+            tema = _tema_fijado(item, temas, ids) or video_por_tema(fuente, videos)
+            video_id = elegir_video(
+                pesos_wa, estado_sim, "whatsapp", tope=tope,
+                rng=random.Random(semilla), tema_video=tema,
             )
-        grupo = estado_sim.setdefault("whatsapp", {})
-        dato = grupo.setdefault(video_id, {"conteo": 0, "ultima": None})
-        dato["conteo"] = int(dato.get("conteo", 0)) + 1
+        sumar_publicacion(estado_sim, video_id=video_id, red="whatsapp")
         print(f"    {item['grupo']}  ->  {video_id}")
 
 
@@ -213,7 +266,7 @@ def solo_envios_chambatex(whatsapp_estado):
         whatsapp_estado.cargar = original
 
 
-WA_PAUSA = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\wa_pausa.json")
+WA_PAUSA = PROYECTO / "publicidad" / "wa_pausa.json"
 
 
 def _pid_vivo(pid: int) -> bool:
@@ -359,9 +412,12 @@ def abrir_bot_whatsapp():
     """
     from whatsapp_bot import BotWhatsApp, ErrorWhatsApp
 
+    # Cuentas de ChambaTex publican ocultas, sin ventana (pedido de Percy 21-12-2026).
+    # Para verla: CHAMBATEX_WA_VISIBLE=1.
+    oculto = bool(os.environ.get("CHAMBATEX_WA_PROFILE")) and os.environ.get("CHAMBATEX_WA_VISIBLE") != "1"
     ultimo: ErrorWhatsApp | None = None
     for intento in (1, 2):
-        bot = BotWhatsApp(headless=False)
+        bot = BotWhatsApp(headless=oculto)
         try:
             bot.__enter__()
             bot.abrir()
@@ -388,8 +444,8 @@ def abrir_bot_whatsapp():
 def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dict],
                                    pesos_wa: dict, estado: dict, tope: int,
                                    forzado: str | None, mensajes_fallback: str,
-                                   captura_telegram) -> list[dict]:
-    """Envía a cada grupo de WhatsApp el video del tema de sus mensajes recientes.
+                                   captura_telegram, temas: dict | None = None) -> list[dict]:
+    """Envía a cada grupo de WhatsApp el video del tema fijado o de sus mensajes recientes.
 
     Reutiliza el mismo bot y el mismo registro que `whatsapp_publicar.publicar`, pero
     abre el grupo primero para leer su contexto y elegir el video antes de enviar.
@@ -405,6 +461,8 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
     limite = min(int(ritmo.get("mensajes_por_grupo", 80)), 25)
     scrolls = min(int(ritmo.get("scrolls", 8)), 1)
     resultados: list[dict] = []
+    temas = temas or {}
+    ids = {v["id"] for v in videos if v["id"] in pesos_wa}
 
     with pedir_whatsapp_a_la_escucha(), abrir_bot_whatsapp() as bot:
         # Grupos que no se encontraron (WhatsApp aún sincronizando, nombres con espacios raros):
@@ -427,27 +485,30 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
             grupo = _grupo_de_item(item)
             camp = None
             video_id = None
-            tema = None
             por_que = ""
             texto = ""
             ok = False
             detalle = ""
             try:
                 bot.abrir_grupo(grupo)
-                try:
-                    mensajes = bot.leer_mensajes(limite=limite, scrolls=scrolls)
-                    textos = [getattr(m, "texto", "") for m in mensajes]
-                except Exception as exc:  # noqa: BLE001
-                    textos = []
-                    print(f"      [aviso] no se pudo leer el contexto del grupo: {exc}")
-
-                hay_contexto = any(str(t).strip() for t in textos)
-                fuente = textos if hay_contexto else ([mensajes_fallback] if mensajes_fallback else [])
-                if hay_contexto:
+                tema_fijado = _tema_fijado(item, temas, ids)
+                textos = []
+                if tema_fijado:
+                    tema = tema_fijado
+                else:
+                    try:
+                        mensajes = bot.leer_mensajes(limite=limite, scrolls=scrolls)
+                        textos = [getattr(m, "texto", "") for m in mensajes]
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"      [aviso] no se pudo leer el contexto del grupo: {exc}")
                     tema = video_por_tema(textos, videos)
                 if forzado:
                     video_id = forzado
+                elif tema_fijado:
+                    video_id = elegir_video(pesos_wa, estado, "whatsapp", tope=tope, tema_video=tema_fijado)
                 else:
+                    hay_contexto = any(str(t).strip() for t in textos)
+                    fuente = textos if hay_contexto else ([mensajes_fallback] if mensajes_fallback else [])
                     video_id = elegir_video_para_textos(
                         fuente, pesos_wa, estado, "whatsapp", tope=tope, videos=videos,
                     )
@@ -459,7 +520,14 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
 
                 motivo = f"tema del grupo: {tema}" if tema else "sin tema: presentación general"
                 print(f"      video: {video_id} ({motivo})")
-                por_que = motivo_eleccion(video_id, textos, videos, forzado)
+                if tema_fijado:
+                    por_que = f"📌 Motivo: tema fijado en el monitor ({tema_fijado})."
+                    if forzado:
+                        por_que += f" {motivo_eleccion(video_id, textos, videos, forzado)}"
+                    elif video_id != tema_fijado:
+                        por_que += f" Llegó a su tope; se eligió {video_id} por peso."
+                else:
+                    por_que = motivo_eleccion(video_id, textos, videos, forzado)
                 print(f"      {por_que.splitlines()[0]}")
 
                 if bot.enviar(texto, imagenes):
@@ -500,6 +568,80 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
     return resultados
 
 
+def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dict],
+                                   pesos_fb: dict, estado: dict, tope: int,
+                                   forzado: str | None, captura_telegram) -> None:
+    """Para cada grupo de Facebook, lee las últimas publicaciones y elige el video por tema.
+
+    Usa BotFacebook para abrir cada grupo, leer sus últimas publicaciones con Playwright
+    y elegir el video según el tema detectado, igual que WhatsApp hace con los mensajes.
+    """
+    import time
+    import publicar  # noqa: E402
+    from facebook_bot import BotFacebook, ErrorFacebook, ErrorSesionFacebook
+
+    grupos = publicar.cargar_grupos(cfg)
+    por_nombre = {g["nombre"]: g for g in grupos}
+
+    try:
+        with BotFacebook(headless=False) as bot:
+            bot.abrir()
+
+            for i, item in enumerate(plan, 1):
+                grupo = item["grupo"]
+                url = item.get("url") or (por_nombre.get(grupo, {}) or {}).get("url", "")
+
+                # Leer últimas publicaciones del grupo (máx. 5)
+                publicaciones = []
+                if url:
+                    try:
+                        bot.page.goto(url, wait_until="domcontentloaded")
+                        time.sleep(2.0)
+                        publicaciones = bot.leer_publicaciones(limite=5) or []
+                    except Exception as exc:
+                        print(f"      [aviso] no se pudo leer publicaciones del grupo: {exc}")
+
+                textos = [str(p) for p in publicaciones if str(p).strip()]
+
+                tema = None
+                if forzado:
+                    video_id = forzado
+                elif textos:
+                    tema = video_por_tema(textos, videos)
+                    if tema:
+                        video_id = elegir_video(pesos_fb, estado, "facebook", tope=tope, tema_video=tema)
+                    else:
+                        video_id = elegir_video(pesos_fb, estado, "facebook", tope=tope)
+                else:
+                    video_id = elegir_video(pesos_fb, estado, "facebook", tope=tope)
+
+                # Si el video elegido llegó al tope, probar con otro con cupo
+                if not puedo_publicar(estado, video_id=video_id, red="facebook", tope=tope):
+                    video_id = elegir_video(pesos_fb, estado, "facebook", tope=tope)
+
+                video = next((v for v in videos if v["id"] == video_id), videos[0])
+                camp = armar_campana(video, "facebook")
+                camp["video_id"] = video_id
+                item["campana"] = camp
+                item["texto"] = publicar.plantillas.texto_para_grupo(camp, item["grupo"]).replace("*", "")
+                item["imagenes"] = publicar.imagenes_de(camp)
+
+                motivo = f"tema del grupo: {tema}" if tema else "sin tema: presentación general"
+                print(f"      [{i}/{len(plan)}] {grupo} -> video: {video_id} ({motivo})")
+
+    except ErrorSesionFacebook as exc:
+        print(f"\n  [error] {exc}")
+        raise
+    except ErrorFacebook as exc:
+        print(f"\n  [error] {exc}")
+        raise
+
+
+def _configurar_actor_fb(campana: dict) -> None:
+    """No-op para ChambaTex (no depende del monitor de Hipertex)."""
+    pass
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Lanza la publicidad de ChambaTex.")
     parser.add_argument("--redes", nargs="*", default=["facebook", "whatsapp"], help="facebook whatsapp")
@@ -508,6 +650,8 @@ def main() -> int:
     parser.add_argument("--video", default=None, help="Forzar un video (clientes, maquinista, personal, maquinas_compra, maquinas_venta, presentacion).")
     parser.add_argument("--mensajes", default="", help="Últimos mensajes de un grupo para elegir por tema.")
     parser.add_argument("--grupos", nargs="*", default=None, help="Solo estos grupos de WhatsApp (nombre exacto o clave).")
+    parser.add_argument("--grupos-fb", nargs="+", help="Solo estos grupos de Facebook (ID, slug o URL).")
+    parser.add_argument("--temas", type=Path, help="Archivo JSON con temas de WhatsApp por nombre o clave de grupo.")
     args = parser.parse_args()
 
     redes = [r for r in args.redes if r in REDES_VALIDAS]
@@ -518,8 +662,17 @@ def main() -> int:
         print("No hay redes válidas para publicar.")
         return 1
 
-    sys.path.insert(0, str(RAIZ))
-    os.chdir(RAIZ)
+    temas = {}
+    if args.temas and "whatsapp" in redes:
+        try:
+            args.temas = args.temas.resolve()
+            temas = json.loads(args.temas.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            parser.error(f"no se pudo leer --temas: {exc}")
+        if not isinstance(temas, dict):
+            parser.error("--temas debe contener un diccionario de grupo a tema")
+
+    sys.path.insert(0, str(PUBLICIDAD))
     import captura_telegram  # noqa: E402
     import publicar  # noqa: E402
     import whatsapp_publicar  # noqa: E402
@@ -558,7 +711,6 @@ def main() -> int:
         whatsapp_estado._TIPOS_CACHE[f"chambatex-video-{video['id']}"] = "clientes"
 
     planes = {"facebook": [], "whatsapp": []}
-    video_fb = None
     if "whatsapp" in redes:
         # La estructura de grupos/topes sale de armar_plan; el video se elige por grupo al enviar.
         base = armar_campana(videos[0])
@@ -566,18 +718,13 @@ def main() -> int:
             planes["whatsapp"] = whatsapp_publicar.armar_plan(
                 [base], cfg, set(args.grupos) if args.grupos else None)
     if "facebook" in redes:
-        video_fb = elegido(videos, pesos["facebook"], estado, "facebook", args.tope, args.mensajes, args.video)
-        camp_fb = armar_campana(video_fb, "facebook")
-        planes["facebook"] = publicar.armar_plan([camp_fb], cfg, None)
-        videos_fb = repartir_videos(planes["facebook"], videos, pesos["facebook"], estado, "facebook",
-                                    args.tope, args.video, publicar)
+        planes["facebook"] = armar_plan_fb(publicar, armar_campana(videos[0], "facebook"), cfg, args.grupos_fb)
 
     piezas = []
     if "whatsapp" in redes:
         piezas.append(f"whatsapp: por grupo ({len(planes['whatsapp'])} grupos)")
-    if video_fb:
-        variados = ", ".join(dict.fromkeys(videos_fb)) or video_fb["id"]
-        piezas.append(f"facebook: {variados} ({len(planes['facebook'])} grupos)")
+    if planes["facebook"]:
+        piezas.append(f"facebook: por tema de publicaciones ({len(planes['facebook'])} grupos)")
     detalle = " · ".join(piezas)
     print(f"{datetime.now():%Y-%m-%d %H:%M} · ChambaTex publicidad · {detalle or 'sin grupos'}")
 
@@ -591,7 +738,7 @@ def main() -> int:
 
     if args.simular:
         vista_simulada(planes["whatsapp"], videos, pesos["whatsapp"], estado, args.tope,
-                       args.video, args.mensajes)
+                       args.video, args.mensajes, temas)
         print("\n(simulación: no se publicó nada)")
         avisar(captura_telegram, f"ChambaTex (simulación): {detalle or 'sin grupos'}")
         return 0
@@ -610,7 +757,7 @@ def main() -> int:
             try:
                 publicar_whatsapp_por_contexto(
                     planes["whatsapp"], cfg, videos, pesos["whatsapp"], estado, args.tope,
-                    args.video, args.mensajes, captura_telegram,
+                    args.video, args.mensajes, captura_telegram, temas,
                 )
             except Exception as exc:  # noqa: BLE001
                 from whatsapp_bot import ErrorWhatsApp
@@ -620,8 +767,12 @@ def main() -> int:
                 print(f"\n  [error] {exc}")
         if planes["facebook"]:
             print("\nFACEBOOK")
-            publicar.publicar(planes["facebook"], cfg)
-            for vid in videos_fb:  # uno por grupo (antes contaba 1 por tanda)
+            publicar_facebook_por_contexto(
+                planes["facebook"], cfg, videos, pesos["facebook"], estado, args.tope,
+                args.video, captura_telegram,
+            )
+            for item in planes["facebook"]:
+                vid = item["campana"]["video_id"] if "video_id" in item["campana"] else videos[0]["id"]
                 registrar_publicacion(estado, video_id=vid, red="facebook")
         if hijo is not None:
             print("\n  (Facebook terminó; espero a que WhatsApp termine su tanda)")
@@ -650,11 +801,13 @@ def lanzar_whatsapp_en_paralelo(args):
         cmd += ["--mensajes", args.mensajes]
     if args.grupos:
         cmd += ["--grupos", *args.grupos]
+    if args.temas:
+        cmd += ["--temas", str(args.temas)]
     print("\n  WhatsApp va en paralelo (proceso aparte); aquí sigue Facebook.")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     entorno = dict(os.environ, CHAMBATEX_SIN_CANDADO="whatsapp")
     try:
-        return subprocess.Popen(cmd, cwd=str(RAIZ), creationflags=flags, env=entorno)
+        return subprocess.Popen(cmd, cwd=str(PROYECTO), creationflags=flags, env=entorno)
     except OSError as exc:
         print(f"  [aviso] no pude abrir WhatsApp en paralelo ({exc}); va después de Facebook.")
         return None

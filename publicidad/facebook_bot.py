@@ -614,8 +614,7 @@ class BotFacebook:
                   break;
                 }
               }
-              return partes.join('
-').slice(0, 3000);
+              return partes.join('\\n').slice(0, 3000);
             }""") or ""
             return fuera_de_lima(texto)
         except Exception:  # noqa: BLE001 - si no se puede leer, se publica como siempre

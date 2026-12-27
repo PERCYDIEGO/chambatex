@@ -128,13 +128,17 @@ def armar_plan_fb(publicar_mod, campana: dict, cfg: dict, grupos: list[str] | No
     nombres_por_id = {}
     for grupo in catalogo:
         nombre = grupo.get("nombre", "")
-        if grupo.get("id"):
-            identificador, _ = datos_grupo_fb(str(grupo["id"]))
-            nombres_por_id[identificador] = nombre
+        for campo in ("id", "url"):
+            if grupo.get(campo):
+                nombres_por_id[datos_grupo_fb(str(grupo[campo]))[0]] = nombre
 
     items = []
+    vistos = set()
     for grupo in grupos:
         identificador, url = datos_grupo_fb(grupo)
+        if identificador in vistos:  # el monitor puede mandar el ID y la URL del mismo grupo
+            continue
+        vistos.add(identificador)
         nombre = nombres_por_id.get(identificador, identificador)
         items.append({
             "grupo": nombre,
@@ -569,25 +573,30 @@ def publicar_whatsapp_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
 
 def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dict],
                                    pesos_fb: dict, estado: dict, tope: int,
-                                   forzado: str | None, captura_telegram) -> None:
-    """Para cada grupo de Facebook, lee las últimas publicaciones y elige el video por tema.
+                                   forzado: str | None, captura_telegram) -> list[dict]:
+    """Publica en cada grupo de Facebook el video del tema de sus últimas publicaciones.
 
-    Usa BotFacebook para abrir cada grupo, leer sus últimas publicaciones con Playwright
-    y elegir el video según el tema detectado, igual que WhatsApp hace con los mensajes.
+    Imprime OK/FALLA por grupo (el monitor lee esas líneas) y solo registra lo que salió.
     """
-    import time
+    import fb_verificacion
     import publicar  # noqa: E402
     import plantillas  # noqa: E402
+    import whatsapp_publicar
     from facebook_bot import BotFacebook, ErrorFacebook, ErrorSesionFacebook
 
     grupos = publicar.cargar_grupos(cfg)
     por_nombre = {g["nombre"]: g for g in grupos}
+    ritmo = cfg.get("ritmo", {})
+    resultados: list[dict] = []
 
     try:
         with BotFacebook(headless=False) as bot:
             bot.abrir()
 
             for i, item in enumerate(plan, 1):
+                if (publicar.cargar_config().get("pausa_publicaciones") or {}).get("activa"):
+                    print(f"\n  ⏸ Pausado desde Telegram: me detengo antes del grupo {i}/{len(plan)}.")
+                    break
                 grupo = item["grupo"]
                 url = item.get("url") or (por_nombre.get(grupo, {}) or {}).get("url", "")
 
@@ -596,7 +605,10 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
                 if url:
                     try:
                         bot.page.goto(url, wait_until="domcontentloaded")
-                        time.sleep(2.0)
+                        # Sin esperar a que pinte, no hay tema y todos caen en la presentación general.
+                        bot.page.wait_for_selector('div[role="article"]', timeout=15000)
+                        bot.page.mouse.wheel(0, 1500)
+                        bot.page.wait_for_timeout(2500)
                         publicaciones = bot.leer_publicaciones(limite=5) or []
                     except Exception as exc:
                         print(f"      [aviso] no se pudo leer publicaciones del grupo: {exc}")
@@ -627,7 +639,32 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
                 item["imagenes"] = publicar.imagenes_de(camp)
 
                 motivo = f"tema del grupo: {tema}" if tema else "sin tema: presentación general"
-                print(f"      [{i}/{len(plan)}] {grupo} -> video: {video_id} ({motivo})")
+                print(f"\n  [{i}/{len(plan)}] {grupo}\n      video: {video_id} ({motivo})")
+
+                try:
+                    res = bot.publicar_en_grupo(url, item["texto"], item["imagenes"])
+                    ok, detalle = res.ok, res.detalle
+                except Exception as exc:  # noqa: BLE001 - un grupo caído no corta la tanda
+                    ok, detalle = False, str(exc)
+                print(f"      {'OK   ' if ok else 'FALLA'} {grupo}: {detalle}")
+                resultados.append({"grupo": grupo, "video": video_id, "ok": ok, "detalle": detalle})
+                if ok:
+                    registrar_publicacion(estado, video_id=video_id, red="facebook")
+                    try:
+                        captura_telegram.avisar_publicado(
+                            bot.page, "facebook", grupo, camp["id"], detalle, texto=item["texto"],
+                            motivo=motivo_eleccion(video_id, textos, videos, forzado),
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
+
+                bloqueo = bot.bloqueo_actual()
+                if bloqueo:
+                    print(f"\n  [error] Facebook pide {bloqueo}: detengo la tanda.")
+                    fb_verificacion.avisar(bot.page, bloqueo, "Detuve la publicidad de ChambaTex.")
+                    break
+                if i < len(plan):
+                    whatsapp_publicar.esperar(ritmo.get("delay_min_seg", 180), ritmo.get("delay_max_seg", 360))
 
     except ErrorSesionFacebook as exc:
         print(f"\n  [error] {exc}")
@@ -635,6 +672,7 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
     except ErrorFacebook as exc:
         print(f"\n  [error] {exc}")
         raise
+    return resultados
 
 
 def usar_sesion_monitor(redes: list[str], exigir: bool = True) -> None:
@@ -796,9 +834,6 @@ def main() -> int:
                 planes["facebook"], cfg, videos, pesos["facebook"], estado, args.tope,
                 args.video, captura_telegram,
             )
-            for item in planes["facebook"]:
-                vid = item["campana"]["video_id"] if "video_id" in item["campana"] else videos[0]["id"]
-                registrar_publicacion(estado, video_id=vid, red="facebook")
         if hijo is not None:
             print("\n  (Facebook terminó; espero a que WhatsApp termine su tanda)")
             hijo.wait()

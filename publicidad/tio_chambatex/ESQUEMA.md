@@ -1,0 +1,40 @@
+# `episodio.json`: el guion que manda en todo
+
+```json
+{
+ "numero": 3,
+ "tema": "la tendencia del iPhone 18 Pro Max",
+ "titulo": "El iPhone del Tío",
+ "gancho": ["Tiene iPhone", "y no tiene chamba"],
+ "musica": {"busca": "El Guapo", "motivo": "alguien que presume", "desde": 0},
+ "pregunta_final": "¿Quién en tu taller es así?",
+ "tomas": [
+  {"id": "presume", "escena": "taller", "voz": "tio", "texto": "Lo que se oye y se lee.",
+   "estilo": "Orgulloso, a viva voz.", "subtitulos": ["Lo que se oye", "y se lee."],
+   "maquina": "remalladora", "maquina_mala": false, "mesa": "hilo",
+   "tio": {"pose": "muestra", "animo": "heroe", "objeto": "iphone", "accion": "entra"},
+   "rosa": {"pose": "cadera", "animo": "renegon", "objeto": null},
+   "plano": "objeto_tio", "efecto": "brillo", "pausa": 0.25},
+  {"id": "busca", "escena": "celular", "voz": "tio", "texto": "…", "estilo": "…",
+   "celular": {"titulo": "Pedidos para tu taller", "seccion": "Avisos", "busca": "polos",
+     "ficha": {"objeto": "polo", "titulo": "Busco taller: 300 polos", "detalle": "Gamarra"},
+     "chat": ["Hola, ¿sigue disponible?", "Sí, escríbeme al toque."]}},
+  {"id": "cierre", "escena": "cierre", "voz": "tio", "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"}
+ ]
+}
+```
+
+- `voz`: `tio`, `rosa` o `null` (toma muda; entonces `duracion` en segundos es obligatoria).
+- `tio: null` = todavía no está en escena. `objeto` puede ser texto (`"iphone"`) u objeto (`{"nombre":"cuenta","texto":"S/ 10.00"}`).
+- `subtitulos` es opcional; si falta, se parte el `texto`. Unidos dicen lo mismo que `texto`. En `texto` se escribe
+  «ChambaTex»; la voz recibe «Chamba, Tex» sola.
+- `archivo` es opcional: usa una voz ya grabada (relativa a la carpeta del episodio) en vez de generar.
+- Escena `celular`: `chat` son 0 o 2 mensajes. La última toma siempre es `cierre`.
+- Valores permitidos: `catalogo.json`.
+
+## `tiempos.js` (lo escribe `montaje.py`, lo lee `motor/motor.js`)
+`const MONTAJE = {"fps":30,"fin":41.2,"episodio":{…episodio.json…},"tomas":[{"id","inicio","fin","voz_inicio","voz_fin","envolvente":[0..1 por cuadro desde voz_inicio],"subtitulos":[{"texto","inicio","fin"}]}]}`
+
+Las tomas van seguidas: `inicio` de una es `fin` de la anterior. `voz_inicio = inicio + 0.12`.
+Una toma dura al menos `voz_fin + pausa` (0.25 por defecto), 3.0 s la de celular (6.5 s si lleva chat) y `voz_fin + 2.2` el cierre.

@@ -1,0 +1,187 @@
+{
+ "_nota": "Todo lo que el guion puede pedir. «palabras»: si una frase calza con la expresión, ese objeto (o uno que la comparta) debe verse en pantalla.",
+ "objetos": {
+  "polo": {
+   "es": "polo blanco bien cosido",
+   "palabras": [
+    "\\bpolos?\\b"
+   ]
+  },
+  "polo_manga_cuello": {
+   "es": "polo malogrado: una manga cosida saliendo del cuello y el hombro vacío",
+   "palabras": [
+    "\\bpolos?\\b",
+    "manga.*cuello|cuello.*manga"
+   ]
+  },
+  "polo_descosido": {
+   "es": "polo con la costura del costado abierta e hilos colgando",
+   "palabras": [
+    "\\bpolos?\\b",
+    "descosid|se abri[óo] la costura"
+   ]
+  },
+  "pantalon": {
+   "es": "pantalón jean",
+   "palabras": [
+    "pantal[óo]n|\\bjeans?\\b"
+   ]
+  },
+  "tela": {
+   "es": "rollo de tela",
+   "palabras": [
+    "\\btelas?\\b|\\brollos?\\b"
+   ]
+  },
+  "hilo": {
+   "es": "cono de hilo",
+   "palabras": [
+    "\\bhilos?\\b|\\bconos?\\b"
+   ]
+  },
+  "tijera": {
+   "es": "tijera de costura",
+   "palabras": [
+    "\\btijeras?\\b"
+   ]
+  },
+  "cinta": {
+   "es": "cinta métrica",
+   "palabras": [
+    "cinta m[ée]trica|\\bcent[íi]metro\\b"
+   ]
+  },
+  "botones": {
+   "es": "puñado de botones de colores",
+   "palabras": [
+    "\\bbotones\\b|\\bbot[óo]n\\b"
+   ]
+  },
+  "caja_pedido": {
+   "es": "caja de cartón con la palabra PEDIDO",
+   "palabras": [
+    "\\bcajas?\\b"
+   ]
+  },
+  "celular": {
+   "es": "celular común con ChambaTex abierto",
+   "palabras": [
+    "\\bcelular(es)?\\b|\\btel[ée]fono"
+   ]
+  },
+  "celular_viejo": {
+   "es": "celular antiguo de teclas",
+   "palabras": [
+    "\\bcelular(es)?\\b|\\btel[ée]fono",
+    "celular.*(viejito|viejo|antiguo)|(viejito|viejo|antiguo).*celular"
+   ]
+  },
+  "iphone": {
+   "es": "celular de lujo con tres cámaras brillantes, visto por atrás",
+   "palabras": [
+    "\\biphone\\b|\\bcelular(es)?\\b"
+   ]
+  },
+  "iphone_carton": {
+   "es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras",
+   "palabras": [
+    "\\biphone\\b|\\bcelular(es)?\\b",
+    "\\bcart[óo]n\\b",
+    "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?"
+   ]
+  },
+  "billetera_vacia": {
+   "es": "billetera abierta y vacía, sale una polilla",
+   "palabras": [
+    "\\bbilletera\\b|\\bmisio\\b|sin plata|ni un sol"
+   ]
+  },
+  "monedas": {
+   "es": "monedas de un sol",
+   "palabras": [
+    "\\bmonedas?\\b|\\bsencillo\\b"
+   ]
+  },
+  "cuenta": {
+   "es": "boleta de papel con el monto por pagar; usa el campo «texto»",
+   "palabras": [
+    "\\bcuenta\\b|\\bboleta\\b|\\bme debes?\\b|\\bme debe\\b"
+   ]
+  },
+  "calendario": {
+   "es": "calendario con un día marcado; usa el campo «texto»",
+   "palabras": [
+    "\\bcalendario\\b"
+   ]
+  }
+ },
+ "maquinas": {
+  "remalladora": {
+   "es": "remalladora de cuatro conos",
+   "palabras": [
+    "\\bremalladora\\b"
+   ]
+  },
+  "recta": {
+   "es": "máquina recta industrial",
+   "palabras": [
+    "\\brecta\\b|m[áa]quina recta"
+   ]
+  },
+  "ninguna": {
+   "es": "mesa sola",
+   "palabras": []
+  }
+ },
+ "animos": [
+  "neutra",
+  "renegon",
+  "susto",
+  "heroe",
+  "feliz",
+  "triste"
+ ],
+ "poses": {
+  "tio": {
+   "libre": "brazos abajo",
+   "cadera": "manos en la cintura, orgulloso",
+   "triunfo": "dos brazos arriba",
+   "saluda": "una mano arriba",
+   "muestra": "enseña el objeto en alto",
+   "verg": "mano en la nuca, avergonzado",
+   "fiesta": "baila",
+   "senala": "señala a Rosa"
+  },
+  "rosa": {
+   "libre": "brazos abajo",
+   "cadera": "manos en la cintura, reclama",
+   "ruego": "pide ayuda",
+   "panico": "manos a la cabeza",
+   "polo": "sostiene el objeto con las dos manos",
+   "viva": "celebra",
+   "muestra": "enseña el objeto en alto",
+   "asombro": "una mano a la cabeza"
+  }
+ },
+ "planos": [
+  "general",
+  "tio",
+  "rosa",
+  "objeto_tio",
+  "objeto_rosa"
+ ],
+ "efectos": [
+  "clac",
+  "golpe",
+  "brillo",
+  "magia",
+  "tristeza"
+ ],
+ "acciones": [
+  "entra",
+  "salta",
+  "cae",
+  "se_levanta",
+  "baila"
+ ]
+}

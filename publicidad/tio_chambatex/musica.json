@@ -1,0 +1,186 @@
+{
+ "_nota": "Elegidas por título y ritmo medido, no por la letra completa. «busca» es parte del nombre del MP3. Biblioteca fuera del repo.",
+ "biblioteca": "D:/proyectos/recursos/musica/cumbia_peruana",
+ "canciones": [
+  {
+   "busca": "El Pelejito Bailarin",
+   "disco": "Legado",
+   "temas": [
+    "travieso",
+    "baile"
+   ],
+   "cuando": "Juguetona: travesuras y metidas de pata ligeras"
+  },
+  {
+   "busca": "Muraya",
+   "disco": "Legado",
+   "temas": [
+    "misterio",
+    "tranquilo"
+   ],
+   "cuando": "Hechicera: secretos, arma secreta, intriga"
+  },
+  {
+   "busca": "El Brujo",
+   "disco": "Legado",
+   "temas": [
+    "misterio",
+    "magia"
+   ],
+   "cuando": "Soluciones que parecen magia"
+  },
+  {
+   "busca": "San Juan 75",
+   "disco": "Legado",
+   "temas": [
+    "fiesta",
+    "celebracion"
+   ],
+   "cuando": "Fiesta: pedido entregado, aniversarios"
+  },
+  {
+   "busca": "Noche Tropical",
+   "disco": "Legado",
+   "temas": [
+    "fiesta",
+    "apuro"
+   ],
+   "cuando": "Rápida: amanecidas, contra el reloj"
+  },
+  {
+   "busca": "Sonido Amazonico",
+   "disco": "Roots",
+   "temas": [
+    "aventura",
+    "taller"
+   ],
+   "cuando": "Tema de la serie: capítulo general del taller"
+  },
+  {
+   "busca": "Linda Nena",
+   "disco": "Roots",
+   "temas": [
+    "romance",
+    "alegre"
+   ],
+   "cuando": "Coqueteo, piropos, amistad"
+  },
+  {
+   "busca": "Carinito",
+   "disco": "Roots",
+   "temas": [
+    "emotivo",
+    "orgullo"
+   ],
+   "cuando": "Emoción, familia, agradecimiento, Perú"
+  },
+  {
+   "busca": "A Patricia",
+   "disco": "Roots",
+   "temas": [
+    "romance",
+    "tranquilo"
+   ],
+   "cuando": "Dedicatorias, momentos tiernos"
+  },
+  {
+   "busca": "Sacalo Sacalo",
+   "disco": "Roots",
+   "temas": [
+    "baile",
+    "problema"
+   ],
+   "cuando": "Sacar algo de encima: deudas, stock parado, máquina vieja"
+  },
+  {
+   "busca": "Ya Se Ha Muerto Mi Abuelo",
+   "disco": "Roots",
+   "temas": [
+    "problema",
+    "humor_negro"
+   ],
+   "cuando": "Algo «murió»: máquina malograda, pedido perdido"
+  },
+  {
+   "busca": "El Milagro Verde",
+   "disco": "Roots",
+   "temas": [
+    "solucion",
+    "esperanza"
+   ],
+   "cuando": "El milagro que salva el pedido, plata que llega"
+  },
+  {
+   "busca": "Para Elisa",
+   "disco": "Roots",
+   "temas": [
+    "elegante",
+    "presumido"
+   ],
+   "cuando": "Clásico en cumbia: falso lujo, clientes finos"
+  },
+  {
+   "busca": "Muchachita Del Oriente",
+   "disco": "Roots",
+   "temas": [
+    "apuro",
+    "alegre"
+   ],
+   "cuando": "Rápida: carreras, llegada de personal nuevo"
+  },
+  {
+   "busca": "Elsa",
+   "disco": "Roots",
+   "temas": [
+    "alegre",
+    "tranquilo"
+   ],
+   "cuando": "Conversación simpática del día a día"
+  },
+  {
+   "busca": "Vacilando Con Ayahuesca",
+   "disco": "Roots",
+   "temas": [
+    "confusion",
+    "travieso"
+   ],
+   "cuando": "Enredos, malentendidos, cosas absurdas"
+  },
+  {
+   "busca": "El Guapo",
+   "disco": "Roots",
+   "temas": [
+    "presumido",
+    "tendencia"
+   ],
+   "cuando": "El que se cree: celulares caros, pinta, alarde"
+  },
+  {
+   "busca": "Mi Morena Rebelde",
+   "disco": "Roots",
+   "temas": [
+    "rebeldia",
+    "reclamo"
+   ],
+   "cuando": "Reclamos, negarse a precios injustos"
+  },
+  {
+   "busca": "Si Me Quieres",
+   "disco": "Roots",
+   "temas": [
+    "romance",
+    "negociacion"
+   ],
+   "cuando": "Regateo, condiciones, acuerdos"
+  },
+  {
+   "busca": "Me Robaron Mi Runa Mula",
+   "disco": "Roots",
+   "temas": [
+    "robo",
+    "estafa"
+   ],
+   "cuando": "Estafas, clientes que no pagan, cosas perdidas"
+  }
+ ]
+}

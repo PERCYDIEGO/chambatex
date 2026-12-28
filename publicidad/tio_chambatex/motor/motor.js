@@ -74,7 +74,7 @@ function taller(i,t){
  // El encuadre nunca muestra más allá del taller dibujado.
  const dx=540-Math.max(540/z,Math.min(1080-540/z,cx))*z,dy=960-cy*z+(z>1?-40:0);
  $('arte').innerHTML=`<g transform="translate(${dx+golpe} ${dy}) scale(${z})">${g}</g>`;
- const v=i===0?1-pr(t,GANCHO-.2,GANCHO+.1):0;$('gancho').style.cssText=`opacity:${v};transform:scale(${.9+.1*back(cl(t/.3+.35))})`;
+ const v=i===0?1-pr(t,GANCHO-.2,GANCHO+.1):0;$('gancho').style.cssText=`white-space:nowrap;opacity:${v};transform:scale(${.9+.1*back(cl(t/.3+.35))})`;
  $('velo').style.opacity=x.efecto==='tristeza'?.3*pr(u,0,.4):0;
  const s=$('clac'),dice={clac:'¡CLAC!',golpe:'¡POM!'}[x.efecto]||(x.tio&&x.tio.accion==='cae'&&u>.5?'¡POM!':''),r=u-(x.efecto?.1:.55);
  s.textContent=dice&&r>0&&r<1.1?dice:'';s.style.transform=`rotate(-9deg) scale(${Math.max(.01,back(cl(r/.2)))})`}
@@ -110,4 +110,6 @@ window.renderizar=t=>{
 
 $('serie').textContent=`Tío ChambaTex · Episodio ${EP.numero}`;
 EP.gancho.forEach((l,i)=>{if(i)$('gancho').append(document.createElement('br'));const h=document.createElement(i?'span':'b');h.style.fontWeight='inherit';h.textContent=l;$('gancho').append(h)});
-Promise.all([document.fonts.ready,...[...document.images].map(x=>x.decode())]).then(()=>{window.renderizar(0);window.listo=true});
+// Cada línea del gancho entra en una sola fila; así nunca tapa el cartel del taller.
+const ajustar=()=>{const g=$('gancho');g.style.whiteSpace='nowrap';g.style.width='max-content';const w=g.offsetWidth;if(w>960)document.documentElement.style.setProperty('--gancho',`${Math.floor(118*960/w)}px`);g.style.width=''};
+Promise.all([document.fonts.ready,...[...document.images].map(x=>x.decode())]).then(()=>{ajustar();window.renderizar(0);window.listo=true});

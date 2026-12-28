@@ -80,3 +80,4 @@ h1, h2, .marca-nombre { font-family: "Arial Black", "Segoe UI", sans-serif; font
 [hidden] { display: none !important; }
 #gancho, .toque, .mensaje, .chat, .ficha { will-change: transform; }
 .velo { position: absolute; inset: 0; z-index: 1; background: #24305f; opacity: 0; }
+#gancho { font-size: var(--gancho, 118px) !important; transform-origin: left top; }

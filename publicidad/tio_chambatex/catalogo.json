@@ -87,7 +87,8 @@
    "palabras": [
     "\\biphone\\b|\\bcelular(es)?\\b",
     "\\bcart[óo]n\\b",
-    "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?"
+    "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?",
+    "\\bbotones\\b|\\bbot[óo]n\\b"
    ]
   },
   "billetera_vacia": {

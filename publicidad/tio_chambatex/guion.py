@@ -13,6 +13,7 @@ MUSICA = json.loads((B / 'musica.json').read_text(encoding='utf-8'))
 ESLOGAN = 'ChambaTex te conecta. Tú cierras el trato.'
 VOZ_CIERRE = '../../voces_aprobadas/B_t9.wav'
 ANCHO_SUBTITULO = 34
+PROMESAS = r'\b(cientos|miles|millones|garantiza\w*|asegurad[oa]s?|segur[oa]s? que consigues)\b'
 MODELO = 'gemini-3.8-flash'
 API = 'https://generativelanguage.googleapis.com/v1beta/'
 
@@ -188,6 +189,9 @@ def _validar(ep, carpeta):
                 errores.append(f'Toma «{id}»: el archivo de voz está fuera de la carpeta del framework.')
             elif not ruta.is_file():
                 errores.append(f'Toma «{id}»: no existe la voz {toma["archivo"]}.')
+        promesa = re.search(PROMESAS, f'{texto} {json.dumps(toma.get("celular"), ensure_ascii=False)}', re.I)
+        if promesa:
+            errores.append(f'Toma «{id}»: «{promesa.group()}» suena a cifra o promesa que ChambaTex no puede asegurar. Quítala.')
         errores += _regla_de_oro(toma, id)
 
     if palabras > 95:

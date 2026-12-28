@@ -58,6 +58,7 @@ class Guion(unittest.TestCase):
         self.assertTrue(con(archivo='voces/no_existe.wav'))
         self.assertTrue(con(voz='tio'))
         self.assertTrue(con(plano='dron'))
+        self.assertTrue(con(texto='¡Cientos de pedidos!'))
         self.assertTrue(guion.validar({**BASE, 'tomas': BASE['tomas'][:-1]}, CARPETA))
 
     def test_datos_basura_no_revientan(self):

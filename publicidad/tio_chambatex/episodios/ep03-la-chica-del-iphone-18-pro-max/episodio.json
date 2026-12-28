@@ -1,0 +1,193 @@
+{
+ "numero": 3,
+ "tema": "la chica del iPhone 18 Pro Max",
+ "titulo": "El iPhone del Tío",
+ "gancho": [
+  "Tiene iPhone",
+  "y debe 10 soles"
+ ],
+ "musica": {
+  "busca": "El Guapo",
+  "motivo": "alguien que presume",
+  "desde": 0
+ },
+ "pregunta_final": "¿Quién en tu taller es así?",
+ "tomas": [
+  {
+   "id": "presume",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "¡Mira, sobri! ¡Tengo un iPhone 18 Pro Max!",
+   "estilo": "Entrada triunfal, presumido, a viva voz.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": "entra"
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon"
+   },
+   "plano": "objeto_tio",
+   "efecto": "brillo"
+  },
+  {
+   "id": "reclamo",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "Qué bonito, Tío. ¿Y mi cuenta? Me debes diez solcitos, pe.",
+   "estilo": "Sarcástica primero, luego firme, cobrando.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "cadera",
+    "animo": "susto",
+    "objeto": "iphone"
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    }
+   },
+   "plano": "objeto_rosa"
+  },
+  {
+   "id": "descubre",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "¡Oye! ¡Es de cartón! ¡Y las cámaras son mis botones!",
+   "estilo": "Sorprendida, indignada, medio riéndose.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "iphone_carton"
+   },
+   "rosa": {
+    "pose": "asombro",
+    "animo": "susto"
+   },
+   "plano": "objeto_tio",
+   "efecto": "clac"
+  },
+  {
+   "id": "excusa",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "Tranqui, sobri... era para que los clientes me tomen en serio.",
+   "estilo": "Avergonzado, disimulando, casi susurrando.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "verg",
+    "animo": "triste",
+    "objeto": "iphone_carton"
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon"
+   },
+   "plano": "tio",
+   "efecto": "tristeza"
+  },
+  {
+   "id": "consejo",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "¡Para buscar chamba no necesitas iPhone! Cualquier celular sirve.",
+   "estilo": "Práctica, cariñosa, dándole un consejo.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "iphone_carton"
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "celular"
+   },
+   "plano": "objeto_rosa",
+   "efecto": "magia"
+  },
+  {
+   "id": "busca",
+   "escena": "celular",
+   "voz": "tio",
+   "texto": "Entras a ChambaTex, buscas un pedido y le escribes al toque.",
+   "estilo": "Explica con confianza, como un consejo de tío.",
+   "celular": {
+    "titulo": "Pedidos para tu taller",
+    "seccion": "Avisos",
+    "busca": "polos",
+    "ficha": {
+     "objeto": "polo",
+     "titulo": "Busco taller para polos",
+     "detalle": "Gamarra"
+    },
+    "chat": [
+     "Hola, ¿todavía buscas taller?",
+     "Sí, ¿me coses una muestra?"
+    ]
+   }
+  },
+  {
+   "id": "cobra",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "Ahora sí, Tío: ¡mis diez solcitos!",
+   "estilo": "Cobrando, con picardía.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "cadera",
+    "animo": "susto"
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    }
+   },
+   "plano": "objeto_rosa"
+  },
+  {
+   "id": "paga",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "Este... ¿y si te pago con mi iPhone?",
+   "estilo": "Nervioso, tratando de zafar, gracioso.",
+   "maquina": "remalladora",
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone_carton"
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon"
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.6
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ]
+}

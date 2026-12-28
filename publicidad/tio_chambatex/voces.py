@@ -43,7 +43,7 @@ def _pedir(toma):
         'response_format': {'type': 'audio'},
         'generation_config': {'speech_config': [{'voice': voz}]},
     }
-    for intento in range(3):
+    for intento in range(4):
         try:
             r = gemini('interactions', datos)
             audio = [c for s in r['steps'] if s['type'] == 'model_output' for c in s['content'] if c['type'] == 'audio'][-1]
@@ -59,8 +59,8 @@ def _pedir(toma):
             fallo = f'Gemini respondió {error.code}'
             if error.code != 429 and error.code < 500:
                 break
-            if intento < 2:
-                time.sleep(25)
+            if intento < 3:
+                time.sleep(30 * (intento + 1))  # el tope de Gemini es por minuto
         except (OSError, KeyError, IndexError, ValueError) as error:
             fallo = type(error).__name__
     return None, fallo
@@ -77,7 +77,7 @@ def generar(ep, carpeta, rehacer=()):
         raise SystemExit(f'No hay voz que rehacer en: {", ".join(sorted(desconocidas))}.')
     faltan = [t for t in con_voz if t['id'] in rehacer or not ruta_voz(t, carpeta).exists() or huellas.get(t['id']) != _huella(t)]
     fallos = []
-    with ThreadPoolExecutor(3) as hilos:
+    with ThreadPoolExecutor(2) as hilos:
         for toma, (audio, fallo) in zip(faltan, hilos.map(_pedir, faltan)):
             if fallo:
                 fallos.append(f"{toma['id']}: {fallo}")

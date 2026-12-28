@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tío ChambaTex · La recta se plantó</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main id="episodio" data-composition-id="tio-chambatex-ep2" data-start="0" data-duration="45" data-width="1080" data-height="1920">
+    <section id="taller" class="escena" aria-label="Taller de Rosa">
+      <svg id="arte-taller" class="arte" viewBox="0 0 1080 1920" aria-hidden="true"></svg>
+      <div class="escena-contenido">
+        <div class="cabecera-taller">
+          <p id="serie" class="serie">Tío ChambaTex · Episodio 2</p>
+          <h1 id="gancho">La recta<br><span>se plantó</span></h1>
+        </div>
+        <aside id="entrega" aria-label="Pedido con entrega esta tarde">
+          <strong>Entrega hoy</strong>
+          <span>Falta medio pedido</span>
+        </aside>
+      </div>
+      <div id="clac" aria-hidden="true"></div>
+    </section>
+
+    <section id="busqueda" class="escena escena-celular" aria-label="Rosa busca en Máquinas de ChambaTex">
+      <div class="escena-contenido contenido-celular">
+        <p class="serie serie-azul" id="paso-celular">Rosa busca una recta</p>
+        <h2 id="titulo-celular">De vuelta al pedido</h2>
+        <div class="telefono" id="telefono">
+          <div class="pantalla">
+            <div class="navegador">www.chambatex.pe/maquinas/</div>
+            <div class="aplicacion">
+              <div class="app-marca"><img src="chambatex.svg" alt="">ChambaTex</div>
+              <h3>Máquinas</h3>
+              <div class="buscador" id="buscador">
+                <span class="lupa" aria-hidden="true"></span>
+                <span id="consulta">Busca una máquina</span>
+              </div>
+              <div id="ficha" class="ficha">
+                <svg id="arte-ficha" class="ficha-imagen" viewBox="0 0 500 327" aria-hidden="true"></svg>
+                <div class="ficha-info">
+                  <strong>Recta industrial</strong>
+                  <span>Gamarra, La Victoria</span>
+                  <div id="consultar" class="consultar">Consultar al vendedor</div>
+                </div>
+              </div>
+            </div>
+            <div class="chat" id="chat">
+              <header>
+                <span class="chat-icono" aria-hidden="true">R</span>
+                <div>
+                  <strong>Vendedor de la recta</strong>
+                  <span>WhatsApp · Demostración</span>
+                </div>
+              </header>
+              <div class="chat-mensajes">
+                <p class="mensaje saliente" id="chat-envio">Hola, ¿sigue disponible la recta? ¿Puedo pasar a verla hoy?</p>
+                <p class="mensaje entrante" id="chat-respuesta">Sí, está disponible. Puedes pasar en la tarde.</p>
+              </div>
+              <div class="chat-barra" aria-hidden="true">Mensaje <span>↗</span></div>
+            </div>
+            <div id="toque" class="toque" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p id="simulacion" class="simulacion">Demostración con datos ficticios</p>
+      </div>
+    </section>
+
+    <section id="regreso" class="escena" aria-label="Rosa ya tiene una respuesta">
+      <svg id="arte-regreso" class="arte" viewBox="0 0 1080 1920" aria-hidden="true"></svg>
+      <div class="escena-contenido">
+        <div id="respuesta-taller" class="respuesta-taller">
+          <span>Rosa ya recibió respuesta</span>
+          <strong>Puede ir a verla esta tarde.</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="cierre" class="escena escena-cierre" aria-label="ChambaTex te conecta. Tú cierras el trato.">
+      <div class="escena-contenido contenido-cierre">
+        <img class="marca-final" id="marca-final" src="chambatex.svg" alt="">
+        <p class="marca-nombre" id="marca-nombre">ChambaTex</p>
+        <h2 class="eslogan" id="eslogan">ChambaTex te conecta.<br><span>Tú cierras el trato.</span></h2>
+        <p class="web" id="web">www.chambatex.pe</p>
+        <p class="pregunta" id="pregunta">¿Qué haces cuando se planta tu recta?</p>
+      </div>
+    </section>
+
+    <section id="intriga" class="escena escena-intriga" aria-label="Una foto cae del bolsillo del Tío">
+      <svg id="arte-intriga" class="arte" viewBox="0 0 1080 1920" aria-hidden="true"></svg>
+      <div class="escena-contenido contenido-intriga">
+        <p id="pregunta-foto">¿Y esa foto, Tío?</p>
+        <p id="proximo">No te pierdas el próximo capítulo.</p>
+      </div>
+    </section>
+
+    <div class="subtitulos" id="subtitulos" aria-live="off"></div>
+    <div class="firma" id="firma"><span>Hecho por</span><img src="firma-oscuro.png" alt="Licares Solutions"></div>
+    <audio id="mezcla" data-start="0" data-track-index="1" src="mezcla.wav"></audio>
+  </main>
+  <script src="gsap.min.js"></script>
+  <script src="personajes.js"></script>
+  <script src="tiempos.js"></script>
+  <script src="animacion.js"></script>
+</body>
+</html>

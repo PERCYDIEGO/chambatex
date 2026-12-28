@@ -1,0 +1,4 @@
+# Las voces cuestan y no se repiten iguales: aquí sí van al repo.
+!voces_aprobadas/*.wav
+!episodios/*/voces/*.wav
+**/salida/

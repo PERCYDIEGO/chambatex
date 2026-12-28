@@ -1,0 +1,13 @@
+{
+  "aviso": {"voz":"rosa","cortes":[["R_0.wav",0,0.77]],"subtitulos":["¡Ay, no!"]},
+  "apuro": {"voz":"rosa","cortes":[["R_1.wav",0.23,null]],"subtitulos":["¿Y ahora quién podrá", "coserme esto?"]},
+  "entrada": {"voz":"tio","cortes":[["B_2.wav",0,null]],"subtitulos":["¡Yo, pe!", "¡El Tío ChambaTex!"]},
+  "confianza": {"voz":"tio","cortes":[["B_t3.wav",0,1.86]],"subtitulos":["Tranquila, sobri."]},
+  "remate": {"voz":"rosa","cortes":[["R_4.wav",0,1.46]],"subtitulos":["¡Tío, no sea malo!"]},
+  "reaccion": {"voz":"tio","cortes":[["B_3.wav",1.78,null]],"subtitulos":["Lo hice a propósito, pe.", "Era parte del patrón."]},
+  "secreta": {"voz":"tio","cortes":[["B_5.wav",2.82,null]],"subtitulos":["Ahorita saco mi arma secreta."]},
+  "buscar": {"voz":"tio","cortes":[["B_6.wav",0,1.65],["B_6.wav",2.92,null]],"subtitulos":["Entras a ChambaTex", "y le escribes al toque."]},
+  "respuesta": {"voz":"rosa","cortes":[["R_r4.wav",0,1.90]],"subtitulos":["¡Tío, ya me respondió!"]},
+  "celebra": {"voz":"tio","cortes":[["B_7.wav",1.52,null]],"subtitulos":["¡No contaban con mi ChambaTex!"]},
+  "cierre": {"voz":"tio","cortes":[["B_t9.wav",0,null]],"subtitulos":["ChambaTex te conecta.", "Tú cierras el trato."]}
+}

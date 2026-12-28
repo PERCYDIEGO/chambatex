@@ -51,7 +51,8 @@ GRUPOS = [
 RUBROS_MAQUINA = Q(slug__icontains="maquina") | Q(slug__icontains="repuesto")
 MINIMOS = [("4.5", "4.5 o más"), ("4", "4.0 o más"), ("3", "3.0 o más")]
 CACHE_S = 120
-ORDENES = [("mejor", "Mejor calificados"), ("resenas", "Más reseñas"), ("nuevos", "Más nuevos")]
+ORDENES = [("mejor", "Mejor calificados"), ("resenas", "Más reseñas"), ("nuevos", "Más nuevos"),
+           ("creacion", "Ficha más nueva")]
 
 
 def _filtrar(qs, clave, valores):
@@ -153,9 +154,13 @@ class Busqueda:
 
     def resultados(self):
         qs = self.aplicar(self.base()).distinct()
+        previos = ["vacia", "-verif_doc", "-tiene_dueno"]
+        if self.orden == "creacion":  # Percy 28-12-2026: por fecha de ficha sin saltos; solo el plan pagado va antes
+            previos = []
         orden = {"mejor": ["-puntaje_orden", "-num_verificadas"],
                  "resenas": ["-num_verificadas", "-num_resenas", "-puntaje_orden"],
-                 "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"]}[self.orden]
+                 "nuevos": [F("ultimo_anuncio").desc(nulls_last=True), "-creado"],
+                 "creacion": ["-creado"]}[self.orden]
         # quien reclamó su ficha va primero (tiene contacto y más datos); entre las importadas, la que anunció hace poco
         return (qs.select_related("zona", "especialidad", "verificacion").prefetch_related("prendas", "servicios", "rubros", "fotos", "maquinas__tipo", "busca_personal", "otros_oficios")
                 .annotate(es_demo=Case(When(origen="demo", then=Value(1)), default=Value(0), output_field=IntegerField()),
@@ -170,7 +175,7 @@ class Busqueda:
                                           & ~Exists(Perfil.prendas.through.objects.filter(perfil_id=OuterRef("pk")))
                                           & ~Exists(Perfil.servicios.through.objects.filter(perfil_id=OuterRef("pk"))), then=Value(1)),
                                      default=Value(0), output_field=IntegerField()))
-                .order_by("es_demo", "-dest", "vacia", "-verif_doc", "-tiene_dueno", *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
+                .order_by("es_demo", "-dest", *previos, *orden, "-con_wa", F("ultimo_anuncio").desc(nulls_last=True), "id"))
 
     def _llave(self, que):
         firma = repr((self.tipo, self.q, self.orden, sorted(self.valores.items())))

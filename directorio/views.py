@@ -150,7 +150,7 @@ def _poner_aviso_ahora(perfiles):
     if not duenos:
         return
     for a in (Aviso.vigentes().filter(Q(autor_id__in=duenos) | Q(perfil__in=list(duenos.values())))
-              .exclude(tipo=Aviso.Tipo.PERSONAL).order_by("-creado").only("pk", "titulo", "tipo", "autor_id", "perfil_id")):
+              .exclude(tipo=Aviso.Tipo.PERSONAL).order_by("-creado").only("pk", "titulo", "tipo", "autor_id", "perfil_id", "creado")):
         p = por_pk.get(a.perfil_id) if a.perfil_id else duenos.get(a.autor_id)  # QA: con 2 fichas, cada aviso a la suya
         if p is not None and not hasattr(p, "aviso_ahora"):
             p.aviso_ahora = a

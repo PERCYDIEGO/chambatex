@@ -86,7 +86,7 @@
     {% endif %}
 
     {% if pagina.object_list and "1" in busqueda.valores.personal %}
-    <div class="note info nota-chamba"><i class="ph ph-info" aria-hidden="true"></i><span>Estos talleres pidieron gente en anuncios públicos. Los que dicen <b>WhatsApp</b> van primero: entra a su ficha y postula directo. ¿Prefieres que te encuentren? <a href="{% url 'directorio:mi_ficha' %}">Crea tu perfil gratis</a></span></div>
+    <div class="note info nota-chamba"><i class="ph ph-info" aria-hidden="true"></i><span>Estos talleres pidieron gente en anuncios públicos. {% if busqueda.orden != "creacion" %}Los que dicen <b>WhatsApp</b> van primero: entra{% else %}Entra{% endif %} a su ficha y postula directo. ¿Prefieres que te encuentren? <a href="{% url 'directorio:mi_ficha' %}">Crea tu perfil gratis</a></span></div>
     {% endif %}
     {% if pagina.object_list %}
     <div class="grid">{% for perfil in pagina %}{% if tipo == "tienda" %}{% include "includes/tarjeta_producto.html" with item=perfil %}{% else %}{% include "includes/tarjeta.html" with oficio_filtro=busqueda.valores.especialidad|first %}{% endif %}{% if forloop.counter == 12 and not pagina.has_previous %}{% if not user.is_authenticated %}{% include "includes/unete.html" with compacto=True %}{% endif %}{% endif %}{% endfor %}</div>

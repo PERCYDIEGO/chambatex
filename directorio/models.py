@@ -491,21 +491,25 @@ class Perfil(models.Model):
         """El anuncio más reciente que trae descripción (para «Acerca de» cuando el dueño no escribió nada)."""
         return next((e for e in self.enlaces_vista if e["texto"]), None)
 
+    @staticmethod
+    def _momento(fecha, etiqueta):
+        meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+        momento = timezone.localtime(fecha)
+        h12 = momento.hour % 12 or 12
+        hora = f"{h12}:{momento.minute:02d} {'a. m.' if momento.hour < 12 else 'p. m.'}"
+        corta = f"{momento.day} {meses[momento.month - 1]}"
+        larga = f"{corta} {momento.year}" if momento.year != timezone.localdate().year else corta
+        return {"fecha": corta, "hora": hora, "texto": f"{larga}, {hora}",
+                "iso": momento.strftime("%Y-%m-%dT%H:%M"), "etiqueta": etiqueta}
+
+    @property
+    def ficha_creada_momento(self):
+        return self._momento(self.creado, "Ficha creada")
+
     @property
     def ultimo_anuncio_momento(self):
         """Fecha y hora de la publicación más reciente: servicio o «busca personal» de Hipertex."""
         from avisos.models import Aviso
-
-        meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
-        anio = timezone.localdate().year
-
-        def armado(momento, etiqueta):
-            h12 = momento.hour % 12 or 12
-            hora = f"{h12}:{momento.minute:02d} {'a. m.' if momento.hour < 12 else 'p. m.'}"
-            corta = f"{momento.day} {meses[momento.month - 1]}"
-            larga = f"{corta} {momento.year}" if momento.year != anio else corta
-            return {"fecha": corta, "hora": hora, "texto": f"{larga}, {hora}",
-                    "iso": momento.strftime("%Y-%m-%dT%H:%M"), "etiqueta": etiqueta}
 
         mejor = None
         for e in self.enlaces_vista:
@@ -515,17 +519,28 @@ class Perfil(models.Model):
         a = (self.avisos.filter(tipo=Aviso.Tipo.PERSONAL, estado=Aviso.Estado.ACTIVO)
              .order_by("-creado").first())
         if a and (mejor is None or a.creado.strftime("%Y-%m-%dT%H:%M") > mejor["iso"]):
-            mejor = armado(timezone.localtime(a.creado), "Busca personal")
+            mejor = self._momento(a.creado, "Busca personal")
         if mejor:
             return mejor
-        if not self.ultimo_anuncio or self.creado:
-            # Sin anuncio, o con una fecha de anuncio sin hora: se muestra cuándo se creó la ficha, con su hora
-            # real (Percy 14-12-2026: toda ficha debe mostrar fecha y hora).
-            return armado(timezone.localtime(self.creado), "Ficha creada") if self.creado else None
-        corta = f"{self.ultimo_anuncio.day} {meses[self.ultimo_anuncio.month - 1]}"
-        larga = f"{corta} {self.ultimo_anuncio.year}" if self.ultimo_anuncio.year != anio else corta
-        return {"fecha": corta, "hora": "", "texto": larga, "iso": self.ultimo_anuncio.isoformat(),
-                "etiqueta": "Último anuncio"}
+        # Sin anuncio, o con una fecha de anuncio sin hora: se muestra cuándo se creó la ficha, con su hora
+        # real (Percy 14-12-2026: toda ficha debe mostrar fecha y hora).
+        return self.ficha_creada_momento
+
+    @property
+    def fechas_tarjeta(self):
+        """Percy 28-12-2026: en el Directorio, siempre la fecha de su aviso (si tiene) y la de la ficha."""
+        meses = "ene feb mar abr may jun jul ago set oct nov dic".split()
+        fechas, momento, dia = [], self.ultimo_anuncio_momento, self.ultimo_anuncio
+        aviso = getattr(self, "aviso_ahora", None)  # lo pone la vista del Directorio
+        if aviso:
+            fechas.append(self._momento(aviso.creado, "Aviso"))
+        if momento and momento["etiqueta"] != "Ficha creada":
+            fechas.append(momento)
+        elif dia:  # del anuncio solo se sabe el día, no la hora
+            corta = f"{dia.day} {meses[dia.month - 1]}"
+            fechas.append({"texto": f"{corta} {dia.year}" if dia.year != timezone.localdate().year else corta,
+                           "iso": dia.isoformat(), "etiqueta": "Último anuncio"})
+        return fechas + [self.ficha_creada_momento]
 
     @property
     def busca_personal_visible(self):

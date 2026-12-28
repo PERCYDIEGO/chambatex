@@ -116,7 +116,8 @@ class FechasEnTarjetasTests(TestCase):
         self.assertContains(r, "Ficha creada", count=2)
         # Percy 25-11-2026: la tarjeta ya no muestra «Datos actualizados» (era la fecha de nuestra sincronización)
         self.assertNotContains(r, "Datos actualizados")
-        self.assertNotContains(r, '<time datetime="2026-11-20"')
+        # Percy 28-12-2026: salen siempre las dos fechas (la del anuncio, aunque no se sepa la hora)
+        self.assertContains(r, '<time datetime="2026-11-20"')
 
     def test_tarjeta_muestra_fecha_y_hora_del_ultimo_anuncio(self):
         u = Usuario.objects.create_user("984444445", "Con hora")
@@ -149,3 +150,28 @@ class FechasEnTarjetasTests(TestCase):
         self.assertContains(r, "Busca personal:")
         self.assertContains(r, "22 nov, 1:17 p. m.")
         self.assertContains(r, "Busca: personal")
+        self.assertContains(r, "Ficha creada:", count=1)  # Percy 28-12-2026: la fecha de la ficha sale siempre
+
+    def test_aviso_que_no_es_de_personal_tambien_muestra_su_fecha(self):
+        u = Usuario.objects.create_user("984444447", "Con aviso")
+        zona = Zona.objects.get(slug="gamarra")
+        perfil = Perfil.objects.create(tipo="taller", nombre="Con aviso", dueno=u, zona=zona)
+        Aviso.objects.create(perfil=perfil, autor=u, tipo=Aviso.Tipo.TALLER, titulo="Busco taller de bordado",
+                             detalle="Bordado de polos", zona=zona, vence=timezone.now() + timedelta(days=10),
+                             creado=timezone.make_aware(datetime(2026, 11, 22, 13, 17)), estado=Aviso.Estado.ACTIVO)
+        r = self.client.get(reverse("directorio:explorar", args=["talleres"]))
+        self.assertContains(r, 'Aviso: <time datetime="2026-11-22T13:17"')
+        self.assertContains(r, "Ficha creada:", count=1)
+
+    def test_ordenar_por_fecha_de_creacion_de_la_ficha(self):
+        zona = Zona.objects.get(slug="gamarra")
+        # la más antigua gana en todo lo demás (reseñas, descripción, anuncio nuevo) y aun así va al final
+        for i, (nombre, dias, extra) in enumerate([
+                ("Vieja", 30, {"descripcion": "Taller", "puntaje_orden": 5, "ultimo_anuncio": date(2026, 12, 20)}),
+                ("Nueva", 1, {}), ("Media", 10, {"descripcion": "Taller"})]):
+            u = Usuario.objects.create_user(f"98555555{i}", nombre)
+            Perfil.objects.create(tipo="taller", nombre=nombre, dueno=u, zona=zona, tiene_dueno=True,
+                                  creado=timezone.now() - timedelta(days=dias), **extra)
+        r = self.client.get(reverse("directorio:explorar", args=["talleres"]), {"orden": "creacion"})
+        self.assertEqual([p.nombre for p in r.context["pagina"].object_list], ["Nueva", "Media", "Vieja"])
+        self.assertContains(r, '<option value="creacion" selected>Ficha más nueva')

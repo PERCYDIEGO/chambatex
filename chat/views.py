@@ -1,7 +1,8 @@
+from copy import copy
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from datetime import timedelta
-from django.db.models import Count, DateTimeField, F, OuterRef, Q, Subquery
+from django.db.models import Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery
 import mimetypes
 import os
 
@@ -26,6 +27,15 @@ from .servicios import conversaciones_de, hay_bloqueo, marcar_leido, obtener_o_c
 
 
 MAX_POR_MINUTO = 30  # mensajes por persona: nadie escribe a ese ritmo, un robot sí
+ROLES_BANDEJA = {
+    Usuario.Rol.TALLER: "Taller",
+    Usuario.Rol.MAQUINISTA: "Maquinista",
+    Usuario.Rol.PROVEEDOR: "Servicio",
+    Usuario.Rol.TIENDA: "Tienda",
+    Usuario.Rol.MARCA: "Marca",
+    Usuario.Rol.CLIENTE: "Cliente",
+    Usuario.Rol.PARTICULAR: "Particular",
+}
 
 
 def _verif_de(usuario):
@@ -41,21 +51,89 @@ def _verif_de(usuario):
 
 @login_required
 def bandeja(request):
+    usuario = request.user
     visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False)
-    convs = list(conversaciones_de(request.user).annotate(ultimo_id=Subquery(visibles.order_by("-creado", "-id").values("id")[:1])))
-    ultimos = Mensaje.objects.select_related("autor", "propuesta").in_bulk([c.ultimo_id for c in convs if c.ultimo_id])
-    leido = Participante.objects.filter(conversacion=OuterRef("conversacion"), usuario=request.user).values("ultimo_leido")[:1]
-    sin_leer = dict(Mensaje.objects.filter(conversacion__in=[c.pk for c in convs], oculto=False).exclude(autor=request.user)
+    perfiles = Perfil.objects.filter(activo=True).select_related("zona", "verificacion").order_by("pk")
+    otros = Participante.objects.exclude(usuario=usuario).select_related("usuario__verificacion_cuenta").prefetch_related(
+        Prefetch("usuario__perfiles", queryset=perfiles, to_attr="perfiles_chat"),
+    )
+    aceptadas = Propuesta.objects.filter(conversacion=OuterRef("pk"), estado=Propuesta.Estado.ACEPTADA)
+    # shortcut: la bandeja y sus filtros abarcan las 50 conversaciones más recientes.
+    convs = list(conversaciones_de(usuario).prefetch_related(None).prefetch_related(
+        Prefetch("participantes", queryset=otros, to_attr="otros_chat"),
+    ).annotate(
+        ultimo_id=Subquery(visibles.order_by("-creado", "-id").values("id")[:1]),
+        tiene_trato=Exists(aceptadas),
+    )[:50])
+    ids = [c.pk for c in convs]
+    ultimos = Mensaje.objects.select_related("propuesta").in_bulk([c.ultimo_id for c in convs if c.ultimo_id])
+    pendientes = {p.conversacion_id: p for p in Propuesta.objects.filter(
+        conversacion__in=ids, estado=Propuesta.Estado.PENDIENTE,
+    ).order_by()}
+    leido = Participante.objects.filter(conversacion=OuterRef("conversacion"), usuario=usuario).values("ultimo_leido")[:1]
+    sin_leer = dict(Mensaje.objects.filter(conversacion__in=ids, oculto=False).exclude(autor=usuario)
                     .annotate(leido=Subquery(leido, output_field=DateTimeField()))
                     .filter(Q(leido__isnull=True) | Q(creado__gt=F("leido")))
                     .order_by().values_list("conversacion").annotate(n=Count("id")))
     for c in convs:
-        c.nombre_ui = c.nombre_para(request.user)
+        otro = c.otros_chat[0].usuario if c.otros_chat else None
+        c.otro = otro
+        c.ficha = next(iter(otro.perfiles_chat), None) if otro else None
+        c.nombre_ui = servicios.nombre_de(otro) if otro else "Conversación"
+        c.rol = ROLES_BANDEJA.get(otro.rol, "") if otro else ""
+        c.zona = c.ficha.zona.nombre if c.ficha and c.ficha.zona_id else ""
+        verif_cuenta = getattr(otro, "verificacion_cuenta", None)
+        c.verificado = bool(
+            (c.ficha and (c.ficha.verificado or c.ficha.verificado_docs)) or (verif_cuenta and verif_cuenta.vigente)
+        )
+        c.ficha_avatar = c.ficha
+        if c.ficha and c.ficha.nombre != c.nombre_ui:
+            # El texto alternativo del avatar también usa el nombre público del chat.
+            c.ficha_avatar = copy(c.ficha)
+            c.ficha_avatar.nombre = c.nombre_ui
         c.ultimo = ultimos.get(c.ultimo_id)
         c.sin_leer = sin_leer.get(c.pk, 0)
+        c.pendiente = pendientes.get(c.pk)
+        c.estado = ""
+        if c.pendiente:
+            if c.pendiente.autor_id == usuario.pk:
+                c.estado = "esperando"
+            elif otro and c.pendiente.autor_id == otro.pk:
+                c.estado = "responder"
+        elif c.tiene_trato:
+            c.estado = "cerrado"
     convs.sort(key=lambda c: (c.sin_leer == 0,))  # primero las que tienen mensajes sin leer (sort estable)
-    return render(request, "chat/bandeja.html", {"conversaciones": convs, "grupo": grupo.resumen_bandeja(request.user),
-                                                "hoy": timezone.localdate().strftime("%Y%m%d")})
+
+    bandejas = {
+        "todos": convs,
+        "sin_leer": [c for c in convs if c.sin_leer],
+        "responder": [c for c in convs if c.estado == "responder"],
+        "cerrados": [c for c in convs if c.estado == "cerrado"],
+    }
+    filtro = request.GET.get("ver", "todos")
+    if filtro not in bandejas:
+        filtro = "todos"
+    resumen = grupo.resumen_bandeja(usuario)
+    grupo_sin_leer = bool(resumen and resumen["sin_leer"])
+    chips = [
+        ("todos", "Todos", len(convs) + bool(resumen)),
+        ("sin_leer", "Sin leer", len(bandejas["sin_leer"]) + grupo_sin_leer),
+        ("responder", "Por responder", len(bandejas["responder"])),
+        ("cerrados", "Tratos cerrados", len(bandejas["cerrados"])),
+    ]
+    grupo_ui = resumen if filtro == "todos" or (filtro == "sin_leer" and grupo_sin_leer) else None
+    tarjetas = bandejas[filtro]
+    if grupo_ui:
+        tarjetas = [{
+            **grupo_ui,
+            "es_grupo": True,
+            "nombre_ui": grupo_ui["titulo"],
+            "rol": "Pregunta, busca chamba o encuentra taller",
+        }] + tarjetas
+    return render(request, "chat/bandeja.html", {
+        "conversaciones": bandejas[filtro], "grupo": grupo_ui, "tarjetas": tarjetas,
+        "chips": chips, "filtro": filtro,
+    })
 
 
 def _conv_permitida(request, pk):

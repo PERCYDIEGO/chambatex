@@ -1,4 +1,6 @@
 from django import template
+from django.utils import timezone
+from django.utils.formats import date_format
 
 from chat.grupo import grupo_disponible
 from chat.servicios import nombre_de
@@ -22,8 +24,6 @@ def nombre_chat(usuario):
 @register.filter
 def dia_chat(momento):
     """Separador de día en la conversación (Claude 27-11-2026): «Hoy», «Ayer», «lun 24 nov» o «24 nov 2025»."""
-    from django.utils import timezone
-    from django.utils.formats import date_format
     if not momento:
         return ""
     dia = timezone.localtime(momento).date()
@@ -35,6 +35,22 @@ def dia_chat(momento):
     if dia.year == hoy.year:
         return date_format(dia, "D j M").lower()
     return date_format(dia, "j M Y").lower()
+
+
+@register.filter
+def fecha_bandeja(momento):
+    """Hora local, «Ayer», día de la semana o fecha corta para el último mensaje."""
+    if not momento:
+        return ""
+    momento = timezone.localtime(momento)
+    dias = (timezone.localdate() - momento.date()).days
+    if dias == 0:
+        return date_format(momento, "H:i")
+    if dias == 1:
+        return "Ayer"
+    if 1 < dias < 7:
+        return date_format(momento, "l").capitalize()
+    return date_format(momento, "d/m")
 
 
 @register.filter

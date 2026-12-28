@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from avisos.models import Aviso
 from comunidad.models import Post
-from cuentas.models import Usuario
+from cuentas.models import Usuario, normalizar_celular
 
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 
@@ -61,20 +61,30 @@ def marcar_leido(conv, usuario, hasta):
          .filter(Q(ultimo_leido__isnull=True) | Q(ultimo_leido__lt=hasta)).update(ultimo_leido=hasta))
 
 
+def _nombre_sin_celular(valor):
+    nombre = (valor or "").strip()
+    digitos = normalizar_celular(nombre)
+    return "" if len(digitos) == 9 and digitos.startswith("9") else nombre
+
+
 def nombre_de(usuario) -> str:
-    """Nombre corto para el chat. `primer_nombre` devuelve «Tú» si no hay nombre: en un chat eso confunde quién habla.
-    Orden: su nombre real → el de su ficha → su rol («Taller», «Marca»…)."""
+    """Nombre de la ficha para negocios y primer nombre para personas."""
     if usuario is None:
         return "Cuenta eliminada"
-    nombre = (usuario.nombre or "").strip()
-    if nombre and not nombre.startswith("Usuario "):
-        return nombre.split(" ")[0]
-    perfiles = getattr(usuario, "perfiles_chat", None)
-    ficha = next(iter(perfiles), None) if perfiles is not None else (
-        usuario.perfiles.filter(activo=True).only("nombre").first() if usuario.pk else None
-    )
-    if ficha and ficha.nombre:
-        return ficha.nombre
+    nombre = _nombre_sin_celular(usuario.nombre)
+    if nombre.startswith("Usuario "):
+        nombre = ""
+    negocio = usuario.rol in (Usuario.Rol.TALLER, Usuario.Rol.PROVEEDOR, Usuario.Rol.TIENDA)
+    if negocio or not nombre:
+        perfiles = getattr(usuario, "perfiles_chat", None)
+        ficha = next(iter(perfiles), None) if perfiles is not None else (
+            usuario.perfiles.filter(activo=True).only("nombre").order_by("pk").first() if usuario.pk else None
+        )
+        nombre_ficha = _nombre_sin_celular(ficha.nombre) if ficha else ""
+        if nombre_ficha:
+            return nombre_ficha if negocio else nombre_ficha.split()[0]
+    if nombre:
+        return nombre.split()[0]
     return usuario.get_rol_display() if getattr(usuario, "rol", "") else "Usuario"
 
 

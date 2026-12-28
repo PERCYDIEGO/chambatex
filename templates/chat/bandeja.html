@@ -1,42 +1,90 @@
 {% extends "base.html" %}
+{% load static chambatex chat_extras %}
 {% block titulo %}Mensajes{% endblock %}
+{% block meta %}<link rel="stylesheet" href="{% static 'css/chat.css' %}?v=1">{% endblock %}
 {% block contenido %}
-<style>
-.chat-lista{display:grid;gap:8px;list-style:none;margin:0;padding:0}
-.chat-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 16px;min-height:44px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);color:var(--text);text-decoration:none}
-.chat-item:hover{border-color:var(--border-strong)}
-.chat-item.chat-grupo{border-left:4px solid #E9AE4A}
-.chat-item h2{font-size:17px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-item .cuando{font-size:13px;color:var(--text-2);align-self:center}
-.chat-item .previa{grid-column:1;margin:0;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-item .sobre{grid-column:1/-1;margin:0;font-size:13px;color:var(--text-3)}
-.chat-item.nuevo h2,.chat-item.nuevo .previa{font-weight:700;color:var(--text)}
-.chat-nuevos{grid-row:2;grid-column:2;justify-self:end;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
-</style>
-<section class="page-head den-cab den-cab-sola"><h1>Mensajes</h1><p class="lead">Conversaciones privadas dentro de ChambaTex. Cierra el trato con una propuesta y queda en <a href="{% url 'chat:tratos' %}">Mis tratos</a>.</p></section>
-{% if grupo or conversaciones %}
-<ul class="chat-lista">
-  {% if grupo %}
-  <li><a class="chat-item chat-grupo{% if grupo.sin_leer %} nuevo{% endif %}" href="{% url 'chat:grupo' %}">
-    <h2>{{ grupo.titulo }}</h2>
-    <span class="cuando">{% if grupo.ultimo %}{% if grupo.ultimo.creado|date:"Ymd" == hoy %}{{ grupo.ultimo.creado|date:"H:i" }}{% else %}{{ grupo.ultimo.creado|date:"d/m" }}{% endif %}{% endif %}</span>
-    <p class="previa">{{ grupo.ultimo.texto|default:"Sin mensajes todavía"|truncatechars:80 }}</p>
-    {% if grupo.sin_leer %}<span class="chat-nuevos" aria-label="{{ grupo.sin_leer }} sin leer">{{ grupo.sin_leer }}</span>{% endif %}
-    <p class="sobre">Pregunta, busca chamba o encuentra taller</p>
-  </a></li>
+{% url 'chat:bandeja' as url_bandeja %}
+<section class="chat-bandeja" aria-labelledby="chat-titulo">
+  <header class="chat-cabecera">
+    <h1 id="chat-titulo">Mensajes</h1>
+    <a class="chat-boton-tratos" href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
+  </header>
+
+  <nav class="chat-filtros" aria-label="Filtrar conversaciones">
+    {% for clave, etiqueta, cantidad in chips %}
+    {% if cantidad or clave == "todos" or clave == filtro %}
+    <a class="chat-chip" href="{% if clave == 'todos' %}{{ url_bandeja }}{% else %}?ver={{ clave }}{% endif %}"{% if clave == filtro %} aria-current="page"{% endif %}>{{ etiqueta }} {{ cantidad }}</a>
+    {% endif %}
+    {% endfor %}
+  </nav>
+
+  {% if tarjetas %}
+  <ul class="chat-lista" role="list">
+    {% for c in tarjetas %}
+    <li>
+      <a class="chat-item{% if c.sin_leer %} nuevo{% endif %}" href="{% if c.es_grupo %}{% url 'chat:grupo' %}{% else %}{% url 'chat:detalle' c.pk %}{% endif %}">
+        {% if c.es_grupo %}
+        <span class="av chat-avatar-denim" aria-hidden="true"><i class="ph ph-users-three"></i></span>
+        {% elif c.ficha %}
+        {% include "includes/avatar.html" with perfil=c.ficha_avatar tam="md" only %}
+        {% else %}
+        <span class="av chat-avatar-denim" aria-hidden="true">{{ c.otro|iniciales_chat }}</span>
+        {% endif %}
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">{{ c.nombre_ui }}</span>
+            {% if c.verificado %}<i class="ph-fill ph-seal-check chat-sello" role="img" aria-label="Verificado"></i>{% endif %}
+          </h2>
+          <p class="chat-previa">
+            {% if c.ultimo %}
+              {% if c.ultimo.autor_id == user.id %}Tú: {% endif %}
+              {% if c.ultimo.tipo == "propuesta" and c.ultimo.propuesta_id %}
+              Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}
+              {% elif c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}
+              {% elif c.ultimo.tiene_adjunto %}
+                {% if c.ultimo.adjunto.name|lower|slice:"-4:" == ".pdf" %}
+                <i class="ph ph-file-pdf" aria-hidden="true"></i> PDF
+                {% else %}
+                <i class="ph ph-image" aria-hidden="true"></i> Foto
+                {% endif %}
+              {% else %}Sin mensajes todavía{% endif %}
+            {% else %}Sin mensajes todavía{% endif %}
+          </p>
+          {% if c.rol or c.zona %}<p class="chat-rol">{{ c.rol }}{% if c.rol and c.zona %} · {% endif %}{{ c.zona }}</p>{% endif %}
+        </div>
+        <div class="chat-lateral">
+          {% if c.ultimo %}<time datetime="{{ c.ultimo.creado|date:'c' }}">{{ c.ultimo.creado|fecha_bandeja }}</time>{% endif %}
+          {% if c.sin_leer %}<span class="chat-nuevos" role="img" aria-label="{{ c.sin_leer }} sin leer">{{ c.sin_leer }}</span>{% endif %}
+        </div>
+        {% if c.estado %}
+        <span class="chat-estado chat-estado-{{ c.estado }}">
+          {% if c.estado == "responder" %}
+          <i class="ph-fill ph-handshake" aria-hidden="true"></i><span>{% if c.pendiente.total is not None %}Te propuso {{ c.pendiente.total|soles }}{% else %}Te envió una propuesta{% endif %}</span>
+          {% elif c.estado == "esperando" %}
+          <i class="ph ph-hourglass" aria-hidden="true"></i><span>Esperando su respuesta</span>
+          {% elif c.estado == "cerrado" %}
+          <i class="ph-fill ph-check-circle" aria-hidden="true"></i><span>Trato cerrado</span>
+          {% endif %}
+        </span>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty chat-vacia">
+    <i class="ph ph-chats-circle" aria-hidden="true"></i>
+    {% if filtro == "todos" %}
+    <p>Aún no tienes conversaciones. Entra a un aviso o a la ficha de alguien con cuenta en ChambaTex y toca «Mensaje».</p>
+    <div class="chat-vacia-acciones">
+      <a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver clientes que buscan taller</a>
+      <a class="btn" href="{% url 'avisos:lista' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver todos los avisos</a>
+    </div>
+    {% else %}
+    <p>No hay conversaciones para este filtro.</p>
+    <a class="btn btn-primary" href="{{ url_bandeja }}">Ver todos</a>
+    {% endif %}
+  </div>
   {% endif %}
-  {% for c in conversaciones %}
-  <li><a class="chat-item{% if c.sin_leer %} nuevo{% endif %}" href="{% url 'chat:detalle' c.pk %}">
-    <h2>{{ c.nombre_ui }}</h2>
-    <span class="cuando">{% if c.ultimo %}{% if c.ultimo.creado|date:"Ymd" == hoy %}{{ c.ultimo.creado|date:"H:i" }}{% else %}{{ c.ultimo.creado|date:"d/m" }}{% endif %}{% endif %}</span>
-    <p class="previa">{% if c.ultimo %}{% if c.ultimo.tipo == "propuesta" %}{% if c.ultimo.autor_id == user.id %}Tú: {% endif %}Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}{% elif c.ultimo.tipo == "sistema" %}{{ c.ultimo.texto|truncatechars:80 }}{% else %}{% if c.ultimo.autor_id == user.id %}Tú: {% endif %}{% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}{% else %}📎 {{ c.ultimo.adjunto_nombre|default:"Archivo" }}{% endif %}{% endif %}{% else %}Sin mensajes todavía{% endif %}</p>
-    {% if c.sin_leer %}<span class="chat-nuevos" aria-label="{{ c.sin_leer }} sin leer">{{ c.sin_leer }}</span>{% endif %}
-    {% if c.aviso or c.perfil %}<p class="sobre">{% if c.aviso %}Aviso: {{ c.aviso.titulo|truncatechars:60 }}{% else %}Ficha: {{ c.perfil.nombre|truncatechars:60 }}{% endif %}</p>{% endif %}
-  </a></li>
-  {% endfor %}
-</ul>
-{% else %}
-<div class="empty"><i class="ph ph-chats-circle" aria-hidden="true"></i><p>Aún no tienes conversaciones. Entra a un aviso o a la ficha de alguien con cuenta en ChambaTex y toca «Mensaje».</p>
-  <span class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver clientes que buscan taller</a><a class="btn" href="{% url 'avisos:lista' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver todos los avisos</a></span></div>
-{% endif %}
+</section>
 {% endblock %}

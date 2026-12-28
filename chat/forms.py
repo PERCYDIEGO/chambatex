@@ -30,8 +30,8 @@ class MensajeForm(forms.ModelForm):
         data["texto"] = texto
         if adj and os.path.splitext(adj.name)[1].lower() not in EXTENSIONES:
             self.add_error("adjunto", "Solo fotos (JPG, PNG, WEBP) o PDF.")
-        elif adj and adj.size > 5 * 1024 * 1024:
-            self.add_error("adjunto", "El archivo debe pesar máximo 5 MB.")
+        elif adj and adj.size > 4 * 1024 * 1024:  # Vercel corta los envíos de más de ~4.5 MB
+            self.add_error("adjunto", "El archivo debe pesar máximo 4 MB.")
         elif adj:
             self.nombre_original = os.path.basename(adj.name)[:180]
             if adj.name.lower().endswith(".pdf"):

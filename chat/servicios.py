@@ -1,12 +1,13 @@
 from datetime import datetime, timezone as dt_timezone
 
 from django.db import transaction
-from django.db.models import Count, Exists, Max, OuterRef, Q, Value
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from avisos.models import Aviso
 from comunidad.models import Post
+from cuentas.models import Usuario
 
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 
@@ -14,10 +15,12 @@ from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 def conversaciones_de(usuario):
     return (Conversacion.objects.filter(participantes__usuario=usuario, activa=True, tipo=Conversacion.Tipo.DIRECTA)
             .annotate(ult_msg=Max("mensajes__creado"), n_msgs=Count("mensajes", filter=Q(mensajes__oculto=False), distinct=True))
+            .filter(Q(n_msgs__gt=0) | Q(creado_por=usuario))  # abrir el chat sin escribir no le aparece al otro
             .prefetch_related("participantes__usuario", "aviso", "perfil")
-            .order_by("-ult_msg", "-actualizado"))
+            .order_by(F("ult_msg").desc(nulls_last=True), "-actualizado"))  # Postgres pone los nulos primero
 
 
+@transaction.atomic
 def obtener_o_crear_directa(usuario, otro, aviso=None, perfil=None, antes_de_crear=None):
     """`antes_de_crear`: función que devuelve un texto de error para no abrir una conversación NUEVA (el freno
     diario de contactos); seguir una conversación que ya existe nunca se frena."""
@@ -26,6 +29,8 @@ def obtener_o_crear_directa(usuario, otro, aviso=None, perfil=None, antes_de_cre
     ).exists()
     if bloqueado:
         return None, False, "No se puede iniciar chat con este usuario."
+    # Dos toques a la vez no crean dos conversaciones; en orden de pk para que dos personas no se traben entre sí.
+    list(Usuario.objects.select_for_update(no_key=True).filter(pk__in=[usuario.pk, otro.pk]).order_by("pk").values_list("pk"))
     # Directa = exactamente estos 2. Se filtra por subconsultas para que los JOIN no inflen el conteo.
     de_usuario = Participante.objects.filter(usuario=usuario).values("conversacion_id")
     de_otro = Participante.objects.filter(usuario=otro).values("conversacion_id")
@@ -49,8 +54,11 @@ def hay_bloqueo(conv, usuario):
     return Bloqueo.objects.filter(Q(bloqueador=usuario, bloqueado__in=otros) | Q(bloqueador__in=otros, bloqueado=usuario)).exists()
 
 
-def marcar_leido(conv, usuario):
-    Participante.objects.filter(conversacion=conv, usuario=usuario).update(ultimo_leido=timezone.now())
+def marcar_leido(conv, usuario, hasta):
+    """`hasta`: fecha del último mensaje que se mostró (no «ahora»: uno que llegó mientras se armaba la página no se vio)."""
+    if hasta:
+        (Participante.objects.filter(conversacion=conv, usuario=usuario)
+         .filter(Q(ultimo_leido__isnull=True) | Q(ultimo_leido__lt=hasta)).update(ultimo_leido=hasta))
 
 
 def nombre_de(usuario) -> str:
@@ -159,11 +167,15 @@ def responder(prop: Propuesta, usuario, accion: str, motivo: str = "") -> str | 
     """Solo responde la otra persona y solo si sigue pendiente. Devuelve un error o None."""
     if accion not in RESPUESTAS:
         return "Respuesta no válida."
+    # Mismo candado y mismo orden que proponer(): si no, una propuesta nueva podía pisar la recién aceptada.
+    Conversacion.objects.select_for_update().filter(pk=prop.conversacion_id).first()
     prop = Propuesta.objects.select_for_update().get(pk=prop.pk)
     if prop.autor_id == usuario.id:
         return "No puedes responder tu propia propuesta."
     if prop.estado != Propuesta.Estado.PENDIENTE:
         return "Esta propuesta ya fue respondida o reemplazada."
+    if prop.autor_id is None:
+        return "Esa persona eliminó su cuenta: ya no se puede responder su propuesta."
     if accion == "aceptar":  # Percy 03-12-2026: la verificación es el paso previo a cerrar el trato
         from directorio.verificacion import error_para_trato
         error = error_para_trato(prop.conversacion, usuario)

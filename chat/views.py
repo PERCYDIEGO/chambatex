@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
+from datetime import timedelta
+from django.db.models import Count, DateTimeField, F, OuterRef, Q, Subquery
 import mimetypes
 import os
 
@@ -24,6 +25,9 @@ from cuentas.verificacion import celular_verificado, pedir_verificacion
 from .servicios import conversaciones_de, hay_bloqueo, marcar_leido, obtener_o_crear_directa
 
 
+MAX_POR_MINUTO = 30  # mensajes por persona: nadie escribe a ese ritmo, un robot sí
+
+
 def _verif_de(usuario):
     """Percy 07-12-2026: el sello de quien te escribe (taller, maquinista, cliente o marca)."""
     if not usuario:
@@ -37,16 +41,18 @@ def _verif_de(usuario):
 
 @login_required
 def bandeja(request):
-    convs = list(conversaciones_de(request.user))
-    leidos = dict(Participante.objects.filter(usuario=request.user, conversacion__in=convs).values_list("conversacion_id", "ultimo_leido"))
+    visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False)
+    convs = list(conversaciones_de(request.user).annotate(ultimo_id=Subquery(visibles.order_by("-creado", "-id").values("id")[:1])))
+    ultimos = Mensaje.objects.select_related("autor", "propuesta").in_bulk([c.ultimo_id for c in convs if c.ultimo_id])
+    leido = Participante.objects.filter(conversacion=OuterRef("conversacion"), usuario=request.user).values("ultimo_leido")[:1]
+    sin_leer = dict(Mensaje.objects.filter(conversacion__in=[c.pk for c in convs], oculto=False).exclude(autor=request.user)
+                    .annotate(leido=Subquery(leido, output_field=DateTimeField()))
+                    .filter(Q(leido__isnull=True) | Q(creado__gt=F("leido")))
+                    .order_by().values_list("conversacion").annotate(n=Count("id")))
     for c in convs:
         c.nombre_ui = c.nombre_para(request.user)
-        visibles = c.mensajes.filter(oculto=False)
-        c.ultimo = visibles.select_related("autor", "propuesta").order_by("-creado", "-id").first()
-        nuevos = visibles.exclude(autor=request.user)
-        if leidos.get(c.pk):
-            nuevos = nuevos.filter(creado__gt=leidos[c.pk])
-        c.sin_leer = nuevos.count()
+        c.ultimo = ultimos.get(c.ultimo_id)
+        c.sin_leer = sin_leer.get(c.pk, 0)
     convs.sort(key=lambda c: (c.sin_leer == 0,))  # primero las que tienen mensajes sin leer (sort estable)
     return render(request, "chat/bandeja.html", {"conversaciones": convs, "grupo": grupo.resumen_bandeja(request.user),
                                                 "hoy": timezone.localdate().strftime("%Y%m%d")})
@@ -65,34 +71,52 @@ def detalle(request, pk):
     conv = _conv_permitida(request, pk)
     msgs = _mensajes(conv)
     ultimo_id = request.GET.get("desde")
-    if not (ultimo_id and ultimo_id.isdigit()):
-        marcar_leido(conv, request.user)
-    if ultimo_id and ultimo_id.isdigit():
+    if ultimo_id and ultimo_id.isdecimal() and len(ultimo_id) < 19:
+        ultimo_id = int(ultimo_id)
+        nuevos = Q(id__gt=ultimo_id)
+        if request.GET.get("solape") == "1":  # un id menor puede confirmarse después: el navegador descarta los que ya tiene
+            nuevos |= Q(creado__gte=timezone.now() - timedelta(seconds=15))
+        filas = list(msgs.filter(nuevos))
+        cambio = any(m.tipo != Mensaje.Tipo.TEXTO for m in filas)
+        verif = _verif_pend(conv) if cambio else []
         # El HTML de cada mensaje lo arma Django (misma plantilla que al cargar): el navegador solo lo inserta.
         data = []
-        for m in msgs.filter(id__gt=int(ultimo_id)):
-            d = {"id": m.id, "propio": m.autor_id == request.user.id, "html": _html(request, m)}
+        for m in filas:
+            d = {"id": m.id, "propio": m.autor_id == request.user.id, "html": _html(request, m, verif)}
             if m.tipo == Mensaje.Tipo.SISTEMA and m.propuesta_id:  # la tarjeta de la propuesta cambió de estado
-                original = m.propuesta.mensajes.filter(tipo=Mensaje.Tipo.PROPUESTA).select_related("autor", "propuesta__autor").first()
+                original = m.propuesta.mensajes.filter(tipo=Mensaje.Tipo.PROPUESTA, oculto=False).select_related("autor", "propuesta__autor").first()
                 if original:
-                    d["reemplazar"] = {"id": original.id, "html": _html(request, original)}
+                    d["reemplazar"] = {"id": original.id, "html": _html(request, original, verif)}
             data.append(d)
         r = {"mensajes": data}
-        if data and request.GET.get("visible") == "1":  # council QA: con la pestaña oculta no se marca como leído
-            marcar_leido(conv, request.user)
-        if any(m.tipo == Mensaje.Tipo.SISTEMA for m in msgs.filter(id__gt=int(ultimo_id))):
+        if request.GET.get("visible") == "1":  # council QA: con la pestaña oculta no se marca como leído
+            # sin mensajes nuevos también: pudieron llegar con la pestaña oculta y recién se ven al volver
+            visto = filas[-1] if filas else msgs.filter(id__lte=ultimo_id).last()
+            marcar_leido(conv, request.user, visto.creado if visto else None)
+        if cambio:
             ctx = _contexto_detalle(request, conv, [])
             r["wa_html"] = render_to_string("chat/_wa.html", ctx, request=request)
+            r["verif_html"] = render_to_string("chat/_verif.html", ctx, request=request)
         return JsonResponse(r)
-    return render(request, "chat/detalle.html", _contexto_detalle(request, conv, list(msgs)))
+    msgs = list(msgs)
+    marcar_leido(conv, request.user, msgs[-1].creado if msgs else None)
+    return render(request, "chat/detalle.html", _contexto_detalle(request, conv, msgs))
 
 
 def _mensajes(conv):
     return conv.mensajes.filter(oculto=False).select_related("autor", "propuesta__autor").order_by("creado", "id")
 
 
-def _html(request, m):
-    return render_to_string("chat/_mensaje.html", {"m": m, "user": request.user}, request=request)
+def _html(request, m, verif_pend):
+    return render_to_string("chat/_mensaje.html", {"m": m, "user": request.user, "verif_pend": verif_pend}, request=request)
+
+
+def _verif_pend(conv):
+    """Percy 03-12-2026: con una propuesta pendiente se avisa quién debe verificarse antes de cerrar el trato."""
+    if not conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE).exists():
+        return []
+    from directorio.verificacion import pendientes_para_trato
+    return pendientes_para_trato(conv)
 
 
 def _inicial_propuesta(conv):
@@ -112,18 +136,13 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
     otro_u = otro.usuario if otro else None
     ficha_otro = otro_u.perfiles.filter(activo=True).first() if otro_u else None
     propios = sum(1 for m in mensajes if m.autor_id == request.user.id)
-    # Percy 03-12-2026: con una propuesta pendiente se avisa quién debe verificarse antes de cerrar el trato
-    verif_pend = []
-    if conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE).exists():
-        from directorio.verificacion import pendientes_para_trato
-        verif_pend = pendientes_para_trato(conv)
-    return {"conv": conv, "mensajes": mensajes, "otro": otro_u, "form": MensajeForm(),
+    return {"conv": conv, "ruta_chat": reverse("chat:detalle", args=[conv.pk]), "mensajes": mensajes, "otro": otro_u, "form": MensajeForm(),
             "bloqueado": hay_bloqueo(conv, request.user), "nombre_ui": conv.nombre_para(request.user),
             "preguntas": servicios.preguntas_rapidas(conv, request.user) if propios < 2 else [],
             "propuesta_form": propuesta_form or PropuestaForm(initial=_inicial_propuesta(conv)),
             "abrir_propuesta": propuesta_form is not None or request.GET.get("proponer") == "1",
             "yo_comparto": bool(yo and yo.comparte_whatsapp), "otro_comparte": bool(otro and otro.comparte_whatsapp),
-            "ficha_otro": ficha_otro, "verif_pend": verif_pend, "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
+            "ficha_otro": ficha_otro, "verif_pend": _verif_pend(conv), "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
             # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
             "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
                                 .order_by("-creado", "-id").first() if otro_u else None)}
@@ -142,6 +161,12 @@ def enviar(request, pk):
         if _es_fetch(request):
             return JsonResponse({"ok": False, "errores": ["No puedes enviar mensajes en esta conversación."]}, status=403)
         messages.error(request, "No puedes enviar mensajes en esta conversación.")
+        return redirect("chat:detalle", pk=pk)
+    if excede_usuario(request.user, "chat", MAX_POR_MINUTO, 60):
+        aviso = "Enviaste muchos mensajes seguidos. Espera un minuto."
+        if _es_fetch(request):
+            return JsonResponse({"ok": False, "errores": [aviso]}, status=429)
+        messages.error(request, aviso)
         return redirect("chat:detalle", pk=pk)
     form = MensajeForm(request.POST, request.FILES)
     if form.is_valid():
@@ -207,7 +232,10 @@ def _contar_contacto(usuario, perfil=None, aviso=None):
 def iniciar_aviso(request, aviso_id):
     if not celular_verificado(request.user):
         return pedir_verificacion(request, "Confirma tu celular para iniciar chats.")
-    aviso = get_object_or_404(Aviso.objects.select_related("autor"), pk=aviso_id)
+    aviso = Aviso.vigentes().select_related("autor").filter(pk=aviso_id).first()
+    if not aviso:  # oculto, pausado o vencido: igual que por WhatsApp
+        messages.error(request, "Este aviso ya no está disponible.")
+        return redirect("avisos:lista")
     if not aviso.autor or aviso.autor_id == request.user.id:
         messages.error(request, "No puedes iniciar chat con este aviso.")
         return redirect("avisos:lista")
@@ -241,7 +269,8 @@ def iniciar_perfil(request, perfil_id):
 @login_required
 @require_POST
 def reportar(request, mensaje_id):
-    msg = get_object_or_404(Mensaje.objects.select_related("conversacion"), pk=mensaje_id,
+    msg = get_object_or_404(Mensaje.objects.select_related("conversacion").exclude(autor=request.user)
+                            .exclude(tipo=Mensaje.Tipo.SISTEMA), pk=mensaje_id,
                             conversacion__tipo=Conversacion.Tipo.DIRECTA)
     if not msg.conversacion.participantes.filter(usuario=request.user).exists():
         raise Http404()
@@ -258,7 +287,9 @@ def reportar(request, mensaje_id):
 @login_required
 @require_POST
 def bloquear(request, usuario_id):
-    otro = get_object_or_404(Usuario, pk=usuario_id)
+    # Solo a alguien con quien conversas: si no, probando números se sacaba el nombre de cualquier cuenta.
+    mias = Participante.objects.filter(usuario=request.user, conversacion__tipo=Conversacion.Tipo.DIRECTA).values("conversacion")
+    otro = get_object_or_404(Usuario.objects.filter(pk__in=Participante.objects.filter(conversacion__in=mias).values("usuario")), pk=usuario_id)
     if otro.id != request.user.id:
         Bloqueo.objects.get_or_create(bloqueador=request.user, bloqueado=otro)
         messages.success(request, f"Bloqueaste a {servicios.nombre_de(otro)}. Ya no podrán escribirse.")
@@ -310,6 +341,8 @@ def compartir_whatsapp(request, pk):
     conv = _conv_permitida(request, pk)
     if hay_bloqueo(conv, request.user):
         raise Http404()
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para compartir tu WhatsApp.")
     servicios.compartir_whatsapp(conv, request.user)
     realtime.avisar(conv.pk)
     return redirect(reverse("chat:detalle", args=[pk]) + "#fin")
@@ -320,6 +353,8 @@ def abrir_whatsapp(request, pk):
     """El celular nunca va en el HTML: se abre por redirección y solo si los dos aceptaron."""
     from urllib.parse import quote
     conv = _conv_permitida(request, pk)
+    if not celular_verificado(request.user):
+        return pedir_verificacion(request, "Confirma tu celular para abrir su WhatsApp.")
     otro = conv.participantes.exclude(usuario=request.user).select_related("usuario").first()
     yo = conv.participantes.filter(usuario=request.user).first()
     if hay_bloqueo(conv, request.user) or not (otro and yo and otro.comparte_whatsapp and yo.comparte_whatsapp):

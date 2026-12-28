@@ -264,7 +264,9 @@ def _avisar_en_chats(v: Verificacion, plantilla: str):
     convs = Conversacion.objects.filter(participantes__usuario_id=dueno.pk,
                                         propuestas__estado=Propuesta.Estado.PENDIENTE).distinct()
     for conv in convs:
-        chat_srv._sistema(conv, plantilla.format(n=chat_srv.nombre_de(dueno)))
+        # con la propuesta, el chat abierto vuelve a pintar su tarjeta y «Acepto» se activa sin recargar
+        chat_srv._sistema(conv, plantilla.format(n=chat_srv.nombre_de(dueno)),
+                          propuesta=conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE).first())
         realtime.avisar(conv.pk)
 
 

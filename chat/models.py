@@ -35,7 +35,7 @@ class Conversacion(models.Model):
     def nombre_para(self, usuario):
         if self.tipo == self.Tipo.GRUPO:
             return self.titulo or "Grupo"
-        otro = self.participantes.exclude(usuario=usuario).select_related("usuario").first()
+        otro = next((p for p in self.participantes.all() if p.usuario_id != usuario.pk), None)
         from .servicios import nombre_de
         return nombre_de(otro.usuario) if otro else "Conversación"
 

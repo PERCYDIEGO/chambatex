@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import datetime
 import sys
 import time
 from dataclasses import dataclass, field
@@ -130,6 +131,31 @@ class ResultadoFacebook:
     nombre: str
     ok: bool = False
     detalle: str = ""
+
+
+SIN_CONFIRMAR = "enviado, sin confirmar: no encontré la publicación en el grupo"
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def es_la_enviada(tarjeta: str, texto: str, minutos: int = 20) -> bool:
+    """True si la tarjeta tiene el inicio del texto y su fecha es de hace pocos minutos.
+
+    La fecha importa: el mismo mensaje pudo salir en ese grupo días antes.
+    """
+    def plano(t: str) -> str:
+        return " ".join(re.findall(r"\w+", t.lower()))
+
+    inicio = plano(texto)[:40]
+    fecha = re.search(r"(\d{1,2}) de (\w+) de (\d{4}) a las (\d{1,2}):(\d{2})\s*([ap])", tarjeta, re.I)
+    if not inicio or inicio not in plano(tarjeta) or not fecha:
+        return False
+    dia, mes, anio, hora, minuto, ap = fecha.groups()
+    if mes.lower() not in MESES:
+        return False
+    salio = datetime(int(anio), MESES.index(mes.lower()) + 1, int(dia),
+                     int(hora) % 12 + (12 if ap.lower() == "p" else 0), int(minuto))
+    return abs((datetime.now() - salio).total_seconds()) <= minutos * 60
 
 
 def perfil_externo() -> bool:
@@ -561,9 +587,33 @@ class BotFacebook:
             return ResultadoFacebook(nombre, False, "no se pudo pulsar Publicar")
 
         time.sleep(1.5)
-        if self._quedo_pendiente():
-            return ResultadoFacebook(nombre, True, "pendiente de aprobacion del admin")
-        return ResultadoFacebook(nombre, True, "publicado")
+        aviso_pendiente = self._quedo_pendiente()
+        return ResultadoFacebook(
+            nombre, True, self.ubicar_publicacion(url_grupo, texto)
+            or ("pendiente de aprobacion del admin; sin foto" if aviso_pendiente else SIN_CONFIRMAR))
+
+    def ubicar_publicacion(self, url_grupo: str, texto: str, intentos: int = 3, minutos: int = 20) -> str:
+        """Busca lo recién enviado en «Tu contenido» del grupo y lo deja a la vista para la foto.
+
+        Devuelve "publicado", "pendiente de aprobacion del admin" o "" si no aparece.
+        """
+        for intento in range(intentos):
+            if intento:
+                time.sleep(10)  # Facebook tarda en procesar el video
+            for seccion, estado in (("my_pending_content", "pendiente de aprobacion del admin"),
+                                    ("my_posted_content", "publicado")):
+                try:
+                    self.page.goto(f"{url_grupo.split('?')[0].rstrip('/')}/{seccion}", wait_until="domcontentloaded")
+                    time.sleep(6)
+                    tarjetas = self.page.locator("[aria-posinset]")
+                    for i in range(min(tarjetas.count(), 5)):
+                        if es_la_enviada(tarjetas.nth(i).inner_text(), texto, minutos):
+                            tarjetas.nth(i).evaluate("e => { e.scrollIntoView(); window.scrollBy(0, -80); }")
+                            time.sleep(2)
+                            return estado
+                except PlaywrightError:
+                    continue
+        return ""
 
     # ---------------------------------------------------------------- lectura de publicaciones del grupo
     def leer_publicaciones(self, limite: int = 5) -> list[str]:

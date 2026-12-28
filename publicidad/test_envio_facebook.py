@@ -3,11 +3,13 @@ import contextlib
 import io
 import sys
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import captura_telegram  # noqa: E402
 import facebook_bot  # noqa: E402
 import fb_verificacion  # noqa: E402
 import lanzar_publicidad as lp  # noqa: E402
@@ -58,6 +60,29 @@ class EnvioFacebookTest(unittest.TestCase):
     def test_en_pausa_no_publica(self):
         bot, *_ = self.enviar([(True, "x")], pausa=True)
         bot.publicar_en_grupo.assert_not_called()
+
+    @staticmethod
+    def tarjeta(cuando, texto):
+        hora = f"{cuando.hour % 12 or 12}:{cuando:%M}\u202f{'pm' if cuando.hour >= 12 else 'am'}"
+        return (f"ChambaTex\ndomingo, {cuando.day} de {facebook_bot.MESES[cuando.month - 1]} de {cuando.year} "
+                f"a las {hora}\nd\u034f\n·\n {texto[:60]}… Ver más")
+
+    def test_reconoce_solo_la_publicacion_recien_enviada(self):
+        texto, ahora = "🧵 ¿Trabajas en confección? Conoce ChambaTex, la chamba textil del Perú: talleres", datetime.now()
+        self.assertTrue(facebook_bot.es_la_enviada(self.tarjeta(ahora, texto[2:]), texto))
+        self.assertFalse(facebook_bot.es_la_enviada(self.tarjeta(ahora - timedelta(days=3), texto[2:]), texto))
+        self.assertFalse(facebook_bot.es_la_enviada(self.tarjeta(ahora, "Vendo máquina recta Juki casi nueva"), texto))
+
+    def test_constancia_dice_la_verdad(self):
+        casos = {"publicado": ("✅ Publicado", 1), "pendiente de aprobacion del admin": ("⏳ Enviado", 1),
+                 facebook_bot.SIN_CONFIRMAR: ("SIN CONFIRMAR", 0)}
+        for detalle, (titulo, fotos) in casos.items():
+            with self.subTest(detalle), patch.object(captura_telegram, "capturar", return_value=Path("x.png")), \
+                    patch.object(captura_telegram, "enviar_foto", return_value=True) as foto, \
+                    patch.object(captura_telegram, "enviar_texto", return_value=True) as solo_texto:
+                captura_telegram.avisar_publicado(MagicMock(), "facebook", "g", "c", detalle)
+                self.assertEqual(foto.call_count, fotos)
+                self.assertIn(titulo, (foto if fotos else solo_texto).call_args.args[-1])
 
 
 if __name__ == "__main__":

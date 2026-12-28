@@ -111,6 +111,15 @@
    "cuando": "El milagro que salva el pedido, plata que llega"
   },
   {
+   "busca": "El Guapo",
+   "disco": "Roots",
+   "temas": [
+    "presumido",
+    "tendencia"
+   ],
+   "cuando": "El que se cree: celulares caros, pinta, alarde"
+  },
+  {
    "busca": "Para Elisa",
    "disco": "Roots",
    "temas": [
@@ -145,15 +154,6 @@
     "travieso"
    ],
    "cuando": "Enredos, malentendidos, cosas absurdas"
-  },
-  {
-   "busca": "El Guapo",
-   "disco": "Roots",
-   "temas": [
-    "presumido",
-    "tendencia"
-   ],
-   "cuando": "El que se cree: celulares caros, pinta, alarde"
   },
   {
    "busca": "Mi Morena Rebelde",

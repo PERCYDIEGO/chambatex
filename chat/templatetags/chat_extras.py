@@ -1,3 +1,7 @@
+from copy import copy
+from mimetypes import guess_type
+from os.path import basename, splitext
+
 from django import template
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -7,6 +11,14 @@ from chat.servicios import nombre_de
 
 register = template.Library()
 register.simple_tag(grupo_disponible)
+
+MIME_ADJUNTOS = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+}
 
 
 @register.filter
@@ -19,6 +31,36 @@ def color_avatar_grupo(usuario_id):
 def nombre_chat(usuario):
     """Nombre de la otra persona en el chat: nunca «Tú» (council UX 25-11-2026)."""
     return nombre_de(usuario)
+
+
+@register.filter
+def avatar_chat(perfil, nombre_publico):
+    """Usa el nombre público del chat también en el avatar de la ficha."""
+    if perfil.nombre != nombre_publico:
+        perfil = copy(perfil)
+        perfil.nombre = nombre_publico
+    return perfil
+
+
+def mime_adjunto_chat(nombre):
+    """Los formatos que recibe el chat no dependen del registro MIME del sistema."""
+    extension = splitext(nombre)[1].lower()
+    return MIME_ADJUNTOS.get(extension) or guess_type(nombre)[0] or "application/octet-stream"
+
+
+@register.filter
+def tipo_adjunto_chat(archivo):
+    tipo = mime_adjunto_chat(archivo.name)
+    if tipo == "application/pdf":
+        return "pdf"
+    if tipo.startswith("image/"):
+        return "imagen"
+    return "archivo"
+
+
+@register.filter
+def nombre_adjunto_chat(mensaje):
+    return mensaje.adjunto_nombre or basename(mensaje.adjunto.name)
 
 
 @register.filter

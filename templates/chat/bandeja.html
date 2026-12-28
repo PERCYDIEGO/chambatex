@@ -10,6 +10,7 @@
     <a class="chat-boton-tratos" href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
   </header>
 
+  {% if chips.0.2 or filtro != "todos" %}
   <nav class="chat-filtros" aria-label="Filtrar conversaciones">
     {% for clave, etiqueta, cantidad in chips %}
     {% if cantidad or clave == "todos" or clave == filtro %}
@@ -17,6 +18,7 @@
     {% endif %}
     {% endfor %}
   </nav>
+  {% endif %}
 
   {% if tarjetas %}
   <ul class="chat-lista" role="list">

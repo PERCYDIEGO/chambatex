@@ -1,13 +1,19 @@
 {# Quién falta verificar para cerrar el trato: se pinta al cargar y se refresca con el sondeo #}
 {% for vp in verif_pend %}
-<div class="chat-verif" role="note"><i class="ph ph-shield-warning" aria-hidden="true"></i><div>
+<div class="chat-verif" role="note"><i class="ph ph-shield-warning" aria-hidden="true"></i>
   {% if vp.usuario.pk == user.pk %}
-    {% if vp.estado == "revision" %}<b>Tu verificación está en revisión.</b> Apenas la aprobemos podrán cerrar el trato; te avisamos aquí.
-    {% elif vp.estado == "sin_ficha" %}<b>Para cerrar el trato, crea tu ficha y verifícala.</b> Es una sola vez.<br><a class="btn btn-sm btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi ficha</a>
-    {% else %}<b>Para cerrar el trato, verifica {% if vp.perfil.tipo == "maquinista" %}tu perfil{% elif vp.perfil.tipo == "proveedor" %}tu negocio{% else %}tu taller{% endif %}.</b> {% if vp.perfil.tipo == "maquinista" %}DNI, recibo de luz o agua y una foto tuya trabajando{% else %}Recibo de luz o agua, que eres dueño o alquilas, fotos de máquinas y del personal{% endif %}. Se hace una sola vez y solo lo ve el equipo de ChambaTex.<br><a class="btn btn-sm btn-primary" href="{% url 'directorio:verificar' %}?volver={{ ruta_chat|urlencode }}"><i class="ph ph-shield-check" aria-hidden="true"></i>Verificar ahora</a>{% endif %}
+    {% if vp.estado == "revision" %}
+      <p>Tu verificación está en revisión. Te avisamos cuando puedas aceptar.</p>
+    {% elif vp.estado == "sin_ficha" %}
+      <p>Crea y verifica tu ficha para aceptar. Es una sola vez.</p>
+      <a class="btn btn-sm btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi ficha</a>
+    {% else %}
+      <p>Verifica {% if vp.perfil.tipo == "maquinista" %}tu perfil{% elif vp.perfil.tipo == "proveedor" or vp.perfil.tipo == "tienda" %}tu negocio{% else %}tu taller{% endif %} para aceptar. Es una sola vez.</p>
+      <a class="btn btn-sm btn-primary" href="{% url 'directorio:verificar' %}?volver={{ ruta_chat|urlencode }}">Verificar</a>
+    {% endif %}
   {% else %}
-    {% if vp.estado == "revision" %}<b>{{ vp.nombre }} ya envió su verificación</b> y la estamos revisando. Te avisamos aquí cuando puedan cerrar el trato.
-    {% else %}<b>{{ vp.nombre }} todavía no está verificado.</b> Para cerrar el trato debe verificar {{ vp.que|default:"su ficha" }}. Ya le avisamos; mientras, pueden seguir conversando.{% endif %}
+    {% if vp.estado == "revision" %}<p>{{ vp.nombre }} ya envió su verificación y la estamos revisando. Te avisamos cuando puedan aceptar.</p>
+    {% else %}<p>{{ vp.nombre }} todavía no está verificado. Ya le avisamos para que puedan cerrar el trato.</p>{% endif %}
   {% endif %}
-</div></div>
+</div>
 {% endfor %}

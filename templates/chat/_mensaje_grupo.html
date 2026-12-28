@@ -1,11 +1,13 @@
 {% load chat_extras l10n %}
-{% with ficha=m.autor.perfiles_chat.0 %}
+{% with ficha=m.ficha_grupo %}
 <div class="grupo-entrada" id="mensaje-{{ m.pk|unlocalize }}" data-mensaje="{{ m.pk|unlocalize }}" data-dia="{{ m.creado|date:'Y-m-d' }}" {% if m.aviso_id %}data-aviso{% endif %}>
   <p class="chat-dia"{% if ocultar_dia %} hidden{% endif %}><time datetime="{{ m.creado|date:'Y-m-d' }}">{{ m.creado|dia_chat }}</time></p>
   <article class="{% if m.aviso_id %}grupo-tarjeta grupo-aviso{% elif m.tipo == 'sistema' %}grupo-tarjeta grupo-pregunta{% else %}grupo-mensaje{% if m.autor_id and m.autor_id == user.pk and not m.anonimo_grupo %} propio{% endif %}{% endif %}" data-nombre="{{ m.nombre_grupo }}" data-extracto="{{ m.texto|truncatechars:80 }}">
     {% if not m.aviso_id and m.tipo != 'sistema' %}
       {% if m.anonimo_grupo %}
         <span class="chat-av" aria-hidden="true" style="background:{{ None|color_avatar_grupo }}">A</span>
+      {% elif ficha %}
+        {% include "includes/avatar.html" with perfil=ficha|avatar_chat:m.nombre_grupo tam="sm" %}
       {% elif m.autor_id and m.autor_id != user.pk %}
         <span class="chat-av" aria-hidden="true" style="background:{{ m.autor_id|color_avatar_grupo }}">{{ m.autor|iniciales_chat }}</span>
       {% endif %}

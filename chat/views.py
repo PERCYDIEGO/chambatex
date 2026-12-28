@@ -3,7 +3,6 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from datetime import timedelta
 from django.db.models import Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery
-import mimetypes
 import os
 
 from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
@@ -24,6 +23,7 @@ from .forms import MensajeForm, PropuestaForm
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta, Reporte
 from cuentas.verificacion import celular_verificado, pedir_verificacion
 from .servicios import conversaciones_de, hay_bloqueo, marcar_leido, obtener_o_crear_directa
+from .templatetags.chat_extras import mime_adjunto_chat
 
 
 MAX_POR_MINUTO = 30  # mensajes por persona: nadie escribe a ese ritmo, un robot sí
@@ -212,7 +212,7 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
     yo = conv.participantes.filter(usuario=request.user).first()
     otro = conv.participantes.exclude(usuario=request.user).select_related("usuario").first()
     otro_u = otro.usuario if otro else None
-    ficha_otro = otro_u.perfiles.filter(activo=True).first() if otro_u else None
+    ficha_otro = otro_u.perfiles.publicos().select_related("zona").first() if otro_u else None
     propios = sum(1 for m in mensajes if m.autor_id == request.user.id)
     return {"conv": conv, "ruta_chat": reverse("chat:detalle", args=[conv.pk]), "mensajes": mensajes, "otro": otro_u, "form": MensajeForm(),
             "bloqueado": hay_bloqueo(conv, request.user), "nombre_ui": conv.nombre_para(request.user),
@@ -220,7 +220,9 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
             "propuesta_form": propuesta_form or PropuestaForm(initial=_inicial_propuesta(conv)),
             "abrir_propuesta": propuesta_form is not None or request.GET.get("proponer") == "1",
             "yo_comparto": bool(yo and yo.comparte_whatsapp), "otro_comparte": bool(otro and otro.comparte_whatsapp),
-            "ficha_otro": ficha_otro, "verif_pend": _verif_pend(conv), "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
+            "ficha_otro": ficha_otro, "rol_otro": ROLES_BANDEJA.get(otro_u.rol, "") if otro_u else "",
+            "zona_otro": ficha_otro.zona.nombre if ficha_otro and ficha_otro.zona_id else "",
+            "verif_pend": _verif_pend(conv), "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
             # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
             "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
                                 .order_by("-creado", "-id").first() if otro_u else None)}
@@ -260,7 +262,7 @@ def enviar(request, pk):
         conv.save(update_fields=["actualizado"])
         realtime.avisar(conv.pk)
         if _es_fetch(request):
-            return JsonResponse({"ok": True, "id": msg.id})
+            return JsonResponse({"ok": True, "id": msg.id, "propio": True, "html": _html(request, msg, [])})
     else:
         errores = list(form.non_field_errors()) + list(form.errors.get("adjunto", []))
         if _es_fetch(request):
@@ -281,7 +283,7 @@ def adjunto(request, mensaje_id):
     if not msg.adjunto or not Participante.objects.filter(conversacion_id=msg.conversacion_id, usuario=request.user).exists():
         raise Http404()
     nombre = msg.adjunto_nombre or os.path.basename(msg.adjunto.name)
-    tipo = mimetypes.guess_type(msg.adjunto.name)[0] or "application/octet-stream"
+    tipo = mime_adjunto_chat(msg.adjunto.name)
     r = FileResponse(msg.adjunto.open("rb"), content_type=tipo, as_attachment=not tipo.startswith("image/") and tipo != "application/pdf", filename=nombre)
     r["X-Content-Type-Options"] = "nosniff"
     r["Content-Security-Policy"] = "sandbox"  # un PDF o imagen nunca ejecuta código en nuestro dominio
@@ -403,11 +405,16 @@ def responder(request, propuesta_id):
         messages.error(request, "No puedes responder en esta conversación.")
         return redirect("chat:detalle", pk=conv.pk)
     accion = request.POST.get("accion", "")
+    en_vivo = accion == "aceptar" and _es_fetch(request)
     error = servicios.responder(prop, request.user, accion, (request.POST.get("motivo") or "").strip())
     if error:
+        if en_vivo:
+            return JsonResponse({"ok": False, "error": error}, status=400)
         messages.error(request, error)
     else:
         realtime.avisar(conv.pk)
+        if en_vivo:
+            return JsonResponse({"ok": True})
         if accion == "aceptar":
             messages.success(request, "¡Trato cerrado! Lo encuentras en «Mis tratos».")
     return redirect(reverse("chat:detalle", args=[conv.pk]) + "#fin")

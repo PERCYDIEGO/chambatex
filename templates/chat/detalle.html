@@ -1,150 +1,26 @@
 {% extends "base.html" %}{% load static chambatex chat_extras %}
 {% block titulo %}{{ nombre_ui }}{% endblock %}
-{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/chat.css' %}?v=2">{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026 (Percy: «mejora UX/UI del chat, más amigable e intuitivo» + council UI/UX): pantalla de mensajería #}
 {# a toda la altura, como WhatsApp: cabecera compacta (quién y sobre qué), mensajes con separadores por día y la barra   #}
 {# de escribir siempre visible. Propuesta y WhatsApp se abren en hojas desde la barra; en el celular no hay menú inferior. #}
-<style>
-body:has(.chat-app){height:100vh;height:100dvh;min-height:0;padding-bottom:0;overflow:hidden}
-body:has(.chat-app) footer,body:has(.chat-app) nav.bottom{display:none}
-.chat-app [hidden]{display:none!important}
-@media(max-width:899px){body:has(.chat-app) header.top{display:none}}
-/* council a11y/UX: con el teclado del celular la altura sigue al área visible (JS pone --vvh) */
-body:has(.chat-app){height:var(--vvh,100dvh)}
-.chat-app :focus-visible{border-radius:inherit}
-body:has(.chat-app) main{display:flex;flex-direction:column;min-height:0;padding-bottom:0}
-.chat-app{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:920px;margin:0 auto;background:var(--surface);border-inline:1px solid var(--border)}
-@media(min-width:900px){.chat-app{margin:16px auto;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm)}}
-/* cabecera */
-.chat-top{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface);flex:none}
-.chat-atras{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;color:var(--text);font-size:22px;text-decoration:none;flex:none}
-.chat-atras:hover{background:var(--surface-2)}
-.chat-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--accent-soft);color:var(--accent-soft-fg);font-weight:700;font-size:15px}
-.chat-quien{flex:1;min-width:0;line-height:1.25}
-.chat-quien h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chat-quien a,.chat-quien span.sobre{display:block;font-size:13px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
-.chat-quien a:hover{text-decoration:underline}
-.chat-acc{display:flex;align-items:center;gap:4px;flex:none}
-.chat-acc .btn{min-height:44px;padding:0 14px}
-.chat-acc .btn-wa .ico-wa{width:18px;height:18px;fill:currentColor}
-.chat-menu{position:relative}
-.chat-menu>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;cursor:pointer;font-size:22px;color:var(--text-2)}
-.chat-menu>summary::-webkit-details-marker{display:none}
-.chat-menu>summary:hover{background:var(--surface-2)}
-.tres-puntos{font-size:24px;font-weight:700;line-height:1}
-.chat-menu .menu-hoja{position:absolute;right:0;top:48px;z-index:20;min-width:230px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow)}
-.chat-menu .menu-hoja a,.chat-menu .menu-hoja button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;text-decoration:none;cursor:pointer}
-.chat-menu .menu-hoja a:hover,.chat-menu .menu-hoja button:hover{background:var(--surface-2)}
-.chat-menu .menu-hoja .peligro{color:var(--danger)}
-.chat-menu form{margin:0}
-@media(max-width:480px){.chat-acc .btn-wa span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.chat-acc .btn-wa{width:44px;padding:0;justify-content:center}}
-.chat-quien a{padding-block:4px}
-/* mensajes */
-.chat-box{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:16px 12px;background:var(--bg)}
-.chat-box:focus-visible{outline-offset:-3px}
-.chat-consejo{align-self:center;max-width:560px;display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface);border:1px dashed var(--border-strong);color:var(--text-2);font-size:13px;line-height:1.45}
-.chat-consejo i{color:var(--warn);font-size:18px;flex:none}
-.chat-dia{align-self:center;margin:12px 0 4px;padding:4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-2)}
-#chat-vacio{margin:auto;display:grid;justify-items:center;gap:8px;max-width:340px;text-align:center;color:var(--text-2)}
-#chat-vacio i{font-size:36px;color:var(--accent-soft-fg)}
-.chat-msg{position:relative;max-width:min(80%,560px);padding:8px 12px 4px;border-radius:18px 18px 18px 6px;align-self:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
-.chat-msg.propio{align-self:flex-end;border-radius:18px 18px 6px 18px;background:var(--accent-soft);color:var(--accent-soft-fg);border-color:color-mix(in srgb,var(--accent) 22%,transparent)}
-.chat-texto{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
-.chat-pie{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin:2px 0 0;font-size:12px;color:var(--text-2);line-height:1}
-.chat-msg.propio .chat-pie{color:inherit;opacity:.85}
-.chat-adj{margin-top:4px}.chat-adj a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
-.chat-sistema{align-self:center;max-width:min(92%,560px);display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:var(--r-md);background:var(--surface);border:1px dashed var(--border-strong);color:var(--text-2);font-size:13px;line-height:1.45}
-.chat-sistema.ok{background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);color:var(--text)}
-.chat-sistema.ok i{color:var(--ok)}
-.chat-sistema span{flex:1;min-width:0}
-.chat-sistema i{font-size:18px;color:var(--accent-soft-fg);flex:none}
-.chat-sistema .ico-wa{width:18px;height:18px;flex:none;fill:var(--wa)}
-.chat-sistema time{font-size:12px;color:var(--text-2);white-space:nowrap;align-self:flex-end}
-/* propuesta */
-.chat-prop{width:min(100%,400px);max-width:min(100%,400px);padding:12px 12px 8px;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-left:4px solid var(--accent);border-radius:14px}
-.chat-prop.propio{background:var(--surface);color:var(--text)}
-.chat-prop.propio .chat-pie{color:var(--text-2)}
-.chat-prop.prop-aceptada{border-left-color:var(--ok)}
-.chat-prop.prop-retirada,.chat-prop.prop-rechazada,.chat-prop.prop-cambio{border-left-color:var(--border-strong);border-style:dashed}
-.chat-prop.prop-retirada .prop-que,.chat-prop.prop-rechazada .prop-que{text-decoration:line-through;text-decoration-thickness:1px}
-.prop-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;font-weight:700;font-size:14px}
-.prop-titulo>i{font-size:20px;color:var(--accent-soft-fg)}
-.prop-que{margin:6px 0 8px;font-weight:600;font-size:16px;overflow-wrap:anywhere}
-.prop-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0}
-.prop-datos div{padding:4px 0;border-radius:var(--r-sm)}
-.prop-datos dt{font-size:12px;color:var(--text-2)}
-.prop-datos dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
-.prop-datos .prop-total{grid-column:1/-1;padding:8px 10px;margin-bottom:4px;background:var(--accent-soft);color:var(--accent-soft-fg)}
-.prop-datos .prop-total dd{font-size:20px}
-.prop-datos .prop-total dt{color:inherit}
-.prop-nota{margin:8px 0 0;font-size:14px;color:var(--text-2);overflow-wrap:anywhere}
-.prop-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
-.prop-acciones form{margin:0}
-.prop-cambio>summary{list-style:none;cursor:pointer;min-height:44px}
-.prop-cambio>summary::-webkit-details-marker{display:none}
-.prop-cambio[open]{flex-basis:100%;order:3}
-.prop-cambio .field{margin-top:8px}
-.prop-acciones .btn,.prop-acciones .btn-link{min-height:44px}
-.prop-acciones>form:first-child,.prop-acciones>.prop-cambio:not([open]){flex:1}
-.prop-acciones>form:first-child .btn,.prop-cambio:not([open])>summary{width:100%;justify-content:center}
-.prop-acciones .btn-link{font-size:14px;color:var(--text-2);text-decoration:none}
-.prop-acciones .btn-link:hover{color:var(--danger);text-decoration:underline}
-.prop-espera{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:var(--text-2)}
-.prop-espera a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600}
-/* barra de escribir */
-.chat-form{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
-/* Claude 29-11-2026: sin minmax(0,1fr) la columna crecía al ancho de las preguntas rápidas y la página se desbordaba (1494 px en escritorio) */
-.chat-atajos{display:flex;gap:8px;align-items:center}
-.chat-rapidas{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.chat-rapidas::-webkit-scrollbar{display:none}
-.chat-atajos button,.chat-atajos label{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border-input);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
-.chat-atajos button:hover,.chat-atajos label:hover{border-color:var(--border-strong)}
-.chat-atajos .atajo-prop{background:var(--surface);color:var(--accent);border-color:var(--accent)}
-.chat-atajos .atajo-prop i,.chat-atajos label i{font-size:18px}
-.chat-atajos .rapida{font-weight:500}
-.chat-clip{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:999px;border:1px solid var(--border-input);background:var(--surface);color:var(--text);font-size:22px;cursor:pointer}
-.chat-clip:hover{border-color:var(--border-strong)}
-.chat-file:focus-visible+.chat-clip{outline:3px solid var(--focus);outline-offset:2px}
-@media(max-width:899px){.chat-form:has(textarea:focus) .chat-atajos{display:none}}
-/* Claude 29-11-2026 (council UI): en celular «Cotizar» fijo dejaba 136 px a las preguntas; ahora se desliza toda la fila */
-@media(max-width:480px){.chat-atajos{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.chat-atajos::-webkit-scrollbar{display:none}.chat-rapidas{overflow:visible;flex:none;-webkit-mask-image:none;mask-image:none;padding:0;margin:0}}
-@media(max-height:480px){.chat-atajos,.chat-ayuda{display:none}}
-.chat-barra{display:flex;align-items:flex-end;gap:8px}
-.chat-barra textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;border:1px solid var(--border-input);background:var(--surface);color:var(--text);border-radius:24px;padding:12px 16px;font:inherit;line-height:1.4}
-.chat-barra textarea:focus{outline:2px solid transparent;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-.chat-barra textarea[aria-invalid=true]{border-color:var(--danger)}
-.chat-enviar{flex:none;width:48px;height:48px;padding:0;border-radius:999px;justify-content:center;font-size:20px}
-.chat-enviar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.chat-archivo{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--r-md);background:var(--surface-2);font-size:14px;color:var(--text)}
-.chat-archivo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-archivo .btn-link{min-height:44px}
-.chat-ayuda{margin:0;font-size:12px;color:var(--text-3)}
-.chat-error{margin:0;color:var(--danger);font-size:14px}
-.chat-aviso{flex:none;margin:0;padding:12px 16px;background:var(--warn-soft);color:var(--text);border-top:1px solid var(--border)}
-@media(pointer:coarse){.chat-solo-teclado{display:none}}
-/* hojas */
-.hoja-chat .dlg-body{display:grid;gap:12px}
-.prop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.prop-grid .ancho{grid-column:1/-1}
-.field .error{color:var(--danger);font-size:14px;margin:0}
-.field [aria-invalid=true]{border-color:var(--danger)!important}
-.hoja-chat .chat-wa{display:grid;gap:10px}
-.hoja-chat .chat-wa p{margin:0}
-.hoja-chat .chat-wa .btn{min-height:48px;justify-content:center}
-dialog.hoja-chat:not([open]){display:none}
-@media (prefers-reduced-motion:no-preference){.chat-msg{animation:chatEntra .18s ease-out}@keyframes chatEntra{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
-</style>
 
 <div class="chat-app">
   <header class="chat-top">
     <a class="chat-atras" href="{% url 'chat:bandeja' %}" aria-label="Volver" data-volver><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
-    <span class="chat-av" aria-hidden="true">{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
+    {% if ficha_otro %}
+      {% include "includes/avatar.html" with perfil=ficha_otro|avatar_chat:nombre_ui tam="sm" %}
+    {% else %}
+      <span class="chat-av" aria-hidden="true">{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
+    {% endif %}
     <div class="chat-quien">
+      {% if conv.aviso %}<a class="chat-quien-enlace" href="{% url 'avisos:detalle' conv.aviso.pk %}">
+      {% elif conv.perfil %}<a class="chat-quien-enlace" href="{{ conv.perfil.get_absolute_url }}">
+      {% elif ficha_otro %}<a class="chat-quien-enlace" href="{{ ficha_otro.get_absolute_url }}">{% endif %}
       <h1>{{ nombre_ui }}{% if verif_otro.vigente %} <span class="badge badge-ok sello-verif"><i class="ph-fill ph-shield-check" aria-hidden="true"></i>{% if not verif_otro.perfil_id %}{% if verif_otro.sello_ruc %}Marca verificada{% else %}Cliente verificado{% endif %}{% else %}Verificado{% endif %}</span>{% endif %}</h1>
-      {% if conv.aviso %}<a href="{% url 'avisos:detalle' conv.aviso.pk %}">Sobre: {{ conv.aviso.titulo }}</a>
-      {% elif conv.perfil %}<a href="{{ conv.perfil.get_absolute_url }}">{{ conv.perfil|nombre_tipo }} · {{ conv.perfil.zona.nombre|default:"Lima" }}{% if conv.perfil.num_resenas %} · {{ conv.perfil.promedio|puntaje }} ★{% endif %}</a>
-      {% elif ficha_otro %}<a href="{{ ficha_otro.get_absolute_url }}">Ver su ficha</a>{% endif %}
+      {% if rol_otro or conv.aviso %}<span class="sobre">{{ rol_otro }}{% if zona_otro %} · {{ zona_otro }}{% endif %}{% if conv.aviso %}{% if rol_otro %} · {% endif %}Sobre: {{ conv.aviso.titulo }}{% endif %}</span>{% endif %}
+      {% if conv.aviso or conv.perfil or ficha_otro %}</a>{% endif %}
     </div>
     <div class="chat-acc">
       {% if not bloqueado %}<button class="btn btn-wa" type="button" data-abrir="dlg-wa" title="Seguir por WhatsApp (solo si los dos aceptan)">{% icono_whatsapp %}<span>WhatsApp</span></button>{% endif %}
@@ -171,7 +47,7 @@ dialog.hoja-chat:not([open]){display:none}
     {% endfor %}
   </div>
   <p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
-  <div id="chat-verif" style="flex:none">{% include "chat/_verif.html" %}</div>
+  <div id="chat-verif">{% include "chat/_verif.html" %}</div>
 
   {% if bloqueado %}
   <p class="chat-aviso">No pueden escribirse en esta conversación porque hay un bloqueo.</p>
@@ -226,6 +102,8 @@ dialog.hoja-chat:not([open]){display:none}
 <script>
 (function(){
   var box=document.getElementById('chat-box'); if(!box) return; box.scrollTop=box.scrollHeight;
+  // Una foto crece al cargar: si ya estabas abajo, sigues abajo.
+  box.addEventListener('load', function(e){ if(e.target.tagName==='IMG' && box.scrollHeight-box.scrollTop-box.clientHeight<e.target.clientHeight+120) box.scrollTop=box.scrollHeight; }, true);
   var last={% with mensajes|last as lm %}{{ lm.id|default:0 }}{% endwith %};
   var convId=JSON.parse(document.getElementById('chat-conv-id').textContent||'0');
   var estado=document.getElementById('chat-estado');
@@ -236,6 +114,11 @@ dialog.hoja-chat:not([open]){display:none}
   document.addEventListener('submit', async function(e){
     var f=e.target; if(!f.dataset || !f.dataset.confirmar) return;
     if(!confirm(f.dataset.confirmar)){ e.preventDefault(); return; }
+    if(f.closest('.chat-prop') && e.submitter?.value==='aceptar'){
+      e.preventDefault();
+      await aceptarPropuesta(f,e.submitter);
+      return;
+    }
     if(!f.classList.contains('chat-form-reporte')) return;
     e.preventDefault();
     try{
@@ -244,17 +127,55 @@ dialog.hoja-chat:not([open]){display:none}
     }catch(x){ f.submit(); }
   });
 
+  async function aceptarPropuesta(formulario,boton){
+    if(boton.getAttribute('aria-disabled')==='true') return;
+    var cuerpo=new FormData(formulario), aviso=formulario.querySelector('.chat-error');
+    cuerpo.set(boton.name,boton.value);
+    aviso.hidden=true;
+    boton.setAttribute('aria-disabled','true');
+    try{
+      var r=await fetch(formulario.action,{method:'POST',body:cuerpo,headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
+      if(r.redirected){ window.location.assign(r.url); return; }
+      var d=await r.json();
+      if(d.ok){ decir('¡Trato cerrado! Lo encuentras en «Mis tratos».'); await poll(); return; }
+      aviso.textContent=d.error;
+      aviso.hidden=false;
+    }catch(x){
+      aviso.textContent='No se pudo confirmar el trato. Intenta de nuevo.';
+      aviso.hidden=false;
+    }finally{ boton.removeAttribute('aria-disabled'); }
+  }
+
   function nodo(html){ var t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstElementChild; }
   // El HTML viene de Django (misma plantilla que al cargar, con todo escapado): aquí solo se inserta.
-  function addMsg(m){
-    last=Math.max(last,m.id);
-    if(document.getElementById('msg-'+m.id)) return; // el servidor repite los de los últimos segundos por si uno llegó tarde
+  function addMsg(m,temporal){
+    if(!temporal) last=Math.max(last,m.id); // solo el sondeo puede avanzar el cursor
+    if(document.getElementById('msg-'+m.id)){
+      if(temporal) temporal.remove();
+      return;
+    }
     // La tarjeta que cambió de estado se cambia en silencio: el lector ya oye el aviso del sistema que llega abajo.
     if(m.reemplazar){ var viejo=document.getElementById('msg-'+m.reemplazar.id);
-      if(viejo){ box.setAttribute('aria-live','off'); viejo.replaceWith(nodo(m.reemplazar.html)); setTimeout(function(){ box.setAttribute('aria-live','polite'); },0); } }
+      if(viejo){
+        var tarjeta=nodo(m.reemplazar.html);
+        var aceptada=tarjeta.classList.contains('prop-aceptada') && !viejo.classList.contains('prop-aceptada');
+        var devolverFoco=aceptada && viejo.contains(document.activeElement);
+        if(aceptada) tarjeta.classList.add('prop-aceptada-en-vivo');
+        box.setAttribute('aria-live','off');
+        viejo.replaceWith(tarjeta);
+        if(devolverFoco) tarjeta.querySelector('.prop-espera a').focus({preventScroll:true});
+        setTimeout(function(){ box.setAttribute('aria-live','polite'); },0);
+      }
+    }
     var v=document.getElementById('chat-vacio'); if(v) v.remove();
     var cerca=box.scrollHeight-box.scrollTop-box.clientHeight<120;
-    box.appendChild(nodo(m.html)); if(cerca||m.propio) box.scrollTop=box.scrollHeight;
+    var mensaje=nodo(m.html);
+    if(temporal) temporal.replaceWith(mensaje);
+    else {
+      mensaje.classList.add('chat-entrada');
+      box.appendChild(mensaje);
+    }
+    if(cerca||m.propio) box.scrollTop=box.scrollHeight;
   }
   // council UX: si ya hay una actualización en curso, la siguiente queda en cola (antes se saltaba y el mensaje
   // recién enviado podía tardar hasta 1 min en aparecer, y la persona lo reenviaba)
@@ -264,7 +185,7 @@ dialog.hoja-chat:not([open]){display:none}
     if(enCurso){ if(!enCola) enCola=new Promise(function(ok){ var t=setInterval(function(){ if(!enCurso){ clearInterval(t); enCola=null; poll().then(ok); } },120); }); return enCola; }
     enCurso=true;
     try{ var r=await fetch('?desde='+last+'&solape=1&visible=1',{headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
-      if(r.ok){ var d=await r.json(); (d.mensajes||[]).forEach(addMsg);
+      if(r.ok){ var d=await r.json(); (d.mensajes||[]).forEach(function(m){ addMsg(m); });
         if(d.wa_html){ var wa=document.getElementById('chat-wa'); if(wa){ wa.innerHTML=d.wa_html; } }
         if('verif_html' in d) document.getElementById('chat-verif').innerHTML=d.verif_html; } }catch(e){}
     enCurso=false;
@@ -286,7 +207,8 @@ dialog.hoja-chat:not([open]){display:none}
     // Al abrir el teclado del celular, que el último mensaje siga a la vista.
     txt.addEventListener('focus', function(){ setTimeout(function(){ box.scrollTop=box.scrollHeight; }, 250); });
     // council a11y: tocar «Enviar» no le quita el foco al campo (en iOS el teclado se cerraba y no volvía a abrirse)
-    btn.addEventListener('pointerdown', function(e){ if(document.activeElement===txt) e.preventDefault(); });
+    // Al perder el foco reaparecen los atajos y todo se mueve: sin esto, el primer toque a un botón se pierde.
+    document.querySelector('.chat-app').addEventListener('mousedown', function(e){ if(document.activeElement && document.activeElement.matches('.chat-app textarea') && e.target.closest('a,button,summary,label')) e.preventDefault(); });
     // Preguntas rápidas: se copian al campo para que la persona las ajuste antes de enviar.
     form.querySelectorAll('[data-rapida]').forEach(function(b){ b.addEventListener('click', function(){
       txt.value=(txt.value.trim()? txt.value.trim()+'\n' : '')+b.dataset.rapida; crecer(); txt.focus(); txt.setSelectionRange(txt.value.length, txt.value.length); error('');
@@ -299,18 +221,82 @@ dialog.hoja-chat:not([open]){display:none}
       chipNombre.textContent=f.name; chip.hidden=false; txt.focus();
     });
     document.getElementById('chat-quitar').addEventListener('click', function(){ file.value=''; chip.hidden=true; file.focus(); });
-    form.addEventListener('submit', async function(e){
+    function prepararEnvio(cuerpo){
+      var burbuja=document.createElement('div');
+      burbuja.className='chat-msg propio chat-entrada';
+      var texto=cuerpo.get('texto').trim(), adjunto=cuerpo.get('adjunto');
+      if(texto){
+        var contenido=document.createElement('div');
+        contenido.className='chat-texto';
+        contenido.textContent=texto;
+        burbuja.append(contenido);
+      }
+      if(adjunto && adjunto.name){
+        var nombre=document.createElement('div');
+        nombre.className='chat-adj';
+        nombre.textContent=adjunto.name;
+        burbuja.append(nombre);
+      }
+      var progreso=document.createElement('div');
+      progreso.className='chat-pie';
+      var reintentar=document.createElement('button');
+      reintentar.type='button';
+      reintentar.className='chat-reintentar';
+      reintentar.textContent='No se envió. Toca para reintentar.';
+      reintentar.hidden=true;
+      burbuja.append(progreso,reintentar);
+
+      function fallo(motivo){
+        progreso.textContent=motivo;
+        progreso.hidden=!motivo;
+        reintentar.hidden=false;
+        decir(reintentar.textContent);
+      }
+
+      async function enviar(){
+        if(btn.getAttribute('aria-disabled')==='true') return;
+        btn.setAttribute('aria-disabled','true');
+        form.setAttribute('aria-busy','true');
+        if(document.activeElement===reintentar) txt.focus();
+        reintentar.hidden=true;
+        progreso.hidden=false;
+        progreso.textContent='Enviando…';
+        btn.lastElementChild.textContent=progreso.textContent;
+        decir(progreso.textContent);
+        try{
+          var r=await fetch(form.action,{method:'POST',body:cuerpo,headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
+          var d=await r.json();
+          if(d.ok){
+            addMsg(d,burbuja);
+            decir('Mensaje enviado.');
+            if(document.activeElement===btn) txt.focus();
+            poll();
+          }else { fallo((d.errores||[]).join(' ')); }
+        }catch(x){ fallo(''); }
+        finally{
+          btn.removeAttribute('aria-disabled');
+          form.removeAttribute('aria-busy');
+          btn.lastElementChild.textContent='Enviar';
+        }
+      }
+
+      reintentar.addEventListener('click',enviar);
+      var vacio=document.getElementById('chat-vacio'); if(vacio) vacio.remove();
+      box.append(burbuja);
+      enviar();
+      box.scrollTop=box.scrollHeight;
+    }
+
+    form.addEventListener('submit', function(e){
       e.preventDefault();
       if(!txt.value.trim() && !file.files.length){ error('Escribe un mensaje o adjunta una foto o PDF.'); txt.focus(); return; }
       if(btn.getAttribute('aria-disabled')==='true') return;
-      error(''); btn.setAttribute('aria-disabled','true'); form.setAttribute('aria-busy','true'); btn.lastElementChild.textContent='Enviando…'; decir('Enviando…');
-      try{
-        var r=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
-        var d=await r.json();
-        if(d.ok){ form.reset(); chip.hidden=true; crecer(); await poll(); txt.focus(); }
-        else { error((d.errores||['No se pudo enviar. Intenta de nuevo.']).join(' ')); txt.focus(); }
-      }catch(x){ error('No se pudo enviar. Revisa tu conexión e intenta de nuevo.'); }
-      btn.removeAttribute('aria-disabled'); form.removeAttribute('aria-busy'); btn.lastElementChild.textContent='Enviar';
+      var cuerpo=new FormData(form);
+      error('');
+      form.reset();
+      chip.hidden=true;
+      crecer();
+      prepararEnvio(cuerpo);
     });
   }
   // «Propuesta de precio» (barra) y «Enviar nueva propuesta» (tarjeta): abren la hoja con el foco en el primer campo.

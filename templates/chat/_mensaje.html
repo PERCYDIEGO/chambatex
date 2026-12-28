@@ -17,7 +17,9 @@
     <div class="prop-acciones">
       {% if verif_pend %}<div class="prop-bloq"><button class="btn btn-primary" type="button" disabled aria-describedby="prop-bloq-{{ p.id }}"><i class="ph ph-lock-simple" aria-hidden="true"></i>Acepto</button><span class="small muted" id="prop-bloq-{{ p.id }}">Se activa cuando estén verificados (abajo te decimos quién falta).</span></div>{% else %}
       <form method="post" action="{% url 'chat:responder' p.id %}" data-confirmar="¿Aceptas {{ p.que }}{% if p.total is not None %} por {{ p.total|soles }}{% endif %}{% if p.fecha_entrega %}, entrega el {{ p.fecha_entrega|date:'j \d\e F' }}{% endif %}? Quedará como trato cerrado en «Mis tratos».">{% csrf_token %}
-        <button class="btn btn-primary" type="submit" name="accion" value="aceptar"><i class="ph ph-check-circle" aria-hidden="true"></i>Acepto</button></form>{% endif %}
+        <button class="btn btn-primary" type="submit" name="accion" value="aceptar"><i class="ph ph-check-circle" aria-hidden="true"></i>Acepto</button>
+        <p class="chat-error" role="alert" hidden></p>
+      </form>{% endif %}
       <details class="prop-cambio">
         <summary class="btn"><i class="ph ph-pencil-simple" aria-hidden="true"></i>Pido cambios</summary>
         <form method="post" action="{% url 'chat:responder' p.id %}" class="field">{% csrf_token %}
@@ -38,7 +40,15 @@
 <div id="msg-{{ m.id }}" class="chat-msg{% if m.autor_id == user.id %} propio{% endif %}">
   <span class="sr-only">{% if m.autor_id == user.id %}Tú:{% else %}{{ m.autor|nombre_chat }}:{% endif %}</span>
   {% if m.texto %}<div class="chat-texto">{{ m.texto }}</div>{% endif %}
-  {% if m.tiene_adjunto %}<div class="chat-adj"><a href="{% url 'chat:adjunto' m.id %}" target="_blank" rel="noopener"><i class="ph ph-paperclip" aria-hidden="true"></i>{{ m.adjunto_nombre|default:"Archivo" }}<span class="sr-only"> (se abre aparte)</span></a></div>{% endif %}
+  {% if m.tiene_adjunto %}{% with nombre=m|nombre_adjunto_chat tipo=m.adjunto|tipo_adjunto_chat %}
+  <div class="chat-adj">
+    {% if tipo == 'imagen' %}
+      <a class="chat-adj-foto" href="{% url 'chat:adjunto' m.id %}" target="_blank" rel="noopener"><img class="chat-foto" src="{% url 'chat:adjunto' m.id %}" loading="lazy" alt="{{ nombre }}"><span class="sr-only"> (se abre aparte)</span></a>
+    {% else %}
+      <a class="chat-adj-archivo" href="{% url 'chat:adjunto' m.id %}" target="_blank" rel="noopener"><i class="ph {% if tipo == 'pdf' %}ph-file-pdf{% else %}ph-paperclip{% endif %}" aria-hidden="true"></i>{{ nombre }}<span class="sr-only"> (se abre aparte)</span></a>
+    {% endif %}
+  </div>
+  {% endwith %}{% endif %}
   <div class="chat-pie"><time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time></div>
 </div>
 {% endif %}

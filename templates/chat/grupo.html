@@ -1,93 +1,15 @@
 {% extends "base.html" %}
-{% load chat_extras %}
+{% load static chat_extras %}
 {% block titulo %}{{ conv.titulo }}{% endblock %}
+{% block meta %}<link rel="stylesheet" href="{% static 'css/chat.css' %}?v=2">{% endblock %}
 {% block contenido %}
-<style>
-body:has(.chat-app){height:var(--vvh,100dvh);min-height:0;padding-bottom:0;overflow:hidden}
-body:has(.chat-app)>footer,body:has(.chat-app) nav.bottom,body:has(.chat-app) .franja-instalar,body:has(.chat-app) .aviso-clave{display:none!important}
-body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;padding:0}
-.chat-app{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:920px;margin:0 auto;background:var(--surface);font-size:15px;line-height:1.38}
-.chat-app [hidden]{display:none!important}
-.chat-app :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.chat-app p,.chat-app form{margin:0}
-.chat-top{position:relative;display:flex;align-items:center;gap:8px;flex:none;padding:10px 12px;background:#26347d;color:#fff;border-bottom:2px dashed #E9AE4A;z-index:2}
-.chat-top :focus-visible{outline-color:#E9AE4A}
-.chat-atras,.chat-top button,.chat-menu summary{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:50%;color:inherit;font-size:22px;text-decoration:none;cursor:pointer}
-.chat-atras,.chat-top button,.chat-top .chat-menu summary{background:#ffffff1f}
-.chat-quien{flex:1;min-width:0}
-.chat-quien h1{margin:0;color:#fff;font:800 20px/1.15 var(--f-head)}
-.chat-quien p{margin-top:2px;color:#DDE1F4;font-size:13px}
-.chat-menu{position:relative;flex:none}
-.chat-menu summary{list-style:none}
-.chat-menu summary::-webkit-details-marker{display:none}
-.menu-hoja{position:absolute;right:0;top:calc(100% + 4px);z-index:3;width:max-content;max-width:min(260px,80vw);padding:5px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
-.grupo-menu-mensaje .menu-hoja{top:auto;bottom:calc(100% + 4px)}
-.menu-hoja a,.menu-hoja button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:44px;height:auto;padding:6px 12px;border:0;border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
-.menu-hoja a:hover,.menu-hoja button:hover{background:var(--surface-2)}
-.menu-hoja button.peligro,.chat-error{color:var(--danger)}
-#grupo-campana [aria-pressed=true] .tachada{display:none}
-.grupo-campana{position:absolute;top:100%;right:12px;padding:10px 12px}
-.grupo-filtros,.chat-atajos{display:flex;flex-wrap:wrap;gap:6px;flex:none}
-.grupo-filtros{padding:8px 12px;border-bottom:1px solid var(--border)}
-.chat-atajos{align-items:center}
-.chat-form:has(#moderador-grupo:not([hidden])) .chat-atajos{display:none}
-.grupo-ir-escribir:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.grupo-ir-escribir:focus{display:inline-flex;align-items:center;min-height:44px;align-self:flex-start;padding:0 12px;color:var(--text)}
-#grupo-conexion{padding:4px 12px;color:var(--text-2);font-size:13px}
-.grupo-filtros a,.chat-atajos a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--border-strong);border-radius:999px;color:var(--text);text-decoration:none;font-size:14px;font-weight:600}
-.grupo-filtros [aria-current]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
-.chat-box{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:12px 16px;background:var(--bg)}
-.chat-box:focus-visible{outline-offset:-3px}
-.chat-consejo{align-self:center;padding:8px 12px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:13px}
-#grupo-vacio{margin:auto;text-align:center;color:var(--text-2)}
-.grupo-entrada{display:contents}
-.chat-dia{align-self:center;padding:4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text-2)}
-.grupo-mensaje{display:flex;align-items:flex-end;gap:8px;align-self:flex-start;max-width:min(92%,600px)}
-.grupo-mensaje.propio{align-self:flex-end}
-.chat-av{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font-size:14px;font-weight:700}
-.grupo-cuerpo{min-width:0;overflow-wrap:anywhere}
-.grupo-mensaje .grupo-cuerpo{padding:8px 12px 2px;border:1px solid var(--border);border-radius:16px 16px 16px 4px;background:var(--surface)}
-.grupo-mensaje.propio .grupo-cuerpo{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);border-radius:16px 16px 4px 16px}
-.grupo-mensaje.propio :focus-visible{outline-color:var(--accent-fg)}
-.grupo-autor{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;font-size:14px}
-.grupo-autor a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-weight:700}
-.grupo-autor span,.grupo-dato{color:var(--text-2);font-size:13px}
-.chat-texto{white-space:pre-wrap;overflow-wrap:anywhere}
-.grupo-cita{display:grid;gap:2px;margin:4px 0 6px;padding-left:8px;border-left:3px solid #E9AE4A;font-size:13px}
-.grupo-cita span{white-space:pre-wrap;overflow-wrap:anywhere}
-.grupo-tarjeta{width:100%;padding:10px 12px 4px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
-.grupo-aviso{border-left:4px solid #E9AE4A}
-.grupo-aviso h2{margin:0;font-size:16px}
-.grupo-antifraude{font-size:13px;color:var(--text-2)}
-.grupo-pregunta .chat-texto{margin-top:8px;font-size:17px;font-weight:600}
-.grupo-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0 6px}
-.grupo-pie time{font-size:12px}
-.grupo-tarjeta .grupo-pie time{margin-right:auto}
-.grupo-pie .btn{min-height:44px}
-.grupo-accion{display:inline-flex;align-items:center;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
-.grupo-mas,#grupo-nuevos{align-self:center;flex:none;min-height:44px}
-.chat-form{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
-.chat-barra{display:flex;align-items:flex-end;gap:8px}
-.chat-barra textarea{flex:1;min-width:0;width:0;height:48px;max-height:120px;resize:none;border:1px solid var(--border-input);border-radius:24px;background:var(--surface);color:var(--text);padding:12px;font:inherit;font-size:16px;line-height:1.4}
-.chat-barra textarea[aria-invalid=true]{border-color:var(--danger)}
-.chat-barra .chat-enviar,.grupo-publicar{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;font-size:22px}
-.grupo-publicar{align-content:center;gap:2px;background:#E9AE4A;color:#1B1E29;text-decoration:none}
-.grupo-publicar span{font-size:12px;font-weight:700}
-.grupo-panel{position:relative;max-height:32vh;overflow:auto;padding:8px 52px 8px 12px;border-radius:var(--r-md);background:var(--warn-soft);color:var(--text);font-size:14px}
-.grupo-panel .btn{min-height:44px;margin-top:4px}
-.grupo-cerrar{position:absolute;top:0;right:0;min-width:44px;min-height:44px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
-.grupo-aviso-numero,.chat-error{font-size:13px}
-@media(max-width:899px){body:has(.chat-app) header.top{display:none}.chat-form:has(textarea:focus) .chat-atajos{display:none}}
-@media(min-width:900px){.chat-app{margin:16px auto;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm)}}
-@media(max-height:480px){.chat-atajos,.grupo-filtros,.chat-quien p{display:none}.grupo-panel{max-height:20dvh}}
-@media(prefers-reduced-motion:reduce){.chat-app,.chat-app *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-</style>
 <section class="chat-app">
   <header class="chat-top">
     <a class="chat-atras" href="{% if user.is_authenticated %}{% url 'chat:bandeja' %}{% else %}{% url 'comunidad:lista' %}{% endif %}" aria-label="Volver"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+    <span class="chat-av" aria-hidden="true"><i class="ph ph-users-three"></i></span>
     <div class="chat-quien">
       <h1>{{ conv.titulo }}</h1>
-      <p>Pregunta, busca chamba o encuentra taller</p>
+      <p class="sobre">Pregunta, busca chamba o encuentra taller</p>
     </div>
     {% if not cerrado %}
       {% with solo_respuestas=participante.silenciado %}
@@ -112,9 +34,9 @@ body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;pa
       <p class="chat-consejo" role="note">Este grupo lo leen sus invitados. Sin enlaces ni cadenas; una oferta por semana. No pongas tu número: publica un aviso y te escriben en privado.</p>
     </div>
   {% else %}
-    <nav class="grupo-filtros" aria-label="Mensajes del grupo">
-      <a href="{% url 'chat:grupo' %}"{% if not solo_avisos %} aria-current="page"{% endif %}>Todo</a>
-      <a href="{% url 'chat:grupo' %}?ver=avisos"{% if solo_avisos %} aria-current="page"{% endif %}>Solo avisos</a>
+    <nav class="grupo-filtros chat-filtros" aria-label="Mensajes del grupo">
+      <a class="chat-chip" href="{% url 'chat:grupo' %}"{% if not solo_avisos %} aria-current="page"{% endif %}>Todo</a>
+      <a class="chat-chip" href="{% url 'chat:grupo' %}?ver=avisos"{% if solo_avisos %} aria-current="page"{% endif %}>Solo avisos</a>
     </nav>
     <a class="grupo-ir-escribir" href="#texto-grupo" hidden>Ir a escribir</a>
     <div class="chat-box" id="mensajes-grupo" role="log" aria-label="Mensajes del grupo" tabindex="0"{% if solo_avisos %} data-solo-avisos{% endif %}>
@@ -162,6 +84,8 @@ body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;pa
 </section>
 {% if not cerrado %}
 <script>
+// Al perder el foco reaparecen los atajos y todo se mueve: sin esto, el primer toque a un botón se pierde.
+document.querySelector('.chat-app').addEventListener('mousedown', function(e){ if(document.activeElement && document.activeElement.matches('.chat-app textarea') && e.target.closest('a,button,summary,label')) e.preventDefault(); });
 (() => {
   const lista = document.getElementById("mensajes-grupo");
   const escribir = document.getElementById("escribir-grupo");
@@ -283,6 +207,9 @@ body:has(.chat-app) main.wrap{display:flex;flex-direction:column;min-height:0;pa
       for (const mensaje of datos.mensajes) {
         if (!document.getElementById("mensaje-" + mensaje.id)) {
           lista.insertAdjacentHTML("beforeend", mensaje.html);
+          const articulo = lista.lastElementChild.querySelector("article");
+          articulo.classList.add("chat-entrada");
+          window.setTimeout(() => articulo.classList.remove("chat-entrada"), 250);
           agregados = true;
         }
         desde = String(mensaje.id);

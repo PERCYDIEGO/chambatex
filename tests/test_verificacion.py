@@ -86,7 +86,7 @@ class VerificacionTests(TestCase):
         # el taller ve el botón para verificarse con regreso al chat
         self.client.force_login(self.taller)
         html = self.client.get(reverse("chat:detalle", args=[self.conv.pk])).content.decode()
-        self.assertIn("Verificar ahora", html)
+        self.assertIn(">Verificar</a>", html)
         self.assertIn(reverse("directorio:verificar") + "?volver=", html)
 
     def test_el_aviso_del_chat_sale_una_sola_vez(self):

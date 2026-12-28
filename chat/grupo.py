@@ -120,6 +120,7 @@ def _presentar(visibles, mensajes):
         m.nombre_grupo = _autor(m)
         m.nombre_citado = _autor(m.responde_a) if m.responde_a_id in citas_visibles else ""
         m.anonimo_grupo = bool(m.post_id and m.post.anonimo)
+        m.ficha_grupo = next(iter(m.autor.perfiles_chat), None) if m.autor_id and not m.anonimo_grupo else None
         m.texto = _texto_visible(m)
         m.texto_citado = _texto_visible(m.responde_a) if m.nombre_citado else ""
         if m.aviso_id:
@@ -165,7 +166,7 @@ def sala(request):
     visibles = _visibles(conv, usuario)
     solo_avisos = request.GET.get("ver") == "avisos"
     lista = visibles.filter(tipo=Mensaje.Tipo.AVISO) if solo_avisos else visibles
-    perfiles = Perfil.objects.filter(activo=True).only("dueno", "nombre", "tipo", "slug").order_by("pk")
+    perfiles = Perfil.objects.publicos().order_by("pk")
     lista = lista.select_related("autor", "aviso", "aviso__zona", "post", "responde_a__autor", "responde_a__post")
     lista = lista.prefetch_related(
         Prefetch("autor__perfiles", queryset=perfiles, to_attr="perfiles_chat"),

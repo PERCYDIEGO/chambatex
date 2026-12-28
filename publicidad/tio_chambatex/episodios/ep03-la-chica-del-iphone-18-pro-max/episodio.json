@@ -95,7 +95,12 @@
     "animo": "renegon"
    },
    "plano": "tio",
-   "efecto": "tristeza"
+   "efecto": "tristeza",
+   "subtitulos": [
+    "Tranqui, sobri...",
+    "era para que los clientes",
+    "me tomen en serio."
+   ]
   },
   {
    "id": "consejo",
@@ -116,7 +121,12 @@
     "objeto": "celular"
    },
    "plano": "objeto_rosa",
-   "efecto": "magia"
+   "efecto": "magia",
+   "subtitulos": [
+    "¡Para buscar chamba",
+    "no necesitas iPhone!",
+    "Cualquier celular sirve."
+   ]
   },
   {
    "id": "busca",
@@ -137,7 +147,12 @@
      "Hola, ¿todavía buscas taller?",
      "Sí, ¿me coses una muestra?"
     ]
-   }
+   },
+   "subtitulos": [
+    "Entras a ChambaTex,",
+    "buscas un pedido",
+    "y le escribes al toque."
+   ]
   },
   {
    "id": "cobra",
@@ -164,9 +179,8 @@
   {
    "id": "paga",
    "escena": "taller",
-   "voz": "tio",
-   "texto": "Este... ¿y si te pago con mi iPhone?",
-   "estilo": "Nervioso, tratando de zafar, gracioso.",
+   "voz": null,
+   "texto": "",
    "maquina": "remalladora",
    "mesa": "hilo",
    "tio": {
@@ -178,9 +192,9 @@
     "pose": "cadera",
     "animo": "renegon"
    },
-   "plano": "general",
-   "efecto": "golpe",
-   "pausa": 0.6
+   "plano": "objeto_tio",
+   "efecto": "brillo",
+   "duracion": 1.8
   },
   {
    "id": "cierre",

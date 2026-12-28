@@ -57,10 +57,13 @@ def _pedir(toma):
             return salida.getvalue(), None
         except urllib.error.HTTPError as error:
             fallo = f'Gemini respondió {error.code}'
-            if error.code != 429 and error.code < 500:
+            espera = int(error.headers.get('retry-after') or 0)
+            if espera > 120:
+                fallo = f'se acabó el cupo de voces de Gemini por hoy (vuelve en {espera / 3600:.0f} h)'
+            if espera > 120 or (error.code != 429 and error.code < 500):
                 break
             if intento < 3:
-                time.sleep(30 * (intento + 1))  # el tope de Gemini es por minuto
+                time.sleep(30 * (intento + 1))
         except (OSError, KeyError, IndexError, ValueError) as error:
             fallo = type(error).__name__
     return None, fallo

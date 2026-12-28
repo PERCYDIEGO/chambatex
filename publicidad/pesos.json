@@ -4,163 +4,49 @@
       "id": "clientes",
       "ruta": "datos/videos/chambatex_onb_taller_clientes.mp4",
       "mensaje": "🧵 ¿Tienes un taller y te faltan pedidos? En *ChambaTex* ves cada día clientes que buscan quién les confeccione y les escribes directo por WhatsApp. Crea tu ficha *gratis*. Mira el video 👆 y entra a www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
-      "temas": [
-        "necesito taller",
-        "busco taller",
-        "quien confeccione",
-        "busco quien cos",
-        "tengo pedido",
-        "pedido de polos",
-        "pedido de shorts",
-        "busco confeccion",
-        "necesito confeccionar",
-        "necesito quien me confeccione",
-        "quien me confeccione",
-        "busco quien me haga",
-        "quien me haga",
-        "tengo un pedido",
-        "tengo pedidos",
-        "pedido de",
-        "busco servicio de",
-        "necesito servicio",
-        "servicio de confeccion",
-        "servicio de costura",
-        "quien cose",
-        "busco taller de",
-        "taller que",
-        "mandar a confeccionar",
-        "maquila",
-        "lotes de",
-        "docenas de",
-        "cotizacion",
-        "cotizar",
-        "cuanto cobran"
-      ]
+      "temas": []
     },
     {
       "id": "maquinista",
       "ruta": "datos/videos/chambatex_onb_maquinista.mp4",
       "mensaje": "💪 ¿Eres maquinista, rectista, remalladora o ayudante? Hay talleres de todo el Perú buscando personal *ahora mismo*. En *ChambaTex* ves sus avisos y les escribes por WhatsApp para postular, gratis. Mira el video 👆 y encuentra tu chamba en www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
-      "temas": [
-        "maquinista",
-        "rectista",
-        "costurera",
-        "costurero",
-        "operaria",
-        "operario",
-        "busco trabajo",
-        "ofrezco trabajo",
-        "disponible para trabajar",
-        "se ofrece",
-        "busco chamba",
-        "busco empleo",
-        "busco trabajo de",
-        "me ofrezco",
-        "me ofresco",
-        "ofrezco mis servicios",
-        "disponible",
-        "tengo experiencia",
-        "con experiencia en",
-        "remallador",
-        "habilitador",
-        "habilitadora",
-        "cortador",
-        "planchador",
-        "destajo",
-        "a destajo",
-        "pago semanal"
-      ]
+      "temas": []
     },
     {
       "id": "personal",
       "ruta": "datos/videos/chambatex_onb_taller_personal.mp4",
       "mensaje": "🏭 ¿A tu taller le falta personal? Publica tu aviso *gratis* en *ChambaTex* y busca maquinistas por oficio y zona. Les escribes por WhatsApp con un toque. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
-      "temas": [
-        "busco personal",
-        "necesito personal",
-        "busco ayudante",
-        "busco habilitador",
-        "contratar personal",
-        "busco costurera",
-        "busco costurero",
-        "equipo de costura",
-        "necesito rectista",
-        "necesito rectero",
-        "necesito remalladora",
-        "necesito remallador",
-        "necesito maquinista",
-        "necesito costurera",
-        "necesito ayudante",
-        "necesito habilitador",
-        "se necesita",
-        "se requiere",
-        "requiero",
-        "busco rectista",
-        "busco rectero",
-        "busco remalladora",
-        "busco maquinista",
-        "urgente",
-        "se busca",
-        "solicito",
-        "se solicita",
-        "necesito operario",
-        "necesito operaria"
-      ]
+      "temas": []
     },
     {
       "id": "maquinas_compra",
       "ruta": "datos/videos/chambatex_onb_maquinas_compra.mp4",
       "mensaje": "🪡 ¿Buscas una recta, remalladora o collaretera? En *ChambaTex* ves máquinas de coser en venta con foto, precio y zona, y le escribes directo al vendedor por WhatsApp. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
-      "temas": [
-        "compro maquina",
-        "busco maquina",
-        "comprar maquina",
-        "busco remalladora",
-        "busco recta",
-        "necesito una maquina",
-        "busco maquina de coser",
-        "compro recta",
-        "compro remalladora",
-        "compro collaretera",
-        "busco collaretera",
-        "quien vende",
-        "alguien vende",
-        "donde compro",
-        "precio de maquina",
-        "maquina usada",
-        "maquina de segunda"
-      ]
+      "temas": []
     },
     {
       "id": "maquinas_venta",
       "ruta": "datos/videos/chambatex_onb_maquinas_venta.mp4",
       "mensaje": "💰 ¿Vendes tu máquina de coser? Publícala *gratis* en *ChambaTex* y escríbeles por WhatsApp a los que buscan una. Tu número no se publica. Mira el video 👆 www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
-      "temas": [
-        "vendo maquina",
-        "vendo remalladora",
-        "vendo recta",
-        "venta de maquina",
-        "maquina en venta",
-        "vendo maquina de coser",
-        "vendo collaretera",
-        "vendo recubridora",
-        "vendo bordadora",
-        "remato",
-        "remate de maquina",
-        "ocasion",
-        "oferta de maquina",
-        "vendo mi maquina",
-        "se vende maquina",
-        "vendo por viaje"
-      ]
+      "temas": []
     },
     {
       "id": "presentacion",
-      "por_defecto": true,
       "_nota": "Percy 08-12-2026: video general de presentación de la web. Va por defecto cuando el grupo no habla de un tema de los otros 5 videos. Sin temas a propósito: los anuncios propios que el bot lee en el grupo dicen «ChambaTex» y lo elegirían siempre.",
       "ruta": "datos/videos/chambatex_onb_presentacion.mp4",
       "mensaje": "🧵 ¿Trabajas en confección? Conoce *ChambaTex*, la chamba textil del Perú: talleres, maquinistas, pedidos de clientes y máquinas en un solo lugar. Escribes directo por WhatsApp, gratis y sin comisión. Mira el video 👆 y entra a www.chambatex.pe\n\nChambaTex te conecta. Tú cierras el trato.",
       "temas": []
+    },
+    {
+      "id": "tio_ep1",
+      "ruta": "D:\\proyectos\\chambatex\\datos\\videos\\tio_chambatex\\tio_chambatex_ep1_v3.mp4",
+      "por_defecto": true,
+      "mensaje": "😱 *300 polos para el martes… ¡y se murió la remalladora!*\n\nEl Tío ChambaTex quiso ayudar y cosió la manga con el cuello 🤦\n\nMira cómo se salvó Rosa 🎬\n👉 www.chambatex.pe",
+      "temas": [
+        "capitulo",
+        "serie",
+        "tio chambatex"
+      ]
     }
   ],
   "frecuencia": {
@@ -171,28 +57,31 @@
   "_pesos_nota": "Pesos relativos (Percy 01-12-2026): más peso a clientes (buscan taller), personal (taller busca personal) y maquinista (buscan chamba); menos a las máquinas. Se normalizan a 1.0 por red. Presentación (08-12-2026): video general, va por defecto en grupos sin tema; en Facebook entra en la rotación con peso 15 (para no bajar a clientes, personal y maquinista de 0.2).",
   "pesos": {
     "facebook": {
-      "clientes": 30,
-      "maquinista": 24,
-      "personal": 28,
-      "maquinas_compra": 9,
-      "maquinas_venta": 9,
-      "presentacion": 15
+      "clientes": 1,
+      "maquinista": 1,
+      "personal": 1,
+      "maquinas_compra": 1,
+      "maquinas_venta": 1,
+      "presentacion": 1,
+      "tio_ep1": 100
     },
     "whatsapp": {
-      "clientes": 30,
-      "maquinista": 24,
-      "personal": 28,
-      "maquinas_compra": 9,
-      "maquinas_venta": 9,
-      "presentacion": 15
+      "clientes": 1,
+      "maquinista": 1,
+      "personal": 1,
+      "maquinas_compra": 1,
+      "maquinas_venta": 1,
+      "presentacion": 1,
+      "tio_ep1": 100
     },
     "tiktok": {
-      "clientes": 30,
-      "maquinista": 24,
-      "personal": 28,
-      "maquinas_compra": 9,
-      "maquinas_venta": 9,
-      "presentacion": 15
+      "clientes": 1,
+      "maquinista": 1,
+      "personal": 1,
+      "maquinas_compra": 1,
+      "maquinas_venta": 1,
+      "presentacion": 1,
+      "tio_ep1": 100
     }
   },
   "segmentos": {

@@ -101,12 +101,14 @@ def volver(carpeta):
     viejos[-1].replace(carpeta / 'episodio.json')
 
 
-def _varios(opciones):
+def _varios(opciones, tope=99):
     def leer(texto):
         valores = [x.strip() for x in texto.split(',') if x.strip()]
         malos = [x for x in valores if x not in opciones]
         if malos:
             raise argparse.ArgumentTypeError(f'no existe {", ".join(malos)}; hay: {", ".join(opciones)}')
+        if len(set(valores)) > tope:
+            raise argparse.ArgumentTypeError(f'elige hasta {tope}')
         return valores
     return leer
 
@@ -123,7 +125,7 @@ def main():
         o.add_argument('--sin-investigar', action='store_true')
         o.add_argument('--publico', choices=list(guion.GUIAS), default='clientes', help='a quién se guía en el celular')
         o.add_argument('--lugares', type=_varios(guion.CATALOGO['lugares']), help='separados por coma')
-        o.add_argument('--personajes', type=_varios(guion.QUIENES), help='separados por coma')
+        o.add_argument('--personajes', type=_varios(guion.QUIENES, guion.MAX_PERSONAJES), help='separados por coma, hasta 4')
         o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
         o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
         o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')

@@ -1,6 +1,6 @@
 // Convierte window.MONTAJE (episodio + tiempos) en cuadros: window.renderizar(segundos).
 Object.assign(PT,{senala:[88,92,42,-44]});Object.assign(PR,{muestra:[14,6,104,150]});
-const QUIENES=['tio','rosa','cliente','maquinista'];
+const QUIENES=['tio',...Object.keys(TRAJES)];
 const M=window.MONTAJE,EP=M.episodio,$=id=>document.getElementById(id);
 // «vista» = sección de la página; la toma «celular» con guía tiene la suya.
 const T=M.tomas.map((x,i)=>{const y={...EP.tomas[i],...x};y.vista=x.pasos?'guia':y.escena;return y});

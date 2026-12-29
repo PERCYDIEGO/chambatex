@@ -99,6 +99,43 @@ class Guion(unittest.TestCase):
             guion._enfocar_a_quien_habla(toma)
             self.assertEqual(toma['plano'], queda)
 
+    def test_cada_personaje_tiene_ficha_dibujo_y_dos_voces(self):
+        trajes = (B / 'motor' / 'personajes.js').read_text(encoding='utf-8').split('const TRAJES={')[1]
+        for q in guion.QUIENES:
+            self.assertEqual(set(guion.FICHAS[q]), {*guion.LARGOS, 'edad'}, q)
+            self.assertTrue(q in voces.VOCES and q in voces.VOCES_PRUEBA, q)
+            self.assertTrue(q == 'tio' or f'{q}:{{piel' in trajes, q)
+        for lista in (voces.VOCES, voces.VOCES_PRUEBA):
+            self.assertEqual(set(lista), set(guion.QUIENES))
+            self.assertEqual(len({str(v) for v in lista.values()}), len(lista), 'dos personajes suenan igual')
+
+    def test_la_ficha_se_edita_y_vuelve_al_original(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(guion, 'CAMBIOS', Path(d) / 'p.json'):
+            for q, original in guion.FICHAS.items():
+                guion.guardar_personaje(q, {**original, 'habla': 'Habla bajito y dice «ya pues».'})
+                self.assertEqual(guion.personajes()[q], {**original, 'habla': 'Habla bajito y dice «ya pues».'})
+            guion.guardar_personaje('tio', guion.FICHAS['tio'])
+            self.assertEqual(guion.personajes()['tio'], guion.FICHAS['tio'])
+            self.assertNotIn('tio', json.loads(guion.CAMBIOS.read_text(encoding='utf-8')))
+            antes = guion.CAMBIOS.read_bytes()
+            rosa = guion.FICHAS['rosa']
+            for campo, valor in (('nombre', ' '), ('nombre', 'junior'), ('edad', '17'), ('edad', 'x'), ('personalidad', 'a' * 401), ('habla', None)):
+                with self.assertRaises(guion.FichaMala) as e:
+                    guion.guardar_personaje('rosa', {**rosa, campo: valor})
+                self.assertEqual(e.exception.campo, campo)
+            with self.assertRaises(ValueError):
+                guion.guardar_personaje('nadie', rosa)
+            self.assertEqual(guion.CAMBIOS.read_bytes(), antes)
+
+    def test_personajes_danado_se_aparta_y_el_panel_sigue(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(guion, 'CAMBIOS', Path(d) / 'p.json'):
+            for malo in ('', '{"tio":', '[]', '{"tio":null}', '{"tio":{"nota":"x","edad":"a"}}'):
+                guion.CAMBIOS.write_text(malo, encoding='utf-8')
+                self.assertEqual(guion.personajes(), guion.FICHAS)
+                guion.guardar_personaje('tio', {**guion.FICHAS['tio'], 'edad': 60})
+                self.assertEqual(guion.personajes()['tio']['edad'], 60)
+            self.assertEqual((Path(d) / 'p.danado.json').read_text(encoding='utf-8'), '[]')
+
     def test_un_iphone_tambien_es_un_celular(self):
         ep = copy.deepcopy(BASE)
         ep['tomas'][0].update(texto='Se buscan desde el celular.', rosa={'pose': 'muestra', 'objeto': 'iphone'})

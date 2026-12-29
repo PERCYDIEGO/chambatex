@@ -24,7 +24,6 @@ CUPO_DIARIO = 10
 URL = f'http://127.0.0.1:{PUERTO}'
 ESTATICOS = guion.B.parents[1] / 'static' / 'vendor'
 NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente'},
-           'personajes': {'tio': 'Tío ChambaTex', 'rosa': 'Rosa', 'cliente': 'Valeria', 'maquinista': 'Beto'},
            'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
            'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
@@ -131,7 +130,7 @@ def voces_libres():
 
 
 def episodios():
-    lista = []
+    lista, fichas = [], guion.personajes()
     for carpeta in sorted(tio.EPISODIOS.glob('ep*'), reverse=True):
         try:
             ep = guion.completar(json.loads((carpeta / 'episodio.json').read_text(encoding='utf-8')))
@@ -146,7 +145,7 @@ def episodios():
                 'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
                 'faltan': 0 if errores else _faltan(ep, carpeta),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
-                'dialogo': [{'quien': NOMBRES['personajes'].get(t.get('voz'), ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
+                'dialogo': [{'quien': fichas.get(t.get('voz'), {}).get('nombre', ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
                 **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
@@ -157,6 +156,8 @@ def episodios():
 
 def opciones():
     lista = {k: [{'id': i, 'nombre': NOMBRES[k].get(i, i), 'detalle': texto} for i, texto in guion.CATALOGO[k].items()] for k in NOMBRES}
+    lista['personajes'] = [{'id': q, 'nombre': f['nombre'], 'detalle': f['quien'], 'ficha': f, 'original': guion.FICHAS[q]} for q, f in guion.personajes().items()]
+    lista['largos'], lista['max_personajes'] = guion.LARGOS, guion.MAX_PERSONAJES
     lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
     lista['musica'] = [{'id': c['busca'], 'nombre': NOMBRES_MUSICA.get(c['busca'], c['busca']), 'detalle': c['cuando']} for c in guion.MUSICA['canciones']]
     return lista
@@ -236,10 +237,17 @@ class Pagina(BaseHTTPRequestHandler):
                     raise ValueError('Hay un trabajo en marcha.')
                 self.responder({'ok': True})
                 return threading.Thread(target=self.server.shutdown).start()
+            if self.path == '/personaje':
+                try:
+                    with candado:
+                        guion.guardar_personaje(datos.get('quien_es'), datos)
+                except OSError:
+                    return self.responder({'error': 'No se pudo guardar la ficha. Cierra personajes.json si lo tienes abierto y prueba otra vez.', 'campo': ''}, codigo=500)
+                return self.responder({'personajes': opciones()['personajes']})
             empezar(datos)
             self.responder({'ok': True})
         except (ValueError, TypeError) as error:
-            self.responder({'error': str(error)}, codigo=400)
+            self.responder({'error': str(error), 'campo': getattr(error, 'campo', '')}, codigo=400)
 
 
 class Servidor(ThreadingHTTPServer):

@@ -34,7 +34,7 @@
   «ChambaTex»; la voz recibe «Chamba, Tex» sola.
 - `archivo` es opcional: usa una voz ya grabada (relativa a la carpeta del episodio) en vez de generar.
 - Escena `celular`: `chat` son 0 o 2 mensajes. La última toma siempre es `cierre`.
-- `lugar`: `taller`, `gamarra`, `galeria` o `cliente` (por defecto `taller`). También hablan y actúan `cliente` y `maquinista`.
+- `lugar`: `taller`, `gamarra`, `galeria` o `cliente` (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: `cliente`, `maquinista`, `todista`, `habilitador`, `ronoso`, `vip`, `remallador`, `rectista`, `jornalero` y `jornalera`.
 - Guía: `{"id":"guia","escena":"celular","celular":{"guia":"clientes","estilo":"tio","datos":{"prenda":"Polos"}}}`. Es obligatoria;
   texto, voz y pasos salen de `guias.json`. `estilo`: `tio`, `grande` o `lista`. `"sin_guia": true` en el episodio la quita.
 - Valores permitidos: `catalogo.json`.

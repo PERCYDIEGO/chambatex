@@ -153,27 +153,7 @@
    "fiesta": "baila",
    "senala": "señala a quien tiene al frente"
   },
-  "rosa": {
-   "libre": "brazos abajo",
-   "cadera": "manos en la cintura, reclama",
-   "ruego": "pide ayuda",
-   "panico": "manos a la cabeza",
-   "polo": "sostiene el objeto con las dos manos",
-   "viva": "celebra",
-   "muestra": "enseña el objeto en alto",
-   "asombro": "una mano a la cabeza"
-  },
-  "cliente": {
-   "libre": "brazos abajo",
-   "cadera": "manos en la cintura, reclama",
-   "ruego": "pide ayuda",
-   "panico": "manos a la cabeza",
-   "polo": "sostiene el objeto con las dos manos",
-   "viva": "celebra",
-   "muestra": "enseña el objeto en alto",
-   "asombro": "una mano a la cabeza"
-  },
-  "maquinista": {
+  "demas": {
    "libre": "brazos abajo",
    "cadera": "manos en la cintura, reclama",
    "ruego": "pide ayuda",
@@ -184,17 +164,6 @@
    "asombro": "una mano a la cabeza"
   }
  },
- "planos": [
-  "general",
-  "tio",
-  "objeto_tio",
-  "rosa",
-  "objeto_rosa",
-  "cliente",
-  "objeto_cliente",
-  "maquinista",
-  "objeto_maquinista"
- ],
  "efectos": [
   "clac",
   "golpe",
@@ -216,10 +185,18 @@
   "cliente": "el local de la marca: percheros y mesa para negociar"
  },
  "personajes": {
-  "tio": "Tío ChambaTex: héroe renegón limeño de 55 años, torpe, disfrazado, cariñoso. Dice «sobri», «pe», «al toque». Mete la pata.",
-  "rosa": "Rosa: dueña de un taller en Gamarra, 35 años, lista y sufrida. Ella tiene la razón.",
-  "cliente": "Valeria: emprendedora de 28 años con su propia marca de ropa. Exigente, apurada, regatea con cariño.",
-  "maquinista": "Beto: maquinista de 30 años, chambero y pícaro. Sabe de máquinas y busca un buen taller."
+  "tio": {"nombre": "Tío ChambaTex", "edad": 55, "quien": "Héroe renegón limeño", "personalidad": "Torpe y cariñoso, anda disfrazado. Quiere ayudar a todos, pero siempre mete la pata.", "habla": "Reniega de todo. Dice «sobri», «pe» y «al toque»."},
+  "rosa": {"nombre": "Rosa", "edad": 35, "quien": "Dueña de un taller en Gamarra", "personalidad": "Lista y sufrida. Ella tiene la razón y acaba arreglando lo que otros malogran.", "habla": "Directa y con ironía. Le dice «tío» al Tío ChambaTex."},
+  "cliente": {"nombre": "Valeria", "edad": 28, "quien": "Emprendedora con su marca de ropa", "personalidad": "Exigente y siempre apurada. Regatea con cariño, pero cumple lo que promete.", "habla": "Rápida y simpática. Todo es «para ayer»."},
+  "maquinista": {"nombre": "Beto", "edad": 30, "quien": "Maquinista", "personalidad": "Chambero y pícaro. Sabe de máquinas y busca un taller que pague puntual.", "habla": "Contesta con chispa y no se queda callado."},
+  "todista": {"nombre": "Don Lucho", "edad": 62, "quien": "Todista: maneja todas las máquinas", "personalidad": "Sabe de remalladora, recta, recubridora y lo que le pongan, y se aprovecha de eso: se hace el indispensable, complica lo fácil y pide más. Lo desarma alguien que también sabe.", "habla": "Calmado y sobrado. «Eso está bravo, ah», «cuarenta años en esto, hijito», «con cariño nomás»."},
+  "habilitador": {"nombre": "Junior", "edad": 18, "quien": "Habilitador", "personalidad": "Recién empieza y todo le emociona. Junta piezas, reparte cortes y corre por todo el taller. Por apurado a veces entrega lo que no era, pero lo reconoce y aprende.", "habla": "Rapidísimo y con mucha energía. «¡Yo voy, yo voy!», «¡ya está, jefa!», «¿qué más, qué más?»."},
+  "ronoso": {"nombre": "Don Roque", "edad": 50, "quien": "Cliente roñoso", "personalidad": "Tiene plata, pero quiere pagar por debajo del mercado. Pide calidad de lujo a precio de remate, promete pedidos grandes para que le bajen y se hace el ofendido. Al final su ahorro le sale caro.", "habla": "Regatea hasta el saludo. «¿Y lo último?», «en otro lado me cobran menos», «es para volver, pe»."},
+  "vip": {"nombre": "Sebastián", "edad": 42, "quien": "Cliente VIP de acabados finos", "personalidad": "Paga lo justo y a tiempo, pero no perdona una costura chueca ni un hilo suelto. Revisa cada prenda al milímetro. Respeta al que trabaja bien y no cambia calidad por rebaja.", "habla": "Educado, pausado y preciso. «Muéstreme el revés», «el acabado habla por usted»."},
+  "remallador": {"nombre": "Richi", "edad": 34, "quien": "Remallador pro, a destajo", "personalidad": "Gana por prenda, así que cada minuto cuenta. Es el más rápido con la remalladora y lo sabe. Compite con todos y se desespera si no le llegan los cortes.", "habla": "Acelerado y picón. «¡Pásame otro paquete!», «mientras hablas, ya cerré tres»."},
+  "rectista": {"nombre": "Toño", "edad": 39, "quien": "Rectista pro, a destajo", "personalidad": "Gana por prenda, pero su orgullo es la costura derechita. Fino para cuellos, cierres y pespuntes. No acepta apurones que malogren su trabajo y rivaliza con el remallador.", "habla": "Seco y orgulloso, de pocas palabras. «Derechito o nada», «eso no lo cosí yo»."},
+  "jornalero": {"nombre": "Nando", "edad": 45, "quien": "Jornalero", "personalidad": "Gana por día, así que va a su ritmo, parejo y sin correr. Llega puntual, almuerza puntual y se va puntual. Bromista y buen compañero: cuando todos se desesperan, él salva el día.", "habla": "Tranquilo y bromista. «Suave nomás», «ya es hora de almuerzo», «mañana será otro día»."},
+  "jornalera": {"nombre": "Charo", "edad": 38, "quien": "Jornalera", "personalidad": "Gana por día y defiende su jornal: anota horas, tareas y promesas en su cuaderno. Trabajadora y de buen corazón, se entera de todo y nadie le hace cuentas chuecas.", "habla": "Clara y con humor. «Eso lo tengo anotado», «lo hablado es lo hablado», «¿y mi hora extra?»."}
  },
  "humores": {
   "renegon": "el Tío reniega de todo y termina ayudando",

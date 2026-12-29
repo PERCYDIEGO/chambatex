@@ -20,6 +20,9 @@ input[type=text],textarea,select{width:100%;font:inherit;color:inherit;backgroun
 .op input{position:absolute;opacity:0}.op:has(:checked){border-color:var(--azul);background:var(--elegido)}
 .op:has(:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--azul);color:var(--hoja);font-weight:700;display:grid;place-items:center;line-height:1}
 .op svg{display:block;width:100%;height:112px;background:#fff2d8}.op span{display:block;padding:8px 10px;font-weight:600;line-height:1.25}.op small{display:block;font-weight:400;color:var(--suave);margin-top:2px}
+.ficha{position:relative;display:flex;flex-direction:column;background:var(--hoja);border:2px solid #858aa0;border-radius:12px}.ficha:has(:checked){border-color:var(--azul);background:var(--elegido)}.ficha .op{flex:1;border:0;border-radius:10px 10px 0 0}.ficha button{border:0;border-top:1px solid var(--raya);border-radius:0 0 10px 10px}#tope{position:sticky;top:0;z-index:2;background:var(--fondo);margin:0 0 8px;padding:6px 0;font-weight:600;color:var(--tinta)}#tope:empty{padding:0;margin:0}.op:has(:disabled){opacity:.55;cursor:not-allowed}
+dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--raya);border-radius:16px;background:var(--fondo);color:var(--tinta);padding:20px;overflow:auto}dialog::backdrop{background:#0a0e20b3}
+dialog form{gap:16px;margin:0}.cara{display:flex;gap:14px;align-items:center}.cara svg{width:110px;height:84px;border-radius:10px;background:#fff2d8;flex:none}.cara p{margin:4px 0 0}.nombre{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}dialog textarea{min-height:104px;field-sizing:content}#ed-original{border-color:transparent;text-decoration:underline}#ed-nota{margin:0}dialog .acciones{margin:0}[aria-invalid=true]{border-color:var(--rojo)!important}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{display:flex;align-items:center;padding:8px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--azul)}
 button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--azul);background:transparent;color:var(--azul);padding:9px 16px;cursor:pointer}
@@ -48,13 +51,23 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
  <h3 class="grupo">Ajustes del video <small>Ya vienen listos; cambia solo lo que quieras.</small></h3>
  <fieldset><legend>Escenarios <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="lugares"></div></fieldset>
- <fieldset><legend>Personajes <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="personajes"></div></fieldset>
+ <fieldset><legend>Personajes <small>Marca hasta 4. Sin marcar: los elige el guion</small></legend><p id="tope" role="status"></p><div class="fotos" id="personajes"></div></fieldset>
  <fieldset><legend>Humor</legend><div class="chips" id="humores"></div></fieldset>
  <div><label class="rotulo" for="musica">Música <small>Cumbias de tu carpeta</small></label><div class="fila"><select id="musica" name="musica" aria-describedby="cuando"></select><button type="button" id="oir" hidden>Escuchar</button></div><p class="ayuda" id="cuando" role="status"></p><audio id="audio" preload="none"></audio></div>
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
  <button class="fuerte">Generar guion</button>
 </form></section>
 <section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><p id="vacio" hidden>Todavía no hay episodios.</p><div id="lista"></div></section></main>
+<dialog id="editor" aria-labelledby="ed-titulo" aria-describedby="ed-vale"><form id="ed" novalidate>
+ <div class="cara"><div id="ed-cara"></div><div><h2 id="ed-titulo"></h2><p class="meta" id="ed-vale">Vale para los guiones que generes desde ahora. Su dibujo y su voz no cambian.</p></div></div>
+ <div class="nombre"><div><label class="rotulo" for="ed-nombre">Nombre</label><input type="text" id="ed-nombre" name="nombre"></div><div><label class="rotulo" for="ed-edad">Edad</label><input type="text" inputmode="numeric" maxlength="2" id="ed-edad" name="edad"></div></div>
+ <div><label class="rotulo" for="ed-quien">Quién es</label><input type="text" id="ed-quien" name="quien"></div>
+ <div><label class="rotulo" for="ed-personalidad">Cómo es <small>Su carácter y sus mañas: de aquí salen los líos</small></label><textarea id="ed-personalidad" name="personalidad"></textarea></div>
+ <div><label class="rotulo" for="ed-habla">Cómo habla <small>Su tono y sus frases</small></label><textarea id="ed-habla" name="habla"></textarea></div>
+ <p class="error" id="ed-error" role="alert" hidden></p>
+ <p id="ed-nota" role="status"></p>
+ <div class="acciones"><button class="fuerte">Guardar</button><button type="button" id="ed-cancelar">Cancelar</button><button type="button" id="ed-original">Volver al original</button></div>
+</form></dialog>
 <footer><span>Hecho por</span><img src="/motor/firma-oscuro.png" alt="Licares Solutions"></footer>
 <script src="/motor/personajes.js"></script><script src="/motor/objetos.js"></script><script src="/motor/lugares.js"></script>
 <script>
@@ -63,7 +76,12 @@ const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMi
  personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 385 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
 const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
 let ocupado=false,lista=[],canciones=[],libres=10,cupo=10,vuelven='',fallas=0;
-function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}
+let elenco=[],tope=4;
+const distinta=x=>Object.keys(x.original).some(c=>x.ficha[c]!==x.original[c]);
+const detalla=caja=>caja==='publico'||caja==='personajes';
+function pintarCaja(caja,xs,marcados){const[n,tipo,def]=CAMPOS[caja],p=caja==='personajes';id(caja).innerHTML=xs.map(x=>`${p?'<div class="ficha">':''}<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${(marcados||[def]).includes(x.id)?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${detalla(caja)?`<small>${limpio(x.detalle)}${p&&distinta(x)?' · <strong>Editado</strong>':''}</small>`:''}</span></label>${p?`<button type="button" data-ficha="${x.id}" aria-label="Editar a ${limpio(x.nombre)}">Editar</button></div>`:''}`).join('');if(p){elenco=xs;topar()}}
+function topar(){const c=[...document.querySelectorAll('#personajes input')],lleno=c.filter(x=>x.checked).length>=tope;c.forEach(x=>x.disabled=lleno&&!x.checked);id('tope').textContent=lleno?`Ya marcaste ${tope}. Para poner otro, desmarca uno.`:''}
+function pintarOpciones(o){tope=o.max_personajes;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
 function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
 const cuantas=n=>`${n} ${n===1?'voz':'voces'}`,alcanza=e=>e.faltan<=libres||libres>=cupo;
@@ -123,6 +141,25 @@ async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch
  if(!r.ok){ocupado=false;return fallo(j.error)}try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
  pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
+id('personajes').onchange=topar;
+const FICHA=['nombre','edad','quien','personalidad','habla'];let editando;
+const escrito=()=>FICHA.map(c=>id('ed-'+c).value).join('\n'),llenar=f=>FICHA.forEach(c=>id('ed-'+c).value=f[c]);
+function errorFicha(campo,texto){id('ed-error').hidden=!texto;id('ed-error').textContent=texto||'';for(const c of FICHA){const x=id('ed-'+c);x.toggleAttribute('aria-invalid',false);x.removeAttribute('aria-describedby');if(c===campo&&texto){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','ed-error');x.parentElement.append(id('ed-error'));x.focus()}}if(texto&&!FICHA.includes(campo))id('ed').querySelector('.acciones').before(id('ed-error'))}
+id('personajes').onclick=e=>{const b=e.target.closest('[data-ficha]');if(!b)return;const x=elenco.find(g=>g.id===b.dataset.ficha);llenar(x.ficha);editando={...x,antes:escrito()};errorFicha();repuesta='';alEscribir();id('ed-titulo').textContent=x.nombre;id('ed-cara').innerHTML=dibujo.personajes(x.id);id('editor').showModal();id('editor').scrollTop=0};
+const cerrarFicha=()=>{if(escrito()===editando.antes||confirm('¿Salir sin guardar los cambios?'))id('editor').close()};
+id('ed-cancelar').onclick=cerrarFicha;id('editor').oncancel=e=>{e.preventDefault();cerrarFicha()};
+// Chrome no deja frenar un segundo Escape seguido desde oncancel
+id('editor').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();cerrarFicha()}};
+let repuesta='';
+const esOriginal=()=>FICHA.every(c=>id('ed-'+c).value===String(editando.original[c]));
+function alEscribir(){errorFicha();const b=id('ed-original');b.textContent=repuesta?'Deshacer':'Volver al original';b.disabled=!repuesta&&esOriginal();id('ed-nota').textContent=repuesta?'Pusimos la ficha original. Falta guardar.':''}
+id('ed').oninput=()=>{repuesta='';alEscribir()};
+id('ed-original').onclick=()=>{const antes=Object.fromEntries(FICHA.map(c=>[c,id('ed-'+c).value]));llenar(repuesta||editando.original);repuesta=repuesta?'':antes;alEscribir()};
+let guardando=false;
+id('ed').onsubmit=async e=>{e.preventDefault();if(guardando)return;guardando=true;const q=editando.id;let r,j;
+ try{r=await fetch('/personaje',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(id('ed'))),quien_es:q})});j=await r.json()}catch{return errorFicha('','El panel está cerrado. Copia tu texto y vuelve a abrir ABRIR_PANEL_TIO.bat.')}finally{guardando=false}
+ if(!r.ok)return errorFicha(j.campo,j.error);
+ id('editor').close();pintarCaja('personajes',j.personajes,[...document.querySelectorAll('#personajes input:checked')].map(x=>x.value));const s=document.querySelector(`[data-ficha="${q}"]`);s.textContent='Guardado ✓';avisar(`Guardado: ${elenco.find(g=>g.id===q).nombre}`);setTimeout(()=>s.textContent='Editar',3000);s.focus();estado().catch(()=>{})};
 id('musica').onchange=cancion;
 id('oir').onclick=()=>{const a=id('audio');if(!a.paused)return a.pause();a.src='/musica/'+encodeURIComponent(id('musica').value);a.play().catch(()=>id('cuando').textContent='No se pudo abrir esa canción.')};
 id('audio').onplay=()=>id('oir').textContent='Parar';id('audio').onpause=()=>id('oir').textContent='Escuchar';

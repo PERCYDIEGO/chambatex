@@ -27,11 +27,29 @@ VOCES = {
                 'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
     'maquinista': ('Puck', 'Hombre limeño de 30 años, maquinista de Gamarra, pícaro y chambero. '
                    'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'todista': ('Charon', 'Hombre limeño de 62 años, maquinista antiguo de Gamarra, voz grave y pausada, sobrado y zalamero. '
+                'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'habilitador': ('Fenrir', 'Joven limeño de 18 años, ayudante de taller, voz clara, rápida y llena de entusiasmo. '
+                    'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'ronoso': ('Algieba', 'Hombre limeño de 50 años, comerciante regateador, quejoso y teatral. '
+               'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'vip': ('Schedar', 'Hombre limeño de 42 años, dueño de una marca fina, educado, sereno y preciso. '
+            'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'remallador': ('Sadachbia', 'Hombre limeño de 34 años, remallador a destajo, acelerado, picón y seguro de sí mismo. '
+                   'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'rectista': ('Orus', 'Hombre limeño de 39 años, costurero de máquina recta, seco, orgulloso y de pocas palabras. '
+                 'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'jornalero': ('Umbriel', 'Hombre limeño de 45 años, operario de taller, tranquilo, bromista y sin apuro. '
+                  'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'jornalera': ('Sulafat', 'Mujer limeña de 38 años, operaria de taller, clara, cálida y firme. '
+                  'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
 }
 
 
 # Voces de prueba (Microsoft Edge, gratis): solo cuando Gemini no da la suya. El video queda como borrador.
-VOCES_PRUEBA = {'tio': 'es-PE-AlexNeural', 'rosa': 'es-PE-CamilaNeural', 'cliente': 'es-MX-DaliaNeural', 'maquinista': 'es-MX-JorgeNeural'}
+VOCES_PRUEBA = {'tio': 'es-PE-AlexNeural', 'rosa': 'es-PE-CamilaNeural', 'cliente': 'es-MX-DaliaNeural', 'maquinista': 'es-MX-JorgeNeural',
+                'todista': 'es-CO-GonzaloNeural', 'habilitador': 'es-CL-LorenzoNeural', 'ronoso': 'es-AR-TomasNeural', 'vip': 'es-US-AlonsoNeural',
+                'remallador': 'es-VE-SebastianNeural', 'rectista': 'es-BO-MarceloNeural', 'jornalero': 'es-EC-LuisNeural', 'jornalera': 'es-EC-AndreaNeural'}
 CUPO = B / 'cupo_voces.json'
 
 

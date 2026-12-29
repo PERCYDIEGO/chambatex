@@ -159,7 +159,17 @@
  },
  "guias_estilo": {
   "tio": "el Tío al lado, señalando el botón",
-  "grande": "celular grande al centro",
-  "lista": "celular con la lista de pasos al costado"
- }
+  "grande": "la pantalla en grande, al centro",
+  "lista": "la pantalla con la lista de pasos al costado"
+ },
+ "guias_equipo": {
+  "celular": "un celular",
+  "pc": "una computadora"
+ },
+ "duraciones": {
+  "larga": "larga, unos 70 segundos: el lío crece varias veces antes de la guía",
+  "corta": "corta, unos 45 segundos: directo al grano"
+ },
+ "oficios_web": ["Ayudante / habilitador", "Bordador", "Control de calidad", "Cortador", "Encargado de taller", "Muestrista", "Planchador", "Rectista", "Recubierto", "Remalladora", "Tapetera / collareta", "Todista"],
+ "prendas_web": ["Bebé y niños", "Blusas", "Buzos", "Camisas", "Casacas", "Chompas y tejido", "Gorras y accesorios", "Jeans", "Lencería", "Pantalones", "Poleras y hoodies", "Polos", "Ropa deportiva", "Shorts", "Uniformes", "Vestidos"]
 }

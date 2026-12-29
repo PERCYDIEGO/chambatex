@@ -1,4 +1,5 @@
 """Panel local del Tío ChambaTex: elegir escenario, personajes, tema y prompt, y producir sin comandos."""
+import functools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
@@ -25,7 +26,9 @@ URL = f'http://127.0.0.1:{PUERTO}'
 ESTATICOS = guion.B.parents[1] / 'static' / 'vendor'
 NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente', 'lluvia': 'Calle inundada', 'taxi': 'Taxi en Gamarra'},
            'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
-           'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
+           'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Pantalla grande', 'lista': 'Lista de pasos'},
+           'guias_equipo': {'celular': 'Celular', 'pc': 'Computadora'},
+           'duraciones': {'larga': 'Larga, unos 70 s', 'corta': 'Corta, unos 45 s'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
 candado = threading.Lock()
 trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': ''}
@@ -72,7 +75,7 @@ def orden(d):
     for campo in ('lugares', 'personajes'):
         if d.get(campo):
             args.append(f'--{campo}=' + ','.join(map(str, d[campo])))
-    for campo in ('publico', 'humor', 'estilo', 'musica'):
+    for campo in ('publico', 'humor', 'estilo', 'equipo', 'largo', 'musica'):
         if d.get(campo):
             args.append(f'--{campo}={d[campo]}')
     return args + ([f'--prompt={prompt}'] if prompt else []) + ([f'--ajuste={ajuste}'] if ajuste else []) + ['--', tema]
@@ -80,7 +83,7 @@ def orden(d):
 
 def ver_prompt(d):
     """Lo que leerá la IA con lo marcado ahora en la página. No llama a ninguna IA."""
-    elegido = {'publico': 'clientes', **{k: d[k] for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica') if d.get(k)}}
+    elegido = {'publico': 'clientes', **{k: d[k] for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'equipo', 'largo', 'musica') if d.get(k)}}
     elegido['prompt'] = ' '.join(str(d.get('prompt') or '').split())
     numero, tema = tio.siguiente(), ' '.join(str(d.get('tema') or '').split()) or '(falta escribir el tema)'
     receta = {k: ' '.join(str((d.get('pasos') or {}).get(k) or '').split()) or p['texto'] for k, p in guion.PASOS.items()}
@@ -146,6 +149,17 @@ def _archivos(carpeta):
     return {'hoja': carpeta / 'salida' / 'muestras' / 'hoja.jpg', 'video': carpeta / 'salida' / f'{carpeta.name}.mp4', 'borrador': video.ruta_borrador(carpeta)}
 
 
+@functools.lru_cache(maxsize=256)
+def _dura(ruta, _fecha):
+    """Segundos del video; la fecha solo sirve para volver a medir si se rehace."""
+    try:
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(ruta)], capture_output=True, text=True,
+                           timeout=15, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        return round(float(r.stdout))
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 0
+
+
 def _faltan(ep, carpeta):
     return sum(voces.falta(t, carpeta) for t in ep['tomas'])
 
@@ -180,6 +194,8 @@ def episodios():
             ep = guion.completar(json.loads((carpeta / 'episodio.json').read_text(encoding='utf-8')))
             errores = guion.validar(ep, carpeta)
             tomas = [t for t in ep['tomas'] if isinstance(t, dict)]
+            fechas = {k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}
+            ve = 'video' if fechas['video'] else 'borrador'
             lista.append({
                 'id': carpeta.name, 'numero': ep['numero'], 'titulo': ep['titulo'], 'errores': errores,
                 'musica': NOMBRES_MUSICA.get((ep.get('musica') or {}).get('busca', ''), (ep.get('musica') or {}).get('busca', '')),
@@ -190,11 +206,13 @@ def episodios():
                 'faltan': 0 if errores else _faltan(ep, carpeta),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
                 'dialogo': [{'quien': fichas.get(t.get('voz'), {}).get('nombre', ''), 'texto': t.get('texto') or '', 'parte': guion.PASOS[p]['nombre']} for t, p in zip(tomas, _partes(tomas)) if t.get('texto')],
-                **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
+                'equipo': NOMBRES['guias_equipo'].get(next((t['celular'].get('equipo') or 'celular' for t in tomas if t.get('celular')), ''), ''),
+                'segundos': _dura(_archivos(carpeta)[ve], fechas[ve]) if fechas[ve] else 0,
+                'cambio': max(int((carpeta / 'episodio.json').stat().st_mtime), fechas['video'], fechas['borrador']), **fechas})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
                           'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0, 'borrador': 0, 'anterior': False, 'avisos': [], 'publico': '', 'humor': '', 'modo': '',
-                          'viral': {}, 'pregunta': '', 'descripcion': ''})
+                          'viral': {}, 'pregunta': '', 'descripcion': '', 'equipo': '', 'segundos': 0, 'cambio': 0})
     return lista
 
 

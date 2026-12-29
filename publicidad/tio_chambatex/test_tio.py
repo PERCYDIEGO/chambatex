@@ -137,7 +137,7 @@ class Guion(unittest.TestCase):
         self.assertEqual(panel._partes(tomas), ['gancho', 'lio', 'empeora', 'empeora', 'giro', 'guia', 'guia', 'remate', 'cierre', 'cierre'])
 
     def test_prompt_que_se_ve_es_el_que_se_manda(self):
-        elegido = {'publico': 'clientes', 'lugares': ['gamarra', 'taller'], 'personajes': ['tio', 'rosa'], 'humor': 'renegon', 'estilo': 'lista', 'musica': 'Muraya', 'prompt': 'Rosa se ríe.'}
+        elegido = {'publico': 'clientes', 'lugares': ['gamarra', 'taller'], 'personajes': ['tio', 'rosa'], 'humor': 'renegon', 'estilo': 'lista', 'equipo': 'pc', 'largo': 'larga', 'musica': 'Muraya', 'prompt': 'Rosa se ríe.'}
         import panel
         import tio
         with tempfile.TemporaryDirectory() as d, mock.patch.object(tio, 'EPISODIOS', Path(d)):
@@ -147,7 +147,7 @@ class Guion(unittest.TestCase):
                     guion.crear('un tema', tio.siguiente(), Path(d) / 'ep-un-tema', '', {**elegido, 'ajuste': ajuste})
                 self.assertEqual(visto['completo'], pedir.call_args[0][0])
                 self.assertIn(ajuste or visto['pedido'], visto['completo'])
-            for dato in ('gamarra, taller', 'tio, rosa', 'Muraya', 'Rosa se ríe.', 'GUÍA EN EL CELULAR', 'HUMOR'):
+            for dato in ('gamarra, taller', 'tio, rosa', 'Muraya', 'Rosa se ríe.', 'GUÍA:', 'DURACIÓN:', 'HUMOR'):
                 self.assertIn(dato, visto['pedido'])
             self.assertNotIn('Muraya» (', visto['completo'].split('PERSONAJES\n')[0])
             self.assertIn('otra: x', guion._pedido({'publico': 'clientes', 'ajuste': ajuste, 'evita': ['otra: x']}))
@@ -349,6 +349,30 @@ class Guion(unittest.TestCase):
         with mock.patch.object(guion, 'pedir_texto', side_effect=OSError):
             self.assertEqual(guion.criticar(self.bueno()), [])
 
+    def test_guia_en_computadora_y_video_mas_largo(self):
+        import panel
+        args = panel.orden({'accion': 'nuevo', 'modo': 'prueba', 'tema': 'un tema', 'equipo': 'pc', 'largo': 'larga'})
+        self.assertLessEqual({'--equipo=pc', '--largo=larga'}, set(args))
+        corta, larga = (json.loads(guion._plantilla({'publico': 'chamba', 'largo': k})) for k in ('corta', 'larga'))
+        self.assertEqual(len(larga) - len(corta), 2)
+        ep = self.bueno()
+        self.assertEqual(guion._engancha(ep), [])
+        self.assertIn('deben ser de 80 a 110', ' '.join(guion._engancha({**ep, 'largo': 'larga'})))
+        guia = next(t for t in ep['tomas'] if t['escena'] == 'celular')['celular']
+        guia['equipo'] = 'pc'
+        self.assertFalse([e for e in guion.validar(ep, Path('.')) if 'dispositivo' in e])
+        guia['equipo'] = 'tablet'
+        self.assertTrue([e for e in guion.validar(ep, Path('.')) if 'dispositivo' in e])
+
+    def test_la_guia_solo_usa_filtros_que_la_web_tiene(self):
+        ep = self.bueno()
+        guia = next(t for t in ep['tomas'] if t['escena'] == 'celular')['celular']
+        guia['datos'] = {'prenda': 'Capas de superhéroe'}
+        self.assertIn('Capas de superhéroe', ' '.join(guion._engancha(ep)))
+        web = (guion.B / 'motor' / 'web.js').read_text(encoding='utf-8')
+        for equipo in guion.CATALOGO['guias_equipo']:
+            self.assertIn(f'"{equipo}/', web)
+
     def test_un_guion_roto_no_borra_la_lista_del_panel(self):
         import panel
         with tempfile.TemporaryDirectory() as d:
@@ -457,13 +481,15 @@ class Guion(unittest.TestCase):
         def responde(orden, **_):
             Path(orden[orden.index('-o') + 1]).write_text('```json\n{"a": 1}\n```', encoding='utf-8')
             self.assertEqual(orden[orden.index('--sandbox') + 1], 'read-only')
-            return mock.Mock(returncode=0)
+            return mock.Mock(returncode=0, communicate=lambda *_, **__: (b'', None))
         with mock.patch.object(guion, 'MODO', 'codex'), mock.patch.object(guion.shutil, 'which', return_value='codex'), \
                 mock.patch.object(guion, 'gemini') as g, mock.patch.object(guion, 'respaldo') as r:
             with mock.patch.object(guion.subprocess, 'Popen', side_effect=responde):
                 self.assertEqual(guion.pedir_texto('x'), '{"a": 1}')
-            with mock.patch.object(guion.subprocess, 'Popen', return_value=mock.Mock(returncode=1)):
-                self.assertRaises(OSError, guion.pedir_texto, 'x')
+            with mock.patch.object(guion.subprocess, 'Popen', return_value=mock.Mock(returncode=1, communicate=lambda *_, **__: (b'ERROR: Your workspace is out of credits.', None))), \
+                    self.assertRaises(OSError) as fallo:
+                guion.pedir_texto('x')
+            self.assertIn('sin cupo', tio._motivo(fallo.exception))
             self.assertIn('Codex', tio._motivo(OSError()))
             g.assert_not_called()
             r.assert_not_called()

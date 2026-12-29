@@ -117,39 +117,69 @@ function cierre(i,t){const u=t-T[i].inicio,une=i<T.length-1,sigue=i>0&&T[i-1].es
  $('cierre-tio').innerHTML=tio({x:540,y:1775,s:.66,t,k:boca(T[i],'tio',t),mood:'feliz',look:0,hr:0,rot:0,A:pose(PT,t,[[0,'cadera']])});
  [['marca-final',.1],['puente',.2],['eslogan',sigue?0:.3],['web',sigue?.3:.75],['pregunta',sigue?.7:1.2]].forEach(([id,a])=>{const e=sigue&&id==='marca-final'?1:cl((u-a)/.35);$(id).style.cssText=`opacity:${ez(e*2)};transform:scale(${.7+.3*back(e)})`})}
 
-// ===== Guía: cada paso abre su pantalla, baja hasta el botón y lo toca.
-const HOJAS=[...document.querySelectorAll('.guia-hoja')].map(h=>({h,w:h.firstElementChild}));
+// ===== Guía: cada paso abre la pantalla real de la web (web.js), baja hasta el botón y lo toca. Solo el chat de WhatsApp es dibujado.
+const G=T.find(x=>x.pasos),EQUIPO=G&&G.celular.equipo||'celular',PC=EQUIPO==='pc',VISTA=document.querySelector('.guia-vista'),DEDO=document.querySelector('.guia-dedo');
+// Lo que trae la captura: se intercambia por lo del episodio en todo lo escrito.
+const BASE={prenda:'Polos',zona:'Gamarra',cantidad:'800 prendas',oficio:'Remalladora'};
+function traducir(doc,d){
+ const m=new Map(),pon=(a,b)=>{if(a!==b){m.set(a,b);m.set(b,a)}};
+ for(const k in BASE)if(d[k]){pon(BASE[k],d[k]);if(k!=='zona')pon(BASE[k].toLowerCase(),d[k].toLowerCase())}
+ if(!m.size)return;
+ const r=new RegExp(`(?<!\\p{L})(${[...m.keys()].map(x=>x.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')})(?!\\p{L})`,'gu'),otro=x=>x.replace(r,y=>m.get(y));
+ const w=doc.createTreeWalker(doc.body,4);while(w.nextNode()){const n=w.currentNode,x=otro(n.data);if(x!==n.data)n.data=x}
+ doc.querySelectorAll('input[value]').forEach(n=>{if(!/checkbox|radio/.test(n.type))n.setAttribute('value',otro(n.value))})}
+const HOJAS=(G?G.pasos:[]).map(p=>{
+ const h=document.createElement('div');h.className='guia-hoja';VISTA.insertBefore(h,DEDO);
+ if(p.pantalla==='chat'){h.innerHTML='<div class="guia-web"></div>';return{h,w:h.firstElementChild}}
+ const z=WEB.pantallas[`${EQUIPO}/${p.pantalla}`];if(!z)throw Error(`Falta la pantalla «${EQUIPO}/${p.pantalla}» en web.js: corre capturar_web.py.`);
+ const f=document.createElement('iframe');h.append(f);
+ f.srcdoc=`<!doctype html><html ${z.raiz}><head><meta charset="utf-8"><style>${WEB.estilos[z.css]}</style><style>*,::before,::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important;scrollbar-width:none}.toca-ya{outline:5px solid #F0B24A!important;outline-offset:3px}</style></head>${z.cuerpo}</html>`;
+ return{h,f}});
+if(G)$('guia').className=`escena escena-guia guia-${{tio:'tio',grande:'grande',lista:'lista-pasos'}[G.celular.estilo||'tio']} equipo-${EQUIPO}`;
+// Mide una vez dónde queda el botón y cuánto hay que bajar para verlo.
+async function alistar({f}){
+ if(!f)return;
+ if(!f.contentDocument||!f.contentDocument.querySelector('[data-toca]'))await new Promise(r=>f.onload=r);
+ const v=f.contentWindow,doc=f.contentDocument,o=doc.querySelector('[data-toca]'),[ancho]=WEB.equipos[EQUIPO];
+ f.style.width=ancho+'px';f.style.height=VISTA.clientHeight*ancho/VISTA.clientWidth+'px';
+ traducir(doc,G.celular.datos);await doc.fonts.ready;await Promise.all([...doc.images].map(x=>x.decode().catch(()=>0)));
+ let caja=o.parentElement;while(caja&&!(/auto|scroll/.test(v.getComputedStyle(caja).overflowY)&&caja.scrollHeight>caja.clientHeight+4&&caja!==doc.body))caja=caja.parentElement;
+ const rueda=caja||doc.scrollingElement,medio=()=>{const r=o.getBoundingClientRect();return r.top+r.height/2},antes=medio(),alto=caja?caja.getBoundingClientRect().top*2+caja.clientHeight:v.innerHeight;
+ rueda.scrollTop=Math.max(0,antes-alto*.52);if(Math.abs(medio()-antes)<1)rueda.scrollTop=0; // está fijo en la pantalla
+ const r=o.getBoundingClientRect();f.meta={o,rueda,baja:rueda.scrollTop,x:r.left+r.width*(!PC&&r.width>ancho*.4?.8:.5),y:r.top+r.height/2};rueda.scrollTop=0}
+
 const suma=(n,hasta)=>{let x=0,y=0,q=n;while(q&&q!==hasta){x+=q.offsetLeft;y+=q.offsetTop;q=q.offsetParent}return{x:x+n.offsetWidth/2,y:y+n.offsetHeight/2}};
-function hoja(n,x,k,u,dura){
- const{h,w}=HOJAS[n],p=x.pasos[k],d=x.datos,vista=h.parentElement,e=vista.clientWidth/320,alto=vista.clientHeight/e,chat=p.pantalla==='chat';
- const toque=chat?1.15:Math.max(.9,dura-.42),clave=x.id+k+(chat?[u>toque+.12,u>toque+.75,u>toque+1.35]:'');
- const f=chat?[pr(u,toque+.12,toque+.37),u>toque+.75?1:0,pr(u,toque+1.35,toque+1.6)]:0;
- if(chat||h.dataset.clave!==clave){w.innerHTML=chat?chatWsp(d,f):marco(p.pantalla,d);h.dataset.clave=clave}
- w.style.height=alto+'px';
- const o=w.querySelector(`[data-toca="${chat?'mandar':p.toca}"]`),lienzo=w.querySelector('.w-lienzo'),cont=w.querySelector('.w-contenido');
- let c=o?suma(o,w):{x:160,y:alto/2};
- if(cont&&o&&cont.contains(o)){const baja=Math.max(0,Math.min(cont.scrollHeight-lienzo.clientHeight,c.y-lienzo.offsetTop-lienzo.clientHeight*.55))*pr(u,.3,.3+Math.min(.7,dura*.3));cont.style.transform=`translateY(${-baja}px)`;c={x:c.x,y:c.y-baja}}
- if(o&&o.offsetWidth>120)c.x+=o.offsetWidth*.42; // el dedo no tapa el texto
- w.style.transform=`scale(${e})`;
- const aprieta=pr(u,toque-.12,toque)*(1-pr(u,toque+.08,toque+.2));
- if(o){o.classList.toggle('toca-ya',!chat&&u>toque-.45);o.style.transform=`scale(${1-.06*aprieta})`}
- return{x:c.x*e,y:c.y*e,ver:o?pr(u,toque-.6,toque-.3)*(chat?1-pr(u,toque+.1,toque+.3):1):0,aprieta}}
+function chat({w},d,u){
+ const toque=1.15,e=VISTA.clientWidth/(PC?760:320),f=[pr(u,toque+.12,toque+.37),u>toque+.75?1:0,pr(u,toque+1.35,toque+1.6)];
+ w.innerHTML=PC?`<aside class="c-lista"><h3>Chats</h3><p class="c-uno"><em>${esc(d.contacto[0])}</em><b>${esc(d.contacto)}</b></p></aside><div class="c-chat">${chatWsp(d,f)}</div>`:chatWsp(d,f);
+ w.style.height=VISTA.clientHeight/e+'px';w.style.transform=`scale(${e})`;
+ const c=suma(w.querySelector('[data-toca]'),w);
+ return{x:c.x*e,y:c.y*e,toque}}
+function pagina({f},u,dura){
+ const m=f.meta,toque=Math.max(.9,dura-.42),e=VISTA.clientWidth/f.offsetWidth,k=pr(u,.3,.3+Math.min(.8,dura*.35));
+ m.rueda.scrollTop=m.baja*k;
+ // En computadora la imagen se acerca al botón: entera no se leería en un teléfono.
+ const Z=PC?1.75:1,z=1+(Z-1)*k,W=VISTA.clientWidth,H=VISTA.clientHeight,lleva=(c,L)=>Z>1?Math.max(L*(1-Z),Math.min(0,L/2-c*e*Z))*k:0,tx=lleva(m.x,W),ty=lleva(m.y,H);
+ f.style.transform=`translate(${tx}px,${ty}px) scale(${e*z})`;
+ m.o.classList.toggle('toca-ya',u>toque-.45);
+ return{x:tx+m.x*e*z,y:ty+m.y*e*z,toque}}
 
 function guia(i,t){
- const x=T[i],estilo=x.celular.estilo||'tio',s=$('guia');s.className=`escena escena-guia guia-${{tio:'tio',grande:'grande',lista:'lista-pasos'}[estilo]}`;
+ const x=T[i],estilo=x.celular.estilo||'tio';
  let k=x.pasos.findIndex((p,j)=>!x.pasos[j+1]||t<x.pasos[j+1].inicio);
  const p=x.pasos[k],ini=k?p.inicio:x.inicio,fin=x.pasos[k+1]?x.pasos[k+1].inicio:x.fin,u=t-ini,entra=k?pr(u,0,.26):1;
- HOJAS[k%2].h.hidden=false; // oculta mide cero
- const dedo=hoja(k%2,x,k,u,fin-ini);HOJAS[k%2].h.style.cssText=`z-index:2;transform:translateX(${(1-entra)*100}%)`;
- const otra=HOJAS[1-k%2].h;otra.hidden=entra>=1;if(entra<1){otra.style.cssText=`z-index:1;transform:translateX(${-entra*30}%)`}
- document.querySelector('.guia-dedo').style.cssText=`z-index:3;opacity:${dedo.ver*entra};left:${dedo.x}px;top:${dedo.y+(1-dedo.ver)*60}px;transform:scale(${1.15-.35*dedo.aprieta})`;
- $('guia-numero').textContent=k+1;$('guia-titulo').innerHTML=`<small>Paso ${k+1} de ${x.pasos.length}</small>${esc(p.titulo)}`;
+ const c=HOJAS[k].f?pagina(HOJAS[k],u,fin-ini):chat(HOJAS[k],x.celular.datos,u),fijo=!HOJAS[k].f;
+ HOJAS.forEach(({h},j)=>{h.style.cssText=j===k?`z-index:2;transform:translateX(${(1-entra)*100}%)`:j===k-1&&entra<1?`z-index:1;transform:translateX(${-entra*30}%)`:'visibility:hidden'});
+ const ver=pr(u,c.toque-.6,c.toque-.3)*(fijo?1-pr(u,c.toque+.1,c.toque+.3):1),aprieta=pr(u,c.toque-.12,c.toque)*(1-pr(u,c.toque+.08,c.toque+.2)),va=pr(u,c.toque-1,c.toque-.2);
+ DEDO.style.cssText=PC?`left:${c.x+(1-va)*(VISTA.clientWidth*.6-c.x)}px;top:${c.y+(1-va)*(VISTA.clientHeight*.8-c.y)}px;transform:scale(${1-.18*aprieta})`
+  :`opacity:${ver*entra};left:${c.x}px;top:${c.y+(1-ver)*60}px;transform:scale(${1.15-.35*aprieta})`;
+ $('guia-numero').textContent=k+1;document.querySelector('.guia-barra span').textContent=fijo?'web.whatsapp.com':'www.chambatex.pe';$('guia-titulo').innerHTML=`<small>Paso ${k+1} de ${x.pasos.length}</small>${esc(p.titulo)}`;
  $('guia-numero').style.transform=`scale(${.6+.4*back(cl(u/.3))})`;
  $('guia-fondo').innerHTML=estilo==='lista'?LUGARES[(anterior(i)||{}).lugar||'taller'](t):'';
  $('guia-lista').innerHTML=estilo==='lista'?x.pasos.map((q,j)=>`<p class="${j===k?'activo':j<k?'hecho':''}"><b>${j<k?'✓':j+1}</b>${esc(q.titulo)}</p>`).join(''):'';
- // El Tío mira el celular y señala la altura del botón.
- const ty=352+17+dedo.y,B0={x:196,y:1490,s:.8},hy=(Math.max(960,Math.min(1330,ty))-B0.y)/B0.s;
- $('guia-tio').innerHTML=estilo==='tio'?tio({...B0,t,k:boca(x,'tio',t),mood:p.pantalla==='chat'?'heroe':'feliz',look:.9,hr:0,rot:0,A:pose(PT,t,[[0,'cadera']]),derecha:{x:(368-B0.x)/B0.s,y:hy,peso:1,giro:-80,codo:1-2*pr(hy,-560,-420)}}):''}
+ // El Tío mira la pantalla y señala la altura del botón; con la computadora, que ocupa todo el ancho, la señala desde abajo.
+ const B0=PC?{x:300,y:1690,s:.62}:{x:196,y:1490,s:.8},hy=((PC?1190:Math.max(960,Math.min(1330,352+17+c.y)))-B0.y)/B0.s;
+ $('guia-tio').innerHTML=estilo==='tio'?tio({...B0,t,k:boca(x,'tio',t),mood:p.pantalla==='chat'?'heroe':'feliz',look:.9,hr:0,rot:0,A:pose(PT,t,[[0,'cadera']]),derecha:{x:((PC?520:368)-B0.x)/B0.s,y:hy,peso:1,giro:-80,codo:1-2*pr(hy,-560,-420)}}):''}
 
 const ESCENAS={taller,celular,guia,cierre};
 window.renderizar=t=>{
@@ -160,10 +190,10 @@ window.renderizar=t=>{
  if(e<1){$(previa.vista).style.zIndex=1;$(previa.vista).style.clipPath='none';ESCENAS[previa.vista](i-1,previa.fin-1/M.fps)}
  $(x.vista).style.zIndex=2;$(x.vista).style.clipPath=e<1?`circle(${e*115}% at 50% 50%)`:'none';ESCENAS[x.vista](i,t);
  const s=(x.escena==='cierre'?[]:x.subtitulos).find(z=>t>=z.inicio&&t<z.fin),c=$('subtitulos');
- c.className='subtitulos '+(x.voz||'');c.innerHTML='';if(s){const h=document.createElement('span');h.textContent=s.texto;c.append(h)}};
+ c.className='subtitulos '+(x.voz||'')+(x.pasos&&PC?' abajo':'');c.innerHTML='';if(s){const h=document.createElement('span');h.textContent=s.texto;c.append(h)}};
 
 $('serie').textContent=`Tío ChambaTex · Episodio ${EP.numero}`;
 EP.gancho.forEach((l,i)=>{if(i)$('gancho').append(document.createElement('br'));const h=document.createElement(i?'span':'b');h.style.fontWeight='inherit';h.textContent=l;$('gancho').append(h)});
 // Cada línea del gancho entra en una sola fila; así nunca tapa el cartel del taller.
 const ajustar=()=>{const g=$('gancho');g.style.whiteSpace='nowrap';g.style.width='max-content';const w=g.offsetWidth;if(w>960)document.documentElement.style.setProperty('--gancho',`${Math.floor(118*960/w)}px`);g.style.width=''};
-Promise.all([...['400 16px Phosphor','400 16px Phosphor-Fill','700 16px "Instrument Sans"','800 16px "Bricolage Grotesque"'].map(f=>document.fonts.load(f,'a\ue2c2')),document.fonts.ready,...[...document.images].map(x=>x.decode())]).then(()=>{ajustar();window.renderizar(0);window.listo=true});
+Promise.all([...['400 16px Phosphor','400 16px Phosphor-Fill','700 16px "Instrument Sans"','800 16px "Bricolage Grotesque"'].map(f=>document.fonts.load(f,'a\ue2c2')),document.fonts.ready,...[...document.images].map(x=>x.decode()),...HOJAS.map(alistar)]).then(()=>{ajustar();window.renderizar(0);window.listo=true});

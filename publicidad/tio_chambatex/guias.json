@@ -1,27 +1,24 @@
 {
- "_nota": "Guía en el celular por público. Copia los recorridos reales de www.chambatex.pe (vistos el 28-12-2026). Si la web cambia, se corrige aquí y en motor/pantallas.js. La voz de cada guía se graba una sola vez y sirve para todos los episodios. En «datos», {prenda}, {zona}, {cantidad} y {oficio} se reemplazan; un episodio puede cambiar esos cuatro.",
+ "_nota": "Pasos de la guía por público. Cada «pantalla» es una captura real de www.chambatex.pe en celular y en computadora (motor/web.js); si la web cambia: python -X utf8 capturar_web.py. Solo el chat de WhatsApp es dibujado. La voz de cada guía se graba una sola vez y sirve para todos los episodios. En «datos», {prenda}, {zona}, {cantidad} y {oficio} se reemplazan; un episodio puede cambiar esos cuatro.",
  "clientes": {
   "nombre": "Taller busca clientes",
   "protagonista": "Un taller que se quedó sin pedidos",
   "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
    {
-    "pantalla": "inicio",
-    "toca": "clientes",
+    "pantalla": "inicio-clientes",
     "titulo": "Toca «Busco clientes»",
     "dice": "Entra a www.chambatex.pe y toca Busco clientes."
    },
    {
     "pantalla": "pedidos",
-    "toca": "pedido",
     "titulo": "Elige un pedido",
     "dice": "Elige el pedido que te conviene."
    },
    {
     "pantalla": "pedido",
-    "toca": "whatsapp",
     "titulo": "Toca WhatsApp",
-    "dice": "Entra gratis con tu celular y toca WhatsApp."
+    "dice": "Entra gratis con tu número y toca WhatsApp."
    },
    {
     "pantalla": "chat",
@@ -46,22 +43,19 @@
   "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
    {
-    "pantalla": "inicio",
-    "toca": "chamba",
+    "pantalla": "inicio-chamba",
     "titulo": "Toca «Busco chamba»",
     "dice": "En www.chambatex.pe toca Busco chamba."
    },
    {
     "pantalla": "avisos",
-    "toca": "filtro",
     "titulo": "Filtra por tu máquina",
     "dice": "Filtra por tu máquina."
    },
    {
     "pantalla": "aviso",
-    "toca": "whatsapp",
     "titulo": "Postula gratis",
-    "dice": "Postula gratis con tu celular."
+    "dice": "Postula gratis con tu número."
    },
    {
     "pantalla": "chat",
@@ -86,20 +80,17 @@
   "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
    {
-    "pantalla": "inicio",
-    "toca": "taller",
+    "pantalla": "inicio-taller",
     "titulo": "Toca «Busco taller»",
     "dice": "Entra a www.chambatex.pe y toca Busco taller."
    },
    {
     "pantalla": "talleres",
-    "toca": "ficha",
     "titulo": "Busca por prenda o zona",
     "dice": "Busca por prenda o por zona."
    },
    {
     "pantalla": "ficha",
-    "toca": "whatsapp",
     "titulo": "Mira la ficha y toca WhatsApp",
     "dice": "Mira su ficha y toca WhatsApp."
    },
@@ -126,20 +117,17 @@
   "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
    {
-    "pantalla": "inicio",
-    "toca": "publicar",
+    "pantalla": "inicio-publicar",
     "titulo": "Toca «Publicar»",
     "dice": "Entra a www.chambatex.pe y toca Publicar."
    },
    {
     "pantalla": "cuenta",
-    "toca": "crear",
     "titulo": "Crea tu cuenta gratis",
     "dice": "Crea tu cuenta gratis con tu celular."
    },
    {
     "pantalla": "publicar",
-    "toca": "enviar",
     "titulo": "Publica tu aviso",
     "dice": "Escribe a quién necesitas y publica tu aviso."
    },

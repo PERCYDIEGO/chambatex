@@ -34,7 +34,9 @@ LARGO_PASO = (15, 500)
 MAX_AJUSTE = 4000
 MALOGRADAS = [k for k, v in CATALOGO['objetos'].items() if v.get('malogrado')]
 DATOS_GUIA = ('prenda', 'zona', 'cantidad', 'oficio')
-MAX_PALABRAS = 124
+# Duración del video: palabras de la historia, tomas antes de la guía y tope hablado con guía y cierre.
+# La larga llega justo a las 10 voces nuevas que Gemini regala por día (8 tomas, remate y puente).
+DURACIONES = {'corta': {'palabras': (40, 65), 'antes': 4, 'tope': 124}, 'larga': {'palabras': (80, 110), 'antes': 7, 'tope': 172}}
 ESLOGAN = 'ChambaTex te conecta. Tú cierras el trato.'
 VOZ_CIERRE = '../../voces_aprobadas/B_t9.wav'
 ANCHO_SUBTITULO = 34
@@ -50,9 +52,8 @@ API = 'https://generativelanguage.googleapis.com/v1beta/'
 RESPALDO = 'http://127.0.0.1:8645/v1/chat/completions'  # Hermes, en esta PC
 MODELOS_RESPALDO = ('stepfun/step-3.7-flash:free', 'upstage/solar-mini4:free')  # Step acierta más
 
-REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo hacerlo desde su celular.
-- 8 o 9 tomas: al menos 4 antes de la guía, luego guía, remate, puente y cierre. La historia (sin guía, puente ni cierre) lleva de 40 a 65 palabras habladas. Frases cortas, de conversación.
-- Orden: el lío ya ocurriendo, empeora en cada toma, giro, guía en el celular, remate, puente y cierre.
+REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo hacerlo desde su celular o su computadora.
+- Orden: el lío ya ocurriendo, empeora en cada toma, giro, guía, remate, puente y cierre. Frases cortas, de conversación.
 - LÓGICA ANTES QUE CHISTE: escribe primero «historia» y revisa que funcione contada en serio, sin humor: quién necesita qué, por qué no lo tiene y qué haría una persona del rubro para conseguirlo. Recién después escribe las tomas. El absurdo está en cómo reaccionan los personajes, nunca en el problema ni en la solución.
 - CONTINUIDAD: nadie contesta lo que no pudo oír (si uno pregunta en la calle, el del taller no lo escuchó). Si alguien paga, llega o consigue otra cita, se ve cuándo. El taller que le dice no y el que le abre la puerta son distintos. Clima y lugar solo si la historia los necesita.
 - SE VE, NO SE CUENTA: lo importante pasa en vivo. Si a alguien lo botan, le cobran o le reclaman, lo dice quien lo hace, en su cara. Nadie resume lo que ya pasó («me botó», «ya me cobró»).
@@ -63,7 +64,7 @@ REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo
 - Cada toma pasa POR CULPA de la anterior, no «y después». Llena «historia»: {{"quiere":"qué quiere el protagonista","falla_por":"qué lo arruina","por_eso":"en qué problema termina","la_guia_resuelve":"cómo la guía ataca justo ese problema"}}. El lío lo causa la maña de alguien que SALE en escena, y se ve o se dice antes de la guía. Si alguien renunció o no vino, la culpa es de quien se quedó.
 - UNA SOLA PRENDA por episodio: la del pedido es la que se cose, se malogra y va en «datos.prenda». Si se dice que está malograda, se ve malograda: usa un objeto con "malogrado": true y que el diálogo nombre ESA falla. Elige la falla que nace del tema o de la maña de quien cosió, no siempre la misma. «color_prenda» pinta la prenda en todo el episodio; si se dice un color, es ese.
 - A quien se le habla está en la toma: «sobrina» es Rosa; «sobri» es cualquiera que esté con el Tío.
-- La guía es UNA toma: {{"id":"guia","escena":"celular","celular":{{"guia":"<público>","datos":{{"prenda":"…"}}}}}}. No escribas su texto, voz ni pasos: se ponen solos. En «datos» puedes adaptar prenda, zona, cantidad y oficio al episodio.
+- La guía es UNA toma: {{"id":"guia","escena":"celular","celular":{{"guia":"<público>","datos":{{"prenda":"…"}}}}}}. No escribas su texto, voz ni pasos: se ponen solos. Enseña los pasos con las pantallas REALES de www.chambatex.pe, en celular o en computadora: los personajes no describen botones, secciones ni funciones que no estén en esos pasos. En «datos» puedes adaptar zona, cantidad, y también prenda y oficio, pero solo con los que la web tiene: están en «prendas_web» y «oficios_web» del catálogo.
 - La toma anterior a la guía deja planteado el problema que la guía resuelve.
 - Cambia de «lugar»: usa al menos 2 lugares distintos en el episodio, con sentido. Máximo 2 personajes por toma.
 - Fuera del «taller», «maquina» va en «ninguna».
@@ -82,7 +83,7 @@ REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo
   · La primera toma dice 12 palabras o menos. El giro va en la toma justo antes de la guía.
   · «viral.frase» tiene de 3 a 9 palabras y va tal cual en una toma. Es la respuesta o vuelta de tuerca al tema, nunca el tema repetido.
   · Prohibido «misión cumplida», «viste», «llegó al toque». La guía consigue un contacto: no muestres el problema resuelto por magia.
-  · «pregunta_final» obliga a elegir bando (con «o») o a etiquetar a alguien; no se responde con sí o no. No pidas «like» ni «síguenos».
+  · «pregunta_final», de hasta 62 letras contando signos y espacios, obliga a elegir bando (con «o») o a etiquetar a alguien; no se responde con sí o no. No pidas «like» ni «síguenos».
   · Llena «viral»: {{"frase":"copiada de una toma","giro":"id de la toma del giro","por_que":"por qué lo compartiría alguien del rubro, hasta 140 letras"}}.
   · Llena «descripcion»: el texto de la publicación, hasta 220 letras, con www.chambatex.pe y de 3 a 5 hashtags del rubro.
 - No inventes precios, cifras ni promesas de ChambaTex, ni pedidos seguros. La web es www.chambatex.pe. No menciones que es IA.'''
@@ -116,7 +117,10 @@ REGLAS_PANEL = {
         'Dengue, huaicos, lluvias o calor: la risa es por la maña del personaje, nunca por los afectados.',
         'Sobre salud no se dan remedios, consejos ni cifras.'],
     'La guía y la web': [
-        'Se enseña una sola cosa en el celular: la que resuelve el problema.',
+        'Se enseña una sola cosa: la que resuelve el problema.',
+        'Los pasos se muestran con las pantallas reales de www.chambatex.pe, con los mismos botones y en el mismo orden.',
+        'La guía puede verse en celular o en computadora: se elige en «Guía».',
+        'Solo se buscan prendas y oficios que la web sí tiene. Los avisos y fichas que salen son de ejemplo, nunca de personas reales.',
         'No se inventan precios, cifras ni pedidos seguros.',
         f'La última frase siempre es «{ESLOGAN}»'],
 }
@@ -131,7 +135,7 @@ PASOS = {
                 'texto': 'Cada escena empeora el lío o cambia algo, por culpa de la anterior. Si se puede quitar y se entiende igual, sobra.'},
     'giro': {'nombre': 'Giro', 'cuando': 'Lo que nadie esperaba', 'logra': 'Sorprende: se lo mandan a un amigo.', 'fijo': 'Va justo antes de la guía. La frase para compartir tiene de 3 a 9 palabras.',
              'texto': 'Se sabe algo nuevo que cambia quién tiene la culpa o quién manda: la excusa le rebota a quien la dio o el que parecía perder gana. Regañar, resumir o repetir que falta alguien no es giro. Aquí o en el remate va una frase corta que la gente del taller quiera repetir o mandar a un compañero.'},
-    'guia': {'nombre': 'Guía en el celular', 'cuando': 'Cómo se hace en ChambaTex', 'logra': 'Aprenden a usar la web sin sentir que es comercial.', 'fijo': 'Enseña una sola cosa, con las pantallas reales de la web.',
+    'guia': {'nombre': 'Guía de la web', 'cuando': 'Cómo se hace en ChambaTex', 'logra': 'Aprenden a usar la web sin sentir que es comercial.', 'fijo': 'Enseña una sola cosa, con las pantallas reales de la web.',
              'texto': 'Es lo que salva la situación, no un comercial aparte. La escena anterior deja planteado justo el problema que la guía resuelve.'},
     'remate': {'nombre': 'Remate', 'cuando': 'El último chiste', 'logra': 'Se ríen y lo vuelven a ver.', 'fijo': 'No dice «misión cumplida» ni promete resultados.',
                'texto': 'Es un chiste, no una victoria: quien causó el lío recae en su maña o le sale el tiro por la culata, y repite cambiada una frase del inicio.'},
@@ -304,9 +308,9 @@ def codex(mensaje, espera=600):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
         salida = Path(carpeta) / 'respuesta.txt'
         proceso = subprocess.Popen([programa, 'exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--web-search', 'disabled', '-C', carpeta, '-o', str(salida), '-'],
-                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         try:
-            proceso.communicate(f'No uses herramientas ni leas archivos: responde solo con el JSON pedido.\n\n{mensaje}'.encode(), timeout=espera)
+            dijo, _ = proceso.communicate(f'No uses herramientas ni leas archivos: responde solo con el JSON pedido.\n\n{mensaje}'.encode(), timeout=espera)
         except subprocess.TimeoutExpired:
             if os.name == 'nt':  # codex.cmd abre otros programas: se cierra solo ese árbol
                 subprocess.run(['taskkill', '/PID', str(proceso.pid), '/T', '/F'], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -315,7 +319,8 @@ def codex(mensaje, espera=600):
             raise TimeoutError('Codex tardó demasiado')
         texto = salida.read_text(encoding='utf-8').strip() if salida.is_file() else ''
     if proceso.returncode or not texto:
-        raise OSError('Codex no contestó')
+        sin_cupo = re.search(rb'^ERROR:.*(out of credits|usage limit|rate limit|quota)', dijo or b'', re.I | re.M)
+        raise OSError('se quedó sin cupo' if sin_cupo else 'no contestó')
     print('Respondió Codex.')
     return re.sub(r'^```\w*\s*|\s*```$', '', texto)
 
@@ -513,6 +518,7 @@ def _validar(ep, carpeta):
             c = _dic(toma.get('celular'))
             permitido('guía', c.get('guia'), list(GUIAS))
             permitido('estilo de la guía', c.get('estilo'), list(CATALOGO['guias_estilo']))
+            permitido('dispositivo de la guía', c.get('equipo'), list(CATALOGO['guias_equipo']))
             for k in DATOS_GUIA if c.get('guia') else ():
                 if len(str(_dic(c.get('datos')).get(k) or '')) > 24:
                     errores.append(f'Toma «{id}»: «{k}» de la guía pasa de 24 letras y no entra en la pantalla.')
@@ -545,8 +551,8 @@ def _validar(ep, carpeta):
             errores.append(f'Toma «{id}»: «{promesa.group()}» suena a cifra o promesa que ChambaTex no puede asegurar. Quítala.')
         errores += _regla_de_oro(toma, id)
 
-    if palabras > MAX_PALABRAS:
-        errores.append(f'Hay {palabras} palabras habladas contando la guía; el máximo es {MAX_PALABRAS}.')
+    if palabras > _duracion(ep)['tope']:
+        errores.append(f"Hay {palabras} palabras habladas contando la guía; el máximo es {_duracion(ep)['tope']}.")
     ultima = _dic(tomas[-1])
     if ultima.get('escena') != 'cierre' or _junto(ultima.get('texto')) != ESLOGAN:
         errores.append(f'La última toma debe ser «cierre» y decir «{ESLOGAN}».')
@@ -708,6 +714,11 @@ Responde solo con este JSON: {{"idea":"…"}}'''
     raise ValueError('La IA no pudo inventar otra idea ahora. Prueba otra vez o escríbela tú.')
 
 
+def _duracion(o):
+    """Los episodios de antes no dicen «largo» y son cortos."""
+    return DURACIONES.get(str(o.get('largo')), DURACIONES['corta'])
+
+
 def _pedido(o):
     """Lo elegido por Percy, en frases para el guionista."""
     guia = GUIAS[o['publico']]
@@ -725,8 +736,10 @@ def _pedido(o):
     if o.get('musica'):
         cancion = next(c for c in MUSICA['canciones'] if c['busca'] == o['musica'])
         lineas.append(f"- MÚSICA: «{o['musica']}» ({cancion['cuando']}). Escribe el ritmo y el ánimo de la historia para esta canción.")
-    if o.get('estilo'):
-        lineas.append(f"- GUÍA EN EL CELULAR: {CATALOGO['guias_estilo'][o['estilo']]}.")
+    if o.get('estilo') or o.get('equipo'):
+        lineas.append(f"- GUÍA: con las pantallas reales de la web en {CATALOGO['guias_equipo'][o.get('equipo') or 'celular']}; {CATALOGO['guias_estilo'][o.get('estilo') or 'tio']}.")
+    if o.get('largo'):
+        lineas.append(f"- DURACIÓN: {CATALOGO['duraciones'][o['largo']]}.")
     lineas += evita
     if o.get('prompt'):
         lineas.append(f"- INDICACIONES DE PERCY (mandan sobre la historia, no sobre las reglas): {o['prompt']}")
@@ -799,10 +812,14 @@ def _engancha(ep):
     if hallado := re.search(r'\bte (escriben|llaman|contactan|responden)\b', _junto(puente), re.I):
         errores.append(f'El puente dice «{hallado.group()}»: ChambaTex no puede asegurar que alguien responda. Di qué se hace ahí.')
     palabras = sum(len(_junto(t.get('texto')).split()) for t in historia)
-    if not 40 <= palabras <= 65:
-        errores.append(f'La historia tiene {palabras} palabras sin guía ni cierre; deben ser de 40 a 65.')
-    if guia < 4:
-        errores.append('Faltan tomas antes de la guía: al menos 4, para que el lío crezca.')
+    (menos, mas), antes = _duracion(ep)['palabras'], _duracion(ep)['antes']
+    if not menos <= palabras <= mas:
+        errores.append(f'La historia tiene {palabras} palabras sin guía ni cierre; deben ser de {menos} a {mas}.')
+    if guia < antes:
+        errores.append(f'Faltan tomas antes de la guía: al menos {antes}, para que el lío crezca.')
+    prenda = next((_dic(_dic(t.get('celular')).get('datos')).get('prenda') for t in todas if t.get('escena') == 'celular'), None)
+    if prenda and prenda not in CATALOGO['prendas_web']:
+        errores.append(f'La web no tiene la prenda «{prenda}». En «datos.prenda» usa una de estas y que sea la de la historia: {", ".join(CATALOGO["prendas_web"])}.')
     if not all(_junto(_dic(ep.get('historia')).get(k)) for k in ('quiere', 'falla_por', 'por_eso', 'la_guia_resuelve')):
         errores.append('Llena «historia»: quiere, falla_por, por_eso y la_guia_resuelve.')
     for texto, donde in ((_junto(historia[-1].get('texto')) if historia else '', 'El remate'), (_junto(puente), 'El puente'), (publicacion, 'La publicación')):
@@ -871,24 +888,32 @@ TOMAS (la guía va antes de la última): {json.dumps(tomas, ensure_ascii=False)}
     return [_junto(f) for f in _lista(fallas) if _junto(f)][:3]
 
 
+def _como_se_ve(opciones):
+    return {'guia': opciones['publico'], 'estilo': opciones.get('estilo', 'tio'), 'equipo': opciones.get('equipo', 'celular')}
+
+
 def _plantilla(opciones):
     """Las tomas ya repartidas con lo elegido: sin esto la IA gratis no sabe dónde va el lugar ni el personaje."""
     gente = opciones.get('personajes') or ['PERSONAJE_1', 'PERSONAJE_2']
     sitios = opciones.get('lugares') or ['LUGAR_1', 'LUGAR_2']
     a, b, c = gente[0], gente[1 % len(gente)], gente[2 % len(gente)]
     d = gente[3 % len(gente)]
-    que = ('gancho de hasta 12 palabras: el abuso ya está pasando', 'la excusa', 'el reclamo: el lío crece', 'quien abusó empieza a perder',
-           'intenta arreglarlo y empeora', 'EL GIRO: quien abusó paga y queda el problema que resuelve la guía')
+    que = ['gancho de hasta 12 palabras: el abuso ya está pasando', 'la excusa', 'el reclamo: el lío crece', 'quien abusó empieza a perder',
+           'intenta arreglarlo y empeora', 'EL GIRO: quien abusó paga y queda el problema que resuelve la guía']
     turnos = [(b, a), (a, b), (c, a), (a, d), (d, a), (c, a)]
+    if opciones.get('largo') == 'larga':  # el lío crece dos veces más; no es la misma historia estirada
+        que[4:4] = ['sale a buscar la solución por su cuenta, con su misma maña', 'eso le sale mal delante de otro y pierde más']
+        turnos[4:4] = [(d, a), (a, c)]
+    n = len(turnos)
     tomas = []
     for i, (habla, oye) in enumerate(turnos + [(a, b)]):
-        toma = {'id': f't{i + 1}' if i < 6 else 'remate', 'escena': 'taller', 'lugar': sitios[min((i % 6) * len(sitios) // 6, len(sitios) - 1)], 'voz': habla,
-                'texto': f'({que[i]})' if i < 6 else '(remate: vuelve a la misma maña, con risa)', 'estilo': '(cómo lo dice)', 'maquina': 'ninguna',
+        toma = {'id': f't{i + 1}' if i < n else 'remate', 'escena': 'taller', 'lugar': sitios[min((i % n) * len(sitios) // n, len(sitios) - 1)], 'voz': habla,
+                'texto': f'({que[i]})' if i < n else '(remate: vuelve a la misma maña, con risa)', 'estilo': '(cómo lo dice)', 'maquina': 'ninguna',
                 habla: {'pose': 'cadera', 'animo': 'renegon', 'objeto': None}}
         if oye != habla:
             toma[oye] = {'pose': 'libre', 'animo': 'neutra', 'objeto': None}
         tomas.append(toma)
-    tomas.insert(6, {'id': 'guia', 'escena': 'celular', 'celular': {'guia': opciones['publico'], 'estilo': opciones.get('estilo', 'tio'), 'datos': {}}})
+    tomas.insert(n, {'id': 'guia', 'escena': 'celular', 'celular': {**_como_se_ve(opciones), 'datos': {}}})
     tomas += [{'id': 'puente', 'escena': 'cierre', 'voz': 'tio', 'texto': '(5 a 10 palabras con ChambaTex y una palabra ya dicha en la historia)'},
               {'id': 'cierre', 'escena': 'cierre', 'voz': 'tio', 'texto': 'ChambaTex te conecta. Tú cierras el trato.'}]
     return '[\n' + ',\n'.join(json.dumps(t, ensure_ascii=False) for t in tomas) + '\n]'
@@ -940,6 +965,7 @@ def _ordenar(ep, publico='clientes'):
 def armar(tema, numero, carpeta, contexto, opciones, fichas, propias, receta):
     """El prompt completo del guion. El panel muestra este mismo texto."""
     repetidas = _fallas_recientes(carpeta, tema)
+    (menos, mas), antes = _duracion(opciones)['palabras'], _duracion(opciones)['antes']
     catalogo = {k: v for k, v in CATALOGO.items() if k not in ('personajes', 'temas_actuales')}
     catalogo['objetos'] = {k: v for k, v in CATALOGO['objetos'].items() if k not in repetidas}
     return f'''Escribe el guion del episodio {numero} de «Tío ChambaTex», video vertical de humor para la gente del rubro textil peruano.
@@ -954,6 +980,7 @@ PERSONAJES
 En «voz», en los planos y para ponerlos en la toma usa la clave de la izquierda del «=»; en los diálogos, su nombre. Poses: tio usa las de «tio»; todos los demás, las de «demas».
 
 REGLAS
+- DURACIÓN: al menos {antes} tomas antes de la guía ({antes + 1} es lo mejor), luego guía, remate, puente y cierre. La historia (sin guía, puente ni cierre) lleva de {menos} a {mas} palabras habladas.
 {REGLAS}
 
 PASOS DEL VIDEO VIRAL (los escribe el dueño: síguelos en este orden; si uno choca con REGLAS o FORMATO, manda REGLAS)
@@ -970,7 +997,7 @@ FORMATO (devuelve solo el JSON de episodio.json, con «numero» {numero} y «tem
 
 PLANTILLA DE «tomas» PARA ESTE EPISODIO
 Escribe las tomas con esta forma. «escena» siempre es «taller» en la historia, aunque pase en otro sitio: el sitio va en «lugar».{'' if opciones.get('personajes') and opciones.get('lugares') else ' Cambia PERSONAJE_1, PERSONAJE_2, LUGAR_1 y LUGAR_2 por claves reales.'}
-Cambia todo lo que está entre paréntesis por la historia, y elige quién habla, poses, ánimos y objetos según lo que se dice. Entre todas las tomas de historia, de 40 a 65 palabras.
+Cambia todo lo que está entre paréntesis por la historia, y elige quién habla, poses, ánimos y objetos según lo que se dice. Entre todas las tomas de historia, de {menos} a {mas} palabras.
 {_plantilla(opciones)}
 
 CATÁLOGO (lo único que se puede dibujar)
@@ -994,7 +1021,7 @@ def _marcar_giro(ep):
 
 
 def crear(tema, numero, carpeta, contexto='', opciones=None):
-    """Devuelve (episodio, errores). opciones: publico, lugares, personajes, humor, estilo, musica, prompt, ajuste."""
+    """Devuelve (episodio, errores). opciones: publico, lugares, personajes, humor, estilo, equipo, largo, musica, prompt, ajuste."""
     opciones = {'publico': 'clientes', **{k: v for k, v in (opciones or {}).items() if v}}
     fichas = personajes()  # una sola lectura: el panel deja editarlas mientras se escribe
     propias, receta = consideraciones(), pasos()
@@ -1003,9 +1030,10 @@ def crear(tema, numero, carpeta, contexto='', opciones=None):
     for intento in range(1, 7 if MODO == 'prueba' else 4):  # la IA de esta PC es gratis y falla más
         try:
             crudo = pedir_texto(pedido, generationConfig={'responseMimeType': 'application/json', 'temperature': 1})
-        except OSError:
+        except OSError as error:
             if not ep:
                 raise
+            print(f'No se pudo corregir más: la IA {error}.' if MODO == 'codex' else 'No se pudo corregir más: la IA dejó de contestar.')
             break  # el borrador que ya hay no se pierde
         try:
             ep = json.loads(crudo)
@@ -1016,6 +1044,7 @@ def crear(tema, numero, carpeta, contexto='', opciones=None):
             ep.update(numero=numero, tema=tema)
             ep.pop('sin_guia', None)
             ep.pop('avisos', None)
+            ep['largo'] = opciones.get('largo', 'corta')
             if opciones.get('musica'):
                 ep['musica'] = {**_dic(ep.get('musica')), 'busca': opciones['musica']}
             for toma in _lista(ep.get('tomas')):
@@ -1025,7 +1054,9 @@ def crear(tema, numero, carpeta, contexto='', opciones=None):
                     _enfocar_a_quien_habla(toma)
                     if toma.get('escena') == 'celular':
                         datos = _dic(_dic(toma.get('celular')).get('datos'))
-                        toma['celular'] = {'guia': opciones['publico'], 'estilo': opciones.get('estilo', 'tio'), 'datos': datos}
+                        if datos.get('oficio') not in CATALOGO['oficios_web']:
+                            datos.pop('oficio', None)  # «Maquinista» no es un filtro de la web: queda el de la guía
+                        toma['celular'] = {**_como_se_ve(opciones), 'datos': datos}
                         for sobra in ('voz', 'texto', 'estilo'):
                             toma.pop(sobra, None)
                     if toma.get('escena') == 'cierre':

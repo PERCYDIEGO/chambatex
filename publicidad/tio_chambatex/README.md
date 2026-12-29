@@ -27,11 +27,11 @@ el chiste y la verdad de lo que promete ChambaTex los decide una persona.
 polo cualquiera. Para un objeto nuevo: dibújalo en `motor/objetos.js`, agrégalo con sus `palabras` en `catalogo.json`
 y míralo en `motor/catalogo.html`.
 
-**Guía en el celular, siempre.** Cada episodio enseña los pasos reales de www.chambatex.pe según el público (`--publico
-clientes|chamba|taller|personal`). Los pasos están en `guias.json` y las pantallas en `motor/pantallas.js`: si la web cambia,
-se corrigen ahí. La voz de cada guía se graba una vez y se guarda en `voces_guias/`. Solo el episodio 3 va sin guía (`sin_guia`).
+**Guía con pantallas reales, siempre.** En celular o en computadora (`--equipo celular|pc`), cada episodio enseña los pasos reales de www.chambatex.pe según el público (`--publico
+clientes|chamba|taller|personal`). Los pasos están en `guias.json` y las pantallas, copiadas de la web real, en `motor/web.js`: si la web cambia,
+se renuevan con `python -X utf8 capturar_web.py` y se miran antes de usarlas. Nada de pantallas inventadas ni datos de personas reales. La voz de cada guía se graba una vez y se guarda en `voces_guias/`. Solo el episodio 3 va sin guía (`sin_guia`).
 
-**Opciones por comando:** `--lugares gamarra,cliente --personajes tio,rosa,cliente --humor exagerado --estilo tio --prompt "…"`.
+**Opciones por comando:** `--lugares gamarra,cliente --personajes tio,rosa,cliente --humor exagerado --estilo tio --equipo pc --largo larga --prompt "…"`.
 Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. Si está el Tío, el ridículo lo hace él.

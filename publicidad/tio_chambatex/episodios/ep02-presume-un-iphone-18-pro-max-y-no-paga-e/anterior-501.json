@@ -1,0 +1,310 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
+ "titulo": "El iPhone de Beto y el taxi de Rosa",
+ "largo": "larga",
+ "color_prenda": "celeste",
+ "gancho": [
+  "iPhone 18 Pro Max",
+  "¿Y el taxi, quién?"
+ ],
+ "musica": {
+  "busca": "El Guapo",
+  "motivo": "Beto presume su celular mientras intenta pasarle sus gastos a Rosa.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Rosa hizo bien en botarlo o solo le cobrabas el taxi?",
+ "viral": {
+  "frase": "¡Hasta tu pasaje quieres tercerizar!",
+  "giro": "t8",
+  "por_que": "En Gamarra todos conocen a un compañero que presume lo último y se hace el loco cuando toca pagar."
+ },
+ "historia": {
+  "quiere": "Beto quiere conservar su chamba de rectista en el taller de Rosa y ahorrarse el pasaje.",
+  "falla_por": "Presume su iPhone y le deja a Rosa la cuenta del taxi. Para justificar el gasto, intenta hacer pasar su viaje personal por un traslado de mercadería.",
+  "por_eso": "Rosa descubre la mentira, recupera su dinero y lo despide. Beto necesita encontrar otro taller donde trabajar.",
+  "la_guia_resuelve": "Beto busca avisos de trabajo para rectistas de polos en Gamarra y contacta a otro taller mediante ChambaTex."
+ },
+ "descripcion": "Beto estrena iPhone 18 Pro Max y quiere que Rosa le pague el taxi. ¡Le salió cara la gracia! ¿Buscas chamba en Gamarra? Entra a www.chambatex.pe #Gamarra #Maquinistas #Confecciones #ChambaTextil",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "maquinista",
+   "texto": "¡Rosa, mira mi iPhone 18 Pro Max! Págame el taxi, pe.",
+   "estilo": "Orgullosísimo al presumir, fresquísimo al pedir el favor.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": "entra"
+   },
+   "rosa": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.35
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "maquinista",
+   "texto": "Acá tienes la cuenta. Ponlo como movilidad del taller.",
+   "estilo": "Con toda confianza, como si fuera un gasto autorizado.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI"
+    },
+    "accion": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_maquinista",
+   "pausa": 0.25
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "rosa",
+   "texto": "Ya, yo pago. Pero subiendo me devuelves hasta el último sol.",
+   "estilo": "Resignada al pagar, tajante al poner la condición.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "libre",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.3
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "maquinista",
+   "texto": "¿Devolverte? Si he traído mercadería. ¡Mira este polo!",
+   "estilo": "Se le ocurre la excusa y enseña el polo como prueba.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "polo",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_maquinista",
+   "pausa": 0.3
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¡Beto, ese polo te lo regalé por tu cumpleaños!",
+   "estilo": "Lo reconoce de inmediato y le clava la mirada.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "polo",
+    "animo": "renegon",
+    "objeto": "polo",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.45
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "¡Hasta tu pasaje quieres tercerizar! Devuélveme mi plata, Beto.",
+   "estilo": "Ironía seca en la primera frase y cobro firme en la segunda.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "maquinista": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "rosa",
+   "pausa": 0.4
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "maquinista",
+   "texto": "Toma, completito. Ya, Rosita, ¿mañana entro a la misma hora?",
+   "estilo": "Entrega el dinero y recupera su confianza demasiado pronto.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.35
+  },
+  {
+   "id": "despido",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Mañana entra otro. Por mentirme, estás despedido.",
+   "estilo": "Sin levantar la voz, recibe el dinero y da por terminada la conversación.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "rosa": {
+    "pose": "polo",
+    "animo": "renegon",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.5
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "maquinista",
+   "texto": "¡Pucha! Ahora busco chamba de rectista. ¿Y a quién pongo de referencia?",
+   "estilo": "Preocupado al salir, se queda helado al pensar en Rosa.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "asombro",
+    "animo": "triste",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "plano": "maquinista",
+   "efecto": "tristeza",
+   "pausa": 0.45
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "tio",
+    "equipo": "pc",
+    "datos": {
+     "prenda": "Polos",
+     "oficio": "Rectista",
+     "zona": "Gamarra"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "maquinista",
+   "texto": "Mi iPhone es Pro Max. ¡Ahora camino al máximo!",
+   "estilo": "Presume igual que al inicio, pero termina resignado y con una risita.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "maquinista",
+   "efecto": "brillo",
+   "pausa": 0.5
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Sin chamba? Busca avisos de trabajo en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "modo": "codex",
+  "publico": "chamba",
+  "personajes": [
+   "rosa",
+   "maquinista"
+  ],
+  "lugares": [
+   "taller",
+   "gamarra",
+   "taxi"
+  ],
+  "estilo": "tio",
+  "equipo": "pc",
+  "largo": "larga",
+  "prompt": "El maquinista presume su iPhone 18 Pro Max y le deja la cuenta del taxi a la dueña del taller. La dueña lo bota y ahora el maquinista busca otra chamba.",
+  "contexto": ""
+ }
+}

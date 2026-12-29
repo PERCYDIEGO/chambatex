@@ -38,7 +38,8 @@
 - Escena `celular`: `chat` son 0 o 2 mensajes. Las dos últimas son de escena `cierre`: el puente (une la historia con la web) y el eslogan. Los episodios viejos no tienen puente y siguen valiendo.
 - `lugar`: `taller`, `gamarra`, `galeria`, `cliente`, `lluvia` (calle inundada) o `taxi` (calle con un taxi) (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: las claves están en `personajes` de ese archivo.
 - Guía: `{"id":"guia","escena":"celular","celular":{"guia":"clientes","estilo":"tio","datos":{"prenda":"Polos"}}}`. Es obligatoria;
-  texto, voz y pasos salen de `guias.json`. `estilo`: `tio`, `grande` o `lista`. `"sin_guia": true` en el episodio la quita.
+  texto, voz y pasos salen de `guias.json`. `estilo`: `tio`, `grande` o `lista`. `equipo`: `celular` (por defecto) o `pc`. Las pantallas son las reales de la web: están en `motor/web.js` y se renuevan con `python -X utf8 capturar_web.py`. `prenda` y `oficio` deben existir en los filtros de la web (`prendas_web` y `oficios_web` de `catalogo.json`).
+- `largo` (en el episodio): `larga` (80 a 110 palabras, unos 70 s) o `corta` (40 a 65, unos 45 s). `"sin_guia": true` en el episodio la quita.
 - Valores permitidos: `catalogo.json`.
 
 ## `tiempos.js` (lo escribe `montaje.py`, lo lee `motor/motor.js`)

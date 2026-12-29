@@ -120,6 +120,8 @@ def _motivo(error):
     if guion.MODO == 'prueba':
         return 'No se pudo escribir el guion de prueba: la IA gratis de esta PC (Hermes) no contestó. Revisa que Hermes esté abierto o genera el guion real.'
     if guion.MODO == 'codex':
+        if 'sin cupo' in str(error):
+            return 'No se pudo escribir el guion: la cuenta de Codex se quedó sin cupo. Recárgala o espera a que se renueve; mientras tanto genera el guion de prueba, que es gratis. Lo que elegiste sigue marcado.'
         que = 'tardó demasiado' if isinstance(error, TimeoutError) else 'no contestó'
         return f'No se pudo escribir el guion: Codex {que}. Revisa que siga con tu cuenta abierta y con cupo, o genera el guion de prueba o el real; lo que elegiste sigue marcado.'
     motivo = 'Gemini tardó demasiado en responder' if isinstance(error, TimeoutError) else {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
@@ -218,6 +220,8 @@ def main():
         o.add_argument('--personajes', type=_varios(guion.QUIENES, guion.MAX_PERSONAJES), help='separados por coma, hasta 4')
         o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
         o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
+        o.add_argument('--equipo', choices=list(guion.CATALOGO['guias_equipo']), help='dónde se enseñan los pasos: celular o computadora')
+        o.add_argument('--largo', choices=list(guion.CATALOGO['duraciones']), default='larga', help='larga: unos 70 s; corta: unos 45 s')
         o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')
         o.add_argument('--modo', choices=['prueba', 'real', 'codex'], help='prueba: IA local gratis; real: solo Gemini; codex: tu cuenta de ChatGPT. Si falta: Gemini y, si falla, la local')
         o.add_argument('--prompt', help='tus indicaciones para la historia')
@@ -249,7 +253,7 @@ def main():
         return aprobar(a.episodio, a.video)
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
-                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt', 'ajuste', 'modo')})
+                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'equipo', 'largo', 'musica', 'prompt', 'ajuste', 'modo')})
     else:
         carpeta = buscar(a.episodio)
         if a.orden != 'revisar':

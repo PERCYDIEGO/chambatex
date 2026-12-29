@@ -16,6 +16,10 @@
       a.removeAttribute("href");
       a.querySelectorAll(".sr-only").forEach(function (t) { t.remove(); });
     }
+    var av = img.closest(".av"), dibujo = img.nextElementSibling;
+    if (av && dibujo && dibujo.matches("template")) {  /* logo: su personaje, como quien no subió logo (va dentro de .thumb: antes que la portada) */
+      av.classList.add("av-ilustrado"); img.replaceWith(dibujo.content.cloneNode(true)); return;
+    }
     var caja = img.closest(".thumb"), prenda = img.nextElementSibling;
     var rotulo = caja && caja.querySelector(".thumb-fuente");
     if (rotulo) rotulo.remove();  /* «Foto de su anuncio» sobre un dibujo confunde */

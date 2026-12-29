@@ -21,12 +21,20 @@ VOZ_CIERRE = '../../voces_aprobadas/B_t9.wav'
 ANCHO_SUBTITULO = 34
 PROMESAS = r'\b(cientos|miles|millones|garantiza\w*|asegurad[oa]s?|segur[oa]s? que consigues)\b'
 RESULTADO = r'misi[oó]n cumplida|\bviste\b|gracias a chambatex|\b(lleg|consegu|consig|encontr|encuentr)\w*[^.!?]*al toque'
+MAQUINAS = r'\b(remalladora|recta|recubridora|bordadora|cortadora)s?\b'
+MAQUINA_CLARA = r'\b(m[aá]quinas?|maquinistas?|operari[oa]s?)( de| en)?( la)? (remalladora|recta|recubridora|bordadora|cortadora)s?\b'
+FALTA = r'\b(falt\w*|fue|fueron|vino|muri[oó]|renunci\w*|dej[oó]|busc\w*|necesit\w*|consig\w*|quier\w*)\b'
+AVERIA = r'malogr|descompu|quem[oó]|muri[oó]|rompi[oó]|tranc[oó]|no (prende|funciona|arranca)'
 MODELOS = ('gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash')
 API = 'https://generativelanguage.googleapis.com/v1beta/'
 
 REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo hacerlo desde su celular.
 - 7 u 8 tomas: al menos 4 antes de la guía, luego guía, remate y cierre. La historia (sin guía ni cierre) lleva de 40 a 65 palabras habladas. Frases cortas, de conversación.
 - Orden: el absurdo ya ocurriendo, el lío se repite y empeora (a la tercera se rompe el patrón), giro, guía en el celular, remate y cierre.
+- LÓGICA ANTES QUE CHISTE: escribe primero «historia» y revisa que funcione contada en serio, sin humor: quién necesita qué, por qué no lo tiene y qué haría una persona del rubro para conseguirlo. Recién después escribe las tomas. El absurdo está en cómo reacciona el Tío, nunca en el problema ni en la solución.
+- LO QUE FALTA = LO QUE SE BUSCA = LO QUE SE CONSIGUE. Cada guía resuelve una sola cosa: «personal» → falta una PERSONA que trabaje (renunció, no vino); «clientes» → el taller no tiene pedidos; «taller» → una marca no tiene quién le confeccione; «chamba» → alguien no tiene trabajo. Una MÁQUINA malograda se arregla con un técnico: ninguna guía la resuelve, así que no puede ser el problema del episodio.
+- PERSONA O MÁQUINA, SIN DUDA: «se me fue la remalladora» no dice cuál de las dos es. Si es la persona: «se me fue mi maquinista». Si es el aparato: «la máquina remalladora». Vale igual para recta, recubridora y demás, y también en gancho, pregunta y descripción.
+- Los datos no cambian: cantidad, prenda, plazo y quién pidió son los mismos de la primera a la última toma.
 - TEMA + PÚBLICO: el tema es la CAUSA y el problema que resuelve la guía es su CONSECUENCIA. Ejemplo: el Tío dice «mañana te pago» → el maquinista se va → falta maquinista → guía «personal». El tema se VE en las dos primeras tomas y el remate vuelve a él. Si alguien hizo algo malo, lo paga o lo repara antes de la guía: ChambaTex no premia al que no cumple.
 - Cada toma pasa POR CULPA de la anterior, no «y después». Llena «historia»: {{"quiere":"qué quiere el protagonista","falla_por":"qué lo arruina","por_eso":"en qué problema termina","la_guia_resuelve":"cómo la guía ataca justo ese problema"}}.
 - UNA SOLA PRENDA por episodio: la del pedido es la que se cose, se malogra y va en «datos.prenda». Si se dice que está malograda, se ve malograda: usa polo_manga_cuello o polo_descosido (no hay pantalón malogrado).
@@ -349,6 +357,23 @@ def _cumple(ep, o):
     return errores
 
 
+def _logica(ep):
+    """Persona o máquina: lo que falta debe entenderse y ser lo que la guía consigue."""
+    tomas = [_dic(t) for t in _lista(ep.get('tomas'))]
+    textos = [(f'Toma «{t.get("id")}»', _junto(t.get('texto'))) for t in tomas if t.get('escena') == 'taller']
+    textos += [('El gancho', _junto(' '.join(map(str, _lista(ep.get('gancho')))))), ('La pregunta final', _junto(ep.get('pregunta_final'))),
+               ('La publicación', re.sub(r'#\w+', '', _junto(ep.get('descripcion'))))]
+    personal = any(_dic(t.get('celular')).get('guia') == 'personal' for t in tomas)
+    errores = []
+    for donde, texto in textos:
+        for frase in re.split(r'[.!?¡¿…]+', texto):
+            if personal and re.search(AVERIA, frase, re.I) and re.search(rf'm[aá]quina\b|{MAQUINAS}', frase, re.I):
+                errores.append(f'{donde}: en «{frase.strip()}» se malogra una máquina, pero la guía consigue una persona. Que falte el maquinista.')
+            elif re.search(FALTA, frase, re.I) and (maquina := re.search(MAQUINAS, re.sub(MAQUINA_CLARA, '', frase, flags=re.I), re.I)):
+                errores.append(f'{donde}: en «{frase.strip()}» no se sabe si «{maquina.group()}» es la persona o la máquina. Di «maquinista» o «máquina {maquina.group()}».')
+    return errores
+
+
 def _engancha(ep):
     """Lo que se puede medir de un guion que busca compartirse. Solo se exige al escribirlo: los episodios viejos siguen valiendo."""
     todas = [_dic(t) for t in _lista(ep.get('tomas'))]
@@ -398,7 +423,7 @@ def _engancha(ep):
     promesa = re.search(PROMESAS, f"{publicacion} {ep.get('pregunta_final')}", re.I)
     if promesa:
         errores.append(f'La publicación dice «{promesa.group()}»: suena a promesa. Quítala.')
-    return errores
+    return errores + _logica(ep)
 
 
 def criticar(ep):
@@ -408,12 +433,16 @@ def criticar(ep):
     try:
         fallas = _dic(json.loads(pedir_texto(f'''Eres un editor exigente de videos cortos de humor para el rubro textil peruano.
 Responde solo JSON {{"fallas":["…"]}}: máximo 3 frases cortas y concretas que digan cómo arreglarlo, o la lista vacía si funciona. No critiques gustos ni detalles.
+Primero cuenta la historia en serio, sin chistes: quién necesita qué, por qué no lo tiene y cómo lo consigue. Si ahí algo no cuadra, esa es la falla más importante y va primera.
 Revisa solo:
+0) ¿lo que falta es lo mismo que se busca y que la guía consigue? Una persona no es una máquina: una máquina malograda pide un técnico, no un maquinista. ¿Alguna palabra se entiende de dos maneras?
 1) ¿el tema «{ep['tema']}» se ve y causa el problema?
 2) ¿cada toma es consecuencia de la anterior y se entiende sin explicación?
 3) ¿la guía «{guia['nombre']}» resuelve justo ese problema?
 4) ¿el remate es un chiste que vuelve al inicio, o un anuncio?
-5) ¿cambia sin motivo la prenda, el pedido o quién necesita qué?
+5) ¿cambia sin motivo la prenda, la cantidad, el plazo, el pedido o quién necesita qué?
+HISTORIA: {json.dumps(ep.get('historia'), ensure_ascii=False)}
+PUBLICACIÓN: {ep.get('descripcion')}
 GANCHO: {ep.get('gancho')}
 TOMAS (la guía va antes de la última): {json.dumps(tomas, ensure_ascii=False)}''',
             generationConfig={'responseMimeType': 'application/json', 'temperature': 0.2}))).get('fallas')

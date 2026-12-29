@@ -152,6 +152,21 @@ class Guion(unittest.TestCase):
             with self.subTest(esperado):
                 self.assertIn(esperado, mal(cambio))
 
+    def test_persona_o_maquina_se_entiende_y_cuadra_con_la_guia(self):
+        def dice(texto, guia='personal', **cambios):
+            ep = {**self.bueno(), **cambios}
+            ep['tomas'][0]['texto'] = texto
+            ep['tomas'][4]['celular']['guia'] = guia
+            return ' '.join(guion._logica(ep))
+        for texto in ('¡Se me fue la remalladora, pe!', 'La remalladora se me fue.', 'Necesito una recta para hoy.'):
+            self.assertIn('persona o la máquina', dice(texto))
+        self.assertIn('se malogra una máquina', dice('¡Se malogró la máquina remalladora!'))
+        self.assertIn('La publicación', dice('Hola.', descripcion='300 polos… ¡y se murió la remalladora! #gamarra'))
+        for texto in ('¡Se me fue mi maquinista!', 'Falta un maquinista de remalladora.', 'Ya te vio detrás de la remalladora. Se fue.',
+                      '¡Arruinaste el polo! ¡Necesitamos maquinista ya!'):
+            self.assertEqual(dice(texto, descripcion='Falta personal. #remalladora'), '')
+        self.assertEqual(dice('Busco una máquina recta.', 'taller'), '')
+
     def test_el_editor_avisa_pero_no_bloquea(self):
         with mock.patch.object(guion, 'validar', return_value=[]), mock.patch.object(guion, '_cumple', return_value=[]), \
                 mock.patch.object(guion, 'pedir_texto', side_effect=lambda p, **_: json.dumps({'fallas': ['Remate flojo.']} if 'editor exigente' in p else self.bueno())):

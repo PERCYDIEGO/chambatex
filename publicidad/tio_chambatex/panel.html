@@ -38,8 +38,9 @@ article .hoja{display:block;margin:12px 0}article img{width:100%;display:block;b
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none;font-weight:600;color:var(--azul)}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:center;gap:10px;align-items:center}footer img{height:24px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}header{padding-inline:16px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.dos{grid-template-columns:1fr}}
-.fila{display:flex;gap:8px}.fila select{flex:1;min-width:0}.ayuda{color:var(--suave);margin:6px 0 0}
+@media(max-width:480px){.dos{grid-template-columns:1fr}.azar button{flex:1}}
+.fila{display:flex;gap:8px}.fila select{flex:1;min-width:0}.azar{flex-wrap:wrap}.azar select{flex:0 1 230px}#azar-salio span{display:block}#azar-salio strong{color:var(--tinta)}.ayuda{color:var(--suave);margin:6px 0 0}
+@media(max-width:480px){.azar select{flex:1 1 100%}}
 .viral{border-top:1px solid var(--raya);margin-top:12px;padding-top:4px}.copiar{white-space:pre-line}
 </style></head><body>
 <header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1></header>
@@ -48,6 +49,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <div><label class="rotulo" for="tema">Tema</label><input type="text" id="tema" name="tema" maxlength="140" placeholder="Ej.: la chica del iPhone 18 Pro Max" aria-describedby="e-tema"><p class="error" id="e-tema" hidden></p>
  <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia</label></div>
  <div><label class="rotulo" for="prompt">Tu idea <small>(opcional: sin esto, el guion se inventa la historia con el tema y lo que marques)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
+ <div role="group" aria-labelledby="azar-t"><span class="rotulo" id="azar-t">Combinación al azar <small>Elige por ti todo lo de abajo; luego cambia lo que quieras</small></span><div class="fila azar"><select id="azar-max" aria-label="Cuántos personajes como máximo"></select><button type="button" id="azar">Elegir al azar</button><button type="button" id="azar-atras" hidden>Deshacer</button></div><p class="ayuda" id="azar-salio" role="status"></p></div>
  <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
  <h3 class="grupo">Ajustes del video <small>Ya vienen listos; cambia solo lo que quieras.</small></h3>
  <fieldset><legend>Escenarios <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="lugares"></div></fieldset>
@@ -76,7 +78,7 @@ const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMi
  personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 365 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
 const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
 let ocupado=false,lista=[],canciones=[],libres=10,cupo=10,vuelven='',fallas=0;
-let elenco=[],tope=4,oficios={};
+let elenco=[],tope=4,oficios={},todas={};
 const distinta=x=>Object.keys(x.original).some(c=>x.ficha[c]!==x.original[c]);
 const detalla=caja=>caja==='publico'||caja==='personajes';
 function pintarCaja(caja,xs,marcados){const[n,tipo,def]=CAMPOS[caja],p=caja==='personajes',carta=x=>`${p?'<div class="ficha">':''}<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${(marcados||[def]).includes(x.id)?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${detalla(caja)?`<small>${limpio(x.detalle)}${p&&distinta(x)?' · <strong>Editado</strong>':''}</small>`:''}</span></label>${p?`<button type="button" data-ficha="${x.id}" aria-label="Editar a ${limpio(x.nombre)}">Editar</button></div>`:''}`;
@@ -84,7 +86,7 @@ function pintarCaja(caja,xs,marcados){const[n,tipo,def]=CAMPOS[caja],p=caja==='p
  const abiertos=[...document.querySelectorAll('.elenco[open]')].map(d=>d.dataset.grupo),grupos=[...new Set(xs.map(x=>x.grupo))],primera=!elenco.length;elenco=xs;
  id(caja).innerHTML=grupos.map((g,i)=>{const ys=xs.filter(x=>x.grupo===g);return`<details class="elenco" data-grupo="${limpio(g)}" ${(primera?!i:abiertos.includes(g))?'open':''}><summary>${limpio(g)} (${ys.length}) <b hidden></b><small>${limpio(oficios[g])}</small></summary><div class="fotos">${ys.map(carta).join('')}</div></details>`}).join('');topar()}
 function topar(){const c=[...document.querySelectorAll('#personajes input')],van=c.filter(x=>x.checked).map(x=>elenco.find(g=>g.id===x.value).nombre),lleno=van.length>=tope;c.forEach(x=>x.disabled=lleno&&!x.checked);document.querySelectorAll('.elenco').forEach(d=>{const n=d.querySelectorAll('input:checked').length,b=d.querySelector('b');b.hidden=!n;b.textContent=`${n} ${n===1?'marcado':'marcados'}`});id('tope').textContent=van.length?`Llevas ${van.length} de ${tope}: ${van.join(', ')}.${lleno?' Para poner otro, desmarca uno.':''}`:''}
-function pintarOpciones(o){tope=o.max_personajes;oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
+function pintarOpciones(o){todas=o;tope=o.max_personajes;id('azar-max').innerHTML=Array.from({length:tope-1},(_,i)=>`<option ${i===1?'selected':''} value="${i+2}">Hasta ${i+2} personajes</option>`).join('');oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
 function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
 const cuantas=n=>`${n} ${n===1?'voz':'voces'}`,alcanza=e=>e.faltan<=libres||libres>=cupo;
@@ -145,6 +147,19 @@ async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch
 id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
  pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
 id('personajes').onchange=topar;
+const marcados=caja=>[...document.querySelectorAll(`#${caja} input:checked`)].map(x=>x.value),elegido=()=>({...Object.fromEntries(Object.keys(CAMPOS).map(c=>[c,marcados(c)])),musica:[id('musica').value]});
+function poner(e){for(const caja in CAMPOS)document.querySelectorAll(`#${caja} input`).forEach(x=>x.checked=e[caja].includes(x.value));id('musica').value=e.musica[0];topar();cancion()}
+// Fisher-Yates: ordenar con Math.random() saca más seguido a los primeros
+function sacar(xs,n){xs=[...xs];for(let i=xs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]]}return xs.slice(0,n).map(x=>x.id)}
+const previos=[];
+id('azar').onclick=()=>{const max=+id('azar-max').value,e={},cuantos={lugares:2,personajes:2+Math.floor(Math.random()*(max-1))};previos.push(elegido());
+ for(const c of [...Object.keys(CAMPOS),'musica'])e[c]=sacar(todas[c],cuantos[c]||1);poner(e);
+ const n=c=>todas[c].filter(x=>e[c].includes(x.id)).map(x=>x.nombre).join(', '),fila=(t,v)=>`<span><strong>${t}:</strong> ${limpio(v)}</span>`;
+ id('azar-salio').innerHTML=fila('Para',n('publico'))+fila('Escenarios',n('lugares'))+fila('Personajes',elenco.filter(x=>e.personajes.includes(x.id)).map(x=>x.nombre).join(', '))+fila('Humor',n('humores'))+fila('Música',n('musica'))+fila('Guía',n('guias_estilo'));
+ id('azar').textContent='Otra combinación';id('azar-atras').hidden=false};
+id('azar-atras').onclick=()=>{poner(previos.pop());const quedan=previos.length;id('azar-salio').textContent=quedan?'Volviste a la combinación anterior.':'Volviste a lo que tenías antes.';if(quedan)return;id('azar').textContent='Elegir al azar';id('azar-atras').hidden=true;id('azar').focus()};
+// Si cambia algo a mano, el resumen ya no vale; poner() no dispara «change»
+id('f').addEventListener('change',e=>{if(e.target.name in{publico:1,lugares:1,personajes:1,humor:1,estilo:1,musica:1})id('azar-salio').textContent=''});
 const FICHA=['nombre','edad','quien','personalidad','habla'];let editando;
 const escrito=()=>FICHA.map(c=>id('ed-'+c).value).join('\n'),llenar=f=>FICHA.forEach(c=>id('ed-'+c).value=f[c]);
 function errorFicha(campo,texto){id('ed-error').hidden=!texto;id('ed-error').textContent=texto||'';for(const c of FICHA){const x=id('ed-'+c);x.toggleAttribute('aria-invalid',false);x.removeAttribute('aria-describedby');if(c===campo&&texto){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','ed-error');x.parentElement.append(id('ed-error'));x.focus()}}if(texto&&!FICHA.includes(campo))id('ed').querySelector('.acciones').before(id('ed-error'))}

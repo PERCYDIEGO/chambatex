@@ -7,10 +7,11 @@
 <p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>
 <div class="layout-2">
   <article class="card pedido-detalle">
-    {# Percy 28-12-2026: imagen original solo visible para el equipo #}
+    {# Percy 28-12-2026: imagen original solo visible para el equipo; la foto normal sigue mostrándose a todos #}
     {% if es_equipo and p.captura_original %}
       <img class="pedido-original" src="{% url 'privado' p.captura_original %}" alt="Captura original del lead" decoding="async">
-    {% elif p.foto %}
+    {% endif %}
+    {% if p.foto %}
       <img class="pedido-detalle-foto" src="{{ p.foto|media_url }}" alt="Foto que publicó el cliente con su pedido" decoding="async">
     {% endif %}
     <p class="small muted pedido-detalle-tipo"><i class="{{ p.prenda_principal|icono_prenda:'ph-t-shirt' }}" aria-hidden="true"></i> Cliente busca taller</p>

@@ -442,9 +442,13 @@ def resumen_bandeja(usuario):
     conv = _grupos().first()
     if conv is None or not _acceso(conv, usuario, _participante(conv, usuario)):
         return None
+    ultimo = _visibles(conv, usuario).select_related("autor", "post").order_by("-pk").first()
+    if ultimo:
+        ultimo.texto = _texto_visible(ultimo)  # la vista previa tampoco muestra celulares
     return {
         "titulo": conv.titulo,
-        "ultimo": _visibles(conv, usuario).order_by("-pk").first(),
+        "ultimo": ultimo,
+        "ultimo_nombre": _autor(ultimo) if ultimo else "",
         "sin_leer": servicios.nuevos_del_grupo(usuario, conversacion=conv).count(),
     }
 

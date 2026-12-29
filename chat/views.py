@@ -309,6 +309,7 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None, *, bloqueado
             "yo_comparto": bool(yo and yo.comparte_whatsapp), "otro_comparte": bool(otro and otro.comparte_whatsapp),
             "ficha_otro": ficha_otro, "rol_otro": ROLES_BANDEJA.get(otro_u.rol, "") if otro_u else "",
             "zona_otro": ficha_otro.zona.nombre if ficha_otro and ficha_otro.zona_id else "",
+            "propuesta_mia": conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE, autor=request.user).exists(),
             "verif_pend": _verif_pend(conv), "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
             # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
             "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)

@@ -7,6 +7,7 @@
 {# de escribir siempre visible. Propuesta y WhatsApp se abren en hojas desde la barra; en el celular no hay menú inferior. #}
 
 <div class="chat-paneles">
+<a class="chat-saltar" href="#chat-box">Ir a la conversación</a>
 {% include "chat/_lista.html" %}
 <div class="chat-app">
   <header class="chat-top">
@@ -200,12 +201,20 @@
       box.appendChild(mensaje);
     }
     if(cerca||m.propio) box.scrollTop=box.scrollHeight;
+    // La fila de este chat en la lista sigue el último mensaje. shortcut: las demás filas se actualizan al recargar.
+    var fila=document.querySelector('.chat-item[aria-current]'), citar=mensaje.querySelector('[data-extracto]');
+    if(fila && citar){
+      var previa=fila.querySelector('.chat-previa'), palomitas=mensaje.querySelector('.chat-palomitas'), hora=fila.querySelector('time');
+      previa.textContent=(m.propio?' Tú: ':'')+citar.dataset.extracto;
+      if(palomitas) previa.prepend(palomitas.cloneNode(true));
+      if(hora) hora.textContent=mensaje.querySelector('.chat-pie time').textContent;
+    }
   }
   // council UX: si ya hay una actualización en curso, la siguiente queda en cola (antes se saltaba y el mensaje
   // recién enviado podía tardar hasta 1 min en aparecer, y la persona lo reenviaba)
   var enCola=null;
   function actualizarPalomitas(leidoId,hasta){
-    box.querySelectorAll('.chat-palomitas').forEach(function(palomitas){
+    document.querySelectorAll('#chat-box .chat-palomitas, .chat-item[aria-current] .chat-palomitas').forEach(function(palomitas){
       var leido=Boolean(leidoId && palomitas.dataset.creado<=hasta);
       if(leido!==palomitas.hasAttribute('data-leido')){
         palomitas.toggleAttribute('data-leido',leido);

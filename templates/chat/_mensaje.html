@@ -38,7 +38,7 @@
       <form method="post" action="{% url 'chat:responder' p.id %}" data-confirmar="¿No te interesa esta propuesta? {{ m.autor|nombre_chat }} verá que no la aceptaste.">{% csrf_token %}
         <button class="btn-link" type="submit" name="accion" value="rechazar">No me interesa</button></form>
     </div>
-    {% else %}<p class="prop-espera small"><i class="ph ph-hourglass" aria-hidden="true"></i> Esperando su respuesta. Si envías otra, esta queda reemplazada.</p>{% endif %}
+    {% else %}<p class="prop-espera small"><i class="ph ph-hourglass" aria-hidden="true"></i> Si envías otra, reemplaza a esta.</p>{% endif %}
   {% elif p.estado == "aceptada" %}<p class="prop-espera small"><a href="{% url 'chat:tratos' %}">Ver en Mis tratos <i class="ph ph-arrow-right" aria-hidden="true"></i></a></p>
   {% elif p.estado == "cambio" and m.autor_id == user.id %}<p class="prop-espera small"><a class="btn" href="?proponer=1#panel-propuesta" data-abrir-propuesta><i class="ph ph-handshake" aria-hidden="true"></i>Enviar nueva propuesta</a></p>{% endif %}
   {% else %}

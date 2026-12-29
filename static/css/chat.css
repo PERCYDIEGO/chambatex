@@ -2,6 +2,8 @@
 body:has(.chat-paneles, .chat-tratos) main.wrap { max-width: none; padding: 0; }
 body:has(.chat-paneles, .chat-tratos) main.wrap > .aviso-clave { margin: 8px 16px; }
 
+.chat-saltar { position: absolute; z-index: 5; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; background: var(--surface); color: var(--text); }
+.chat-saltar:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 .chat-paneles { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 
 .chat-bandeja {
@@ -244,6 +246,7 @@ body:has(.chat-paneles, .chat-tratos) main.wrap > .aviso-clave { margin: 8px 16p
   .chat-paneles { grid-template-rows: minmax(0, 1fr); height: max(480px, calc(100dvh - 66px)); }
   .chat-bandeja { border-right: 1px solid var(--border-strong); }
   .chat-lista { overflow-y: auto; }
+  .chat-bandeja ~ .chat-app .chat-atras { display: none; } /* la lista ya está al lado */
   .chat-elige {
     display: grid;
     place-content: center;
@@ -272,7 +275,7 @@ body:has(.chat-paneles, .chat-tratos) main.wrap > .aviso-clave { margin: 8px 16p
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .grupo-autor[style] { --autor: color-mix(in srgb, var(--c) 40%, #fff); } }
 
 /* Mis tratos */
-.chat-tratos .chat-cabecera { justify-content: flex-start; gap: 4px; padding-left: 8px; }
+.chat-tratos .chat-cabecera { justify-content: flex-start; gap: 4px; padding-left: max(8px, 50% - 508px); }
 .chat-tratos .chat-atras { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: inherit; font-size: 22px; text-decoration: none; }
 .chat-tratos .chat-atras:hover { background: rgb(255 255 255 / .14); }
 .chat-tratos > :not(.chat-cabecera) { width: min(920px, calc(100% - 32px)); margin: 16px auto; }
@@ -541,8 +544,10 @@ body:has(.chat-app) .chat-paneles { flex: 1; height: auto; min-height: 0; }
 .chat-palomitas { display: inline-flex; vertical-align: middle; }
 .chat-palomitas[data-leido] { color: var(--leido); }
 .chat-palomitas:not([data-leido]) .chat-palomita-doble { display: none; }
-.chat-app .chat-responder { position: relative; margin-inline-end: auto; min-width: 44px; min-height: 20px; color: inherit; font-size: 12px; text-align: left; }
-.chat-app .chat-responder::after, .chat-app .grupo-mensaje .grupo-accion::after { content: ""; position: absolute; inset: -12px 0; }
+.chat-app .chat-responder { position: relative; margin-inline-end: auto; min-width: 44px; min-height: 20px; color: inherit; font-size: 12px; text-align: left; text-decoration: none; }
+/* 44 px para el dedo hacia el espacio vacío de abajo: hacia arriba taparía el enlace de la foto o del trato */
+.chat-app .chat-responder::after, .chat-app .grupo-mensaje .grupo-accion::after { content: ""; position: absolute; inset: -3px 0 -21px; }
+.chat-app .grupo-mensaje a.grupo-accion::after { inset: -21px 0 -3px; }
 .chat-app .chat-msg.chat-cita-destacada { outline: 2px solid var(--focus); outline-offset: 2px; }
 .chat-app :is(a.chat-cita, .chat-panel-cita blockquote) {
   display: grid; align-content: center; gap: 2px; min-height: 44px; margin: 0 0 4px; padding: 4px 8px;
@@ -640,21 +645,18 @@ body:has(.chat-app) .chat-paneles { flex: 1; height: auto; min-height: 0; }
 .chat-app .prop-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; font-weight: 700; }
 .chat-app .prop-titulo > i { color: var(--accent-soft-fg); font-size: 20px; }
 .chat-app .prop-que { margin: 4px 0 8px; font-size: 16px; font-weight: 600; }
-.chat-app .prop-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 0; }
-.chat-app .prop-datos div { padding: 4px 0; border-radius: var(--r-sm); }
+.chat-app .prop-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 4px 12px; margin: 0; }
 .chat-app .prop-datos dt { color: var(--text-2); font-size: 12px; }
 .chat-app .prop-datos dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .chat-app .prop-datos .prop-total {
+  display: flex;
   grid-column: 1 / -1;
-  margin-bottom: 4px;
-  padding: 8px 10px;
-  background: var(--accent-soft);
-  color: var(--accent-soft-fg);
+  align-items: baseline;
+  gap: 8px;
 }
 
-.chat-app .prop-total dd { font: 800 24px/1.2 var(--f-head); }
-.chat-app .prop-total dt { color: inherit; }
+.chat-app .prop-total dd { color: var(--accent-soft-fg); font: 800 24px/1.2 var(--f-head); }
 .chat-app .prop-nota { margin-top: 8px; color: var(--text-2); font-size: 14px; }
 .chat-app .prop-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .chat-app .prop-acciones form { margin: 0; }
@@ -838,6 +840,7 @@ dialog.hoja-chat:not([open]) { display: none; }
 }
 
 .chat-app .grupo-mensaje .grupo-accion { min-height: 20px; }
+.chat-app .grupo-pie [data-responder] { order: -1; margin-inline: 0 auto; padding-inline: 0; font-weight: 600; text-decoration: none; }
 .chat-app .grupo-mensaje .grupo-menu-mensaje { margin: -12px -12px -12px 0; }
 
 .chat-app #grupo-campana [aria-pressed="true"] .tachada { display: none; }
@@ -868,7 +871,7 @@ dialog.hoja-chat:not([open]) { display: none; }
 .chat-app .grupo-aviso-numero { font-size: 12px; }
 
 @media (max-width: 899px) {
-  body:has(.chat-app) header.top, .chat-paneles:has(> .chat-app) > .chat-bandeja, .chat-app .chat-form:has(textarea:focus) .chat-atajos { display: none; }
+  body:has(.chat-app) header.top, .chat-paneles:has(> .chat-app) > .chat-bandeja, .chat-app #escribir-grupo:has(textarea:focus) .chat-atajos, .chat-app .chat-form:has(textarea:focus) .chat-rapidas { display: none; }
   .chat-paneles:has(> .chat-app) { display: flex; flex-direction: column; }
   .chat-app .chat-msg { max-width: 78%; }
   .chat-app .grupo-mensaje { max-width: 92%; }
@@ -890,8 +893,15 @@ dialog.hoja-chat:not([open]) { display: none; }
 }
 
 @media (max-height: 480px) {
-  .chat-app :is(.chat-atajos, .chat-ayuda, .grupo-filtros, .chat-quien .sobre) { display: none; }
+  /* Al 200 % de zoom también se llega aquí: cotizar, publicar y los filtros se quedan */
+  .chat-app :is(.chat-ayuda, .chat-quien .sobre) { display: none; }
+  .chat-app .grupo-filtros { padding-block: 0; }
+  .chat-app #escribir-grupo .chat-atajos { flex-wrap: nowrap; overflow-x: auto; }
   .chat-app .grupo-panel { max-height: 20dvh; }
+}
+
+@media (max-height: 480px) and (pointer: coarse) {
+  .chat-app .chat-form:has(textarea:focus) .chat-atajos { display: none; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

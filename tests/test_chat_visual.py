@@ -130,13 +130,13 @@ class ChatVisualTests(TestCase):
         self.client.get(self.url_grupo)  # Calienta las cachés globales antes de medir.
         with CaptureQueriesContext(connection) as pagina_dos:
             respuesta = self.client.get(self.url_grupo)
-        self.assertContains(respuesta, "Mensaje con ficha", count=4)  # texto y extracto por mensaje
+        self.assertContains(respuesta, "Mensaje con ficha", count=5)  # texto y extracto por mensaje, más la fila abierta
         with CaptureQueriesContext(connection) as sondeo_dos:
             self.assertEqual(len(self.sondeo_grupo()), 2)
 
         agregar_autores(12, 20)
         with self.assertNumQueries(len(pagina_dos)):
             respuesta = self.client.get(self.url_grupo)
-        self.assertContains(respuesta, "Mensaje con ficha", count=20)
+        self.assertContains(respuesta, "Mensaje con ficha", count=21)
         with self.assertNumQueries(len(sondeo_dos)):
             self.assertEqual(len(self.sondeo_grupo()), 10)

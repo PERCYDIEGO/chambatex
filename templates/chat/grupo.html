@@ -4,7 +4,8 @@
 {% block meta %}<link rel="stylesheet" href="{% static 'css/chat.css' %}?v=3">{% endblock %}
 {% block contenido %}
 <div class="chat-paneles">
-{% if panel %}{% include "chat/_lista.html" %}{% endif %}
+{% if panel %}<a class="chat-saltar" href="#mensajes-grupo">Ir a la conversación</a>
+{% include "chat/_lista.html" %}{% endif %}
 <section class="chat-app">
   <header class="chat-top">
     <a class="chat-atras" href="{% if user.is_authenticated %}{% url 'chat:bandeja' %}{% else %}{% url 'comunidad:lista' %}{% endif %}" aria-label="Volver"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
@@ -24,10 +25,6 @@
         <a href="/para-ti/">Avísame si sale algo de mi oficio</a>
       </div>
       {% endwith %}
-      <details class="chat-menu">
-        <summary aria-label="Opciones del grupo">⋮</summary>
-        <div class="menu-hoja"><a href="/para-ti/">Avísame si sale algo de mi oficio</a></div>
-      </details>
     {% endif %}
   </header>
   {% if cerrado %}
@@ -73,7 +70,7 @@
         <button type="button" class="grupo-cerrar" aria-label="Cerrar mensaje del moderador">×</button>
       </div>
       <div class="chat-barra">
-        <a class="grupo-publicar" href="{% url 'avisos:nuevo' %}?grupo=1" aria-label="Publicar aviso"><i class="ph ph-megaphone" aria-hidden="true"></i><span>Aviso</span></a>
+        {% if not tipos_aviso %}<a class="grupo-publicar" href="{% url 'avisos:nuevo' %}?grupo=1" aria-label="Publicar aviso"><i class="ph ph-megaphone" aria-hidden="true"></i><span>Aviso</span></a>{% endif %}
         <label class="sr-only" for="texto-grupo">Escribe al grupo</label>
         <textarea id="texto-grupo" name="texto" rows="1" maxlength="1000" required placeholder="Escribe al grupo" aria-describedby="grupo-numero grupo-error"></textarea>
         <button class="btn btn-primary chat-enviar" type="submit"><i class="ph ph-paper-plane-right" aria-hidden="true"></i><span class="sr-only">Enviar</span></button>
@@ -214,6 +211,12 @@ document.querySelector('.chat-app').addEventListener('mousedown', function(e){ i
           articulo.classList.add("chat-entrada");
           window.setTimeout(() => articulo.classList.remove("chat-entrada"), 250);
           agregados = true;
+          const fila = document.querySelector(".chat-item[aria-current]");
+          if (fila) {
+            fila.querySelector(".chat-previa").textContent = (articulo.classList.contains("propio") ? "Tú" : articulo.dataset.nombre) + ": " + articulo.dataset.extracto;
+            const hora = fila.querySelector("time");
+            if (hora) hora.textContent = articulo.querySelector("time").textContent;
+          }
         }
         desde = String(mensaje.id);
       }

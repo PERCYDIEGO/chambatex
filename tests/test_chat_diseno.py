@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from chat import servicios
 from chat.grupo import el_grupo
+from comunidad.models import Post
 from cuentas.models import Usuario
 
 FETCH = {"HTTP_X_REQUESTED_WITH": "fetch"}
@@ -43,3 +44,28 @@ class ListaAlLadoTests(TestCase):
 
     def test_visitante_no_recibe_la_lista(self):
         self.assertNotIn("chat-bandeja", self.client.get(reverse("chat:grupo")).content.decode())
+
+    def test_la_vista_previa_dice_quien_escribio_y_cuida_al_anonimo(self):
+        self.client.force_login(self.yo)
+        abierto = " ".join(self.client.get(reverse("chat:detalle", args=[self.conv.pk])).content.decode().split())
+        self.assertIn('<p class="chat-previa"> Hola </p>', abierto)
+        otra = Usuario.objects.get(nombre="Contacto abierto")
+        mensaje = el_grupo().mensajes.create(autor=otra, texto="¿Quién corta?")
+        previa = lambda: " ".join(self.client.get(reverse("chat:bandeja")).content.decode().split())
+        self.assertIn(f"{servicios.nombre_de(otra)}: ¿Quién corta?", previa())
+        mensaje.post = Post.objects.create(autor=otra, tipo=Post.Tipo.PREGUNTA, titulo="¿Quién corta?", anonimo=True)
+        mensaje.save()
+        self.assertIn("Anónimo: ¿Quién corta?", previa())
+        self.assertNotIn(f"{servicios.nombre_de(otra)}: ¿Quién corta?", previa())
+
+    def test_con_mi_propuesta_pendiente_verificar_no_es_el_boton_principal(self):
+        otra = Usuario.objects.get(nombre="Contacto abierto")
+        for autor, texto, principal in ((self.yo, "para cerrar el trato", False), (otra, "para aceptar", True)):
+            with self.subTest(texto=texto):
+                self.conv.propuestas.all().delete()
+                self.conv.propuestas.create(autor=autor, que="100 polos")
+                Usuario.objects.filter(pk=self.yo.pk).update(rol="taller")
+                self.client.force_login(self.yo)
+                r = self.client.get(reverse("chat:detalle", args=[self.conv.pk]))
+                self.assertContains(r, texto)
+                (self.assertContains if principal else self.assertNotContains)(r, 'class="btn btn-sm btn-primary"')

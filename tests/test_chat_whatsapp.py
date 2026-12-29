@@ -108,7 +108,7 @@ class ChatWhatsappTests(TestCase):
                               creado=ahora + timedelta(seconds=1))
         otro_mensaje = self.mensaje(self.otra, "De la otra persona", creado=ahora - timedelta(seconds=1))
 
-        self.assertContains(self.client.get(self.detalle), '>Enviado</span>', count=3)
+        self.assertContains(self.client.get(self.detalle), '>Enviado</span>', count=4)  # 3 y la fila abierta
         self.assertContains(self.client.get(self.bandeja), '>Enviado</span>', count=1)
         self.assertIsNone(self.sondeo(ultima.pk)["leido_id"])
 
@@ -126,7 +126,7 @@ class ChatWhatsappTests(TestCase):
         self.client.get(self.detalle)
         self.client.force_login(self.yo)
         self.assertEqual(self.sondeo(ultima.pk)["leido_id"], ultima.pk)
-        self.assertContains(self.client.get(self.detalle), '>Leído</span>', count=3)
+        self.assertContains(self.client.get(self.detalle), '>Leído</span>', count=4)
         self.assertContains(self.client.get(self.bandeja), '>Leído</span>', count=1)
 
     def test_bloqueo_suprime_la_lectura(self):
@@ -135,7 +135,7 @@ class ChatWhatsappTests(TestCase):
         for bloqueador, bloqueado in ((self.otra, self.yo), (self.yo, self.otra)):
             with self.subTest(bloqueador=bloqueador):
                 bloqueo = Bloqueo.objects.create(bloqueador=bloqueador, bloqueado=bloqueado)
-                self.assertContains(self.client.get(self.detalle), '>Enviado</span>', count=1)
+                self.assertContains(self.client.get(self.detalle), '>Enviado</span>', count=2)
                 self.assertContains(self.client.get(self.bandeja), '>Enviado</span>', count=1)
                 self.assertIsNone(self.sondeo(mensaje.pk)["leido_id"])
                 bloqueo.delete()

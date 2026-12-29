@@ -39,15 +39,14 @@
           <p class="chat-nombre">
             <span class="chat-nombre-texto">{{ c.nombre_ui }}</span>
             {% if c.verificado %}<i class="ph-fill ph-seal-check chat-sello" role="img" aria-label="Verificado"></i>{% endif %}
-            {% if not c.abierto and c.rol or not c.abierto and c.zona %}<span class="chat-rol">{{ c.rol }}{% if c.rol and c.zona %} · {% endif %}{{ c.zona }}</span>{% endif %}
+            {% if c.rol or c.zona %}<span class="chat-rol">{{ c.rol }}{% if c.rol and c.zona %} · {% endif %}{{ c.zona }}</span>{% endif %}
           </p>
           <p class="chat-previa">
-            {% if c.abierto %}{{ c.rol|default:"Chat abierto" }}{% if c.zona %} · {{ c.zona }}{% endif %}
-            {% elif c.ultimo %}
+            {% if c.ultimo %}
               {% if c.ultimo.autor_id == user.id %}
                 {% if not c.es_grupo %}{% include "chat/_palomitas.html" with m=c.ultimo leido_hasta=c.leido_hasta only %}{% endif %}
                 Tú:
-              {% endif %}
+              {% elif c.es_grupo %}{{ c.ultimo_nombre }}:{% endif %}
               {% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}
               {% elif c.ultimo.tipo == "propuesta" and c.ultimo.propuesta_id %}
               Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}
@@ -98,4 +97,5 @@
     {% endif %}
   </div>
   {% endif %}
+{% if panel.abierto %}<script>document.querySelector(".chat-lista [aria-current]")?.scrollIntoView({block:"nearest"});</script>{% endif %}
 </section>

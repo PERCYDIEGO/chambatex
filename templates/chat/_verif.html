@@ -5,11 +5,11 @@
     {% if vp.estado == "revision" %}
       <p>Tu verificación está en revisión. Te avisamos cuando puedas aceptar.</p>
     {% elif vp.estado == "sin_ficha" %}
-      <p>Crea y verifica tu ficha para aceptar. Es una sola vez.</p>
-      <a class="btn btn-sm btn-primary" href="{% url 'directorio:mi_ficha' %}">Crear mi ficha</a>
+      <p>Crea y verifica tu ficha para {% if propuesta_mia %}cerrar el trato.{% else %}aceptar. Es una sola vez.{% endif %}</p>
+      <a class="btn btn-sm{% if not propuesta_mia %} btn-primary{% endif %}" href="{% url 'directorio:mi_ficha' %}">Crear mi ficha</a>
     {% else %}
-      <p>Verifica {% if vp.perfil.tipo == "maquinista" %}tu perfil{% elif vp.perfil.tipo == "proveedor" or vp.perfil.tipo == "tienda" %}tu negocio{% else %}tu taller{% endif %} para aceptar. Es una sola vez.</p>
-      <a class="btn btn-sm btn-primary" href="{% url 'directorio:verificar' %}?volver={{ ruta_chat|urlencode }}">Verificar</a>
+      <p>Verifica {% if vp.perfil.tipo == "maquinista" %}tu perfil{% elif vp.perfil.tipo == "proveedor" or vp.perfil.tipo == "tienda" %}tu negocio{% else %}tu taller{% endif %} para {% if propuesta_mia %}cerrar el trato.{% else %}aceptar. Es una sola vez.{% endif %}</p>
+      <a class="btn btn-sm{% if not propuesta_mia %} btn-primary{% endif %}" href="{% url 'directorio:verificar' %}?volver={{ ruta_chat|urlencode }}">Verificar</a>
     {% endif %}
   {% else %}
     {% if vp.estado == "revision" %}<p>{{ vp.nombre }} ya envió su verificación y la estamos revisando. Te avisamos cuando puedan aceptar.</p>

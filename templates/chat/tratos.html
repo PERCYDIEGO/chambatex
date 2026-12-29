@@ -37,7 +37,7 @@
   {% endfor %}
 </ul>
 {% else %}
-<div class="empty"><i class="ph ph-handshake" aria-hidden="true"></i><p>Todavía no cerraste tratos. En una conversación toca «Enviar propuesta» con precio, cantidad y fecha; cuando la otra persona la acepta, aparece aquí.</p><a class="btn btn-primary" href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Ir a Mensajes</a></div>
+<div class="empty"><i class="ph ph-handshake" aria-hidden="true"></i><p>Todavía no cerraste tratos. En una conversación toca «Cotizar precio y fecha»; cuando la otra persona la acepta, aparece aquí.</p><a class="btn btn-primary" href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Ir a Mensajes</a></div>
 {% endif %}
 </div>
 {% endblock %}

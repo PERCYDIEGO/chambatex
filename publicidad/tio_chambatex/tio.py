@@ -12,6 +12,11 @@ import unicodedata
 import guion
 
 EPISODIOS = guion.B / 'episodios'
+PRIMER_EPISODIO_EN_REVISION = 2
+
+
+class ErrorDeSerie(ValueError):
+    """El estado de revisión no permite esta acción."""
 
 
 def buscar(nombre):
@@ -35,14 +40,67 @@ def abrir(carpeta):
 
 
 def siguiente():
-    numeros = [int(m[1]) for c in EPISODIOS.glob('ep*') if (m := re.match(r'ep(\d+)', c.name))]
-    return max(numeros + [2]) + 1  # los episodios 1 y 2 están en historico/
+    """El número que Percy tiene en revisión, aunque existan borradores posteriores."""
+    try:
+        estado = json.loads((EPISODIOS / '.revision.json').read_text(encoding='utf-8'))
+        numero = estado['en_revision']
+    except FileNotFoundError:
+        return PRIMER_EPISODIO_EN_REVISION
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ErrorDeSerie('No se pudo leer el estado de revisión de la serie.') from error
+    if type(numero) is not int or numero < PRIMER_EPISODIO_EN_REVISION:
+        raise ErrorDeSerie('El número del episodio en revisión no es válido.')
+    return numero
+
+
+def _exigir_en_revision(numero):
+    actual = siguiente()
+    if numero > actual:
+        raise ErrorDeSerie(f'El episodio {actual} sigue en revisión. Aprueba su video antes de trabajar en el episodio {numero}.')
+    if numero < actual:
+        raise ErrorDeSerie(f'El episodio {numero} ya fue aprobado. Ahora está en revisión el episodio {actual}.')
+
+
+def _folio(carpeta):
+    if datos := re.match(r'ep(\d+)-', carpeta.name):
+        return int(datos[1])
+    raise ErrorDeSerie(f'La carpeta «{carpeta.name}» no identifica el número del episodio.')
+
+
+def aprobar(numero, archivo=None):
+    """Registra una confirmación expresa sobre un video y habilita el siguiente número."""
+    _exigir_en_revision(numero)
+    if archivo:
+        ruta = Path(archivo).resolve()
+    else:
+        carpeta = buscar(str(numero))
+        ruta = carpeta / 'salida' / f'{carpeta.name}.mp4'
+    if ruta.suffix.lower() != '.mp4' or not ruta.is_file() or ruta.stat().st_size == 0:
+        raise ErrorDeSerie(f'Falta el MP4 del episodio {numero} que quieres aprobar.')
+    if not archivo and ruta.stat().st_mtime_ns < (carpeta / 'episodio.json').stat().st_mtime_ns:
+        raise ErrorDeSerie(f'El MP4 del episodio {numero} es anterior al guion actual. Revisa una versión actualizada.')
+    estado = {'en_revision': numero + 1, 'aprobado': numero, 'video_aprobado': str(ruta)}
+    EPISODIOS.mkdir(parents=True, exist_ok=True)
+    destino = EPISODIOS / '.revision.json'
+    temporal = destino.with_suffix('.tmp')
+    temporal.write_text(json.dumps(estado, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    temporal.replace(destino)
+    print(f'Episodio {numero} aprobado. Ahora está en revisión el episodio {numero + 1}.')
+
+
+def en_revision():
+    """La carpeta del episodio que Percy está revisando, o None si aún no tiene guion."""
+    return next((c for c in sorted(EPISODIOS.glob(f'ep{siguiente():02d}-*')) if (c / 'episodio.json').is_file()), None)
 
 
 def nuevo(tema, contexto, investigar, opciones=None):
-    numero = siguiente()
+    """Guion con lo elegido. Si el episodio en revisión ya tiene uno, este es su versión nueva y el otro queda en anterior-NNN.json."""
+    numero, carpeta = siguiente(), en_revision()
+    if carpeta and (carpeta / 'salida' / f'{carpeta.name}.mp4').exists():
+        raise ErrorDeSerie(f'El episodio {numero} ya tiene su video final. Apruébalo para empezar el {numero + 1}: python tio.py aprobar {numero}')
+    hay = carpeta is not None
     simple = unicodedata.normalize('NFKD', tema).encode('ascii', 'ignore').decode().lower()
-    carpeta = EPISODIOS / f"ep{numero:02d}-{re.sub(r'[^a-z0-9]+', '-', simple).strip('-')[:40].strip('-') or 'tema'}"
+    carpeta = carpeta or EPISODIOS / f"ep{numero:02d}-{re.sub(r'[^a-z0-9]+', '-', simple).strip('-')[:40].strip('-') or 'tema'}"
     texto = Path(contexto).read_text(encoding='utf-8') if contexto else ''
     guion.MODO = (opciones or {}).get('modo')
     if investigar and guion.MODO not in ('prueba', 'codex'):  # el buscador es de Gemini
@@ -52,6 +110,8 @@ def nuevo(tema, contexto, investigar, opciones=None):
         ep['opciones'] = {**{k: v for k, v in (opciones or {}).items() if v}, 'contexto': texto}
     except (OSError, KeyError, IndexError) as error:
         raise SystemExit(_motivo(error))
+    if hay:
+        return _reemplazar(ep, errores, carpeta)
     carpeta.mkdir(parents=True)
     return _guardar(ep, errores, carpeta)
 
@@ -76,6 +136,14 @@ def _guardar(ep, errores, carpeta):
     return carpeta
 
 
+def _reemplazar(ep, errores, carpeta):
+    if errores:
+        raise SystemExit('La historia nueva no salió bien; se conserva la que tenías. Prueba otra vez.\n- ' + '\n- '.join(errores))
+    viejos = anteriores(carpeta)
+    shutil.copyfile(carpeta / 'episodio.json', carpeta / f'anterior-{_numero(viejos[-1]) + 1 if viejos else 500}.json')
+    return _guardar(ep, errores, carpeta)
+
+
 def anteriores(carpeta):
     return sorted(carpeta.glob('anterior-*.json'))
 
@@ -96,12 +164,8 @@ def otro(carpeta):
         ep, errores = guion.crear(actual['tema'], actual['numero'], carpeta, opciones.get('contexto', ''), opciones)
     except (OSError, KeyError, IndexError) as error:
         raise SystemExit(_motivo(error))
-    if errores:
-        raise SystemExit('La historia nueva no salió bien; se conserva la que tenías. Prueba otra vez.\n- ' + '\n- '.join(errores))
     ep['opciones'] = opciones
-    viejos = anteriores(carpeta)
-    shutil.copyfile(carpeta / 'episodio.json', carpeta / f'anterior-{_numero(viejos[-1]) + 1 if viejos else 500}.json')
-    _guardar(ep, errores, carpeta)
+    _reemplazar(ep, errores, carpeta)
 
 
 def volver(carpeta):
@@ -172,19 +236,27 @@ def main():
             o.add_argument('--procesos', type=int, default=2, choices=range(1, 5))
     o = ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
     o.add_argument('--sin-abrir', action='store_true', help='no abre el navegador')
+    o = ordenes.add_parser('aprobar', help='confirma el video del episodio en revisión y habilita el siguiente')
+    o.add_argument('episodio', type=int)
+    o.add_argument('--video', help='MP4 revisado, si el video está fuera de la salida del episodio')
     a = p.parse_args()
     if a.orden == 'panel':
         import panel
         return panel.abrir(not a.sin_abrir)
     bloqueo = None if a.orden == 'revisar' else _bloquear()  # se suelta al terminar el programa
 
+    if a.orden == 'aprobar':
+        return aprobar(a.episodio, a.video)
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
                         {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt', 'ajuste', 'modo')})
     else:
         carpeta = buscar(a.episodio)
+        if a.orden != 'revisar':
+            _exigir_en_revision(_folio(carpeta))
     if a.orden in ('otro', 'volver'):
         {'otro': otro, 'volver': volver}[a.orden](carpeta)
+    if a.orden in ('nuevo', 'todo', 'otro', 'volver'):
         import video
         for viejo in (carpeta / 'salida' / 'muestras' / 'hoja.jpg', video.ruta_borrador(carpeta)):
             viejo.unlink(missing_ok=True)  # eran de la otra historia
@@ -208,4 +280,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except ErrorDeSerie as error:
+        raise SystemExit(str(error)) from None

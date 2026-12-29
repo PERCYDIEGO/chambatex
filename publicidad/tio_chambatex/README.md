@@ -68,7 +68,7 @@ Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.
 Microsoft Edge (`VOCES_PRUEBA` en `voces.py`); el video queda como `salida/<episodio>-borrador.mp4`, con la marca BORRADOR, para
 moldear la historia y no para publicar. *Real* es lo del episodio 1: Gemini escribe y pone las voces. Un guion de prueba también sirve
 para el video real. Lo de prueba nunca pisa una voz ni un video final. A mano: `nuevo "<tema>" --modo prueba` · `producir 3 --prueba` · `producir 3`.
-*Con Codex*, el guion lo escribe tu cuenta de ChatGPT (`--modo codex`), sin buscar tendencias. Codex solo escribe: el video después es de prueba o real, y las voces salen de los mismos sitios.
+*Con Codex*, el guion lo escribe tu cuenta de ChatGPT (`--modo codex`), sin buscar tendencias. Codex solo escribe: el video después es de prueba o real, y las voces salen de los mismos sitios. Es la opción marcada en el panel: con la misma idea escribió mejores historias que la IA gratis (29-12-2026).
 
 **Otro guion / Volver:** el guion actual se guarda en `anterior-NNN.json`; ninguna versión se pierde. Lo que el revisor
 de guiones aún critica sale en la tarjeta como «Lo que aún se puede mejorar» (`avisos`).

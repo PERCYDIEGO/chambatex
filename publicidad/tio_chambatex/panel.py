@@ -45,7 +45,7 @@ def orden(d):
         if carpeta not in [c.name for c in tio.EPISODIOS.glob('ep*')]:
             raise ValueError('Ese episodio no existe.')
         if accion in ('otro', 'volver') and _archivos(tio.EPISODIOS / carpeta)['video'].exists():
-            raise ValueError('Ese episodio ya tiene video. Para otra historia, genera un guion nuevo.')
+            raise ValueError('Ese episodio ya tiene su video final y su guion no se cambia.')
         extra = []
         if accion == 'producir':
             modo, libres = _modo(d), voces_libres()
@@ -99,7 +99,8 @@ def inventar(d):
         raise ValueError('Primero escribe el tema o elige uno.')
     if d.get('publico') not in guion.GUIAS:
         raise ValueError('Elige a quién quieres captar.')
-    return guion.idea(tema, d['publico'], titular[:220], evita[:1500])
+    elenco, lugares = ([k for k in validos if k in (d.get(c) or [])] for c, validos in (('personajes', guion.QUIENES), ('lugares', guion.CATALOGO['lugares'])))
+    return guion.idea(tema, d['publico'], titular[:220], evita[:1500], elenco, lugares)
 
 
 def _correr(args):
@@ -115,11 +116,10 @@ def _correr(args):
 def _trabajar(args):
     ok = False
     try:
-        antes = {c.name for c in tio.EPISODIOS.glob('ep*')}
         ok = _correr(args)
         if args[0] == 'nuevo':
-            creado = {c.name for c in tio.EPISODIOS.glob('ep*')} - antes
-            trabajo['episodio'] = max(creado, default='')
+            carpeta = tio.en_revision()
+            trabajo['episodio'] = carpeta.name if carpeta else ''
         if ok and args[0] in ('nuevo', 'otro', 'volver'):
             trabajo['nombre'] = 'Dibujando las muestras'
             ok = _correr(['muestras', '--', trabajo['episodio']])
@@ -250,7 +250,7 @@ class Pagina(BaseHTTPRequestHandler):
         if ruta == '/':
             return self.responder((guion.B / 'panel.html').read_bytes(), 'text/html; charset=utf-8')
         if ruta == '/estado':
-            return self.responder({'panel': 'tio-chambatex', 'opciones': opciones(), 'episodios': episodios(), 'libres': voces_libres(), 'cupo': CUPO_DIARIO, 'vuelven': vuelven(),
+            return self.responder({'panel': 'tio-chambatex', 'opciones': opciones(), 'episodios': episodios(), 'libres': voces_libres(), 'cupo': CUPO_DIARIO, 'vuelven': vuelven(), 'revisa': tio.siguiente() if tio.en_revision() else 0,
                                    'trabajo': {**trabajo, 'segundos': int(time.time() - trabajo['desde'])}})
         if ruta == '/trabajo':
             return self.responder({**trabajo, 'segundos': int(time.time() - trabajo['desde'])})

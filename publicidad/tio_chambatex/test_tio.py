@@ -387,6 +387,23 @@ class Guion(unittest.TestCase):
                 vistos.append(leer('episodio.json')['titulo'])
             self.assertEqual(vistos, ['Tercera', 'Otra', 'Prueba', 'Tercera'])  # da la vuelta y no se pierde ninguna
 
+    def test_crear_con_un_episodio_en_revision_guarda_otra_version(self):
+        import contextlib, tio
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(tio, 'EPISODIOS', Path(d)), contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(guion, 'crear', side_effect=lambda *a: ({**BASE, 'titulo': a[0]}, [])) as crear:
+                self.assertIsNone(tio.en_revision())
+                carpeta = tio.nuevo('primer tema', None, False, {'publico': 'clientes'})
+                self.assertEqual(tio.nuevo('segundo tema', None, False, {'publico': 'chamba'}), carpeta)
+            titulo = lambda n: json.loads((carpeta / n).read_text(encoding='utf-8'))['titulo']
+            self.assertEqual((titulo('episodio.json'), titulo('anterior-500.json')), ('segundo tema', 'primer tema'))
+            with mock.patch.object(guion, 'crear', return_value=(dict(BASE), ['mal'])), self.assertRaises(SystemExit):
+                tio.nuevo('tercer tema', None, False)
+            self.assertEqual(titulo('episodio.json'), 'segundo tema')  # si sale mal, no se pierde
+            (carpeta / 'salida').mkdir()
+            (carpeta / 'salida' / f'{carpeta.name}.mp4').write_bytes(b'x')
+            with self.assertRaises(tio.ErrorDeSerie):
+                tio.nuevo('cuarto tema', None, False)
+
     def test_sobri_y_frase_para_repetir(self):
         toma = {'id': 'uno', 'escena': 'taller', 'voz': 'tio', 'texto': '¡Corre, sobri! Gritar no trae maquinistas al taller, pues.', 'tio': {'pose': 'cadera'}, 'encargado': {'pose': 'cadera'}}
         ep = {'tomas': [toma], 'viral': {'frase': 'Gritar como loco no trae ningún maquinista nuevo hasta el taller de costura'}}
@@ -512,6 +529,26 @@ class Guion(unittest.TestCase):
             self.assertEqual(guion.idea('No paga el taxi', 'personal', evita=una), otra)
         with mock.patch.object(guion, 'codex', return_value='no puedo'):
             self.assertRaisesRegex(ValueError, 'escríbela tú', guion.idea, 'No paga el taxi', 'personal')
+        with mock.patch.object(guion, '_inventa', return_value={'idea': una}) as pide:
+            guion.idea('No paga el taxi', 'chamba', elenco=['todista', 'bordadora'], lugares=['taxi'])
+            self.assertIn('Todista', pide.call_args[0][0])
+            self.assertNotIn('Patronista', pide.call_args[0][0])
+        ep = {'viral': {'giro': 'otra'}, 'tomas': [{'id': 'a'}, {'id': 'b'}, {'id': 'c', 'escena': 'celular'}]}
+        guion._marcar_giro(ep)
+        self.assertEqual(ep['viral']['giro'], 'b')
+        ep = {'gancho': ['iPhone 18 Pro Max y sin taxi'], 'descripcion': 'Paga tu taxi.', 'tomas': [{'escena': 'taxi', 'maquina': 'recta', 'rosa': {'pose': 'vuela'}}]}
+        guion._ordenar(ep)
+        self.assertEqual((ep['tomas'][0]['escena'], ep['tomas'][0]['lugar'], ep['tomas'][0]['maquina'], ep['tomas'][0]['rosa']['pose']), ('taller', 'taxi', 'ninguna', 'libre'))
+        self.assertEqual(ep['gancho'], ['iPhone 18 Pro Max', 'y sin taxi'])
+        self.assertIn('www.chambatex.pe', ep['descripcion'])
+        ep = {'tomas': [{'escena': 'taller', 'texto': 'Busca otra chamba.'}, {'escena': 'cierre', 'texto': '¿Sin maquinista? Mira ChambaTex.'}, {'escena': 'cierre'}]}
+        guion._ordenar(ep, 'chamba')
+        self.assertEqual(ep['tomas'][1]['texto'], guion.PUENTES['chamba'])
+        self.assertEqual(set(guion.PUENTES), set(guion.GUIAS))
+        tomas = json.loads(guion._plantilla({'publico': 'chamba', 'personajes': ['rosa', 'maquinista', 'jornalera'], 'lugares': ['galeria', 'taxi']}))
+        self.assertEqual(guion._cumple({'tomas': tomas}, {'personajes': ['rosa', 'maquinista', 'jornalera'], 'lugares': ['galeria', 'taxi']}), [])
+        cuatro = {'personajes': ['rosa', 'maquinista', 'jornalera', 'vip']}
+        self.assertFalse([e for e in guion._cumple({'tomas': json.loads(guion._plantilla({'publico': 'chamba', **cuatro}))}, cuatro) if 'personajes' in e])
         import panel
         self.assertEqual(set(guion.TERMINA), set(guion.GUIAS))
         self.assertRaisesRegex(ValueError, 'tema', panel.inventar, {'tema': ' ', 'publico': 'personal'})

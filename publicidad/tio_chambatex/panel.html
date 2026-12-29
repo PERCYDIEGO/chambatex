@@ -93,7 +93,7 @@ nav a{color:inherit;text-decoration:none;font-weight:600;display:flex;align-item
 <div class="andar"><button type="button" id="atras">Atrás</button><button type="button" id="sigue">Siguiente</button></div>
 <section class="bloque resumen" aria-labelledby="b4"><h2 id="b4" tabindex="-1">Tu episodio</h2>
  <div role="group" aria-labelledby="azar-t"><span class="rotulo" id="azar-t">Lo demás, al azar <small>Personajes, escenarios, humor, música y guía</small></span><div class="fila azar"><select id="azar-max" aria-label="Cuántos personajes como máximo"></select><button type="button" id="azar">Elegir al azar</button><button type="button" id="azar-atras" hidden>Deshacer</button></div><p class="ayuda" id="azar-salio" role="status"></p></div><dl class="datos" id="resumen"></dl><p class="ayuda" id="receta-falta" hidden></p>
- <div class="modos"><fieldset><legend>¿Quién escribe el guion?</legend><div class="chips"><label class="op"><input type="radio" name="modo" value="prueba" checked aria-describedby="m-modo"><span>Prueba</span></label><label class="op"><input type="radio" name="modo" value="real" aria-describedby="m-modo"><span>Real</span></label><label class="op"><input type="radio" name="modo" value="codex" aria-describedby="m-modo"><span>Codex</span></label></div><p class="ayuda" id="m-modo" role="status"></p></fieldset><button class="fuerte">Generar guion</button></div>
+ <div class="modos"><fieldset><legend>¿Quién escribe el guion?</legend><div class="chips"><label class="op"><input type="radio" name="modo" value="codex" checked aria-describedby="m-modo"><span>Codex</span></label><label class="op"><input type="radio" name="modo" value="prueba" aria-describedby="m-modo"><span>Prueba</span></label><label class="op"><input type="radio" name="modo" value="real" aria-describedby="m-modo"><span>Real</span></label></div><p class="ayuda" id="m-modo" role="status"></p></fieldset><button class="fuerte" aria-describedby="m-version">Generar guion</button><p class="ayuda" id="m-version" hidden></p></div>
 </section>
 </form></section>
 <section class="vista" id="v-videos" aria-labelledby="h-videos" hidden><h1 id="h-videos" tabindex="-1">Videos</h1><p class="baja" id="que-otro">«Otro guion» escribe otra historia con las mismas opciones. El guion que tenías se guarda.</p><p class="baja" id="vacio" hidden>Todavía no hay episodios. <a href="#crear">Crea el primero</a>.</p><div id="lista"></div></section>
@@ -258,7 +258,7 @@ function pintarTrabajo(t){ocupado=t.ocupado;if(!t.ocupado&&sessionStorage.cerrad
  else if(t.ok){if(t.accion==='nuevo'&&mandado===idea()){localStorage.removeItem('tio-idea');mandado='';if(editado()&&datos().ajuste===ajustado){antesAuto=id('pedido').value;id('pedido').value=auto;alPedido();pronto()}}const r=listo(t);decir('fin',...r);avisar(r.join('. '))}
  else{const que='No se pudo terminar: '+nombre[0].toLowerCase()+nombre.slice(1);decir('mal',que,motivo(t.salida),t.salida.trim());id('a-mi-idea').hidden=t.accion!=='nuevo';avisar(que+'. '+motivo(t.salida))}
  document.querySelectorAll('.modos button,button[data-a]').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
-async function estado(todo){const r=await(await fetch('/estado')).json();({libres,cupo,vuelven}=r);if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
+async function estado(todo){const r=await(await fetch('/estado')).json();({libres,cupo,vuelven}=r);id('m-version').hidden=!r.revisa;id('m-version').textContent=`Será otra versión del episodio ${r.revisa}. La actual se guarda.`;if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
 async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)await estado();else pintarTrabajo(t);fallas=0;if(!t.ocupado)return}catch{if(++fallas===3)fallo('Se perdió la conexión con el panel. Si no vuelve, abre ABRIR_PANEL_TIO.bat.')}setTimeout(seguir,1500)}
 function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{ocupado=false;return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
@@ -267,7 +267,7 @@ id('f').onsubmit=async e=>{e.preventDefault();const modo=new FormData(e.target).
  if(sinGuardar()&&!await guardarReceta())return;
  clearTimeout(espera);await verPrompt();const van=datos();ajustado=van.ajuste;pedir({accion:'nuevo',modo,...van})};
 id('agarra').onchange=pintarAgarres;
-const MODOS={prueba:'Gratis: lo escribe la IA de esta PC.',real:'Lo escribe Gemini, la IA del episodio 1. Tiene un cupo gratis por día.',codex:'Lo escribe Codex, con tu cuenta de ChatGPT. Suele tardar más.'};
+const MODOS={prueba:'Lo escribe la IA gratis de Hermes. Es rápida, pero sus historias salen más flojas y a veces no salen.',real:'Lo escribe Gemini, la IA del episodio 1. Tiene un cupo gratis por día.',codex:'Recomendado: escribe las mejores historias, con tu cuenta de ChatGPT. Tarda unos 3 minutos.'};
 const alModo=()=>id('m-modo').textContent=MODOS[new FormData(id('f')).get('modo')];id('f').addEventListener('change',alModo);alModo();
 // Lo escrito no se pierde si el guion falla o se cierra la página
 const idea=()=>JSON.stringify([id('tema').value,id('prompt').value]);let mandado='',ajustado='';
@@ -290,7 +290,7 @@ id('traer').onclick=async()=>{const j=await conIA('traer','traer-dice','/tendenc
  c.innerHTML=halladas.map((x,i)=>`<button type="button" data-i="${i}" data-tema="${limpio(x.tema)}">${limpio(x.tema)}</button>`).join('');marcarTema();id('traer').textContent='Buscar otra vez';id('traer-dice').textContent='Esto se comenta hoy en Perú. Toca uno y cámbialo a tu gusto.'};
 function ponerIdea(t){id('prompt').value=t;id('prompt').dispatchEvent(new Event('input',{bubbles:true}))}
 id('inventar').onclick=async()=>{const tema=id('tema').value.trim();if(tema.length<4){id('e-tema').hidden=false;id('e-tema').textContent='Primero escribe el tema o elige uno.';id('tema').setAttribute('aria-invalid','true');id('tema').focus();return}
- const d=datos(),j=await conIA('inventar','inventar-dice','/idea',{tema,titular:noticia,publico:d.publico,evita:id('prompt').value===ultima?ultima:''},'Inventando una idea con tu tema… Tarda unos 15 segundos.');if(!j)return;
+ const d=datos(),j=await conIA('inventar','inventar-dice','/idea',{tema,titular:noticia,publico:d.publico,personajes:marcados('personajes'),lugares:marcados('lugares'),evita:id('prompt').value===ultima?ultima:''},'Inventando una idea con tu tema… Tarda unos 15 segundos.');if(!j)return;
  if(id('tema').value.trim()!==tema||datos().publico!==d.publico){id('inventar-dice').textContent='Cambiaste el tema o el público mientras tanto. Pide la idea otra vez.';return}
  antesIdea=id('prompt').value;ultima=j.idea;ponerIdea(ultima);id('inventar').textContent='Otra idea';id('inventar-atras').hidden=false;id('inventar-dice').textContent='Idea lista. Cámbiala como quieras.'};
 // La idea se inventó para un tema y un público: si cambian, ya no cuadra
@@ -306,8 +306,13 @@ id('tema').addEventListener('input',resumir);
 // Fisher-Yates: ordenar con Math.random() saca más seguido a los primeros
 function sacar(xs,n){xs=[...xs];for(let i=xs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]]}return xs.slice(0,n).map(x=>x.id)}
 const previos=[];
+// Lo que nombran el tema y la idea entra primero al sorteo: así la historia y el elenco cuadran
+const SITIOS={taller:/taller/,gamarra:/gamarra|calle/,galeria:/galer[ií]a/,lluvia:/lluvia|inund|huaico/,taxi:/taxi/,cliente:/local de|tienda/};
+function nombrados(){const t=(id('tema').value+' '+id('prompt').value).toLowerCase(),raices=new Set();
+ return{lugares:sacar(todas.lugares.filter(x=>SITIOS[x.id]?.test(t)),3),personajes:sacar(elenco,99).filter(k=>{const r=elenco.find(x=>x.id===k).ficha.quien.toLowerCase().match(/^[a-zñáéíóú]+/)?.[0].slice(0,-1);return r&&!raices.has(r)&&new RegExp('(^|[^a-zñáéíóú])'+r).test(t)&&raices.add(r)})}}
 id('azar').onclick=()=>{const max=+id('azar-max').value,e={},cuantos={lugares:2,personajes:2+Math.floor(Math.random()*(max-1))};previos.push(elegido());
- for(const c of [...Object.keys(CAMPOS),'musica'])e[c]=sacar(todas[c],cuantos[c]||1);
+ const dicho=nombrados();cuantos.lugares=Math.max(2,dicho.lugares.length);cuantos.personajes=Math.max(cuantos.personajes,Math.min(max,dicho.personajes.length));
+ for(const c of [...Object.keys(CAMPOS),'musica'])e[c]=[...new Set([...(dicho[c]||[]),...sacar(todas[c],99)])].slice(0,cuantos[c]||1);
  if(id('prompt').value.trim())e.publico=previos.at(-1).publico;// la idea ya cuenta el problema de ese público
  poner(e);
  id('azar-salio').textContent=`Salió: ${elenco.filter(x=>e.personajes.includes(x.id)).map(x=>x.nombre).join(', ')}, en ${todas.lugares.filter(x=>e.lugares.includes(x.id)).map(x=>x.nombre).join(' y ')}.`;

@@ -12,7 +12,7 @@
  "historia": {"quiere": "qué quiere el protagonista", "falla_por": "qué lo arruina", "por_eso": "en qué problema termina", "la_guia_resuelve": "cómo la guía ataca ese problema"},
  "descripcion": "Texto de la publicación. www.chambatex.pe #textil #gamarra #taller",
  "tomas": [
-  {"id": "presume", "escena": "taller", "voz": "tio", "texto": "Lo que se oye y se lee.",
+  {"id": "presume", "escena": "taller", "lugar": "taller", "voz": "tio", "texto": "Lo que se oye y se lee.",
    "estilo": "Orgulloso, a viva voz.", "subtitulos": ["Lo que se oye", "y se lee."],
    "maquina": "remalladora", "maquina_mala": false, "mesa": "hilo",
    "tio": {"pose": "muestra", "animo": "heroe", "objeto": "iphone", "accion": "entra"},
@@ -36,7 +36,7 @@
   «ChambaTex»; la voz recibe «Chamba, Tex» sola.
 - `archivo` es opcional: usa una voz ya grabada (relativa a la carpeta del episodio) en vez de generar.
 - Escena `celular`: `chat` son 0 o 2 mensajes. Las dos últimas son de escena `cierre`: el puente (une la historia con la web) y el eslogan. Los episodios viejos no tienen puente y siguen valiendo.
-- `lugar`: `taller`, `gamarra`, `galeria`, `cliente` o `lluvia` (calle inundada) (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: las claves están en `personajes` de ese archivo.
+- `lugar`: `taller`, `gamarra`, `galeria`, `cliente`, `lluvia` (calle inundada) o `taxi` (calle con un taxi) (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: las claves están en `personajes` de ese archivo.
 - Guía: `{"id":"guia","escena":"celular","celular":{"guia":"clientes","estilo":"tio","datos":{"prenda":"Polos"}}}`. Es obligatoria;
   texto, voz y pasos salen de `guias.json`. `estilo`: `tio`, `grande` o `lista`. `"sin_guia": true` en el episodio la quita.
 - Valores permitidos: `catalogo.json`.

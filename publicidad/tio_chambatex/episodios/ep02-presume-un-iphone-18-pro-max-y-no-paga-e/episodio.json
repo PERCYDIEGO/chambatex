@@ -1,178 +1,157 @@
 {
  "numero": 2,
  "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
- "titulo": "Pro Max para no pagar",
+ "titulo": "El Pro Max de Gamarra",
  "color_prenda": "celeste",
  "gancho": [
   "iPhone 18 Pro Max",
-  "¿Y el taxi?"
+  "¿Y el taxi, Beto?"
  ],
  "musica": {
-  "busca": "El Pelejito Bailarin",
-  "motivo": "Ritmo juguetón para la sobradez de Don Lucho.",
+  "busca": "Linda Nena",
+  "motivo": "Cumbia alegre y coqueta. Beto presume con ritmo de galán. Renzo descubre el engaño al compás y Rosa corta el coqueteo de golpe. Una pausa antes del remate.",
   "desde": 0
  },
- "pregunta_final": "¿Le prestas la mitad o que se vaya en micro?",
+ "pregunta_final": "¿Tú también botabas a Beto o le dabas otra oportunidad?",
  "viral": {
-  "frase": "¿Quién remalla como yo?",
-  "giro": "richi",
-  "por_que": "Todos tienen un compañero que estrena celular y se hace el loco cuando toca poner su parte del taxi."
+  "frase": "Pro Max para presumir, micro para volver.",
+  "giro": "t5",
+  "por_que": "En Gamarra todos conocen a alguien que presume sus estrenos y se hace el distraído cuando toca pagar."
  },
  "historia": {
-  "quiere": "Don Lucho quiere el puesto de remallador y va en taxi con Nelly a la prueba.",
-  "falla_por": "Se gastó todo en la cuota del iPhone, no quiere pagar su mitad del taxi y se demora discutiendo.",
-  "por_eso": "Llega tarde: Richi ya hizo la prueba y se quedó con el puesto. Don Lucho sigue sin chamba.",
-  "la_guia_resuelve": "Busca avisos de remallador en ChambaTex y le escribe a otro taller, que le propone una prueba."
+  "quiere": "Beto quiere conservar su chamba de maquinista en el taller de Rosa y ahorrarse su parte del taxi compartido.",
+  "falla_por": "Presume un supuesto iPhone 18 Pro Max y deja que Rosa pague todo el taxi. Cuando ella le cobra en Gamarra, Renzo descubre que el supuesto iPhone es de cartón y tiene botones de camisa por cámaras.",
+  "por_eso": "Rosa pierde la confianza en Beto y lo despide por aprovecharse de ella. Al vaciar sus bolsillos sobre la mesa, Beto descubre que apenas tiene para volver en micro. Ahora necesita otra chamba.",
+  "la_guia_resuelve": "Beto entra desde su celular a www.chambatex.pe, busca avisos para maquinistas en Gamarra y escribe a otro taller para consultar por una vacante."
  },
- "descripcion": "Estrena iPhone 18 Pro Max y no tiene para el taxi. ¿Conoces a uno así? Etiquétalo. Si buscas chamba en confección, entra a www.chambatex.pe #Gamarra #Textil #Remallador #Chamba",
+ "descripcion": "Beto presumió su iPhone 18 Pro Max, Rosa pagó el taxi y Renzo descubrió el secreto de las cámaras. ¿Buscas chamba? Entra a www.chambatex.pe #Gamarra #Maquinistas #Confecciones #TextilPeruano",
  "tomas": [
   {
-   "id": "taxi",
+   "id": "t1",
    "escena": "taller",
    "lugar": "taxi",
-   "voz": "bordadora",
-   "texto": "¿iPhone 18 Pro Max y no tienes para el taxi?",
-   "estilo": "Indignada y con ironía, rápido, sin saludar.",
+   "voz": "maquinista",
+   "texto": "¡Rosa, mira mi iPhone 18 Pro Max! Paga tú, pe.",
+   "estilo": "Galán y orgulloso. Suelta el encargo de pagar casi entre dientes.",
    "maquina": "ninguna",
-   "maquina_mala": false,
-   "mesa": null,
-   "bordadora": {
-    "pose": "cadera",
-    "animo": "renegon",
-    "objeto": null
-   },
-   "todista": {
+   "maquinista": {
     "pose": "muestra",
     "animo": "heroe",
-    "objeto": "iphone"
+    "objeto": "iphone",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI"
+    },
+    "accion": null
    },
    "plano": "general",
    "efecto": "brillo",
-   "pausa": 0.15
+   "pausa": 0.25
   },
   {
-   "id": "misio",
+   "id": "t2",
    "escena": "taller",
    "lugar": "taxi",
-   "voz": "todista",
-   "texto": "La cuota me dejó misio. Págalo tú, con cariño nomás.",
-   "estilo": "Calmado y sobrado, haciéndose la víctima con frescura.",
+   "voz": "rosa",
+   "texto": "Ya pagué todo, Beto. Tu mitad me la devuelves.",
+   "estilo": "Seca, mirando la boleta y luego al presumido.",
    "maquina": "ninguna",
-   "maquina_mala": false,
-   "mesa": null,
-   "todista": {
-    "pose": "muestra",
-    "animo": "triste",
-    "objeto": "billetera_vacia"
-   },
-   "bordadora": {
-    "pose": "cadera",
-    "animo": "renegon",
-    "objeto": null
-   },
-   "plano": "objeto_todista",
-   "efecto": "tristeza",
-   "pausa": 0.2
-  },
-  {
-   "id": "mitad",
-   "escena": "taller",
-   "lugar": "taxi",
-   "voz": "bordadora",
-   "texto": "Tu mitad, corazón, que llegas tarde a tu prueba.",
-   "estilo": "Dulce en «corazón», firme en lo demás.",
-   "maquina": "ninguna",
-   "maquina_mala": false,
-   "mesa": null,
-   "bordadora": {
+   "rosa": {
     "pose": "muestra",
     "animo": "renegon",
     "objeto": {
      "nombre": "cuenta",
-     "texto": "TU MITAD"
-    }
+     "texto": "TAXI PAGADO"
+    },
+    "accion": null
    },
-   "todista": {
-    "pose": "libre",
-    "animo": "neutra",
-    "objeto": null
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone",
+    "accion": null
    },
-   "plano": "objeto_bordadora",
+   "plano": "general",
    "efecto": "clac",
-   "pausa": 0.15
+   "pausa": 0.2
   },
   {
-   "id": "escondido",
+   "id": "t3",
    "escena": "taller",
-   "lugar": "taxi",
-   "voz": "todista",
-   "texto": "Ya, toma mi sencillo escondido.",
-   "estilo": "A regañadientes, como quien fue descubierto.",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "A veeer, Beto… ¡Tus cámaras son botones de camisa!",
+   "estilo": "Empieza bostezando mientras examina el supuesto celular. Se despierta de golpe al descubrir los botones.",
    "maquina": "ninguna",
-   "maquina_mala": false,
-   "mesa": null,
-   "todista": {
+   "aburrido": {
     "pose": "muestra",
-    "animo": "heroe",
-    "objeto": "monedas"
+    "animo": "susto",
+    "objeto": "iphone_carton",
+    "accion": null
    },
-   "bordadora": {
+   "maquinista": {
     "pose": "asombro",
     "animo": "susto",
-    "objeto": null
+    "objeto": null,
+    "accion": null
    },
-   "plano": "objeto_todista",
-   "efecto": "brillo",
+   "plano": "objeto_aburrido",
+   "efecto": "golpe",
+   "pausa": 0.35
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¡Encima son mis botones! ¡Vacía tus bolsillos!",
+   "estilo": "Reconoce los botones de su taller en el falso iPhone. Le cobra con ironía y termina exigiendo una explicación.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "iphone_carton",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_rosa",
+   "efecto": "golpe",
    "pausa": 0.3
   },
   {
-   "id": "llega",
+   "id": "t5",
    "escena": "taller",
-   "lugar": "taller",
-   "voz": "todista",
-   "texto": "¡Llegué! ¿Quién remalla como yo?",
-   "estilo": "Sobradísimo, entrando como estrella.",
-   "maquina": "remalladora",
-   "maquina_mala": false,
-   "mesa": "polo",
-   "todista": {
-    "pose": "cadera",
-    "animo": "heroe",
-    "objeto": null,
-    "accion": "entra"
-   },
-   "plano": "general",
-   "efecto": null,
-   "pausa": 0.15,
-   "remallador": {
-    "pose": "polo",
-    "animo": "neutra",
-    "objeto": "polo"
-   }
-  },
-  {
-   "id": "richi",
-   "escena": "taller",
-   "lugar": "taller",
-   "voz": "remallador",
-   "texto": "Yo, maestro. Mientras discutías, gané tu puesto.",
-   "estilo": "Pausa corta después de «maestro». Luego acelerado y picón.",
-   "maquina": "remalladora",
-   "maquina_mala": false,
-   "mesa": "polo",
-   "remallador": {
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¿Ni para tu mitad? ¡Estás fuera, Beto! Busca otra chamba.",
+   "estilo": "Firme y sin gritar; la última frase, seca.",
+   "maquina": "ninguna",
+   "mesa": "monedas",
+   "maquinista": {
     "pose": "muestra",
-    "animo": "heroe",
-    "objeto": "polo"
+    "animo": "triste",
+    "objeto": "billetera_vacia",
+    "accion": null
    },
-   "todista": {
-    "pose": "panico",
-    "animo": "susto",
-    "objeto": null
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
    },
    "plano": "general",
-   "efecto": "golpe",
-   "pausa": 0.5
+   "efecto": "tristeza",
+   "pausa": 0.45
   },
   {
    "id": "guia",
@@ -183,39 +162,40 @@
     "datos": {
      "prenda": "Polos",
      "zona": "Gamarra",
-     "oficio": "Remallador"
+     "oficio": "Maquinista"
     }
    }
   },
   {
    "id": "remate",
    "escena": "taller",
-   "lugar": "taxi",
-   "voz": "todista",
-   "texto": "¡Tengo otra prueba, Nelly! El taxi lo pago yo… ¿Me prestas la mitad?",
-   "estilo": "Generoso y triunfal; pausa; termina bajito y con cara dura.",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Pro Max para presumir, micro para volver.",
+   "estilo": "Burlón y lento, con risa contenida.",
    "maquina": "ninguna",
-   "maquina_mala": false,
-   "mesa": null,
-   "todista": {
+   "mesa": "monedas",
+   "maquinista": {
     "pose": "muestra",
-    "animo": "heroe",
-    "objeto": "iphone"
+    "animo": "triste",
+    "objeto": "iphone_carton",
+    "accion": null
    },
-   "bordadora": {
-    "pose": "panico",
-    "animo": "renegon",
-    "objeto": null
+   "aburrido": {
+    "pose": "libre",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
    },
    "plano": "general",
    "efecto": "brillo",
-   "pausa": 0.7
+   "pausa": 0.6
   },
   {
    "id": "puente",
    "escena": "cierre",
    "voz": "tio",
-   "texto": "¿Te ganaron el puesto? Busca chamba en ChambaTex."
+   "texto": "¿Sin chamba? Busca avisos y escribe en ChambaTex."
   },
   {
    "id": "cierre",
@@ -228,17 +208,18 @@
  "opciones": {
   "publico": "chamba",
   "lugares": [
-   "taxi",
-   "taller"
+   "gamarra",
+   "taxi"
   ],
   "personajes": [
-   "todista",
-   "bordadora",
-   "remallador"
+   "rosa",
+   "maquinista",
+   "aburrido"
   ],
-  "humor": "picaro",
+  "humor": "enredo",
   "estilo": "tio",
-  "musica": "El Pelejito Bailarin",
+  "musica": "Linda Nena",
+  "prompt": "El maquinista presume su iPhone 18 Pro Max en Gamarra y le deja toda la cuenta del taxi a la dueña del taller. Ya en el taller, ella le exige que le devuelva su parte. Él vacía sus bolsillos sobre la máquina y apenas le alcanza para el pasaje de vuelta en micro. La dueña lo bota y ahora el maquinista busca otra chamba.",
   "modo": "codex",
   "contexto": ""
  }

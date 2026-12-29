@@ -317,6 +317,8 @@ class PedidoVisto(models.Model):
                                 help_text="Nunca se muestra: se abre su Messenger vía /contactar/ (02-12-2026)")
     foto = models.CharField(max_length=200, blank=True, default="", db_default="",
                             help_text="Ruta en el Storage (anuncios/…webp), ya pasada por OCR; nunca la cruda")
+    captura_original = models.CharField("captura original", max_length=200, blank=True, default="", db_default="",
+                                        help_text="Ruta en storage privado (pedidos/pedido-<pk>.webp), visible solo al equipo")
     invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)
     oculto = models.BooleanField("quitado a pedido del cliente", default=False, db_default=False)
 

@@ -1,14 +1,19 @@
 {% extends "base.html" %}{% load static pedidos chambatex %}
 {% block titulo %}Cliente busca taller: {{ p.lista_prendas|join:", "|capfirst }}{% endblock %}
 {% block descripcion %}Pedido de {{ p.lista_prendas|join:", " }}{% if p.zona %} en {{ p.zona.nombre }}{% endif %}, visto en grupos de confección.{% endblock %}
-{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=4">{% endblock %}
 {% block contenido %}
-{# Percy 06-12-2026: la lista muestra la portada (foto del lead); aquí el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733) #}
+{# Percy 06-12-2026: la lista muestra la portada (foto del lead); aquí el detalle, el mensaje listo y los botones. Nunca el celular ni el texto del post (Ley 29733). #}
 <p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>
 <div class="layout-2">
   <article class="card pedido-detalle">
-    {% if p.foto %}<img class="pedido-detalle-foto" src="{{ p.foto|media_url }}" alt="Foto que publicó el cliente con su pedido" decoding="async">{% endif %}
-    <p class="small muted pedido-detalle-tipo"><i class="ph ph-t-shirt" aria-hidden="true"></i> Cliente busca taller</p>
+    {# Percy 28-12-2026: imagen original solo visible para el equipo #}
+    {% if es_equipo and p.captura_original %}
+      <img class="pedido-original" src="{% url 'privado' p.captura_original %}" alt="Captura original del lead" decoding="async">
+    {% elif p.foto %}
+      <img class="pedido-detalle-foto" src="{{ p.foto|media_url }}" alt="Foto que publicó el cliente con su pedido" decoding="async">
+    {% endif %}
+    <p class="small muted pedido-detalle-tipo"><i class="{{ p.prenda_principal|icono_prenda:'ph-t-shirt' }}" aria-hidden="true"></i> Cliente busca taller</p>
     <h1 class="pedido-detalle-titulo">{{ p.lista_prendas|join:", "|capfirst }}</h1>
     <dl class="pedido-detalle-datos">
       <div><dt><i class="ph ph-stack" aria-hidden="true"></i>Cantidad</dt><dd>{% if p.cantidad %}{{ p.cantidad|miles }} prendas{% else %}No dijo cuántas{% endif %}</dd></div>
@@ -30,9 +35,9 @@
     <h2>A cada cliente, hasta {{ max_talleres }} talleres</h2>
     {% if es_visitante %}<p class="small">Entra gratis con tu celular para escribirle.</p>
     {% elif acceso.restantes is None %}<p class="small">Con tu plan le escribes a todos los clientes.</p>
-    {% elif acceso.restantes %}<p class="small">Te queda{{ acceso.restantes|pluralize:"n" }} {{ acceso.restantes }} cliente{{ acceso.restantes|pluralize }} esta semana.</p>
+    {% elif acceso.restantes %}<p class="small">{{ acceso.queda_txt }} esta semana. WhatsApp gasta 1 cliente; Messenger o comentario, medio.</p>
     {% else %}<p class="small">Ya usaste tus clientes de esta semana.</p>{% endif %}
-    <a class="btn btn-block" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Ver planes</a>
+    <a class="btn btn-block" href="{% url 'avisos:planes' %}"><i class="ph ph-sparkle" aria-hidden="true"></i>Ver Planes</a>
     <a class="btn btn-ghost btn-block" href="/avisos/?tipo=taller">Ver más clientes <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
   </aside>
 </div>

@@ -1,7 +1,7 @@
 # Videos del Tío ChambaTex
 
-**Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Secciones: Crear, Videos,
-Personajes, Pasos y consideraciones, Objetos. No publica nada.
+**Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Secciones: Crear, Receta viral,
+Prompt, Videos y Personajes. No publica nada.
 
 De un tema a un video, por comandos, desde esta carpeta:
 
@@ -36,8 +36,11 @@ Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. Si está el Tío, el ridículo lo hace él.
 
-**Pasos y consideraciones** (sección del panel): los pasos del video viral se editan ahí y se guardan en `pasos_viral.json`; «Volver al
-original» los repone desde `PASOS` en `guion.py`. «Tus consideraciones» va en `consideraciones.txt`. Los dos entran a todos los guiones
+**Receta viral** (sección del panel): los 8 pasos del video, qué logra cada uno y su texto, que se edita ahí y se guarda en `pasos_viral.json`;
+«Volver al original» los repone desde `PASOS` en `guion.py`. En Videos, «Leer el guion por partes» muestra qué escena cumple cada paso.
+
+**Prompt** (sección del panel): «Este episodio» muestra lo elegido y el pedido a la IA, que se puede reescribir solo para el próximo guion
+(`--ajuste "…"` por comando); «Texto completo» es lo mismo que se envía (`guion.armar`). «Mis reglas» va en `consideraciones.txt`. Receta y reglas entran a todos los guiones
 nuevos. Lo que el programa revisa siempre está en `REGLAS` (versión simple: `REGLAS_PANEL`).
 
 **Cierre con sentido:** antes del cierre hay una toma `puente`: une el problema de la historia con lo que se hace en ChambaTex, sin
@@ -45,7 +48,7 @@ prometer resultados («¿Sin maquinista? Publica tu aviso en ChambaTex.»). `rev
 
 **Temas de ahora:** los botones de calor, dengue, huaicos y lluvias salen de `temas_actuales` en `catalogo.json`.
 
-**Objetos en la mano** (sección Objetos): cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
+**Objetos en la mano** (Personajes › Cómo agarran): cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
 dedos quedan encima; `test_tio.py` lo mide con todos los personajes. Las prendas falladas llevan `"malogrado": true` en `catalogo.json` y no se
 repiten las de los 3 episodios anteriores.
 
@@ -60,7 +63,7 @@ Personaje nuevo = su clave en esos tres archivos y en `grupos` de `catalogo.json
 **Cupo de voces:** el plan gratis de Gemini da 10 al día y un episodio usa 6 a 8. Las voces listas no se repiten.
 Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.
 
-**Prueba y real:** cada paso tiene dos botones. *Prueba* es gratis: el guion lo escribe la IA de esta PC y las voces son de
+**Prueba y real:** en Crear se elige quién escribe el guion; en Videos hay un botón para cada video. *Prueba* es gratis: el guion lo escribe la IA de esta PC y las voces son de
 Microsoft Edge (`VOCES_PRUEBA` en `voces.py`); el video queda como `salida/<episodio>-borrador.mp4`, con la marca BORRADOR, para
 moldear la historia y no para publicar. *Real* es lo del episodio 1: Gemini escribe y pone las voces. Un guion de prueba también sirve
 para el video real. Lo de prueba nunca pisa una voz ni un video final. A mano: `nuevo "<tema>" --modo prueba` · `producir 3 --prueba` · `producir 3`.

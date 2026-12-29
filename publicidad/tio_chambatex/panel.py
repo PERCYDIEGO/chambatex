@@ -65,6 +65,9 @@ def orden(d):
         raise ValueError('Escribe el tema (de 4 a 140 letras).')
     if len(prompt) > 1500:
         raise ValueError('El prompt pasa de 1500 letras.')
+    ajuste = str(d.get('ajuste') or '').strip()
+    if len(ajuste) > guion.MAX_AJUSTE:
+        raise ValueError(f'Lo que ajustaste en el prompt pasa de {guion.MAX_AJUSTE} letras.')
     args = ['nuevo', f'--modo={_modo(d, "codex")}'] + ([] if d.get('investigar') else ['--sin-investigar'])
     for campo in ('lugares', 'personajes'):
         if d.get(campo):
@@ -72,7 +75,22 @@ def orden(d):
     for campo in ('publico', 'humor', 'estilo', 'musica'):
         if d.get(campo):
             args.append(f'--{campo}={d[campo]}')
-    return args + ([f'--prompt={prompt}'] if prompt else []) + ['--', tema]
+    return args + ([f'--prompt={prompt}'] if prompt else []) + ([f'--ajuste={ajuste}'] if ajuste else []) + ['--', tema]
+
+
+def ver_prompt(d):
+    """Lo que leerá la IA con lo marcado ahora en la página. No llama a ninguna IA."""
+    elegido = {'publico': 'clientes', **{k: d[k] for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica') if d.get(k)}}
+    elegido['prompt'] = ' '.join(str(d.get('prompt') or '').split())
+    numero, tema = tio.siguiente(), ' '.join(str(d.get('tema') or '').split()) or '(falta escribir el tema)'
+    receta = {k: ' '.join(str((d.get('pasos') or {}).get(k) or '').split()) or p['texto'] for k, p in guion.PASOS.items()}
+    contexto = '(en el guion real va aquí lo que se encuentre en internet sobre el tema)' if d.get('investigar') else ''
+    try:
+        return {'pedido': guion._pedido(elegido),
+                'completo': guion.armar(tema, numero, tio.EPISODIOS / f'ep{numero:02d}-', contexto, {**elegido, 'ajuste': str(d.get('ajuste') or '').strip()},
+                                        guion.personajes(), str(d.get('consideraciones') or '').strip(), receta)}
+    except (LookupError, StopIteration, AttributeError):
+        raise ValueError('Hay una opción que no existe. Recarga la página.')
 
 
 def _correr(args):
@@ -139,6 +157,13 @@ def voces_libres():
     return max(0, CUPO_DIARIO - sum(a.stat().st_mtime >= inicio for a in hechas))
 
 
+def _partes(tomas):
+    """Qué paso de la receta viral cumple cada escena; el programa ya exige este orden al escribir."""
+    guia = next((i for i, t in enumerate(tomas) if t.get('escena') == 'celular'), len(tomas))
+    return ['guia' if t.get('escena') == 'celular' else 'cierre' if t.get('escena') == 'cierre' else 'remate' if i > guia
+            else 'gancho' if i == 0 else 'giro' if i == guia - 1 else 'lio' if i == 1 else 'empeora' for i, t in enumerate(tomas)]
+
+
 def episodios():
     lista, fichas = [], guion.personajes()
     for carpeta in sorted(tio.EPISODIOS.glob('ep*'), reverse=True):
@@ -155,7 +180,7 @@ def episodios():
                 'modo': (ep.get('opciones') or {}).get('modo') or '', 'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
                 'faltan': 0 if errores else _faltan(ep, carpeta),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
-                'dialogo': [{'quien': fichas.get(t.get('voz'), {}).get('nombre', ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
+                'dialogo': [{'quien': fichas.get(t.get('voz'), {}).get('nombre', ''), 'texto': t.get('texto') or '', 'parte': guion.PASOS[p]['nombre']} for t, p in zip(tomas, _partes(tomas)) if t.get('texto')],
                 **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
@@ -171,7 +196,7 @@ def opciones():
     lista['reglas'], lista['reglas_ia'] = guion.REGLAS_PANEL, guion.REGLAS
     lista['consideraciones'] = guion.consideraciones()
     lista['pasos'] = [{'id': k, **guion.PASOS[k], 'original': guion.PASOS[k]['texto'], 'texto': x} for k, x in guion.pasos().items()]
-    lista['largo_paso'], lista['max_consideraciones'] = guion.LARGO_PASO, guion.MAX_CONSIDERACIONES
+    lista['largo_paso'], lista['max_consideraciones'], lista['max_ajuste'] = guion.LARGO_PASO, guion.MAX_CONSIDERACIONES, guion.MAX_AJUSTE
     lista['objetos'] = [{'id': k, 'detalle': v['es'], 'malogrado': bool(v.get('malogrado'))} for k, v in guion.CATALOGO['objetos'].items()]
     lista['temas_actuales'] = guion.CATALOGO['temas_actuales']
     lista['oficios_grupo'] = guion.CATALOGO['oficios_grupo']
@@ -255,6 +280,8 @@ class Pagina(BaseHTTPRequestHandler):
                     raise ValueError('Hay un trabajo en marcha.')
                 self.responder({'ok': True})
                 return threading.Thread(target=self.server.shutdown).start()
+            if self.path == '/prompt':
+                return self.responder(ver_prompt(datos))
             if self.path == '/personaje':
                 try:
                     with candado:

@@ -34,9 +34,13 @@ def abrir(carpeta):
     return guion.completar(ep)
 
 
-def nuevo(tema, contexto, investigar, opciones=None):
+def siguiente():
     numeros = [int(m[1]) for c in EPISODIOS.glob('ep*') if (m := re.match(r'ep(\d+)', c.name))]
-    numero = max(numeros + [2]) + 1  # los episodios 1 y 2 están en historico/
+    return max(numeros + [2]) + 1  # los episodios 1 y 2 están en historico/
+
+
+def nuevo(tema, contexto, investigar, opciones=None):
+    numero = siguiente()
     simple = unicodedata.normalize('NFKD', tema).encode('ascii', 'ignore').decode().lower()
     carpeta = EPISODIOS / f"ep{numero:02d}-{re.sub(r'[^a-z0-9]+', '-', simple).strip('-')[:40].strip('-') or 'tema'}"
     texto = Path(contexto).read_text(encoding='utf-8') if contexto else ''
@@ -153,6 +157,7 @@ def main():
         o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')
         o.add_argument('--modo', choices=['prueba', 'real', 'codex'], help='prueba: IA local gratis; real: solo Gemini; codex: tu cuenta de ChatGPT. Si falta: Gemini y, si falla, la local')
         o.add_argument('--prompt', help='tus indicaciones para la historia')
+        o.add_argument('--ajuste', help='reemplaza el texto que sale de lo elegido (lo escribe el panel)')
     for orden, ayuda in [('revisar', 'comprueba el guion'), ('voces', 'genera las voces'),
                          ('muestras', 'una imagen por toma'), ('video', 'graba el MP4'), ('producir', 'voces que falten y MP4, de corrido'),
                          ('otro', 'escribe otra historia con el mismo tema y opciones'), ('volver', 'recupera el guion anterior')]:
@@ -175,7 +180,7 @@ def main():
 
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
-                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt', 'modo')})
+                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt', 'ajuste', 'modo')})
     else:
         carpeta = buscar(a.episodio)
     if a.orden in ('otro', 'volver'):

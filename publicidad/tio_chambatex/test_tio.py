@@ -130,6 +130,31 @@ class Guion(unittest.TestCase):
                 guion.crear('x', 1, Path(d) / 'ep01-x')
             self.assertIn('Siempre Gamarra.', pedir.call_args[0][0])
 
+    def test_cada_escena_dice_su_parte_viral(self):
+        import panel
+        tomas = [{'escena': x} for x in ['taller'] * 5 + ['celular', 'celular', 'taller', 'cierre', 'cierre']]
+        self.assertEqual(panel._partes(tomas), ['gancho', 'lio', 'empeora', 'empeora', 'giro', 'guia', 'guia', 'remate', 'cierre', 'cierre'])
+
+    def test_prompt_que_se_ve_es_el_que_se_manda(self):
+        elegido = {'publico': 'clientes', 'lugares': ['gamarra', 'taller'], 'personajes': ['tio', 'rosa'], 'humor': 'renegon', 'estilo': 'lista', 'musica': 'Muraya', 'prompt': 'Rosa se ríe.'}
+        import panel
+        import tio
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(tio, 'EPISODIOS', Path(d)):
+            for ajuste in ('', '- HUMOR: seco y corto.\n- Que llueva.'):
+                visto = panel.ver_prompt({'tema': 'un tema', **elegido, 'ajuste': ajuste, 'pasos': guion.pasos(), 'consideraciones': guion.consideraciones()})
+                with mock.patch.object(guion, 'pedir_texto', side_effect=OSError) as pedir, self.assertRaises(OSError):
+                    guion.crear('un tema', 3, Path(d) / 'ep03-un-tema', '', {**elegido, 'ajuste': ajuste})
+                self.assertEqual(visto['completo'], pedir.call_args[0][0])
+                self.assertIn(ajuste or visto['pedido'], visto['completo'])
+            for dato in ('gamarra, taller', 'tio, rosa', 'Muraya', 'Rosa se ríe.', 'GUÍA EN EL CELULAR', 'HUMOR'):
+                self.assertIn(dato, visto['pedido'])
+            self.assertNotIn('Muraya» (', visto['completo'].split('PERSONAJES\n')[0])
+            self.assertIn('otra: x', guion._pedido({'publico': 'clientes', 'ajuste': ajuste, 'evita': ['otra: x']}))
+            with self.assertRaises(ValueError):
+                panel.ver_prompt({'tema': 'x', 'humor': 'no-existe'})
+        args = panel.orden({'accion': 'nuevo', 'modo': 'prueba', 'tema': 'un tema', 'ajuste': ajuste})
+        self.assertIn('--ajuste=' + ajuste, args)
+
     def test_todos_agarran_todo(self):
         """La mano cae justo en el punto de agarre: cada personaje × objeto × lado × altura."""
         from playwright.sync_api import sync_playwright

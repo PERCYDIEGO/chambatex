@@ -18,7 +18,7 @@ import montaje
 
 CARPETA = B / 'episodios' / 'ep99-prueba'
 BASE = {
-    'numero': 99, 'tema': 'x', 'titulo': 'Prueba', 'gancho': ['Hola'], 'musica': {'busca': 'El Guapo'}, 'pregunta_final': '¿Y tú?',
+    'numero': 99, 'tema': 'x', 'titulo': 'Prueba', 'gancho': ['Hola'], 'musica': {'busca': 'El Guapo'}, 'pregunta_final': '¿Y tú?', 'sin_guia': True,
     'tomas': [
         {'id': 'uno', 'escena': 'taller', 'voz': 'rosa', 'texto': '¡Cosió la manga con el cuello!',
          'rosa': {'pose': 'muestra', 'animo': 'renegon', 'objeto': 'polo_manga_cuello'}, 'tio': None},
@@ -65,6 +65,31 @@ class Guion(unittest.TestCase):
         for basura in (None, [], {}, {'tomas': [None, 3, {'id': [], 'escena': {}, 'tio': 5, 'mesa': []}]}, {'tomas': 'x', 'musica': []}):
             self.assertTrue(guion.validar(basura, CARPETA))
 
+    def test_la_guia_es_obligatoria_y_se_completa_sola(self):
+        ep = copy.deepcopy(BASE)
+        del ep['sin_guia']
+        self.assertIn('guía', ' '.join(guion.validar(ep, CARPETA)))
+        for publico in guion.GUIAS:
+            ep['tomas'][1] = {'id': 'guia', 'escena': 'celular', 'celular': {'guia': publico, 'datos': {'prenda': 'Buzos', 'mensaje': 'no'}}}
+            self.assertEqual(guion.validar(ep, CARPETA), [])
+            toma = guion.completar(ep)['tomas'][1]
+            self.assertIn('www.chambatex.pe', toma['texto'])
+            self.assertEqual(toma['celular']['pasos'][-1]['pantalla'], 'chat')
+            self.assertNotIn('{', toma['celular']['datos']['mensaje'])
+            self.assertNotEqual(toma['celular']['datos']['mensaje'], 'no')
+        self.assertNotIn('texto', ep['tomas'][1])  # el guion guardado queda corto
+        ep['tomas'][1]['celular'] = {'guia': 'nadie'}
+        self.assertTrue(guion.validar(ep, CARPETA))
+
+    def test_lugares_y_personajes(self):
+        dos = {'voz': 'cliente', 'lugar': 'cliente', 'cliente': {'pose': 'cadera', 'objeto': 'polo_manga_cuello'}}
+        self.assertEqual(con(**dos), [])
+        self.assertTrue(con(**dos, tio={'pose': 'libre'}))  # con Rosa ya son tres
+        self.assertTrue(con(lugar='gamarra', maquina='recta'))
+        self.assertTrue(con(lugar='luna'))
+        elegido = {'lugares': ['gamarra'], 'personajes': ['rosa']}
+        self.assertEqual(len(guion._cumple(BASE, elegido)), 1)
+
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')
         self.assertEqual(guion.elegir_musica(['nada']), 'Sonido Amazonico')
@@ -91,6 +116,16 @@ class Montaje(unittest.TestCase):
                 self.assertAlmostEqual(w.getnframes() / 48000, datos['fin'], places=3)
             texto = (carpeta / 'salida' / 'tiempos.js').read_text(encoding='utf-8')
             self.assertEqual(json.loads(texto.removeprefix('const MONTAJE = ').strip().rstrip(';'))['fin'], datos['fin'])
+
+    def test_ensayo_de_la_guia_sin_gastar_voces(self):
+        ep = copy.deepcopy(BASE)
+        ep['tomas'][1] = {'id': 'guia', 'escena': 'celular', 'celular': {'guia': 'clientes'}}
+        with tempfile.TemporaryDirectory() as temporal, mock.patch('voces.GUIAS_VOZ', Path(temporal) / 'guias'):
+            guia = montaje.preparar(guion.completar(ep), Path(temporal), ensayo=True)['tomas'][1]
+        inicios = [p['inicio'] for p in guia['pasos']]
+        self.assertEqual(inicios, sorted(inicios))
+        self.assertGreaterEqual(inicios[0], guia['inicio'])
+        self.assertGreaterEqual(guia['fin'] - inicios[-1], 4)
 
 
 if __name__ == '__main__':

@@ -29,10 +29,10 @@ def abrir(carpeta):
     errores = guion.validar(ep, carpeta)
     if errores:
         raise SystemExit('El guion todavía no se puede producir:\n- ' + '\n- '.join(errores))
-    return ep
+    return guion.completar(ep)
 
 
-def nuevo(tema, contexto, investigar):
+def nuevo(tema, contexto, investigar, opciones=None):
     numeros = [int(m[1]) for c in EPISODIOS.glob('ep*') if (m := re.match(r'ep(\d+)', c.name))]
     numero = max(numeros + [2]) + 1  # los episodios 1 y 2 están en historico/
     simple = unicodedata.normalize('NFKD', tema).encode('ascii', 'ignore').decode().lower()
@@ -40,7 +40,11 @@ def nuevo(tema, contexto, investigar):
     texto = Path(contexto).read_text(encoding='utf-8') if contexto else ''
     if investigar:
         texto = f'{texto}\n{guion.investigar(tema)}'.strip()
-    ep, errores = guion.crear(tema, numero, carpeta, texto)
+    try:
+        ep, errores = guion.crear(tema, numero, carpeta, texto, opciones)
+    except (OSError, KeyError, IndexError) as error:
+        motivo = {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
+        raise SystemExit(f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos; no se guardó nada.')
     carpeta.mkdir(parents=True)
     (carpeta / 'episodio.json').write_text(json.dumps(ep, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'Guion: {carpeta / "episodio.json"}')
@@ -49,7 +53,19 @@ def nuevo(tema, contexto, investigar):
     return carpeta
 
 
+def _varios(opciones):
+    def leer(texto):
+        valores = [x.strip() for x in texto.split(',') if x.strip()]
+        malos = [x for x in valores if x not in opciones]
+        if malos:
+            raise argparse.ArgumentTypeError(f'no existe {", ".join(malos)}; hay: {", ".join(opciones)}')
+        return valores
+    return leer
+
+
 def main():
+    for salida in (sys.stdout, sys.stderr):
+        salida.reconfigure(encoding='utf-8')
     p = argparse.ArgumentParser(description=__doc__)
     ordenes = p.add_subparsers(dest='orden', required=True)
     for orden, ayuda in [('nuevo', 'escribe el guion desde un tema'), ('todo', 'guion, voces y muestras')]:
@@ -57,6 +73,12 @@ def main():
         o.add_argument('tema')
         o.add_argument('--contexto', help='archivo de texto con datos del tema')
         o.add_argument('--sin-investigar', action='store_true')
+        o.add_argument('--publico', choices=list(guion.GUIAS), default='clientes', help='a quién se guía en el celular')
+        o.add_argument('--lugares', type=_varios(guion.CATALOGO['lugares']), help='separados por coma')
+        o.add_argument('--personajes', type=_varios(guion.QUIENES), help='separados por coma')
+        o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
+        o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
+        o.add_argument('--prompt', help='tus indicaciones para la historia')
     for orden, ayuda in [('revisar', 'comprueba el guion'), ('voces', 'genera las voces'),
                          ('muestras', 'una imagen por toma'), ('video', 'graba el MP4')]:
         o = ordenes.add_parser(orden, help=ayuda)
@@ -66,10 +88,15 @@ def main():
         if orden == 'video':
             o.add_argument('--reemplazar', action='store_true')
             o.add_argument('--procesos', type=int, default=2, choices=range(1, 5))
+    ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
     a = p.parse_args()
+    if a.orden == 'panel':
+        import panel
+        return panel.abrir()
 
     if a.orden in ('nuevo', 'todo'):
-        carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar)
+        carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
+                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'prompt')})
     else:
         carpeta = buscar(a.episodio)
     ep = abrir(carpeta)
@@ -82,7 +109,7 @@ def main():
         import montaje
         import video
         try:
-            datos = montaje.preparar(ep, carpeta)
+            datos = montaje.preparar(ep, carpeta, ensayo=a.orden == 'muestras')
         except FileNotFoundError as error:
             raise SystemExit(f'Falta un archivo: {error}. Si es una voz, corre primero: python tio.py voces {ep["numero"]}')
         if a.orden == 'video':

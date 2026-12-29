@@ -104,7 +104,7 @@ function cierre(i,t){const u=t-T[i].inicio;$('pregunta').textContent=EP.pregunta
  [['marca-final',.1],['eslogan',.3],['web',.75],['pregunta',1.2]].forEach(([id,a])=>{const e=cl((u-a)/.35);$(id).style.cssText=`opacity:${ez(e*2)};transform:scale(${.7+.3*back(e)})`})}
 
 // ===== Guía: cada paso abre su pantalla, baja hasta el botón, lo acerca y lo toca.
-const TEL={ancho:0},HOJAS=[...document.querySelectorAll('.guia-hoja')].map(h=>({h,w:h.firstElementChild}));
+const HOJAS=[...document.querySelectorAll('.guia-hoja')].map(h=>({h,w:h.firstElementChild}));
 const suma=(n,hasta)=>{let x=0,y=0,q=n;while(q&&q!==hasta){x+=q.offsetLeft;y+=q.offsetTop;q=q.offsetParent}return{x:x+n.offsetWidth/2,y:y+n.offsetHeight/2}};
 function hoja(n,x,k,u,dura){
  const{h,w}=HOJAS[n],p=x.pasos[k],d=x.datos,vista=h.parentElement,e=vista.clientWidth/320,alto=vista.clientHeight/e,chat=p.pantalla==='chat';
@@ -115,7 +115,7 @@ function hoja(n,x,k,u,dura){
  const o=w.querySelector(`[data-toca="${chat?'mandar':p.toca}"]`),lienzo=w.querySelector('.w-lienzo'),cont=w.querySelector('.w-contenido');
  let c=o?suma(o,w):{x:160,y:alto/2};
  if(cont&&o&&cont.contains(o)){const baja=Math.max(0,Math.min(cont.scrollHeight-lienzo.clientHeight,c.y-lienzo.offsetTop-lienzo.clientHeight*.55))*pr(u,.3,.3+Math.min(.7,dura*.3));cont.style.transform=`translateY(${-baja}px)`;c={x:c.x,y:c.y-baja}}
- const z=chat?1:1+.22*pr(u,dura*.4,dura*.4+.4);
+ const z=chat?1:1+.1*pr(u,dura*.4,dura*.4+.4);
  w.style.transform=`scale(${e*z})`;w.style.left=(c.x*e*(1-z))+'px';w.style.top=(c.y*e*(1-z))+'px';
  const aprieta=pr(u,toque-.12,toque)*(1-pr(u,toque+.08,toque+.2));
  if(o){o.classList.toggle('toca-ya',!chat&&u>toque-.45);o.style.transform=`scale(${1-.06*aprieta})`}
@@ -125,9 +125,9 @@ function guia(i,t){
  const x=T[i],estilo=x.celular.estilo||'tio',s=$('guia');s.className=`escena escena-guia guia-${{tio:'tio',grande:'grande',lista:'lista-pasos'}[estilo]}`;
  let k=x.pasos.findIndex((p,j)=>!x.pasos[j+1]||t<x.pasos[j+1].inicio);
  const p=x.pasos[k],ini=k?p.inicio:x.inicio,fin=x.pasos[k+1]?x.pasos[k+1].inicio:x.fin,u=t-ini,entra=k?pr(u,0,.26):1;
+ HOJAS[k%2].h.hidden=false; // oculta mide cero
  const dedo=hoja(k%2,x,k,u,fin-ini);HOJAS[k%2].h.style.cssText=`z-index:2;transform:translateX(${(1-entra)*100}%)`;
  const otra=HOJAS[1-k%2].h;otra.hidden=entra>=1;if(entra<1){otra.style.cssText=`z-index:1;transform:translateX(${-entra*30}%)`}
- HOJAS[k%2].h.hidden=false;
  document.querySelector('.guia-dedo').style.cssText=`z-index:3;opacity:${dedo.ver*entra};left:${dedo.x}px;top:${dedo.y+(1-dedo.ver)*60}px;transform:scale(${1.15-.35*dedo.aprieta})`;
  $('guia-numero').textContent=k+1;$('guia-titulo').innerHTML=`<small>Paso ${k+1} de ${x.pasos.length}</small>${esc(p.titulo)}`;
  $('guia-numero').style.transform=`scale(${.6+.4*back(cl(u/.3))})`;

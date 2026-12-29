@@ -9,8 +9,8 @@ import wave
 import numpy as np
 from scipy.signal import resample_poly
 
-from guion import MUSICA, partir_subtitulos
-from voces import ruta_voz
+from guion import MUSICA, QUIENES, partir_subtitulos
+from voces import falta, pronunciar, ruta_voz
 
 FRECUENCIA = 48000
 FPS = 30
@@ -51,8 +51,15 @@ def organizar(tomas, voces):
             marcas = np.cumsum([0] + [len(x) for x in textos]) / sum(map(len, textos)) * (calla - habla) + habla
             info['subtitulos'] = [{'texto': x, 'inicio': round(float(a), 3), 'fin': round(float(b), 3)}
                                   for x, a, b in zip(textos, marcas, marcas[1:])]
+            pasos = (toma.get('celular') or {}).get('pasos')
+            if pasos:  # cada pantalla cambia cuando la voz pasa al siguiente paso
+                largos = [len(pronunciar(p['dice'])) for p in pasos]
+                saltos = np.cumsum([0] + largos[:-1]) / sum(largos) * (calla - habla) + habla
+                info['pasos'] = [{**p, 'inicio': round(float(s), 3)} for p, s in zip(pasos, saltos)]
+                info['datos'] = toma['celular']['datos']
+                fin = max(fin, saltos[-1] + 4.2)  # el mensaje se envía, llega la respuesta y se alcanza a leer
             fin = max(fin, calla + (2.2 if toma['escena'] == 'cierre' else toma.get('pausa', .25)))
-        if toma['escena'] == 'celular':
+        if toma['escena'] == 'celular' and 'pasos' not in info:
             fin = max(fin, inicio + (6.5 if toma['celular'].get('chat') else 3.0))
         info['fin'] = reloj = math.ceil(fin * FPS - 1e-6) / FPS
         salida.append(info)
@@ -119,7 +126,7 @@ def mezclar(tomas, tiempos, voces, fin, musica):
             gana = np.minimum(gana, .73 - .45 * np.minimum(baja, sube))
         if toma.get('efecto'):
             efecto(toma['efecto'], info['inicio'] + .1)
-        if toma['escena'] == 'taller' and any((toma.get(q) or {}).get('accion') in ('salta', 'cae') for q in ('tio', 'rosa')):
+        if toma['escena'] == 'taller' and any((toma.get(q) or {}).get('accion') in ('salta', 'cae') for q in QUIENES):
             efecto('golpe', info['inicio'] + .55)
 
     pista = leer_musica(musica, fin)[:n]
@@ -129,16 +136,26 @@ def mezclar(tomas, tiempos, voces, fin, musica):
     return np.round(mezcla / max(np.abs(mezcla).max() / .89, 1) * 32767).astype('<i2')
 
 
-def preparar(ep, carpeta):
+def _voz_de_ensayo(toma):
+    n = round(max(.8, len(pronunciar(toma['texto'])) / 15) * FRECUENCIA)
+    return (.1 * np.abs(np.sin(np.arange(n) / FRECUENCIA * 14))).astype(np.float32)
+
+
+def preparar(ep, carpeta, ensayo=False):
+    """Con ensayo=True las voces que faltan se imitan en silencio: sirve para ver las muestras sin gastar cupo."""
     tomas = ep['tomas']
-    voces = {t['id']: leer_voz(ruta_voz(t, carpeta)) for t in tomas if t.get('voz')}
+    sin_voz = [t['id'] for t in tomas if ensayo and falta(t, carpeta)]
+    voces = {t['id']: _voz_de_ensayo(t) if t['id'] in sin_voz else leer_voz(ruta_voz(t, carpeta)) for t in tomas if t.get('voz')}
     tiempos, fin = organizar(tomas, voces)
-    pcm = mezclar(tomas, tiempos, voces, fin, ep['musica'])
     salida = carpeta / 'salida'
-    salida.mkdir(exist_ok=True)
-    with wave.open(str(salida / 'mezcla.wav'), 'wb') as wav:
-        wav.setparams((2, 2, FRECUENCIA, 0, 'NONE', ''))
-        wav.writeframes(pcm.tobytes())
+    salida.mkdir(parents=True, exist_ok=True)
+    if sin_voz:
+        print(f'Ensayo: faltan {len(sin_voz)} voces ({", ".join(sin_voz)}); los tiempos son aproximados.')
+    else:
+        pcm = mezclar(tomas, tiempos, voces, fin, ep['musica'])
+        with wave.open(str(salida / 'mezcla.wav'), 'wb') as wav:
+            wav.setparams((2, 2, FRECUENCIA, 0, 'NONE', ''))
+            wav.writeframes(pcm.tobytes())
     datos = {'fps': FPS, 'fin': fin, 'episodio': ep, 'tomas': tiempos}
     (salida / 'tiempos.js').write_text('const MONTAJE = ' + json.dumps(datos, ensure_ascii=False) + ';\n', encoding='utf-8')
     print(f'Montaje: {fin:.1f} segundos, {len(tomas)} tomas, música «{ep["musica"]["busca"]}».')

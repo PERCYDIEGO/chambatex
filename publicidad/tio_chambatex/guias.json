@@ -1,39 +1,164 @@
 {
- "_nota": "Guía en el celular por público. Copia los recorridos reales de www.chambatex.pe (vistos el 28-12-2026). Si la web cambia, se corrige aquí y en motor/pantallas.js. La voz de cada guía se graba una sola vez y sirve para todos los episodios.",
+ "_nota": "Guía en el celular por público. Copia los recorridos reales de www.chambatex.pe (vistos el 28-12-2026). Si la web cambia, se corrige aquí y en motor/pantallas.js. La voz de cada guía se graba una sola vez y sirve para todos los episodios. En «datos», {prenda}, {zona}, {cantidad} y {oficio} se reemplazan; un episodio puede cambiar esos cuatro.",
  "clientes": {
-  "nombre": "Taller busca clientes", "protagonista": "Un taller que se quedó sin pedidos", "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
+  "nombre": "Taller busca clientes",
+  "protagonista": "Un taller que se quedó sin pedidos",
+  "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
-   {"pantalla": "inicio", "toca": "clientes", "titulo": "Toca «Busco clientes»", "dice": "Entra a www.chambatex.pe y toca Busco clientes."},
-   {"pantalla": "pedidos", "toca": "pedido", "titulo": "Elige un pedido", "dice": "Elige el pedido que te conviene."},
-   {"pantalla": "pedido", "toca": "whatsapp", "titulo": "Toca WhatsApp", "dice": "Entra gratis con tu celular y toca WhatsApp."},
-   {"pantalla": "chat", "titulo": "Envía el mensaje", "dice": "El mensaje ya sale escrito. ¡Envíalo, sobri!"}
-  ]
+   {
+    "pantalla": "inicio",
+    "toca": "clientes",
+    "titulo": "Toca «Busco clientes»",
+    "dice": "Entra a www.chambatex.pe y toca Busco clientes."
+   },
+   {
+    "pantalla": "pedidos",
+    "toca": "pedido",
+    "titulo": "Elige un pedido",
+    "dice": "Elige el pedido que te conviene."
+   },
+   {
+    "pantalla": "pedido",
+    "toca": "whatsapp",
+    "titulo": "Toca WhatsApp",
+    "dice": "Entra gratis con tu celular y toca WhatsApp."
+   },
+   {
+    "pantalla": "chat",
+    "titulo": "Envía el mensaje",
+    "dice": "El mensaje ya sale escrito. ¡Envíalo, sobri!"
+   }
+  ],
+  "datos": {
+   "prenda": "Polos",
+   "zona": "Gamarra",
+   "cantidad": "800 prendas",
+   "oficio": "Remalladora",
+   "taller": "Taller Rosa",
+   "contacto": "Valeria",
+   "mensaje": "Hola, vi tu publicación buscando taller para {prenda}. Tenemos taller y podemos ayudarte. ¿Sigue disponible el pedido?",
+   "respuesta": "¡Hola! Sí, sigue disponible. ¿Me cotizas?"
+  }
  },
  "chamba": {
-  "nombre": "Maquinista busca chamba", "protagonista": "Un maquinista u operario que busca trabajo", "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
+  "nombre": "Maquinista busca chamba",
+  "protagonista": "Un maquinista u operario que busca trabajo",
+  "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
-   {"pantalla": "inicio", "toca": "chamba", "titulo": "Toca «Busco chamba»", "dice": "Entra a www.chambatex.pe y toca Busco chamba."},
-   {"pantalla": "avisos", "toca": "filtro", "titulo": "Filtra por tu máquina", "dice": "Filtra por la máquina que sabes manejar."},
-   {"pantalla": "aviso", "toca": "whatsapp", "titulo": "Postula gratis", "dice": "Entra con tu celular y postula gratis."},
-   {"pantalla": "chat", "titulo": "Escríbele al taller", "dice": "Y le escribes al taller por WhatsApp, sobri."}
-  ]
+   {
+    "pantalla": "inicio",
+    "toca": "chamba",
+    "titulo": "Toca «Busco chamba»",
+    "dice": "Entra a www.chambatex.pe y toca Busco chamba."
+   },
+   {
+    "pantalla": "avisos",
+    "toca": "filtro",
+    "titulo": "Filtra por tu máquina",
+    "dice": "Filtra por la máquina que sabes manejar."
+   },
+   {
+    "pantalla": "aviso",
+    "toca": "whatsapp",
+    "titulo": "Postula gratis",
+    "dice": "Entra con tu celular y postula gratis."
+   },
+   {
+    "pantalla": "chat",
+    "titulo": "Escríbele al taller",
+    "dice": "Y le escribes al taller por WhatsApp, sobri."
+   }
+  ],
+  "datos": {
+   "prenda": "Polos",
+   "zona": "Gamarra",
+   "cantidad": "800 prendas",
+   "oficio": "Remalladora",
+   "taller": "Taller Rosa",
+   "contacto": "Taller Rosa",
+   "mensaje": "Hola, vi tu aviso: {oficio}. Tengo experiencia. ¿Sigue disponible la chamba?",
+   "respuesta": "¡Hola! Sí. ¿Puedes venir a una prueba?"
+  }
  },
  "taller": {
-  "nombre": "Marca busca taller", "protagonista": "Una marca o emprendedora que necesita quién le confeccione", "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
+  "nombre": "Marca busca taller",
+  "protagonista": "Una marca o emprendedora que necesita quién le confeccione",
+  "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
-   {"pantalla": "inicio", "toca": "taller", "titulo": "Toca «Busco taller»", "dice": "Entra a www.chambatex.pe y toca Busco taller."},
-   {"pantalla": "talleres", "toca": "ficha", "titulo": "Busca por prenda o zona", "dice": "Busca por prenda o por zona."},
-   {"pantalla": "ficha", "toca": "whatsapp", "titulo": "Mira la ficha y toca WhatsApp", "dice": "Mira su ficha y toca WhatsApp."},
-   {"pantalla": "chat", "titulo": "Pide tu cotización", "dice": "Y le pides tu cotización de frente, sobri."}
-  ]
+   {
+    "pantalla": "inicio",
+    "toca": "taller",
+    "titulo": "Toca «Busco taller»",
+    "dice": "Entra a www.chambatex.pe y toca Busco taller."
+   },
+   {
+    "pantalla": "talleres",
+    "toca": "ficha",
+    "titulo": "Busca por prenda o zona",
+    "dice": "Busca por prenda o por zona."
+   },
+   {
+    "pantalla": "ficha",
+    "toca": "whatsapp",
+    "titulo": "Mira la ficha y toca WhatsApp",
+    "dice": "Mira su ficha y toca WhatsApp."
+   },
+   {
+    "pantalla": "chat",
+    "titulo": "Pide tu cotización",
+    "dice": "Y le pides tu cotización de frente, sobri."
+   }
+  ],
+  "datos": {
+   "prenda": "Polos",
+   "zona": "Gamarra",
+   "cantidad": "800 prendas",
+   "oficio": "Remalladora",
+   "taller": "Taller Rosa",
+   "contacto": "Taller Rosa",
+   "mensaje": "Hola, vi su ficha. Busco taller para {prenda}. ¿Me pueden cotizar {cantidad}?",
+   "respuesta": "¡Hola! Claro. ¿Me mandas tu modelo?"
+  }
  },
  "personal": {
-  "nombre": "Taller busca personal", "protagonista": "Un taller al que le falta un maquinista", "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
+  "nombre": "Taller busca personal",
+  "protagonista": "Un taller al que le falta un maquinista",
+  "estilo": "Animado y claro, como explicándole a un sobrino, a buen ritmo.",
   "pasos": [
-   {"pantalla": "inicio", "toca": "publicar", "titulo": "Toca «Publicar»", "dice": "Entra a www.chambatex.pe y toca Publicar."},
-   {"pantalla": "cuenta", "toca": "crear", "titulo": "Crea tu cuenta gratis", "dice": "Crea tu cuenta gratis con tu celular."},
-   {"pantalla": "publicar", "toca": "enviar", "titulo": "Publica tu aviso", "dice": "Escribe a quién necesitas y publica tu aviso."},
-   {"pantalla": "chat", "titulo": "Conversa por WhatsApp", "dice": "Los interesados te escriben por WhatsApp, sobri."}
-  ]
+   {
+    "pantalla": "inicio",
+    "toca": "publicar",
+    "titulo": "Toca «Publicar»",
+    "dice": "Entra a www.chambatex.pe y toca Publicar."
+   },
+   {
+    "pantalla": "cuenta",
+    "toca": "crear",
+    "titulo": "Crea tu cuenta gratis",
+    "dice": "Crea tu cuenta gratis con tu celular."
+   },
+   {
+    "pantalla": "publicar",
+    "toca": "enviar",
+    "titulo": "Publica tu aviso",
+    "dice": "Escribe a quién necesitas y publica tu aviso."
+   },
+   {
+    "pantalla": "chat",
+    "titulo": "Conversa por WhatsApp",
+    "dice": "Los interesados te escriben por WhatsApp, sobri."
+   }
+  ],
+  "datos": {
+   "prenda": "Polos",
+   "zona": "Gamarra",
+   "cantidad": "800 prendas",
+   "oficio": "Remalladora",
+   "taller": "Taller Rosa",
+   "contacto": "Beto",
+   "entra": "Hola, vi tu aviso: {oficio}. ¿Sigue disponible la chamba?",
+   "mensaje": "¡Hola, Beto! Sí. ¿Puedes venir a una prueba?",
+   "respuesta": "¡Claro! ¿A qué hora?"
+  }
  }
 }

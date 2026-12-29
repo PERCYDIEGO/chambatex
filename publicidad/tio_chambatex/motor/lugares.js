@@ -6,9 +6,9 @@ const gente=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity=
 const percha=(x,y,c)=>`<path d="M${x} ${y}V${y+20}L${x-46} ${y+46}M${x} ${y+20}L${x+46} ${y+46}" fill="none" ${st(6)}/><path d="M${x-40} ${y+40}L${x-76} ${y+82}L${x-52} ${y+104}L${x-42} ${y+94}V${y+186}H${x+42}V${y+94}L${x+52} ${y+104}L${x+76} ${y+82}L${x+40} ${y+40}Q${x} ${y+64} ${x-40} ${y+40}Z" fill="${c}" ${st(7)}/>`;
 
 function gamarra(t){
- let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#BFE4F2"/><circle cx="930" cy="190" r="74" fill="#FFE08A"/>`;
+ let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#BFE4F2"/><circle cx="985" cy="105" r="62" fill="#FFE08A"/>`;
  // Tres galerías seguidas, con sus ventanas y carteles inventados.
- [[-80,520,420,'#F2B78C','GALERÍA EL HILO','#9D2529'],[340,470,400,'#F7DDAA','TELAS Y MÁS',B],[740,540,440,'#E99A86','BOTONES',  '#237A64']].forEach(([x,y,w,c,s,f])=>{
+ [[-10,590,356,'#F2B78C','GALERÍA EL HILO','#9D2529'],[346,560,388,'#F7DDAA','TELAS Y MÁS',B],[734,605,356,'#E99A86','BOTONES','#237A64']].forEach(([x,y,w,c,s,f])=>{
   g+=`<rect x="${x}" y="${y}" width="${w}" height="${1340-y}" fill="${c}" ${st(9)}/>`;
   for(let i=0;i<4;i++)g+=`<rect x="${x+28+i*(w-40)/4}" y="${y+130}" width="${(w-40)/4-18}" height="96" fill="#8CC4DB" ${st(6)}/>`;
   g+=letrero(x+24,y+24,w-48,82,f,s,44)});
@@ -20,7 +20,7 @@ function gamarra(t){
  const v=(t*42)%1500;g+=gente(1240-v,1345,.8,'#6E7391')+gente(v-160,1350,.88,'#8A6A5C');
  ['#E5484D','#F0B24A','#2E9E83','#7B61C9','#F3EDE0'].forEach((c,i)=>g+=rollo(405+i*58,1345,250-i%2*36,c));
  // Banderines entre galerías
- g+=`<path d="M-20 470Q540 610 1100 470" fill="none" ${st(4)}/>`;for(let i=1;i<14;i++){const k=i/14,x=-20+1120*k,y=470+280*k*(1-k);g+=`<path d="M${x-22} ${y}H${x+22}L${x} ${y+42+Math.sin(t*4+i)*4}Z" fill="${['#E5484D','#fff'][i%2]}" ${st(4)}/>`}
+ g+=`<path d="M-20 462Q540 590 1100 462" fill="none" ${st(4)}/>`;for(let i=1;i<14;i++){const k=i/14,x=-20+1120*k,y=462+256*k*(1-k);g+=`<path d="M${x-22} ${y}H${x+22}L${x} ${y+42+Math.sin(t*4+i)*4}Z" fill="${['#E5484D','#fff'][i%2]}" ${st(4)}/>`}
  return g}
 
 function galeria(t){
@@ -40,7 +40,7 @@ function galeria(t){
 
 function cliente(){
  let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#F6D9D0"/><rect x="-600" y="1040" width="2400" height="300" fill="#EBC3B8"/><path d="M-600 1040H1800" ${st(6)}/>`;
- g+=letrero(280,470,520,112,'#fff','VALERIA MODA',62,K);
+ g+=letrero(280,470,520,112,'#fff','VALERIA MODA',52,K);
  // Perchero a la izquierda y cuaderno de ideas a la derecha
  g+=`<path d="M40 690H400M58 690V1330M382 690V1330M20 1330H96M344 1330H420" fill="none" ${st(13)}/>`;
  ['#2E9E83','#F0B24A','#fff'].forEach((c,i)=>g+=percha(112+i*108,692,c));

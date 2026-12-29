@@ -227,5 +227,10 @@
   "picaro": "viveza de barrio y doble sentido inocente, apto para toda la familia",
   "tierno": "risa con corazón: alguien la pasa mal y lo levantan",
   "exagerado": "el Tío trata un problema chico como si fuera una película de acción"
+ },
+ "guias_estilo": {
+  "tio": "el Tío al lado, señalando el botón",
+  "grande": "celular grande al centro",
+  "lista": "celular con la lista de pasos al costado"
  }
 }

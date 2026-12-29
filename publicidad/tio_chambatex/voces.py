@@ -1,4 +1,4 @@
-"""Voces del Tío y de Rosa con Gemini. Las que ya existen y no cambiaron no se vuelven a pedir."""
+"""Voces de los personajes con Gemini. Las que ya existen y no cambiaron no se vuelven a pedir."""
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +9,7 @@ import time
 import urllib.error
 import wave
 
-from guion import gemini
+from guion import B, gemini
 
 MODELO = 'gemini-3.8-flash-tts'
 # Voces y descripciones aprobadas por Percy en historico/voz_real: no cambiarlas.
@@ -18,6 +18,11 @@ VOCES = {
             'Acento peruano de Lima, marcado y natural, hablando en la vida real, no locutor. '),
     'rosa': ('es-419-assistant-13', 'Mujer limeña de 35 años, dueña de un taller de costura en Gamarra. '
              'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    # Falta que Percy las escuche y las apruebe.
+    'cliente': ('Leda', 'Mujer limeña de 28 años, emprendedora con su marca de ropa, ágil y simpática. '
+                'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'maquinista': ('Puck', 'Hombre limeño de 30 años, maquinista de Gamarra, pícaro y chambero. '
+                   'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
 }
 
 
@@ -25,7 +30,16 @@ def pronunciar(texto):
     return texto.replace('www.chambatex.pe', 'chamba tex punto pe').replace('ChambaTex', 'Chamba, Tex')
 
 
+GUIAS_VOZ = B / 'voces_guias'
+
+
+def _publico(toma):
+    return (toma.get('celular') or {}).get('guia')
+
+
 def ruta_voz(toma, carpeta):
+    if _publico(toma):  # una sola grabación por público, para todos los episodios
+        return GUIAS_VOZ / f'{_publico(toma)}.wav'
     return (carpeta / toma['archivo']).resolve() if toma.get('archivo') else carpeta / 'voces' / f"{toma['id']}.wav"
 
 
@@ -69,27 +83,40 @@ def _pedir(toma):
     return None, fallo
 
 
+def _registro(toma, carpeta):
+    """Archivo de huellas y clave de la toma: el de las guías es común a todos los episodios."""
+    return ruta_voz(toma, carpeta).parent / 'huellas.json', _publico(toma) or toma['id']
+
+
+def _anotadas(registro):
+    return json.loads(registro.read_text(encoding='utf-8')) if registro.exists() else {}
+
+
+def falta(toma, carpeta):
+    if not toma.get('voz') or toma.get('archivo'):
+        return False
+    registro, clave = _registro(toma, carpeta)
+    return not ruta_voz(toma, carpeta).exists() or _anotadas(registro).get(clave) != _huella(toma)
+
+
 def generar(ep, carpeta, rehacer=()):
-    destino = carpeta / 'voces'
-    destino.mkdir(parents=True, exist_ok=True)
-    registro = destino / 'huellas.json'
-    huellas = json.loads(registro.read_text(encoding='utf-8')) if registro.exists() else {}
     con_voz = [t for t in ep['tomas'] if t.get('voz') and not t.get('archivo')]
     desconocidas = set(rehacer) - {t['id'] for t in con_voz}
     if desconocidas:
         raise SystemExit(f'No hay voz que rehacer en: {", ".join(sorted(desconocidas))}.')
-    faltan = [t for t in con_voz if t['id'] in rehacer or not ruta_voz(t, carpeta).exists() or huellas.get(t['id']) != _huella(t)]
+    faltan = [t for t in con_voz if t['id'] in rehacer or falta(t, carpeta)]
     fallos = []
     with ThreadPoolExecutor(2) as hilos:
         for toma, (audio, fallo) in zip(faltan, hilos.map(_pedir, faltan)):
             if fallo:
                 fallos.append(f"{toma['id']}: {fallo}")
                 continue
-            temporal = destino / f"{toma['id']}.tmp"
+            ruta, (registro, clave) = ruta_voz(toma, carpeta), _registro(toma, carpeta)
+            ruta.parent.mkdir(parents=True, exist_ok=True)
+            temporal = ruta.with_suffix('.tmp')
             temporal.write_bytes(audio)
-            temporal.replace(ruta_voz(toma, carpeta))
-            huellas[toma['id']] = _huella(toma)
-            registro.write_text(json.dumps(huellas, indent=1), encoding='utf-8')
+            temporal.replace(ruta)
+            registro.write_text(json.dumps({**_anotadas(registro), clave: _huella(toma)}, indent=1), encoding='utf-8')
     print(f'Voces: {len(faltan) - len(fallos)} nuevas, {len(con_voz) - len(faltan)} ya estaban.')
     if fallos:
         raise SystemExit('No salieron estas voces: ' + '; '.join(fallos))

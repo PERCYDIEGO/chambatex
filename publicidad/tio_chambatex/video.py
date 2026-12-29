@@ -47,12 +47,16 @@ def muestras(datos, carpeta):
             raise RuntimeError(f'El lienzo mide {medida} y debe medir 1080×1920.')
         for i, toma in enumerate(datos['tomas'], 1):
             habla = toma['voz_fin'] > toma['voz_inicio']
-            dibujar((toma['voz_inicio'] + toma['voz_fin']) / 2 if habla else (toma['inicio'] + toma['fin']) / 2)
-            pagina.screenshot(path=str(destino / f"{i:02d}-{toma['id']}.png"), timeout=60000)
+            momentos = [(toma['voz_inicio'] + toma['voz_fin']) / 2 if habla else (toma['inicio'] + toma['fin']) / 2]
+            if toma.get('pasos'):  # cada paso justo cuando el dedo toca; el chat, ya respondido
+                momentos = [p['inicio'] - .42 for p in toma['pasos'][1:]] + [toma['fin'] - .3]
+            for j, momento in enumerate(momentos, 1):
+                dibujar(momento)
+                pagina.screenshot(path=str(destino / f"{i:02d}-{toma['id']}{j if len(momentos) > 1 else ''}.png"), timeout=60000)
     # Entrada con concat para no depender de comodines, que FFmpeg no trae en Windows.
     lista = destino / 'lista.txt'
     lista.write_text(''.join(f"file '{p.name}'\n" for p in sorted(destino.glob('*.png'))), encoding='utf-8')
-    filas = -(-len(datos['tomas']) // 4)
+    filas = -(-len(list(destino.glob('*.png'))) // 4)
     subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-i', str(lista), '-vf',
                     f'scale=360:-2,tile=4x{filas}:padding=8', '-frames:v', '1', '-q:v', '3', str(destino / 'hoja.jpg')], check=True)
     lista.unlink()

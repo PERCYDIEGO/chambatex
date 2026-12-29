@@ -12,6 +12,7 @@
   "desde": 0
  },
  "pregunta_final": "¿Quién en tu taller es así?",
+ "sin_guia": true,
  "tomas": [
   {
    "id": "presume",

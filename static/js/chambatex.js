@@ -4,6 +4,21 @@
   var raiz = document.documentElement;
   var guardar = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
+  /* 28-12-2026: foto que no carga (Supabase sin cupo, borrada) → dibujo neutro en vez del ícono roto del navegador */
+  var SIN_FOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" fill="none" stroke="#8A8F98" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="115" y="80" width="90" height="80" rx="10"/><circle cx="142" cy="106" r="8"/><path d="M118 148l28-24 18 15 16-13 22 20"/></svg>');
+  function fotoCaida(img) {
+    if (img.tagName !== "IMG" || img.src === SIN_FOTO) return;
+    var a = img.closest("a");
+    if (a && a.href === img.src) a.removeAttribute("href");  /* abriría el mensaje de error de Supabase */
+    if (img.alt) img.alt = "Foto no disponible por ahora";
+    img.removeAttribute("srcset");
+    img.src = SIN_FOTO;
+  }
+  document.addEventListener("error", function (e) { fotoCaida(e.target); }, true);
+  document.querySelectorAll("img").forEach(function (img) {  /* las que fallaron antes de cargar este script */
+    if (img.currentSrc && img.complete && !img.naturalWidth) fotoCaida(img);
+  });
+
   /* tema: claro → oscuro → rosado → claro (Claude 09-12-2026: rosado = claro + data-tono="rosa") */
   function oscuroActivo() {
     var t = raiz.getAttribute("data-theme");

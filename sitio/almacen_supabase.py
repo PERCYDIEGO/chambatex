@@ -17,6 +17,7 @@ import urllib.request
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage
+from django.db import DatabaseError, connection, transaction
 from django.utils.deconstruct import deconstructible
 
 
@@ -65,7 +66,17 @@ class AlmacenSupabase(Storage):
             return False
 
     def listar(self, carpeta):
-        """Nombres de los archivos de una carpeta, de 1,000 en 1,000 (25-11-2026: una consulta en vez de una por foto)."""
+        """Nombres de los archivos de una carpeta. 28-12-2026: por la base bajan solo los nombres; la API manda ~500 bytes
+        por foto en cada carga y ayudó a agotar el cupo de tráfico de Supabase. Sin acceso a storage.objects, usa la API."""
+        prefijo = carpeta.strip("/") + "/"
+        if connection.vendor == "postgresql":
+            try:
+                with transaction.atomic(), connection.cursor() as c:
+                    c.execute("SELECT substr(name, %s) FROM storage.objects WHERE bucket_id = %s AND starts_with(name, %s)",
+                              [len(prefijo) + 1, self.bucket, prefijo])
+                    return [n for (n,) in c.fetchall() if n and "/" not in n]
+            except DatabaseError:
+                pass
         nombres, desde = [], 0
         while True:
             datos = json.dumps({"prefix": carpeta.strip("/"), "limit": 1000, "offset": desde}).encode()

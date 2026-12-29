@@ -1,0 +1,245 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
+ "titulo": "Pro Max para no pagar",
+ "color_prenda": "celeste",
+ "gancho": [
+  "iPhone 18 Pro Max",
+  "¿Y el taxi?"
+ ],
+ "musica": {
+  "busca": "El Pelejito Bailarin",
+  "motivo": "Ritmo juguetón para la sobradez de Don Lucho.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Le prestas la mitad o que se vaya en micro?",
+ "viral": {
+  "frase": "¿Quién remalla como yo?",
+  "giro": "richi",
+  "por_que": "Todos tienen un compañero que estrena celular y se hace el loco cuando toca poner su parte del taxi."
+ },
+ "historia": {
+  "quiere": "Don Lucho quiere el puesto de remallador y va en taxi con Nelly a la prueba.",
+  "falla_por": "Se gastó todo en la cuota del iPhone, no quiere pagar su mitad del taxi y se demora discutiendo.",
+  "por_eso": "Llega tarde: Richi ya hizo la prueba y se quedó con el puesto. Don Lucho sigue sin chamba.",
+  "la_guia_resuelve": "Busca avisos de remallador en ChambaTex y le escribe a otro taller, que le propone una prueba."
+ },
+ "descripcion": "Estrena iPhone 18 Pro Max y no tiene para el taxi. ¿Conoces a uno así? Etiquétalo. Si buscas chamba en confección, entra a www.chambatex.pe #Gamarra #Textil #Remallador #Chamba",
+ "tomas": [
+  {
+   "id": "taxi",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "bordadora",
+   "texto": "¿iPhone 18 Pro Max y no tienes para el taxi?",
+   "estilo": "Indignada y con ironía, rápido, sin saludar.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "bordadora": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone"
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.15
+  },
+  {
+   "id": "misio",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "todista",
+   "texto": "La cuota me dejó misio. Págalo tú, con cariño nomás.",
+   "estilo": "Calmado y sobrado, haciéndose la víctima con frescura.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "billetera_vacia"
+   },
+   "bordadora": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "objeto_todista",
+   "efecto": "tristeza",
+   "pausa": 0.2
+  },
+  {
+   "id": "mitad",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "bordadora",
+   "texto": "Tu mitad, corazón, que llegas tarde a tu prueba.",
+   "estilo": "Dulce en «corazón», firme en lo demás.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "bordadora": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TU MITAD"
+    }
+   },
+   "todista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null
+   },
+   "plano": "objeto_bordadora",
+   "efecto": "clac",
+   "pausa": 0.15
+  },
+  {
+   "id": "escondido",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "todista",
+   "texto": "Ya, toma mi sencillo escondido.",
+   "estilo": "A regañadientes, como quien fue descubierto.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "monedas"
+   },
+   "bordadora": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "objeto_todista",
+   "efecto": "brillo",
+   "pausa": 0.3
+  },
+  {
+   "id": "llega",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "todista",
+   "texto": "¡Llegué! ¿Quién remalla como yo?",
+   "estilo": "Sobradísimo, entrando como estrella.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "todista": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "plano": "general",
+   "efecto": null,
+   "pausa": 0.15,
+   "remallador": {
+    "pose": "polo",
+    "animo": "neutra",
+    "objeto": "polo"
+   }
+  },
+  {
+   "id": "richi",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "remallador",
+   "texto": "Yo, maestro. Mientras discutías, gané tu puesto.",
+   "estilo": "Pausa corta después de «maestro». Luego acelerado y picón.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "remallador": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "polo"
+   },
+   "todista": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.5
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "oficio": "Remallador"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "todista",
+   "texto": "¡Tengo otra prueba, Nelly! El taxi lo pago yo… ¿Me prestas la mitad?",
+   "estilo": "Generoso y triunfal; pausa; termina bajito y con cara dura.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone"
+   },
+   "bordadora": {
+    "pose": "panico",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.7
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Te ganaron el puesto? Busca chamba en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "chamba",
+  "lugares": [
+   "taxi",
+   "taller"
+  ],
+  "personajes": [
+   "todista",
+   "bordadora",
+   "remallador"
+  ],
+  "humor": "picaro",
+  "estilo": "tio",
+  "musica": "El Pelejito Bailarin",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

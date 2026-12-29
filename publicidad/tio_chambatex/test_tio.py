@@ -1,6 +1,7 @@
 """Pruebas sin red ni navegador: python -m unittest test_tio."""
 
 import copy
+import io
 import json
 import os
 from pathlib import Path
@@ -143,7 +144,7 @@ class Guion(unittest.TestCase):
             for ajuste in ('', '- HUMOR: seco y corto.\n- Que llueva.'):
                 visto = panel.ver_prompt({'tema': 'un tema', **elegido, 'ajuste': ajuste, 'pasos': guion.pasos(), 'consideraciones': guion.consideraciones()})
                 with mock.patch.object(guion, 'pedir_texto', side_effect=OSError) as pedir, self.assertRaises(OSError):
-                    guion.crear('un tema', 3, Path(d) / 'ep03-un-tema', '', {**elegido, 'ajuste': ajuste})
+                    guion.crear('un tema', tio.siguiente(), Path(d) / 'ep-un-tema', '', {**elegido, 'ajuste': ajuste})
                 self.assertEqual(visto['completo'], pedir.call_args[0][0])
                 self.assertIn(ajuste or visto['pedido'], visto['completo'])
             for dato in ('gamarra, taller', 'tio, rosa', 'Muraya', 'Rosa se ríe.', 'GUÍA EN EL CELULAR', 'HUMOR'):
@@ -486,6 +487,35 @@ class Guion(unittest.TestCase):
         dice = 'se habla de lluvia'
         self.assertIn(dice, ' '.join(guion._engancha({'tomas': [toma]})).lower())
         self.assertNotIn(dice, ' '.join(guion._engancha({'tomas': [{**toma, 'lugar': 'lluvia'}]})).lower())
+        taxi = {**toma, 'texto': 'Paga el taxi.'}
+        self.assertIn('se habla del taxi', ' '.join(guion._engancha({'tomas': [taxi]})).lower())
+        self.assertNotIn('se habla del taxi', ' '.join(guion._engancha({'tomas': [{**taxi, 'lugar': 'taxi'}]})).lower())
+
+    def test_tendencias_solo_de_titulares_reales_y_sin_personas(self):
+        noticias = [('Rosa Pérez no paga el taxi', 'https://a.pe'), ('Lo mismo en otro diario', ''), ('Pavo con césped', '')]
+        temas = [{'numero': 1, 'tema': 'Presume un iPhone 18 Pro Max y no paga taxi.'}, {'numero': 2, 'tema': 'Tiene iPhone y no paga el taxi'},
+                 {'numero': 9, 'tema': 'Un tema inventado'}, {'numero': 3, 'tema': 'Rosa Pérez cocina pavo'}, {'numero': '3', 'tema': 'Pavo'}, 'nada']
+        with mock.patch.object(guion, 'titulares', return_value=noticias), mock.patch.object(guion, 'codex', return_value='Aquí va: ' + json.dumps({'temas': temas})):
+            self.assertEqual(guion.tendencias(), [{'tema': 'Presume un iPhone 18 Pro Max y no paga taxi', 'titular': noticias[0][0], 'enlace': 'https://a.pe'}])
+        with mock.patch.object(guion, 'titulares', return_value=[]):
+            self.assertRaisesRegex(ValueError, 'internet', guion.tendencias)
+
+    def test_una_fuente_caida_no_tumba_las_tendencias(self):
+        rss = b'<rss><channel><item><title>Meme  del pavo</title><link>https://a.pe</link></item></channel></rss>'
+        with mock.patch.object(guion.urllib.request, 'urlopen', side_effect=[OSError('sin red'), io.BytesIO(rss), io.BytesIO(b'roto')]):
+            self.assertEqual(guion.titulares(), [('Meme del pavo', 'https://a.pe')])
+
+    def test_idea_distinta_y_con_reserva_local(self):
+        una, otra = 'El dueño presume su celular y no paga; el maquinista se va.', 'La clienta pide cien casacas verdes y nadie entiende cuáles.'
+        with mock.patch.object(guion, 'codex', side_effect=[json.dumps({'idea': una}), OSError('sin cupo')]), \
+                mock.patch.object(guion, 'respaldo', return_value=json.dumps({'idea': otra})):
+            self.assertEqual(guion.idea('No paga el taxi', 'personal', evita=una), otra)
+        with mock.patch.object(guion, 'codex', return_value='no puedo'):
+            self.assertRaisesRegex(ValueError, 'escríbela tú', guion.idea, 'No paga el taxi', 'personal')
+        import panel
+        self.assertEqual(set(guion.TERMINA), set(guion.GUIAS))
+        self.assertRaisesRegex(ValueError, 'tema', panel.inventar, {'tema': ' ', 'publico': 'personal'})
+        self.assertRaisesRegex(ValueError, 'captar', panel.inventar, {'tema': 'El calor', 'publico': 'x'})
 
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')

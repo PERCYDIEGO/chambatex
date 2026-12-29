@@ -49,24 +49,24 @@
     "pantalla": "inicio",
     "toca": "chamba",
     "titulo": "Toca «Busco chamba»",
-    "dice": "Entra a www.chambatex.pe y toca Busco chamba."
+    "dice": "En www.chambatex.pe toca Busco chamba."
    },
    {
     "pantalla": "avisos",
     "toca": "filtro",
     "titulo": "Filtra por tu máquina",
-    "dice": "Filtra por la máquina que sabes manejar."
+    "dice": "Filtra por tu máquina."
    },
    {
     "pantalla": "aviso",
     "toca": "whatsapp",
     "titulo": "Postula gratis",
-    "dice": "Entra con tu celular y postula gratis."
+    "dice": "Postula gratis con tu celular."
    },
    {
     "pantalla": "chat",
     "titulo": "Escríbele al taller",
-    "dice": "Y le escribes al taller por WhatsApp, sobri."
+    "dice": "Y escríbele al taller, sobri."
    }
   ],
   "datos": {
@@ -74,8 +74,8 @@
    "zona": "Gamarra",
    "cantidad": "800 prendas",
    "oficio": "Remalladora",
-   "taller": "Taller Rosa",
-   "contacto": "Taller Rosa",
+   "taller": "Taller Milagros",
+   "contacto": "Taller Milagros",
    "mensaje": "Hola, vi tu aviso: {oficio}. Tengo experiencia. ¿Sigue disponible la chamba?",
    "respuesta": "¡Hola! Sí. ¿Puedes venir a una prueba?"
   }

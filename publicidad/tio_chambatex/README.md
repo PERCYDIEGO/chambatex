@@ -46,13 +46,14 @@ nuevos. Lo que el programa revisa siempre está en `REGLAS` (versión simple: `R
 **Cierre con sentido:** antes del cierre hay una toma `puente`: une el problema de la historia con lo que se hace en ChambaTex, sin
 prometer resultados («¿Sin maquinista? Publica tu aviso en ChambaTex.»). `revisar` exige que nombre lo mismo que faltaba.
 
-**Temas de ahora:** los botones de calor, dengue, huaicos y lluvias salen de `temas_actuales` en `catalogo.json`.
+**Tema e idea:** el tema se escribe a mano o sale de «Traer tendencias de Perú» (titulares de Google; se usa la situación, nunca la persona). La idea se escribe
+a mano o la propone la IA con «Inventar idea con IA». Los botones de calor, dengue, huaicos y lluvias salen de `temas_actuales` en `catalogo.json`.
 
 **Objetos en la mano** (Personajes › Cómo agarran): cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
 dedos quedan encima; `test_tio.py` lo mide con todos los personajes. Las prendas falladas llevan `"malogrado": true` en `catalogo.json` y no se
 repiten las de los 3 episodios anteriores.
 
-**Al azar:** en el panel, «Elegir al azar» marca público, 2 escenarios, de 2 a 3 personajes (el tope se cambia hasta 4), humor, música y guía. Se puede retocar o deshacer antes de generar.
+**Al azar:** en el panel, «Elegir al azar» marca público, 2 escenarios, de 2 a 3 personajes (el tope se cambia hasta 4), humor, música y guía. Si ya hay una idea, conserva el público. Se puede retocar o deshacer antes de generar.
 
 **Personajes (28, por grupos):** en la sección Personajes, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`
 (el original queda en `catalogo.json`) y vale para los guiones nuevos. El dibujo está en `TRAJES` (`motor/personajes.js`) y la voz en `voces.py`.

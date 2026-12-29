@@ -23,7 +23,7 @@ PUERTO = 8097
 CUPO_DIARIO = 10
 URL = f'http://127.0.0.1:{PUERTO}'
 ESTATICOS = guion.B.parents[1] / 'static' / 'vendor'
-NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente', 'lluvia': 'Calle inundada'},
+NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente', 'lluvia': 'Calle inundada', 'taxi': 'Taxi en Gamarra'},
            'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
            'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
@@ -91,6 +91,15 @@ def ver_prompt(d):
                                         guion.personajes(), str(d.get('consideraciones') or '').strip(), receta)}
     except (LookupError, StopIteration, AttributeError):
         raise ValueError('Hay una opción que no existe. Recarga la página.')
+
+
+def inventar(d):
+    tema, titular, evita = (' '.join(str(d.get(k) or '').split()) for k in ('tema', 'titular', 'evita'))
+    if not 4 <= len(tema) <= 140:
+        raise ValueError('Primero escribe el tema o elige uno.')
+    if d.get('publico') not in guion.GUIAS:
+        raise ValueError('Elige a quién quieres captar.')
+    return guion.idea(tema, d['publico'], titular[:220], evita[:1500])
 
 
 def _correr(args):
@@ -282,6 +291,10 @@ class Pagina(BaseHTTPRequestHandler):
                 return threading.Thread(target=self.server.shutdown).start()
             if self.path == '/prompt':
                 return self.responder(ver_prompt(datos))
+            if self.path == '/tendencias':
+                return self.responder({'temas': guion.tendencias()})
+            if self.path == '/idea':
+                return self.responder({'idea': inventar(datos)})
             if self.path == '/personaje':
                 try:
                     with candado:

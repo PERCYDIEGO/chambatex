@@ -58,4 +58,13 @@ function cliente(){
  return g}
 
 const TALLER=fondo().replace('y="352"','y="444"').replace('y="424"','y="516"');
-const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente,lluvia};
+// El taxi espera detrás de los personajes; el techo asoma entre los dos.
+function taxi(t){
+ const y=Math.sin(t*22)*2.5,rueda=x=>`<circle cx="${x}" cy="1385" r="82" fill="${K}"/><circle cx="${x}" cy="1385" r="42" fill="#D5DAE2" ${st(7)}/>`;
+ return gamarra(t)+`<ellipse cx="540" cy="1462" rx="600" ry="26" fill="#000" opacity=".2"/><g transform="translate(0 ${y})">`
+  +`<path d="M-20 1380V1210Q-10 1165 60 1155L190 1135L300 965Q318 935 360 935H730Q770 935 790 965L895 1135L1040 1160Q1100 1172 1100 1225V1380Z" fill="#FFC91F" ${st(11)}/>`
+  +`<path d="M255 1135L345 985H520V1135ZM565 985H725L820 1135H565Z" fill="#BFE4F2" ${st(8)}/><path d="M542 940V1232M190 1137H895" fill="none" ${st(6)}/>`
+  +Array.from({length:22},(_,i)=>`<rect x="${-14+i*50}" y="${1232+i%2*24}" width="50" height="24" fill="${K}"/>`).join('')
+  +`<rect x="575" y="1176" width="70" height="18" rx="9" fill="${K}"/><rect x="455" y="1176" width="70" height="18" rx="9" fill="${K}"/>`
+  +letrero(425,852,230,84,'#fff','TAXI',60,K)+texto(540,1358,'TAXI',78,K)+`</g>`+rueda(170)+rueda(905)}
+const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente,lluvia,taxi};

@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% load static chat_extras %}
 {% block titulo %}{{ conv.titulo }}{% endblock %}
-{% block meta %}<link rel="stylesheet" href="{% static 'css/chat.css' %}?v=2">{% endblock %}
+{% block meta %}<link rel="stylesheet" href="{% static 'css/chat.css' %}?v=3">{% endblock %}
 {% block contenido %}
+<div class="chat-paneles">
+{% if panel %}{% include "chat/_lista.html" %}{% endif %}
 <section class="chat-app">
   <header class="chat-top">
     <a class="chat-atras" href="{% if user.is_authenticated %}{% url 'chat:bandeja' %}{% else %}{% url 'comunidad:lista' %}{% endif %}" aria-label="Volver"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
@@ -82,6 +84,7 @@
     </form>
   {% endif %}
 </section>
+</div>
 {% if not cerrado %}
 <script>
 // Al perder el foco reaparecen los atajos y todo se mueve: sin esto, el primer toque a un botón se pierde.

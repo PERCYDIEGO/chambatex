@@ -51,9 +51,8 @@ def _verif_de(usuario):
         return None
 
 
-@login_required
-def bandeja(request):
-    usuario = request.user
+def contexto_lista(usuario, filtro="todos", q="", abierto=None):
+    """Lista de chats. `abierto`: pk del chat (o «grupo») que se ve al lado; None = página Mensajes."""
     visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False)
     perfiles = Perfil.objects.filter(activo=True).select_related("zona", "verificacion").order_by("pk")
     bloqueos = Bloqueo.objects.filter(
@@ -71,6 +70,8 @@ def bandeja(request):
         ultimo_id=Subquery(visibles.order_by("-creado", "-id").values("id")[:1]),
         tiene_trato=Exists(aceptadas),
     )[:50])
+    if abierto:  # al lado de un chat, los que nadie empezó solo estorban
+        convs = [c for c in convs if c.ultimo_id or c.pk == abierto]
     ids = [c.pk for c in convs]
     ultimos = Mensaje.objects.select_related("propuesta").in_bulk([c.ultimo_id for c in convs if c.ultimo_id])
     pendientes = {p.conversacion_id: p for p in Propuesta.objects.filter(
@@ -86,6 +87,7 @@ def bandeja(request):
         otro = contraparte.usuario if contraparte else None
         c.leido_hasta = contraparte.ultimo_leido if contraparte and not contraparte.bloqueado else None
         c.otro = otro
+        c.abierto = c.pk == abierto
         c.ficha = next(iter(otro.perfiles_chat), None) if otro else None
         c.nombre_ui = servicios.nombre_de(otro) if otro else "Conversación"
         c.rol = ROLES_BANDEJA.get(otro.rol, "") if otro else ""
@@ -118,7 +120,6 @@ def bandeja(request):
         "responder": [c for c in convs if c.estado == "responder"],
         "cerrados": [c for c in convs if c.estado == "cerrado"],
     }
-    filtro = request.GET.get("ver", "todos")
     if filtro not in bandejas:
         filtro = "todos"
     resumen = grupo.resumen_bandeja(usuario)
@@ -129,7 +130,7 @@ def bandeja(request):
         ("responder", "Por responder", len(bandejas["responder"])),
         ("cerrados", "Tratos cerrados", len(bandejas["cerrados"])),
     ]
-    q = request.GET.get("q", "").strip()[:80]
+    q = q.strip()[:80]
     consulta = plano(q)
     grupo_ui = resumen if filtro == "todos" or (filtro == "sin_leer" and grupo_sin_leer) else None
     if grupo_ui and consulta not in plano(grupo_ui["titulo"]):
@@ -140,13 +141,20 @@ def bandeja(request):
         tarjetas = [{
             **grupo_ui,
             "es_grupo": True,
+            "abierto": abierto == "grupo",
             "nombre_ui": grupo_ui["titulo"],
             "rol": "Pregunta, busca chamba o encuentra taller",
         }] + tarjetas
-    return render(request, "chat/bandeja.html", {
+    return {
         "conversaciones": conversaciones, "grupo": grupo_ui, "tarjetas": tarjetas,
-        "chips": chips, "filtro": filtro, "q": q,
-    })
+        "chips": chips, "filtro": filtro, "q": q, "abierto": abierto,
+    }
+
+
+@login_required
+def bandeja(request):
+    panel = contexto_lista(request.user, request.GET.get("ver", "todos"), request.GET.get("q", ""))
+    return render(request, "chat/bandeja.html", {**panel, "panel": panel})
 
 
 def _conv_permitida(request, pk):
@@ -209,7 +217,7 @@ def detalle(request, pk):
         return JsonResponse(r)
     msgs = list(msgs)
     marcar_leido(conv, request.user, msgs[-1].creado if msgs else None)
-    return render(request, "chat/detalle.html", _contexto_detalle(request, conv, msgs))
+    return _pagina_detalle(request, conv, msgs)
 
 
 def _mensajes(conv):
@@ -273,6 +281,14 @@ def _inicial_propuesta(conv):
     if datos["precio_unitario"] is not None:  # el total se recalcula del precio nuevo (si no, quedaba el total viejo)
         datos["total"] = None
     return datos
+
+
+def _pagina_detalle(request, conv, mensajes, propuesta_form=None, status=200):
+    # shortcut: el celular también paga las consultas de la lista aunque no la muestre; cargarla aparte si pesa.
+    return render(request, "chat/detalle.html", {
+        **_contexto_detalle(request, conv, mensajes, propuesta_form),
+        "panel": contexto_lista(request.user, abierto=conv.pk),
+    }, status=status)
 
 
 def _contexto_detalle(request, conv, mensajes, propuesta_form=None, *, bloqueado=None):
@@ -467,7 +483,7 @@ def proponer(request, pk):
         return redirect("chat:detalle", pk=pk)
     form = PropuestaForm(request.POST)
     if not form.is_valid():
-        return render(request, "chat/detalle.html", _contexto_detalle(request, conv, list(_mensajes(conv)), propuesta_form=form), status=400)
+        return _pagina_detalle(request, conv, list(_mensajes(conv)), propuesta_form=form, status=400)
     servicios.proponer(conv, request.user, **form.cleaned_data)
     realtime.avisar(conv.pk)
     messages.success(request, "Propuesta enviada. Aquí verás cuando responda.")

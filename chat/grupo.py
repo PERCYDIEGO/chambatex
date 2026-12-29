@@ -197,7 +197,10 @@ def sala(request):
             ],
             "ocultos": ocultos, "cuantos": len(mensajes),
         })
+    from .views import contexto_lista  # views importa este módulo
+
     return render(request, "chat/grupo.html", {
+        "panel": contexto_lista(usuario, abierto="grupo") if usuario.is_authenticated else None,
         "conv": conv, "mensajes": mensajes, "participante": participante, "solo_avisos": solo_avisos,
         "entrar": _volver(resolve_url(settings.LOGIN_URL)),
         "tipos_aviso": _tipos_aviso(usuario),

@@ -1,0 +1,101 @@
+{% load chambatex chat_extras %}{# Lista de chats: sola en «Mensajes» y al lado del chat abierto en computadora. Sin .chat-app, .chat-menu ni data-volver: el JS del chat los busca. #}
+{% url 'chat:bandeja' as url_bandeja %}
+<section class="chat-bandeja" aria-labelledby="chat-titulo">
+  <header class="chat-cabecera">
+    {% if panel.abierto %}<h2 id="chat-titulo">Mensajes</h2>{% else %}<h1 id="chat-titulo">Mensajes</h1>{% endif %}
+    <a class="chat-boton-tratos" href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
+  </header>
+
+  <form class="chat-buscar field" method="get" action="{{ url_bandeja }}" role="search">
+    <label class="sr-only" for="chat-q">Buscar por nombre o mensaje</label>
+    <input id="chat-q" type="search" name="q" maxlength="80" value="{{ panel.q }}" placeholder="Buscar por nombre o mensaje">
+    <input type="hidden" name="ver" value="{{ panel.filtro }}">
+    <button type="submit" aria-label="Buscar"><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+  </form>
+
+  {% if panel.chips.0.2 or panel.filtro != "todos" %}
+  <nav class="chat-filtros" aria-label="Filtrar conversaciones">
+    {% for clave, etiqueta, cantidad in panel.chips %}
+    {% if cantidad or clave == "todos" or clave == panel.filtro %}
+    <a class="chat-chip" href="{% if clave == 'todos' %}{{ url_bandeja }}{% if panel.q %}?q={{ panel.q|urlencode }}{% endif %}{% else %}{% if panel.abierto %}{{ url_bandeja }}{% endif %}?ver={{ clave }}{% if panel.q %}&amp;q={{ panel.q|urlencode }}{% endif %}{% endif %}"{% if clave == panel.filtro %} aria-current="{% if panel.abierto %}true{% else %}page{% endif %}"{% endif %}>{{ etiqueta }} {{ cantidad }}</a>
+    {% endif %}
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if panel.tarjetas %}
+  <ul class="chat-lista" role="list">
+    {% for c in panel.tarjetas %}
+    <li>
+      <a class="chat-item{% if c.sin_leer %} nuevo{% endif %}" href="{% if c.es_grupo %}{% url 'chat:grupo' %}{% else %}{% url 'chat:detalle' c.pk %}{% endif %}"{% if c.abierto %} aria-current="page"{% endif %}{% if not c.es_grupo and c.otro %} style="--c:{{ c.otro.pk|color_avatar_grupo }}"{% endif %}>
+        {% if c.es_grupo %}
+        <span class="av chat-avatar-denim" aria-hidden="true"><i class="ph ph-users-three"></i></span>
+        {% elif c.ficha %}
+        {% include "includes/avatar.html" with perfil=c.ficha_avatar tam="md" only %}
+        {% else %}
+        <span class="av chat-avatar-denim" aria-hidden="true">{{ c.otro|iniciales_chat }}</span>
+        {% endif %}
+        <div class="chat-info">
+          <p class="chat-nombre">
+            <span class="chat-nombre-texto">{{ c.nombre_ui }}</span>
+            {% if c.verificado %}<i class="ph-fill ph-seal-check chat-sello" role="img" aria-label="Verificado"></i>{% endif %}
+            {% if not c.abierto and c.rol or not c.abierto and c.zona %}<span class="chat-rol">{{ c.rol }}{% if c.rol and c.zona %} · {% endif %}{{ c.zona }}</span>{% endif %}
+          </p>
+          <p class="chat-previa">
+            {% if c.abierto %}{{ c.rol|default:"Chat abierto" }}{% if c.zona %} · {{ c.zona }}{% endif %}
+            {% elif c.ultimo %}
+              {% if c.ultimo.autor_id == user.id %}
+                {% if not c.es_grupo %}{% include "chat/_palomitas.html" with m=c.ultimo leido_hasta=c.leido_hasta only %}{% endif %}
+                Tú:
+              {% endif %}
+              {% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}
+              {% elif c.ultimo.tipo == "propuesta" and c.ultimo.propuesta_id %}
+              Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}
+              {% elif c.ultimo.tiene_adjunto %}
+                {% if c.ultimo.adjunto.name|lower|slice:"-4:" == ".pdf" %}
+                <i class="ph ph-file-pdf" aria-hidden="true"></i> PDF
+                {% else %}
+                <i class="ph ph-image" aria-hidden="true"></i> Foto
+                {% endif %}
+              {% else %}Sin mensajes todavía{% endif %}
+            {% else %}Sin mensajes todavía{% endif %}
+          </p>
+        </div>
+        <div class="chat-lateral">
+          {% if c.ultimo %}<time datetime="{{ c.ultimo.creado|date:'c' }}">{{ c.ultimo.creado|fecha_bandeja }}</time>{% endif %}
+          {% if c.sin_leer %}<span class="chat-nuevos" role="img" aria-label="{{ c.sin_leer }} sin leer">{{ c.sin_leer }}</span>{% endif %}
+        </div>
+        {% if c.estado %}
+        <span class="chat-estado chat-estado-{{ c.estado }}">
+          {% if c.estado == "responder" %}
+          <i class="ph-fill ph-handshake" aria-hidden="true"></i><span>{% if c.pendiente.total is not None %}Te propuso {{ c.pendiente.total|soles }}{% else %}Te envió una propuesta{% endif %}</span>
+          {% elif c.estado == "esperando" %}
+          <i class="ph ph-hourglass" aria-hidden="true"></i><span>Esperando su respuesta</span>
+          {% elif c.estado == "cerrado" %}
+          <i class="ph-fill ph-check-circle" aria-hidden="true"></i><span>Trato cerrado</span>
+          {% endif %}
+        </span>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty chat-vacia">
+    <i class="ph ph-chats-circle" aria-hidden="true"></i>
+    {% if panel.q %}
+    <p>No encontramos «{{ panel.q }}». Prueba con otro nombre o palabra.</p>
+    <a class="btn btn-primary" href="{{ url_bandeja }}">Ver todos los chats</a>
+    {% elif panel.filtro == "todos" %}
+    <p>Aún no tienes conversaciones. Entra a un aviso o a la ficha de alguien con cuenta en ChambaTex y toca «Mensaje».</p>
+    <div class="chat-vacia-acciones">
+      <a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver clientes que buscan taller</a>
+      <a class="btn" href="{% url 'avisos:lista' %}"><i class="ph ph-megaphone" aria-hidden="true"></i>Ver todos los avisos</a>
+    </div>
+    {% else %}
+    <p>No hay conversaciones para este filtro.</p>
+    <a class="btn btn-primary" href="{{ url_bandeja }}">Ver todos</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>

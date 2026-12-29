@@ -1,18 +1,20 @@
 {% extends "base.html" %}{% load static chambatex chat_extras l10n %}
 {% block titulo %}{{ nombre_ui }}{% endblock %}
-{% block meta %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/chat.css' %}?v=2">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/chat.css' %}?v=3">{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026 (Percy: «mejora UX/UI del chat, más amigable e intuitivo» + council UI/UX): pantalla de mensajería #}
 {# a toda la altura, como WhatsApp: cabecera compacta (quién y sobre qué), mensajes con separadores por día y la barra   #}
 {# de escribir siempre visible. Propuesta y WhatsApp se abren en hojas desde la barra; en el celular no hay menú inferior. #}
 
+<div class="chat-paneles">
+{% include "chat/_lista.html" %}
 <div class="chat-app">
   <header class="chat-top">
     <a class="chat-atras" href="{% url 'chat:bandeja' %}" aria-label="Volver" data-volver><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
     {% if ficha_otro %}
       {% include "includes/avatar.html" with perfil=ficha_otro|avatar_chat:nombre_ui tam="sm" %}
     {% else %}
-      <span class="chat-av" aria-hidden="true">{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
+      <span class="chat-av" aria-hidden="true"{% if otro %} style="background:{{ otro.pk|color_avatar_grupo }}"{% endif %}>{% if otro %}{{ otro|iniciales_chat }}{% else %}?{% endif %}</span>
     {% endif %}
     <div class="chat-quien">
       {% if conv.aviso %}<a class="chat-quien-enlace" href="{% url 'avisos:detalle' conv.aviso.pk %}">
@@ -66,7 +68,7 @@
     </div>
     <div class="chat-barra">
       <input type="file" name="adjunto" id="id_adjunto" class="sr-only chat-file" accept=".jpg,.jpeg,.png,.webp,.pdf">
-      <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 4 MB)"><i class="ph ph-camera" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 4 MB</span></label>
+      <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 4 MB)"><i class="ph ph-paperclip" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 4 MB</span></label>
       <label for="id_texto" class="sr-only">Mensaje para {{ nombre_ui }}</label>
       <textarea name="texto" id="id_texto" rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-describedby="chat-error chat-ayuda"></textarea>
       <button class="btn btn-primary chat-enviar" type="submit" id="chat-enviar"><i class="ph ph-paper-plane-right" aria-hidden="true"></i><span>Enviar</span></button>
@@ -75,6 +77,7 @@
     <p class="chat-ayuda chat-solo-teclado" id="chat-ayuda">Enter envía · Shift+Enter nueva línea · máx. 4 MB por archivo</p>
   </form>
   {% endif %}
+</div>
 </div>
 
 {% if not bloqueado %}

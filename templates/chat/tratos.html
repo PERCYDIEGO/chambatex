@@ -1,26 +1,17 @@
-{% extends "base.html" %}{% load chambatex chat_extras %}
+{% extends "base.html" %}{% load static chambatex chat_extras %}
 {% block titulo %}Mis tratos{% endblock %}
-{% block meta %}<meta name="robots" content="noindex,nofollow">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/chat.css' %}?v=3">{% endblock %}
 {% block contenido %}
-<style>
-.tratos{display:grid;gap:12px;list-style:none;margin:0;padding:0}
-.card.trato{padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.trato-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.trato h2{font-size:18px;margin:0;overflow-wrap:anywhere}
-.trato .con{margin:0;color:var(--text-2)}
-.trato .prop-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0}
-.trato .prop-datos div{padding:6px 8px;border-radius:var(--r-sm);background:var(--surface-2)}
-.trato .prop-datos dt{font-size:12px;color:var(--text-2)}
-.trato .prop-datos dd{margin:0;font-variant-numeric:tabular-nums}
-.trato .prop-datos .prop-total{background:var(--accent-soft);color:var(--accent-soft-fg)} .trato .prop-datos .prop-total dt{color:inherit}
-.trato .acciones{display:flex;flex-wrap:wrap;gap:8px}
-.trato .acciones .btn{min-height:44px}
-</style>
-<section class="page-head den-cab den-cab-sola"><h1>Mis tratos</h1><p class="lead">Las propuestas que aceptaron en el chat. Sirven de constancia de lo que acordaron: precio, cantidad y fecha. Después de la entrega te pedimos tu reseña: es lo que da confianza a otros.</p></section>
+<div class="chat-tratos">
+<header class="chat-cabecera">
+  <a class="chat-atras" href="{% url 'chat:bandeja' %}" aria-label="Volver a Mensajes"><i class="ph ph-arrow-left" aria-hidden="true"></i></a>
+  <h1>Mis tratos</h1>
+</header>
+<p class="chat-tratos-lead">Las propuestas que aceptaron en el chat. Sirven de constancia de lo que acordaron: precio, cantidad y fecha. Después de la entrega te pedimos tu reseña: es lo que da confianza a otros.</p>
 {% if tratos %}
 <ul class="tratos">
   {% for t in tratos %}
-  <li class="card trato">
+  <li class="trato">
     <div class="trato-top"><h2>{{ t.que }}</h2>
       <span class="badge badge-ok"><i class="ph ph-handshake" aria-hidden="true"></i>Trato cerrado</span>
       {% if t.resena %}<span class="badge badge-ok"><i class="ph ph-check-circle" aria-hidden="true"></i>Ya reseñaste{% if t.resena.con_trato %} · Trato verificado{% endif %}</span>
@@ -48,4 +39,5 @@
 {% else %}
 <div class="empty"><i class="ph ph-handshake" aria-hidden="true"></i><p>Todavía no cerraste tratos. En una conversación toca «Enviar propuesta» con precio, cantidad y fecha; cuando la otra persona la acepta, aparece aquí.</p><a class="btn btn-primary" href="{% url 'chat:bandeja' %}"><i class="ph ph-chats-circle" aria-hidden="true"></i>Ir a Mensajes</a></div>
 {% endif %}
+</div>
 {% endblock %}

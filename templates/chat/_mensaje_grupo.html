@@ -14,7 +14,7 @@
     {% endif %}
     <div class="grupo-cuerpo">
       {% if m.aviso_id %}<h2>{{ m.texto }}</h2>{% endif %}
-      <div class="grupo-autor">
+      <div class="grupo-autor"{% if not m.aviso_id and m.tipo != 'sistema' %} style="--c:{% if m.anonimo_grupo %}{{ None|color_avatar_grupo }}{% else %}{{ m.autor_id|color_avatar_grupo }}{% endif %}"{% endif %}>
         {% if m.tipo == 'sistema' %}<strong>ChambaTex · pregunta del día</strong>
         {% elif m.anonimo_grupo %}<strong>Anónimo</strong>
         {% elif m.aviso_id or m.autor_id != user.pk or not m.autor_id %}

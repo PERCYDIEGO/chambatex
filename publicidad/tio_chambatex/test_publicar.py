@@ -2,9 +2,11 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import pagina_facebook
 import publicar
 
 RED = {'cuenta_nombre': 'ChambaTex', 'semaforo': 'lista', 'motivo': 'Lista', 'cupo_ahora': 2, 'sesion': 'activa', 'hoy': {'hechos': 0, 'tope': 2}, 'bloqueos': []}
@@ -22,7 +24,7 @@ class PublicarTest(unittest.TestCase):
                                           'pesos': {'facebook': {'clientes': 1}, 'tiktok': {'clientes': 1}}}), encoding='utf-8')
         self.textos.write_text('{"clientes": "Hola"}', encoding='utf-8')
         ep = {'titulo': 'Prueba', 'descripcion': 'Mira 👉 www.chambatex.pe'}
-        for destino, nombre, valor in ((publicar, 'PESOS', self.pesos), (publicar, 'TEXTOS', self.textos), (publicar, '_aprobados', lambda: {2: (self.mp4, ep)})):
+        for destino, nombre, valor in ((publicar, 'PESOS', self.pesos), (publicar, 'TEXTOS', self.textos), (publicar, 'PAGINA', self.d / 'pagina.json'), (publicar.time, 'strftime', lambda f, *a: '12:00'), (publicar, '_aprobados', lambda: {2: (self.mp4, ep)})):
             p = patch.object(destino, nombre, valor)
             p.start()
             self.addCleanup(p.stop)
@@ -57,8 +59,45 @@ class PublicarTest(unittest.TestCase):
         subidos = ['Ya se subieron todos los videos; agrega uno nuevo']
         nuevo = {**RED, 'semaforo': 'bloqueada', 'cupo_ahora': 0, 'bloqueos': subidos}
         self.assertTrue(publicar._red('tiktok', nuevo)['lista'])
-        self.assertFalse(publicar._red('tiktok', {**nuevo, 'bloqueos': subidos + ['La campaña está pausada en esta red.']})['lista'])
+        # Pausar los envíos automáticos de TikTok no impide lanzarlo a mano; la pausa general y la cuenta sin permiso, sí
+        pausada = {**nuevo, 'semaforo': 'pausada', 'motivo': 'Pausada por ti.', 'bloqueos': subidos + ['La campaña está pausada en esta red.']}
+        self.assertTrue(publicar._red('tiktok', pausada)['lista'])
+        self.assertFalse(publicar._red('tiktok', {**pausada, 'motivo': 'Toda la publicidad está en pausa.'})['lista'])
+        self.assertFalse(publicar._red('tiktok', {**pausada, 'bloqueos': ['La cuenta no tiene permiso para publicar.']})['lista'])
+        self.assertFalse(publicar._red('facebook', {**RED, 'semaforo': 'pausada', 'cupo_ahora': 0})['lista'])
         self.assertFalse(publicar._red('tiktok', {**nuevo, 'sesion': 'pendiente'})['lista'])
+
+    def test_la_pagina_sale_aunque_los_grupos_descansen(self):
+        self.assertTrue(publicar._red_pagina({**RED, 'semaforo': 'descanso', 'cupo_ahora': 0, 'motivo': 'En descanso.'})['lista'])
+        for cambio in ({'motivo': 'Toda la publicidad está en pausa.'}, {'en_marcha': {'pid': 1}}, {'bloqueos': ['La sesión no está activa.']}):
+            with self.subTest(cambio):
+                self.assertFalse(publicar._red_pagina({**RED, **cambio})['lista'])
+        with patch.object(publicar.time, 'strftime', lambda f, *a: '22:10'):
+            self.assertFalse(publicar._red_pagina(RED)['lista'])
+
+    def test_cada_destino_de_la_pagina_sale_una_vez(self):
+        bot = SimpleNamespace(page=SimpleNamespace(url='https://www.facebook.com/'))
+        def reel(bot, actor, video, marcar, real):
+            if real:
+                marcar()
+            return 'enlace'
+        def corta(bot, actor, video, marcar, real):
+            if real:
+                marcar()
+            raise RuntimeError('Facebook no confirmó la historia.')
+        pasos = {'reel': reel, 'historia': corta}
+        pagina_facebook.publicar_en(bot, '1', {'id': 'tio_ep2'}, False, pasos)
+        self.assertEqual(publicar.faltan_en_pagina('tio_ep2'), ['reel', 'historia'])
+        r = pagina_facebook.publicar_en(bot, '1', {'id': 'tio_ep2'}, True, pasos)
+        self.assertEqual((r['reel']['ok'], r['historia']['ok']), (True, False))
+        self.assertIn('revisa la página', publicar.contar_pagina({'destinos': r}, True)['texto'])
+        self.assertEqual(publicar.faltan_en_pagina('tio_ep2'), [])
+        self.assertEqual(pagina_facebook.publicar_en(bot, '1', {'id': 'tio_ep2'}, True, pasos), {})
+        # Si falla antes de tocar el botón, queda pendiente
+        def antes(*a):
+            raise RuntimeError('El reel no está en público.')
+        r = pagina_facebook.publicar_en(bot, '1', {'id': 'tio_ep3'}, True, {'reel': antes, 'historia': reel})
+        self.assertEqual((r['historia']['ok'], publicar.faltan_en_pagina('tio_ep3')), (True, ['reel']))
 
     def test_solo_lleva_real_si_se_pidio(self):
         with patch.object(publicar.subprocess, 'run') as run:
@@ -71,6 +110,9 @@ class PublicarTest(unittest.TestCase):
             publicar.lanzar('facebook', {'id': 'tio_ep2', 'ruta': 'C:/v.mp4'}, True)
             self.assertEqual(run.call_args.args[0][-1], '--real')
             self.assertIn('tio_ep2', run.call_args.args[0])
+            run.return_value.stdout = 'aviso\n{"destinos": {"reel": {"ok": true, "texto": ""}}}\n'
+            self.assertEqual(publicar.lanzar('pagina', {'id': 'tio_ep2', 'ruta': 'C:/v.mp4'}, False), {'clase': 'ok', 'texto': 'Reel: saldría bien.'})
+            self.assertNotIn('--real', run.call_args.args[0])
             run.return_value.stdout = ''
             run.return_value.stderr = 'Traceback'
             self.assertIn('pudo haber salido', publicar.lanzar('facebook', {'id': 'a', 'ruta': ''}, True)['texto'])

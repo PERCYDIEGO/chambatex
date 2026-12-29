@@ -105,9 +105,14 @@ class Guion(unittest.TestCase):
             self.assertEqual(set(guion.FICHAS[q]), {*guion.LARGOS, 'edad'}, q)
             self.assertTrue(q in voces.VOCES and q in voces.VOCES_PRUEBA, q)
             self.assertTrue(q == 'tio' or f'{q}:{{piel' in trajes, q)
+        self.assertEqual(sorted(sum(guion.CATALOGO['grupos'].values(), [])), sorted(guion.QUIENES), 'cada uno va en un solo grupo')
+        self.assertEqual(list(guion.CATALOGO['oficios_grupo']), list(guion.CATALOGO['grupos']))
         for lista in (voces.VOCES, voces.VOCES_PRUEBA):
             self.assertEqual(set(lista), set(guion.QUIENES))
-            self.assertEqual(len({str(v) for v in lista.values()}), len(lista), 'dos personajes suenan igual')
+            self.assertEqual(len({v[0] if isinstance(v, tuple) else v for v in lista.values()}), len(lista), 'dos personajes suenan igual')
+        mujeres = {voces.VOCES['rosa'][0], 'Kore', 'Aoede', 'Leda', 'Zephyr', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Laomedeia', 'Achernar', 'Gacrux', 'Pulcherrima', 'Vindemiatrix', 'Sulafat'}
+        for q, (voz, como) in voces.VOCES.items():
+            self.assertEqual(voz in mujeres, 'mujer' in como.lower(), f'{q}: la voz no es de su género')
 
     def test_la_ficha_se_edita_y_vuelve_al_original(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(guion, 'CAMBIOS', Path(d) / 'p.json'):
@@ -259,9 +264,20 @@ class Guion(unittest.TestCase):
         with mock.patch.object(guion, 'gemini', side_effect=[sin_cupo, listo]) as g:
             self.assertEqual(guion.pedir_texto('x'), 'hola')
         self.assertIn(guion.MODELOS[1], g.call_args.args[0])
-        with mock.patch.object(guion, 'gemini', side_effect=sin_cupo) as g, self.assertRaises(OSError):
-            guion.pedir_texto('x')
-        self.assertEqual(g.call_count, len(guion.MODELOS))
+        with mock.patch.object(guion, 'gemini', side_effect=sin_cupo) as g, mock.patch.object(guion, 'respaldo', return_value='') as r:
+            self.assertRaises(OSError, guion.pedir_texto, 'x')
+            self.assertEqual(g.call_count, len(guion.MODELOS))
+            r.return_value = 'local'
+            self.assertEqual(guion.pedir_texto('x'), 'local')
+            self.assertRaises(OSError, guion.pedir_texto, 'x', tools=[])
+
+    def test_respaldo_local_prueba_otro_modelo_y_limpia_el_json(self):
+        hermes = mock.MagicMock()
+        hermes.__enter__.return_value.read.return_value = json.dumps({'choices': [{'message': {'content': '```json\n{"a": 1}\n```'}}]}).encode()
+        with mock.patch.object(guion.urllib.request, 'urlopen', side_effect=[OSError, hermes]):
+            self.assertEqual(guion.respaldo('x'), '{"a": 1}')
+        with mock.patch.object(guion.urllib.request, 'urlopen', side_effect=OSError):
+            self.assertEqual(guion.respaldo('x'), '')
 
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')

@@ -32,6 +32,8 @@ FALTA = r'\b(falt\w*|fue|fueron|vino|muri[oó]|renunci\w*|dej[oó]|busc\w*|neces
 AVERIA = r'malogr|descompu|quem[oó]|muri[oó]|rompi[oó]|tranc[oó]|no (prende|funciona|arranca)'
 MODELOS = ('gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash')
 API = 'https://generativelanguage.googleapis.com/v1beta/'
+RESPALDO = 'http://127.0.0.1:8645/v1/chat/completions'  # Hermes, en esta PC
+MODELOS_RESPALDO = ('upstage/solar-mini4:free', 'stepfun/step-3.7-flash:free')
 
 REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo hacerlo desde su celular.
 - 7 u 8 tomas: al menos 4 antes de la guía, luego guía, remate y cierre. La historia (sin guía ni cierre) lleva de 40 a 65 palabras habladas. Frases cortas, de conversación.
@@ -133,6 +135,22 @@ def gemini(ruta, datos, espera=90):
         return json.load(respuesta)
 
 
+def respaldo(mensaje):
+    """La IA local de Hermes, cuando Gemini no contesta. Devuelve '' si tampoco puede."""
+    for modelo in MODELOS_RESPALDO:
+        datos = {'model': modelo, 'messages': [{'role': 'user', 'content': mensaje}]}
+        pedido = urllib.request.Request(RESPALDO, data=json.dumps(datos).encode(), headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(pedido, timeout=180) as r:
+                texto = (json.load(r)['choices'][0]['message']['content'] or '').strip()
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            continue
+        if texto:
+            print('Gemini no está disponible: respondió la IA local (Hermes).')
+            return re.sub(r'^```\w*\s*|\s*```$', '', texto)
+    return ''
+
+
 def pedir_texto(mensaje, **extra):
     datos = {'contents': [{'role': 'user', 'parts': [{'text': mensaje}]}], **extra}
     modelos, fallas = list(MODELOS), 0
@@ -145,6 +163,9 @@ def pedir_texto(mensaje, **extra):
             if getattr(error, 'code', 0) == 429 and len(modelos) > 1:
                 modelos.pop(0)  # cada modelo gratuito tiene su propio cupo
             elif fallas > 2 or 400 <= getattr(error, 'code', 0) < 500:
+                texto = '' if 'tools' in extra else respaldo(mensaje)  # sin buscador inventaría la tendencia
+                if texto:
+                    return texto
                 raise
             else:
                 time.sleep(5 * fallas)  # saturado: suele pasar en segundos

@@ -36,9 +36,11 @@ Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. Si está el Tío, el ridículo lo hace él.
 
-**Personajes (12):** en el panel, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`
+**Personajes (28, por grupos):** en el panel, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`
 (el original queda en `catalogo.json`) y vale para los guiones nuevos. El dibujo está en `TRAJES` (`motor/personajes.js`) y la voz en `voces.py`.
-Personaje nuevo = su clave en esos tres archivos; `test_tio.py` avisa si falta alguno. Hasta 4 por episodio.
+Personaje nuevo = su clave en esos tres archivos y en `grupos` de `catalogo.json`; `test_tio.py` avisa si falta alguno. Hasta 4 por episodio.
+
+**Si Gemini no contesta:** el guion lo escribe la IA local de Hermes (puerto 8645). Las voces finales sí necesitan Gemini.
 
 **Cupo de voces:** el plan gratis de Gemini da 10 al día y un episodio usa 6 a 8. Las voces listas no se repiten.
 Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.

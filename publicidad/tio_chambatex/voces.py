@@ -43,13 +43,49 @@ VOCES = {
                   'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
     'jornalera': ('Sulafat', 'Mujer limeña de 38 años, operaria de taller, clara, cálida y firme. '
                   'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'aburrido': ('Enceladus', 'Joven limeño de 22 años, desganado, lento y con voz de sueño. '
+                 'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'encargado': ('Alnilam', 'Hombre limeño de 44 años, encargado de taller, firme, apurado y mandón, pero buena gente. '
+                  'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'patronista': ('Iapetus', 'Hombre limeño de 51 años, maestro patronista, sereno, claro y exacto. '
+                   'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'practicante': ('Zubenelgenubi', 'Joven limeño de 20 años, practicante confiado y torpe, voz relajada y alegre. '
+                    'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'tercerizador': ('Achird', 'Hombre limeño de 37 años, vendedor labioso, amigable y rápido. '
+                     'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'auditor': ('Sadaltager', 'Hombre limeño de 46 años, auditor de calidad, formal, seco y educado. '
+                'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'corte': ('Erinome', 'Mujer limeña de 48 años, maestra de corte de telas, voz baja, tensa y concentrada. '
+              'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'mecanico': ('Rasalgethi', 'Hombre limeño de 58 años, mecánico de máquinas de coser, voz áspera, lenta y misteriosa. '
+                 'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'planchadora': ('Zephyr', 'Mujer limeña de 26 años, operaria de acabados, rápida, graciosa y quejosa. '
+                    'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'ojalera': ('Laomedeia', 'Mujer limeña de 36 años, dueña de un servicio de ojal y botón, alegre, ágil y segura. '
+                'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'bordadora': ('Vindemiatrix', 'Mujer limeña de 41 años, bordadora, dulce, paciente y detallista. '
+                  'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'estampadora': ('Aoede', 'Mujer limeña de 29 años, estampadora, fresca, creativa y con chispa. '
+                    'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'lavandera': ('Kore', 'Mujer limeña de 50 años, dueña de una lavandería, voz fuerte, firme y clara. '
+                  'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'telera': ('Gacrux', 'Mujer limeña de 54 años, vendedora de telas, voz madura, cariñosa y vendedora. '
+               'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'disenadora': ('Autonoe', 'Mujer limeña de 24 años, diseñadora de modas, emocionada, soñadora y dramática. '
+                   'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
+    'jaladora': ('Pulcherrima', 'Mujer limeña de 45 años, jaladora de Gamarra, voz potente, rápida y pregonera. '
+                 'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
 }
 
 
 # Voces de prueba (Microsoft Edge, gratis): solo cuando Gemini no da la suya. El video queda como borrador.
 VOCES_PRUEBA = {'tio': 'es-PE-AlexNeural', 'rosa': 'es-PE-CamilaNeural', 'cliente': 'es-MX-DaliaNeural', 'maquinista': 'es-MX-JorgeNeural',
                 'todista': 'es-CO-GonzaloNeural', 'habilitador': 'es-CL-LorenzoNeural', 'ronoso': 'es-AR-TomasNeural', 'vip': 'es-US-AlonsoNeural',
-                'remallador': 'es-VE-SebastianNeural', 'rectista': 'es-BO-MarceloNeural', 'jornalero': 'es-EC-LuisNeural', 'jornalera': 'es-EC-AndreaNeural'}
+                'remallador': 'es-VE-SebastianNeural', 'rectista': 'es-BO-MarceloNeural', 'jornalero': 'es-EC-LuisNeural', 'jornalera': 'es-EC-AndreaNeural',
+                'aburrido': 'es-HN-CarlosNeural', 'encargado': 'es-CR-JuanNeural', 'patronista': 'es-UY-MateoNeural', 'practicante': 'es-PR-VictorNeural',
+                'tercerizador': 'es-DO-EmilioNeural', 'auditor': 'es-ES-AlvaroNeural', 'corte': 'es-PA-MargaritaNeural', 'mecanico': 'es-CU-ManuelNeural',
+                'planchadora': 'es-CL-CatalinaNeural', 'ojalera': 'es-CR-MariaNeural', 'bordadora': 'es-CO-SalomeNeural', 'estampadora': 'es-VE-PaolaNeural',
+                'lavandera': 'es-PY-TaniaNeural', 'telera': 'es-AR-ElenaNeural', 'disenadora': 'es-UY-ValentinaNeural', 'jaladora': 'es-DO-RamonaNeural'}
 CUPO = B / 'cupo_voces.json'
 
 

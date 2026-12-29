@@ -156,7 +156,9 @@ def episodios():
 
 def opciones():
     lista = {k: [{'id': i, 'nombre': NOMBRES[k].get(i, i), 'detalle': texto} for i, texto in guion.CATALOGO[k].items()] for k in NOMBRES}
-    lista['personajes'] = [{'id': q, 'nombre': f['nombre'], 'detalle': f['quien'], 'ficha': f, 'original': guion.FICHAS[q]} for q, f in guion.personajes().items()]
+    lista['personajes'] = [{'id': q, 'nombre': f['nombre'], 'detalle': f['quien'], 'ficha': f, 'original': guion.FICHAS[q],
+                            'grupo': next(g for g, ids in guion.CATALOGO['grupos'].items() if q in ids)} for q, f in guion.personajes().items()]
+    lista['oficios_grupo'] = guion.CATALOGO['oficios_grupo']
     lista['largos'], lista['max_personajes'] = guion.LARGOS, guion.MAX_PERSONAJES
     lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
     lista['musica'] = [{'id': c['busca'], 'nombre': NOMBRES_MUSICA.get(c['busca'], c['busca']), 'detalle': c['cuando']} for c in guion.MUSICA['canciones']]

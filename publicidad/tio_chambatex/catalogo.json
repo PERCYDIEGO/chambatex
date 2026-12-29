@@ -79,13 +79,13 @@
   "iphone": {
    "es": "celular de lujo con tres cámaras brillantes, visto por atrás",
    "palabras": [
-    "\\biphone\\b|\\bcelular(es)?\\b"
+    "\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono"
    ]
   },
   "iphone_carton": {
    "es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras",
    "palabras": [
-    "\\biphone\\b|\\bcelular(es)?\\b",
+    "\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono",
     "\\bcart[óo]n\\b",
     "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?",
     "\\bbotones\\b|\\bbot[óo]n\\b"

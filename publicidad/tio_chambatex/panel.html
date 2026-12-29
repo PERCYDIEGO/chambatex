@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel del Tío ChambaTex</title><link rel="icon" href="/motor/chambatex.svg">
+<style>
+@font-face{font-family:Instrument;src:url(/vendor/fuentes/instrument.woff2);font-weight:400 700}
+@font-face{font-family:Bricolage;src:url(/vendor/fuentes/bricolage.woff2);font-weight:700 800}
+:root{color-scheme:light dark;--fondo:#f6f4ef;--hoja:#fff;--tinta:#1b2140;--suave:#5a6076;--raya:#d9d5ca;--azul:#2f3c8f;--elegido:#e9ecfb;--ambar:#f0b24a;--rojo:#9d2529;--verde:#176b45}
+@media(prefers-color-scheme:dark){:root{--fondo:#11152a;--hoja:#1b2140;--tinta:#f3f1ea;--suave:#b5bad0;--raya:#3a4166;--azul:#aebaff;--elegido:#2a3365;--rojo:#ff9da0;--verde:#7fdcae}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Instrument,"Segoe UI",sans-serif}
+header{background:#14204c;color:#fff;padding:14px 24px;display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}
+h1,h2,h3{font-family:Bricolage,Instrument,sans-serif;line-height:1.15;margin:0}h1{font-size:22px}h2{font-size:24px}
+main{max-width:1320px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+form{display:grid;gap:24px;margin-top:20px}fieldset{border:0;padding:0;margin:0;min-width:0}
+legend,.rotulo{font-weight:700;padding:0;margin-bottom:8px;display:block}legend small,.rotulo small{font-weight:400;color:var(--suave)}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}
+:is(input,textarea,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--ambar);outline-offset:2px}
+.fotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.op{position:relative;cursor:pointer;background:var(--hoja);border:2px solid var(--raya);border-radius:12px;overflow:hidden;display:block}
+.op input{position:absolute;opacity:0}.op:has(:checked){border-color:var(--azul);background:var(--elegido)}
+.op:has(:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:#2f3c8f;color:#fff;font-weight:700;display:grid;place-items:center;line-height:1}
+.op svg{display:block;width:100%;height:112px;background:#fff2d8}.op span{display:block;padding:8px 10px;font-weight:600;line-height:1.25}.op small{display:block;font-weight:400;color:var(--suave);margin-top:2px}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{padding:9px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:#2f3c8f}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--azul);background:transparent;color:var(--azul);padding:9px 16px;cursor:pointer}
+button.fuerte{background:var(--ambar);border-color:var(--ambar);color:#161b3a}button:disabled{opacity:.5;cursor:not-allowed}
+form>button{font-size:18px;min-height:54px}.error{color:var(--rojo);font-weight:600;margin:6px 0 0}
+#trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}
+article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px}article p{margin:6px 0}.meta{color:var(--suave)}.ok{color:var(--verde);font-weight:600}
+article .hoja{display:block;max-height:340px;overflow:auto;border-radius:8px;margin:10px 0}article img,article video{width:100%;display:block;border-radius:8px}article video{max-height:560px;background:#000;margin:10px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--azul)}.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:center;gap:10px;align-items:center}footer img{height:24px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.dos{grid-template-columns:1fr}}
+</style></head><body>
+<header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1></header>
+<main><section><h2>Arma tu episodio</h2>
+<form id="f" novalidate>
+ <div><label class="rotulo" for="tema">Tema</label><input type="text" id="tema" name="tema" maxlength="140" placeholder="Ej.: la chica del iPhone 18 Pro Max" aria-describedby="e-tema"><p class="error" id="e-tema" hidden></p>
+ <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia</label></div>
+ <div><label class="rotulo" for="prompt">Tu prompt <small>(opcional: qué pasa, chistes, final)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
+ <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
+ <fieldset><legend>Escenarios <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="lugares"></div></fieldset>
+ <fieldset><legend>Personajes <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="personajes"></div></fieldset>
+ <fieldset><legend>Humor</legend><div class="chips" id="humores"></div></fieldset>
+ <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
+ <button class="fuerte">Escribir guion y ver muestras</button>
+</form></section>
+<section><h2>Episodios</h2><div id="trabajo" role="status" hidden><strong></strong><pre></pre></div><div id="lista"></div></section></main>
+<footer><span>Hecho por</span><img src="/motor/firma-oscuro.png" alt="Licares Solutions"></footer>
+<script src="/motor/personajes.js"></script><script src="/motor/objetos.js"></script><script src="/motor/lugares.js"></script>
+<script>
+const id=x=>document.getElementById(x),limpio=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${LUGARES[k](0)}</svg>`,
+ personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 385 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
+const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
+let ocupado=false,visto='';
+function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}}
+function pintarLista(es){const huella=JSON.stringify(es);if(huella===visto)return;visto=huella;id('lista').innerHTML=es.map(e=>{const mal=e.errores.length,b=(a,t,f,no)=>`<button data-a="${a}" data-e="${limpio(e.id)}" class="${f?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
+ return`<article><h3>${e.numero}. ${limpio(e.titulo)}</h3><p class="meta">${limpio([e.lugares.join(', '),e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
+ ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':e.faltan?`<p>Faltan ${e.faltan} ${e.faltan===1?'voz':'voces'}. Gemini gratis da 10 al día.</p>`:'<p class="ok">Listo para grabar</p>'}
+ ${e.video?`<video controls preload="metadata" src="/archivo/${encodeURIComponent(e.id)}/video?${e.video}"></video>`:e.hoja?`<a class="hoja" target="_blank" href="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"><img alt="Muestras del episodio ${e.numero}" src="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"></a>`:''}
+ <details><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
+ <div class="acciones">${b('muestras','Ver muestras',!mal&&!e.hoja,mal)}${b('voces','Grabar voces',e.hoja&&e.faltan,mal||!e.faltan)}${b('video',e.video?'Volver a grabar video':'Grabar video',!mal&&!e.faltan&&!e.video,mal||e.faltan)}</div></article>`}).join('')||'<p>Todavía no hay episodios.</p>'}
+function pintarTrabajo(t){ocupado=t.ocupado;const c=id('trabajo');c.hidden=!t.nombre;const m=t.segundos;c.querySelector('strong').textContent=t.ocupado?`${t.nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:t.ok?`${t.nombre}: listo`:`${t.nombre}: no se pudo`;
+ const p=c.querySelector('pre');p.textContent=t.ok?'':t.salida.trim().split('\n').slice(-14).join('\n');p.hidden=!p.textContent;
+ document.querySelectorAll('button').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
+async function estado(todo){const r=await(await fetch('/estado')).json();if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
+async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)return estado();pintarTrabajo(t)}catch{}setTimeout(seguir,1500)}
+function fallo(m){const c=id('trabajo');c.hidden=false;c.querySelector('strong').textContent=m;c.querySelector('pre').hidden=true;c.scrollIntoView({block:'center'})}
+async function pedir(d){if(ocupado)return;try{const r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)return fallo(j.error);await estado();id('trabajo').scrollIntoView({block:'center'})}catch{fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}}
+id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
+ pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
+id('lista').onclick=e=>{const b=e.target.closest('button[data-a]');if(b)pedir({accion:b.dataset.a,episodio:b.dataset.e})};
+estado(true).catch(()=>fallo('No se pudo leer el panel.'));
+</script></body></html>

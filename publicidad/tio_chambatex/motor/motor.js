@@ -103,7 +103,7 @@ function celular(i,t){
 function cierre(i,t){const u=t-T[i].inicio;$('pregunta').textContent=EP.pregunta_final||'';
  [['marca-final',.1],['eslogan',.3],['web',.75],['pregunta',1.2]].forEach(([id,a])=>{const e=cl((u-a)/.35);$(id).style.cssText=`opacity:${ez(e*2)};transform:scale(${.7+.3*back(e)})`})}
 
-// ===== Guía: cada paso abre su pantalla, baja hasta el botón, lo acerca y lo toca.
+// ===== Guía: cada paso abre su pantalla, baja hasta el botón y lo toca.
 const HOJAS=[...document.querySelectorAll('.guia-hoja')].map(h=>({h,w:h.firstElementChild}));
 const suma=(n,hasta)=>{let x=0,y=0,q=n;while(q&&q!==hasta){x+=q.offsetLeft;y+=q.offsetTop;q=q.offsetParent}return{x:x+n.offsetWidth/2,y:y+n.offsetHeight/2}};
 function hoja(n,x,k,u,dura){
@@ -115,8 +115,8 @@ function hoja(n,x,k,u,dura){
  const o=w.querySelector(`[data-toca="${chat?'mandar':p.toca}"]`),lienzo=w.querySelector('.w-lienzo'),cont=w.querySelector('.w-contenido');
  let c=o?suma(o,w):{x:160,y:alto/2};
  if(cont&&o&&cont.contains(o)){const baja=Math.max(0,Math.min(cont.scrollHeight-lienzo.clientHeight,c.y-lienzo.offsetTop-lienzo.clientHeight*.55))*pr(u,.3,.3+Math.min(.7,dura*.3));cont.style.transform=`translateY(${-baja}px)`;c={x:c.x,y:c.y-baja}}
- const z=chat?1:1+.1*pr(u,dura*.4,dura*.4+.4);
- w.style.transform=`scale(${e*z})`;w.style.left=(c.x*e*(1-z))+'px';w.style.top=(c.y*e*(1-z))+'px';
+ if(o&&o.offsetWidth>120)c.x+=o.offsetWidth*.42; // el dedo no tapa el texto
+ w.style.transform=`scale(${e})`;
  const aprieta=pr(u,toque-.12,toque)*(1-pr(u,toque+.08,toque+.2));
  if(o){o.classList.toggle('toca-ya',!chat&&u>toque-.45);o.style.transform=`scale(${1-.06*aprieta})`}
  return{x:c.x*e,y:c.y*e,ver:o?pr(u,toque-.6,toque-.3)*(chat?1-pr(u,toque+.1,toque+.3):1):0,aprieta}}

@@ -1,0 +1,219 @@
+"""Panel local del Tío ChambaTex: elegir escenario, personajes, tema y prompt, y producir sin comandos."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import mimetypes
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import threading
+import time
+from urllib.parse import unquote, urlsplit
+import urllib.request
+import webbrowser
+
+import guion
+import tio
+import voces
+
+PUERTO = 8097
+URL = f'http://127.0.0.1:{PUERTO}'
+ESTATICOS = guion.B.parents[1] / 'static' / 'vendor'
+NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente'},
+           'personajes': {'tio': 'Tío ChambaTex', 'rosa': 'Rosa', 'cliente': 'Valeria', 'maquinista': 'Beto'},
+           'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
+           'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
+candado = threading.Lock()
+trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': ''}
+
+
+def orden(d):
+    """De lo elegido en la página a los argumentos de tio.py; tio.py vuelve a validar cada valor."""
+    accion = d.get('accion')
+    if accion in ('muestras', 'voces', 'video'):
+        carpeta = d.get('episodio')
+        if carpeta not in [c.name for c in tio.EPISODIOS.glob('ep*')]:
+            raise ValueError('Ese episodio no existe.')
+        return [accion] + (['--reemplazar'] if accion == 'video' else []) + ['--', carpeta]
+    if accion != 'nuevo':
+        raise ValueError('Acción desconocida.')
+    tema, prompt = (' '.join(str(d.get(k) or '').split()) for k in ('tema', 'prompt'))
+    if not 4 <= len(tema) <= 140:
+        raise ValueError('Escribe el tema (de 4 a 140 letras).')
+    if len(prompt) > 1500:
+        raise ValueError('El prompt pasa de 1500 letras.')
+    args = ['nuevo'] + ([] if d.get('investigar') else ['--sin-investigar'])
+    for campo in ('lugares', 'personajes'):
+        if d.get(campo):
+            args.append(f'--{campo}=' + ','.join(map(str, d[campo])))
+    for campo in ('publico', 'humor', 'estilo'):
+        if d.get(campo):
+            args.append(f'--{campo}={d[campo]}')
+    return args + ([f'--prompt={prompt}'] if prompt else []) + ['--', tema]
+
+
+def _correr(args):
+    python = Path(sys.executable).with_name('python.exe' if os.name == 'nt' else Path(sys.executable).name)
+    proceso = subprocess.Popen([str(python), '-u', 'tio.py', *args], cwd=guion.B, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
+                               creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    for linea in proceso.stdout:
+        trabajo['salida'] = (trabajo['salida'] + linea)[-6000:]
+    return proceso.wait() == 0
+
+
+def _trabajar(args):
+    ok = False
+    try:
+        antes = {c.name for c in tio.EPISODIOS.glob('ep*')}
+        ok = _correr(args)
+        if args[0] == 'nuevo':
+            creado = {c.name for c in tio.EPISODIOS.glob('ep*')} - antes
+            trabajo['episodio'] = max(creado, default='')
+            if ok:
+                trabajo['nombre'] = 'Dibujando las muestras'
+                ok = _correr(['muestras', '--', trabajo['episodio']])
+    except Exception as error:
+        trabajo['salida'] += f'\nError del panel: {error}'
+    finally:
+        trabajo.update(ok=ok, ocupado=False)
+
+
+def empezar(d):
+    args = orden(d)
+    with candado:
+        if trabajo['ocupado']:
+            raise ValueError('Ya hay un trabajo en marcha; espera a que termine.')
+        nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'voces': 'Grabando las voces', 'video': 'Grabando el video'}[args[0]]
+        trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, desde=time.time(), episodio=d.get('episodio') or '')
+    threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
+
+
+def _archivos(carpeta):
+    return {'hoja': carpeta / 'salida' / 'muestras' / 'hoja.jpg', 'video': carpeta / 'salida' / f'{carpeta.name}.mp4'}
+
+
+def episodios():
+    lista = []
+    for carpeta in sorted(tio.EPISODIOS.glob('ep*'), reverse=True):
+        try:
+            ep = guion.completar(json.loads((carpeta / 'episodio.json').read_text(encoding='utf-8')))
+            errores = guion.validar(ep, carpeta)
+            tomas = [t for t in ep['tomas'] if isinstance(t, dict)]
+            lista.append({
+                'id': carpeta.name, 'numero': ep['numero'], 'titulo': ep['titulo'], 'errores': errores,
+                'musica': (ep.get('musica') or {}).get('busca', ''),
+                'faltan': 0 if errores else sum(voces.falta(t, carpeta) for t in tomas),
+                'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
+                'dialogo': [{'quien': NOMBRES['personajes'].get(t.get('voz'), ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
+                **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
+                          'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0})
+    return lista
+
+
+def opciones():
+    lista = {k: [{'id': i, 'nombre': NOMBRES[k].get(i, i), 'detalle': texto} for i, texto in guion.CATALOGO[k].items()] for k in NOMBRES}
+    lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
+    return lista
+
+
+class Pagina(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def responder(self, cuerpo, tipo='application/json; charset=utf-8', codigo=200):
+        if not isinstance(cuerpo, bytes):
+            cuerpo = json.dumps(cuerpo, ensure_ascii=False).encode()
+        self.send_response(codigo)
+        for k, v in (('Content-Type', tipo), ('Content-Length', len(cuerpo)), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')):
+            self.send_header(k, str(v))
+        self.end_headers()
+        try:
+            self.wfile.write(cuerpo)
+        except ConnectionError:
+            pass
+
+    def propio(self):
+        """Solo esta página puede dar órdenes: otra web abierta en el navegador, no."""
+        return self.headers.get('Host') in (f'127.0.0.1:{PUERTO}', f'localhost:{PUERTO}')
+
+    def do_GET(self):
+        ruta = unquote(urlsplit(self.path).path)
+        if not self.propio():
+            return self.responder({'error': 'No permitido'}, codigo=403)
+        if ruta == '/':
+            return self.responder((guion.B / 'panel.html').read_bytes(), 'text/html; charset=utf-8')
+        if ruta == '/estado':
+            return self.responder({'panel': 'tio-chambatex', 'opciones': opciones(), 'episodios': episodios(),
+                                   'trabajo': {**trabajo, 'segundos': int(time.time() - trabajo['desde'])}})
+        if ruta == '/trabajo':
+            return self.responder({**trabajo, 'segundos': int(time.time() - trabajo['desde'])})
+        partes = ruta.strip('/').split('/')
+        archivo = None
+        if len(partes) == 3 and partes[0] == 'archivo':
+            carpeta = next((c for c in tio.EPISODIOS.glob('ep*') if c.name == partes[1]), None)
+            archivo = carpeta and _archivos(carpeta).get(partes[2])
+        else:
+            for prefijo, base in (('/motor/', guion.B / 'motor'), ('/vendor/', ESTATICOS)):
+                if ruta.startswith(prefijo):
+                    pedido = (base / ruta[len(prefijo):]).resolve()
+                    archivo = pedido if pedido.is_relative_to(base.resolve()) else None
+        if not archivo or not archivo.is_file():
+            return self.responder({'error': 'No existe'}, codigo=404)
+        tipos = {'.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'}
+        self.responder(archivo.read_bytes(), tipos.get(archivo.suffix) or mimetypes.guess_type(archivo.name)[0] or 'application/octet-stream')
+
+    def do_POST(self):
+        if not self.propio() or self.headers.get('Origin') not in (URL, f'http://localhost:{PUERTO}'):
+            return self.responder({'error': 'No permitido'}, codigo=403)
+        try:
+            largo = int(self.headers.get('Content-Length') or 0)
+            if largo > 20000:
+                raise ValueError('Pedido demasiado grande.')
+            datos = json.loads(self.rfile.read(largo) or b'{}')
+            if not isinstance(datos, dict):
+                raise ValueError('Pedido no válido.')
+            if self.path == '/cerrar':
+                if trabajo['ocupado']:
+                    raise ValueError('Hay un trabajo en marcha.')
+                self.responder({'ok': True})
+                return threading.Thread(target=self.server.shutdown).start()
+            empezar(datos)
+            self.responder({'ok': True})
+        except (ValueError, TypeError) as error:
+            self.responder({'error': str(error)}, codigo=400)
+
+
+class Servidor(ThreadingHTTPServer):
+    allow_reuse_address = False  # en Windows, True dejaría dos paneles en el mismo puerto
+    daemon_threads = True
+
+
+def _cerrar_anterior():
+    """Un solo panel: cierra el viejo si está libre. Devuelve False si está trabajando y hay que dejarlo."""
+    try:
+        with urllib.request.urlopen(URL + '/estado', timeout=5) as r:
+            estado = json.load(r)
+    except (OSError, ValueError):
+        return True
+    if estado.get('panel') != 'tio-chambatex':
+        raise SystemExit(f'El puerto {PUERTO} lo usa otro programa.')
+    if estado['trabajo']['ocupado']:
+        return False
+    urllib.request.urlopen(urllib.request.Request(URL + '/cerrar', b'{}', {'Origin': URL}), timeout=5).close()
+    time.sleep(1)
+    return True
+
+
+def abrir(mostrar=True):
+    libre = _cerrar_anterior()
+    servidor = Servidor(('127.0.0.1', PUERTO), Pagina) if libre else None
+    print(f'Panel del Tío ChambaTex: {URL}')
+    if mostrar:
+        webbrowser.open(URL)
+    if servidor:
+        servidor.serve_forever()
+        servidor.server_close()

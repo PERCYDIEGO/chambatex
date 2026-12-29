@@ -64,7 +64,7 @@ def _varios(opciones):
 
 
 def main():
-    for salida in (sys.stdout, sys.stderr):
+    for salida in filter(None, (sys.stdout, sys.stderr)):  # con pythonw no hay consola
         salida.reconfigure(encoding='utf-8')
     p = argparse.ArgumentParser(description=__doc__)
     ordenes = p.add_subparsers(dest='orden', required=True)
@@ -88,11 +88,12 @@ def main():
         if orden == 'video':
             o.add_argument('--reemplazar', action='store_true')
             o.add_argument('--procesos', type=int, default=2, choices=range(1, 5))
-    ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
+    o = ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
+    o.add_argument('--sin-abrir', action='store_true', help='no abre el navegador')
     a = p.parse_args()
     if a.orden == 'panel':
         import panel
-        return panel.abrir()
+        return panel.abrir(not a.sin_abrir)
 
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
@@ -119,6 +120,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(encoding='utf-8')
-    sys.stderr.reconfigure(encoding='utf-8')
     main()

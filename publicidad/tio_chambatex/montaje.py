@@ -47,11 +47,12 @@ def organizar(tomas, voces):
             potencia = np.sqrt([np.mean(v ** 2) for v in np.array_split(voz, math.ceil(len(voz) * FPS / FRECUENCIA))])
             info['voz_fin'] = calla
             info['envolvente'] = np.minimum(1, potencia / max(.02, np.percentile(potencia, 96))).round(2).tolist()
-            textos = toma.get('subtitulos') or partir_subtitulos(toma['texto'])
+            pasos = (toma.get('celular') or {}).get('pasos')
+            frases = [p['dice'] for p in pasos] if pasos else [toma['texto']]  # un subtítulo nunca mezcla dos pasos
+            textos = toma.get('subtitulos') or [x for frase in frases for x in partir_subtitulos(frase)]
             marcas = np.cumsum([0] + [len(x) for x in textos]) / sum(map(len, textos)) * (calla - habla) + habla
             info['subtitulos'] = [{'texto': x, 'inicio': round(float(a), 3), 'fin': round(float(b), 3)}
                                   for x, a, b in zip(textos, marcas, marcas[1:])]
-            pasos = (toma.get('celular') or {}).get('pasos')
             if pasos:  # cada pantalla cambia cuando la voz pasa al siguiente paso
                 largos = [len(pronunciar(p['dice'])) for p in pasos]
                 saltos = np.cumsum([0] + largos[:-1]) / sum(largos) * (calla - habla) + habla

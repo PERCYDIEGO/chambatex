@@ -1,0 +1,144 @@
+{
+ "numero": 4,
+ "tema": "Taller sin pedidos sale a buscar clientes a Gamarra",
+ "titulo": "Misión Clientes",
+ "gancho": [
+  "¡Al rescate!",
+  "¡Faltan clientes!"
+ ],
+ "musica": {
+  "busca": "Sonido Amazonico",
+  "motivo": "misión de acción",
+  "desde": 0
+ },
+ "pregunta_final": "¿Cómo consigues clientes para tu taller?",
+ "tomas": [
+  {
+   "id": "rescate",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "tio",
+   "texto": "¡Operación rescate! ¡A buscar clientes!",
+   "estilo": "Gritando como militar en plena batalla.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "triunfo",
+    "animo": "heroe",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "rosa": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "tio",
+   "efecto": "golpe",
+   "pausa": 0.2
+  },
+  {
+   "id": "espanta",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¡Cállate, Tío! ¡Espantas a la gente!",
+   "estilo": "Desesperada y avergonzada.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "verg",
+    "animo": "susto",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "rosa",
+   "pausa": 0.2
+  },
+  {
+   "id": "problema",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "Los clientes se buscan desde el celular.",
+   "estilo": "Explicando con paciencia.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone"
+   },
+   "plano": "objeto_rosa",
+   "pausa": 0.2
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "clientes",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "polo"
+    }
+   }
+  },
+  {
+   "id": "trato",
+   "escena": "taller",
+   "lugar": "cliente",
+   "voz": "rosa",
+   "texto": "Trato hecho, Valeria. Te dejamos los polos listos.",
+   "estilo": "Segura y sonriente, cerrando negocio.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "cadera",
+    "animo": "feliz",
+    "objeto": null
+   },
+   "cliente": {
+    "pose": "polo",
+    "animo": "feliz",
+    "objeto": "polo"
+   },
+   "plano": "objeto_cliente",
+   "pausa": 0.2
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "cliente",
+   "voz": "tio",
+   "texto": "¡Misión cumplida, sobri! ¡Al toque!",
+   "estilo": "Haciéndose el héroe ganador.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null,
+    "accion": "salta"
+   },
+   "cliente": {
+    "pose": "viva",
+    "animo": "feliz",
+    "objeto": null
+   },
+   "plano": "tio",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ]
+}

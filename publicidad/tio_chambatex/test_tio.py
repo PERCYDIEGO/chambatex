@@ -90,6 +90,21 @@ class Guion(unittest.TestCase):
         elegido = {'lugares': ['gamarra'], 'personajes': ['rosa']}
         self.assertEqual(len(guion._cumple(BASE, elegido)), 1)
 
+    def test_un_iphone_tambien_es_un_celular(self):
+        ep = copy.deepcopy(BASE)
+        ep['tomas'][0].update(texto='Se buscan desde el celular.', rosa={'pose': 'muestra', 'objeto': 'iphone'})
+        self.assertEqual(guion.validar(ep, Path('.')), [])
+
+    def test_panel_arma_ordenes_seguras(self):
+        import panel
+        args = panel.orden({'accion': 'nuevo', 'tema': '--sin pedidos', 'prompt': '-x\ny', 'lugares': ['gamarra', 'cliente'], 'publico': 'clientes'})
+        self.assertEqual(args[-2:], ['--', '--sin pedidos'])
+        self.assertIn('--lugares=gamarra,cliente', args)
+        self.assertIn('--prompt=-x y', args)
+        for malo in ({'accion': 'borrar'}, {'accion': 'nuevo', 'tema': ''}, {'accion': 'video', 'episodio': '../x'}):
+            with self.assertRaises(ValueError):
+                panel.orden(malo)
+
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')
         self.assertEqual(guion.elegir_musica(['nada']), 'Sonido Amazonico')
@@ -124,6 +139,8 @@ class Montaje(unittest.TestCase):
             guia = montaje.preparar(guion.completar(ep), Path(temporal), ensayo=True)['tomas'][1]
         inicios = [p['inicio'] for p in guia['pasos']]
         self.assertEqual(inicios, sorted(inicios))
+        dichos = [p['dice'] for p in guia['pasos']]
+        self.assertTrue(all(any(s['texto'] in d for d in dichos) for s in guia['subtitulos']))
         self.assertGreaterEqual(inicios[0], guia['inicio'])
         self.assertGreaterEqual(guia['fin'] - inicios[-1], 4)
 

@@ -1,7 +1,7 @@
 # Videos del Tío ChambaTex
 
-**Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Ahí se elige tema,
-prompt, a quién captar, escenarios, personajes, humor y estilo de guía, y se graban voces y video. No publica nada.
+**Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Secciones: Crear, Videos,
+Personajes, Pasos y consideraciones, Objetos. No publica nada.
 
 De un tema a un video, por comandos, desde esta carpeta:
 
@@ -36,29 +36,34 @@ Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. Si está el Tío, el ridículo lo hace él.
 
-**Reglas del guion:** en el panel, «Ver reglas» (arriba a la derecha) lleva a la zona con «Tus consideraciones» (se guardan en
-`consideraciones.txt` y entran a todos los guiones nuevos), lo que todo guion cumple (`REGLAS` y su versión simple `REGLAS_PANEL` en `guion.py`)
-y cómo agarra cada personaje cada objeto.
+**Pasos y consideraciones** (sección del panel): los pasos del video viral se editan ahí y se guardan en `pasos_viral.json`; «Volver al
+original» los repone desde `PASOS` en `guion.py`. «Tus consideraciones» va en `consideraciones.txt`. Los dos entran a todos los guiones
+nuevos. Lo que el programa revisa siempre está en `REGLAS` (versión simple: `REGLAS_PANEL`).
 
-**Objetos en la mano:** cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
+**Cierre con sentido:** antes del cierre hay una toma `puente`: une el problema de la historia con lo que se hace en ChambaTex, sin
+prometer resultados («¿Sin maquinista? Publica tu aviso en ChambaTex.»). `revisar` exige que nombre lo mismo que faltaba.
+
+**Temas de ahora:** los botones de calor, dengue, huaicos y lluvias salen de `temas_actuales` en `catalogo.json`.
+
+**Objetos en la mano** (sección Objetos): cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
 dedos quedan encima; `test_tio.py` lo mide con todos los personajes. Las prendas falladas llevan `"malogrado": true` en `catalogo.json` y no se
 repiten las de los 3 episodios anteriores.
 
 **Al azar:** en el panel, «Elegir al azar» marca público, 2 escenarios, de 2 a 3 personajes (el tope se cambia hasta 4), humor, música y guía. Se puede retocar o deshacer antes de generar.
 
-**Personajes (28, por grupos):** en el panel, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`
+**Personajes (28, por grupos):** en la sección Personajes, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`
 (el original queda en `catalogo.json`) y vale para los guiones nuevos. El dibujo está en `TRAJES` (`motor/personajes.js`) y la voz en `voces.py`.
 Personaje nuevo = su clave en esos tres archivos y en `grupos` de `catalogo.json`; `test_tio.py` avisa si falta alguno. Hasta 4 por episodio.
 
-**Si Gemini no contesta:** el guion lo escribe la IA local de Hermes (puerto 8645). Las voces finales sí necesitan Gemini.
+**Si Gemini no contesta en el guion real:** lo escribe la IA local de Hermes (puerto 8645). Las voces reales sí necesitan Gemini.
 
 **Cupo de voces:** el plan gratis de Gemini da 10 al día y un episodio usa 6 a 8. Las voces listas no se repiten.
 Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.
 
-**Voces de prueba:** si hoy no alcanza el cupo, el video sale igual con voces de Microsoft Edge (gratis, piden internet;
-`VOCES_PRUEBA` en `voces.py`). Queda como `salida/<episodio>-borrador.mp4`, con la marca BORRADOR en la imagen: sirve para
-moldear la historia, no para publicar. Nunca pisa una voz ni un video final. Con cupo, «Pasar a voces finales» (o
-`producir 3`) graba las que faltan y borra el borrador. A mano: `producir 3 --prueba`.
+**Prueba y real:** cada paso tiene dos botones. *Prueba* es gratis: el guion lo escribe la IA de esta PC y las voces son de
+Microsoft Edge (`VOCES_PRUEBA` en `voces.py`); el video queda como `salida/<episodio>-borrador.mp4`, con la marca BORRADOR, para
+moldear la historia y no para publicar. *Real* es lo del episodio 1: Gemini escribe y pone las voces. Un guion de prueba también sirve
+para el video real. Lo de prueba nunca pisa una voz ni un video final. A mano: `nuevo "<tema>" --modo prueba` · `producir 3 --prueba` · `producir 3`.
 
 **Otro guion / Volver:** el guion actual se guarda en `anterior-NNN.json`; ninguna versión se pierde. Lo que el revisor
 de guiones aún critica sale en la tarjeta como «Lo que aún se puede mejorar» (`avisos`).

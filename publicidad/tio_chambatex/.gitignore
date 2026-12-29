@@ -4,3 +4,4 @@
 !voces_guias/*.wav
 **/salida/
 cupo_voces.json
+.bloqueo

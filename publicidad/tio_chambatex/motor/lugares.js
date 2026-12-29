@@ -23,6 +23,13 @@ function gamarra(t){
  g+=`<path d="M-20 462Q540 590 1100 462" fill="none" ${st(4)}/>`;for(let i=1;i<14;i++){const k=i/14,x=-20+1120*k,y=462+256*k*(1-k);g+=`<path d="M${x-22} ${y}H${x+22}L${x} ${y+42+Math.sin(t*4+i)*4}Z" fill="${['#E5484D','#fff'][i%2]}" ${st(4)}/>`}
  return g}
 
+// La misma calle con cielo cerrado. El agua va aparte, delante de los personajes: motor.js la pinta al final.
+const gotas=(t,n,o)=>Array.from({length:n},(_,i)=>{const x=(i*197)%1400-100,y=(i*331+t*1500)%1900-100;return`<path d="M${x} ${y}l-14 62" stroke="#EAF6FF" stroke-width="6" stroke-linecap="round" opacity="${o}"/>`}).join('');
+function lluvia(t){return gamarra(t).replace('#BFE4F2','#8C9BAC').replace('fill="#FFE08A"','fill="#A9B5C2"')+`<rect x="-600" y="-600" width="2400" height="3200" fill="#2B3A55" opacity=".22"/>`+gotas(t,46,.65)}
+function agua(t){const ola=(y,a)=>{let d=`M-600 ${y}`;for(let x=-600;x<1800;x+=120)d+=`q30 ${-a} 60 0t60 0`;return d+'V2700H-600Z'};
+ return`<g transform="translate(${Math.sin(t*1.4)*30} 0)"><path d="${ola(1405,14)}" fill="#A98C68" opacity=".82"/><path d="${ola(1405,14).split('V')[0]}" fill="none" stroke="#fff" stroke-width="8" opacity=".75"/>`
+  +[0,1,2,3].map(i=>`<path d="M${i*310-40+Math.sin(t*2+i)*24} ${1470+i%2*56}q55-16 110 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>`).join('')+'</g>'+gotas(t+.5,16,.5)}
+
 function galeria(t){
  let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#F3E7D3"/>`;
  for(let i=0;i<3;i++)g+=`<path d="M${60+i*370} 462H${300+i*370}" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path d="M${60+i*370} 476H${300+i*370}" ${st(4)}/>`;
@@ -51,4 +58,4 @@ function cliente(){
  return g}
 
 const TALLER=fondo().replace('y="352"','y="444"').replace('y="424"','y="516"');
-const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente};
+const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente,lluvia};

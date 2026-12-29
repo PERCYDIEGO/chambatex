@@ -59,7 +59,7 @@ def organizar(tomas, voces):
                 info['pasos'] = [{**p, 'inicio': round(float(s), 3)} for p, s in zip(pasos, saltos)]
                 info['datos'] = toma['celular']['datos']
                 fin = max(fin, saltos[-1] + 4.2)  # el mensaje se envía, llega la respuesta y se alcanza a leer
-            fin = max(fin, calla + (2.2 if toma['escena'] == 'cierre' else toma.get('pausa', .25)))
+            fin = max(fin, calla + (2.2 if toma is tomas[-1] and toma['escena'] == 'cierre' else toma.get('pausa', .25)))
         if toma['escena'] == 'celular' and 'pasos' not in info:
             fin = max(fin, inicio + (6.5 if toma['celular'].get('chat') else 3.0))
         info['fin'] = reloj = math.ceil(fin * FPS - 1e-6) / FPS
@@ -99,6 +99,7 @@ def _notas(frecuencias, paso, caida):
 
 EFECTOS = {
     'clac': (lambda: _golpe(.38, 248, True), .35),
+    'calor': (lambda: _notas([523, 466, 392], .16, 5), .05),
     'golpe': (lambda: _golpe(.29, 72), .24),
     'brillo': (lambda: _notas([1568, 2093, 2637], .09, 7), .055),
     'magia': (lambda: _notas([784, 988, 1175, 1568, 1976], .07, 6), .055),
@@ -147,6 +148,9 @@ def preparar(ep, carpeta, ensayo=False):
     tomas = ep['tomas']
     prueba = [t['id'] for t in tomas if es_prueba(t, carpeta)]
     sin_voz = [t['id'] for t in tomas if ensayo and falta(t, carpeta) and t['id'] not in prueba]
+    viejas = [t['id'] for t in tomas if not ensayo and falta(t, carpeta) and t['id'] not in prueba]
+    if viejas:  # sin voz, o con la de un texto que ya cambió
+        raise FileNotFoundError(', '.join(viejas))
     voces = {t['id']: _voz_de_ensayo(t) if t['id'] in sin_voz else leer_voz((ruta_prueba if t['id'] in prueba else ruta_voz)(t, carpeta))
              for t in tomas if t.get('voz')}
     tiempos, fin = organizar(tomas, voces)

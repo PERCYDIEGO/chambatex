@@ -58,40 +58,54 @@ const OBJETOS={
  monedas:()=>[[-46,40],[48,46],[2,-38]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="52" fill="#D9DEE6" ${st(7)}/><circle cx="${x}" cy="${y}" r="38" fill="${A}" ${st(4)}/>${texto(x,y+12,'S/1',30)}`).join(''),
  cuenta:t=>`<path d="M-88-120H88V108L58 90L29 108L0 90L-29 108L-58 90L-88 108Z" fill="#fff" ${st(8)}/>${texto(0,-74,'CUENTA',34)}<path d="M-60-46H60M-60-20H30" stroke="#A9B2CC" stroke-width="9" stroke-linecap="round"/>${texto(0,50,t||'S/',46,ROJO,148)}`,
  calendario:t=>`<rect x="-102" y="-96" width="204" height="204" rx="16" fill="#fff" ${st(8)}/><path d="M-102-80Q-102-96-86-96H86Q102-96 102-80V-42H-102Z" fill="${ROJO}" ${st(8)}/><path d="M-52-118V-78M52-118V-78" ${st(13)}/>${texto(0,56,t||'HOY',62,K,168)}`,
+ // Las aspas giran con RELOJ, que motor.js adelanta en cada cuadro.
+ ventilador:()=>`<path d="M-12 60H12V112H-12Z" fill="#DDE3EA" ${st(7)}/><path d="M-66 128Q-66 104 0 104Q66 104 66 128Z" fill="${B}" ${st(8)}/><circle cy="-28" r="96" fill="#EAF6FB" ${st(9)}/><g transform="translate(0 -28) rotate(${(RELOJ*500)%360})">${[0,120,240].map(a=>`<path d="M0 0Q-46-34-20-78Q34-74 0 0Z" fill="#6FB4DC" ${st(5)} transform="rotate(${a})"/>`).join('')}</g><g transform="translate(0 -28)" fill="none"><circle r="62" ${st(3)}/>${[0,45,90,135].map(a=>`<path d="M0-94V94" ${st(3)} transform="rotate(${a})"/>`).join('')}</g><circle cy="-28" r="17" fill="${ROJO}" ${st(6)}/>`,
+ paraguas:()=>`<path d="M0-70V92Q0 122-26 122Q-46 122-46 100" fill="none" ${st(15)}/><path d="M-150-34Q-140-136 0-140Q140-136 150-34Q125-58 100-34Q75-58 50-34Q25-58 0-34Q-25-58-50-34Q-75-58-100-34Q-125-58-150-34Z" fill="${ROJO}" ${st(8)}/><path d="M-50-34Q-48-104 0-140Q48-104 50-34" fill="none" ${st(5)}/><path d="M0-140V-158" ${st(9)}/>`,
+ repelente:()=>`<path d="M-50-52Q-50-78 0-78Q50-78 50-52V112H-50Z" fill="${VERDE}" ${st(8)}/><path d="M-28-78V-112H28V-78Z" fill="#fff" ${st(7)}/><path d="M28-102H46" ${st(8)}/><circle cy="22" r="42" fill="#fff" ${st(6)}/><ellipse cy="26" rx="7" ry="20" fill="${K}"/><circle cy="0" r="8" fill="${K}"/><path d="M0 14L-28 0M0 14L28 0M0 26L-26 30M0 26L26 30M0-6V-18" ${st(4)}/><path d="M-30-8L30 52" stroke="${ROJO}" stroke-width="10"/>`,
 };
 
-// POR DÓNDE SE AGARRA. «una»: punto para una mano (x hacia el cuerpo; al otro lado se voltea solo).
-// «dos»: media distancia y altura para dos manos. «siempre_dos»: pesa, no se levanta con una.
-// «espejo»: el dibujo también se voltea, para que la mano no tape la falla. Todo objeto nuevo lleva su línea.
-const PRENDA_AGARRE={una:[-60,-88],dos:[60,-88],espejo:1};
+// POR DÓNDE SE AGARRA. «una»: punto para una mano, visto en alto (x hacia el cuerpo; al otro lado se voltea solo;
+// al pecho se toma por el borde de afuera, para que se vea el antebrazo). Que la mano no tape la cifra ni la falla.
+// «dos»: media distancia y altura para dos manos. «siempre_dos»: pesa, no se levanta con una. «y»: altura con dos manos.
+// «espejo»: el dibujo también se voltea, para que la mano no tape la falla. «puno»: se empuña; lo demás se pellizca.
+// «alto», «pecho», «siempre_alto», «tamano» y «giro» (de la mano) cambian lo normal. Todo objeto nuevo lleva su línea.
+const PRENDA_AGARRE={una:[-60,-88],dos:[60,-88],espejo:1,vuelta:1,y:-330},LEJOS=[250,-655];
 const AGARRES={
  ...Object.fromEntries(Object.keys(OBJETOS).filter(n=>/^(polo|pantalon)/.test(n)).map(n=>[n,PRENDA_AGARRE])),
- tela:{una:[0,52],dos:[74,50],siempre_dos:1},hilo:{una:[0,62]},tijera:{una:[0,76]},cinta:{una:[-20,74]},botones:{una:[0,88]},
- caja_pedido:{una:[0,100],dos:[112,88],siempre_dos:1},celular:{una:[-52,58]},celular_viejo:{una:[-50,72]},iphone:{una:[-56,58]},iphone_carton:{una:[-58,62]},
- billetera_vacia:{una:[-70,86]},monedas:{una:[0,84]},cuenta:{una:[-84,4]},calendario:{una:[-92,92]}};
+ polo_cuello_chico:{...PRENDA_AGARRE,una:[-88,-74],dos:[92,-70]},polo_manga_cuello:{...PRENDA_AGARRE,dos:[72,30],y:-350},
+ tela:{una:[0,52],dos:[74,50],siempre_dos:1,giro:55},caja_pedido:{una:[0,100],dos:[84,108],siempre_dos:1,giro:55},
+ hilo:{una:[0,62],puno:1,alto:LEJOS},tijera:{una:[0,76],puno:1},cinta:{una:[-20,74],puno:1},ventilador:{una:[0,84],puno:1,alto:LEJOS},
+ paraguas:{una:[0,60],puno:1,siempre_alto:1,tamano:.8,alto:[280,-600],giro:-120},
+ botones:{una:[0,88],alto:LEJOS},monedas:{una:[0,100],alto:LEJOS},
+ celular:{una:[-56,92]},celular_viejo:{una:[-54,92]},iphone:{una:[-60,84]},iphone_carton:{una:[-60,92]},repelente:{una:[-50,96]},
+ billetera_vacia:{una:[-90,86]},cuenta:{una:[-86,88],pecho:[170,-392]},calendario:{una:[-98,100],pecho:[170,-392]}};
 // Dónde va la mano, en medidas del personaje (hombros en ±84,-548; el brazo alcanza 262).
 const TAMANO={alto:.95,pecho:.85};
-const MANO={alto:[212,-655],pecho:[92,-392]};
+const MANO={alto:[212,-655],pecho:[140,-396]};
+const tamano=(n,enAlto)=>AGARRES[n].tamano||TAMANO[enAlto?'alto':'pecho'];
 // lado: -1 = está a la izquierda y usa su mano derecha; 1 = al revés. e = tamaño del objeto.
 function sostener(nombre,lado,enAlto,e){
- const a=AGARRES[nombre],dos=a.siempre_dos||a.dos&&!enAlto;
- if(dos)return{x:0,y:a.dos[1]<0?-400:-430,dos:true};
- const[hx,hy]=MANO[enAlto?'alto':'pecho'];
- return{x:-lado*(hx-a.una[0]*e),y:hy-a.una[1]*e,dos:false}}
+ const a=AGARRES[nombre],dos=!!(a.siempre_dos||a.dos&&!enAlto),sube=!!(a.siempre_alto||enAlto)&&!dos;
+ if(dos)return{x:0,y:a.y||-430,dos,codo:-1,borde:1};
+ const[hx,hy]=sube?a.alto||MANO.alto:a.pecho||MANO.pecho,borde=sube?1:-1;
+ return{x:-lado*(hx-a.una[0]*e*borde),y:hy-a.una[1]*e,dos,codo:sube?1:-1,borde}}
 // Dibujo y manos con el centro del objeto en x,y (medidas del personaje).
 function enMano(o,g,lado,e,giro){
  const n=nombreDe(o),a=AGARRES[n],f=a.espejo&&lado>0?-1:1;
- const manos=g.dos?[-1,1].map(m=>({x:g.x+m*a.dos[0]*e,y:g.y+a.dos[1]*e})):[{x:g.x-lado*a.una[0]*e,y:g.y+a.una[1]*e}];
- const p=g.dos?g:manos[0],s=Math.max(.01,e*(g.crece??1));
- return{manos,svg:`<g transform="rotate(${g.dos?giro*.4:giro} ${p.x} ${p.y}) translate(${g.x} ${g.y}) scale(${s*f} ${s})">${OBJETOS[n](o.texto)}</g>`}}
+ const una=(x,y,m)=>({x,y,codo:g.codo,mano:a.puno?'puno':'pinza',vuelta:g.dos&&a.vuelta,lleva:!g.dos,...a.giro&&{giro:m*a.giro}});
+ const manos=g.dos?[-1,1].map(m=>una(g.x+m*a.dos[0]*e,g.y+a.dos[1]*e,m)):[una(g.x-lado*a.una[0]*e*g.borde,g.y+a.una[1]*e,-lado)];
+ // Crece desde la mano que lo tiene, no desde su centro.
+ const p=g.dos?g:manos[0],c=g.crece??1;
+ return{manos,svg:`<g transform="translate(${p.x} ${p.y}) rotate(${g.dos?giro*.4:giro}) scale(${c}) translate(${g.x-p.x} ${g.y-p.y}) scale(${e*f} ${e})">${OBJETOS[n](o.texto)}</g>`}}
 
 // Un personaje con algo en la mano, para el catálogo y el panel. En el video lo arma motor.js.
 function personaCon(q,o,lado,enAlto,x,y,s=.82){
- const e=TAMANO[enAlto?'alto':'pecho']/s,g=sostener(nombreDe(o),lado,enAlto,e),{manos,svg}=enMano(o,g,lado,e,0),u=manos.map(h=>({...h,peso:1})),tioEs=q==='tio';
+ const n=nombreDe(o),e=tamano(n,enAlto)/s,g=sostener(n,lado,enAlto,e),{manos,svg}=enMano(o,g,lado,e,0),u=manos.map(h=>({...h,peso:1})),tioEs=q==='tio';
  const p={x,y,s,t:1,traje:q,mood:'feliz',look:-lado*.8,A:(tioEs?PT:PR).libre,sostiene:svg};
  if(g.dos)[p.izquierda,p.derecha]=u;else p[lado>0?'izquierda':'derecha']=u[0];
  return tioEs?tio(p):rosa(p)}
 
+let RELOJ=0;
 const nombreDe=o=>typeof o==='string'?o:o&&o.nombre;
 function objeto(o,x,y,s=1,r=0){
  const n=nombreDe(o);if(!n)return'';
@@ -101,14 +115,14 @@ function objeto(o,x,y,s=1,r=0){
 
 // Máquinas sobre la mesa. x,y = punto del piso al centro de la mesa.
 const mesa=(x,y)=>`<path d="M${x-150} ${y-262}L${x-162} ${y}M${x+150} ${y-262}L${x+162} ${y}" ${st(16)}/><path d="M${x-185} ${y-292}H${x+185}V${y-262}H${x-185}Z" fill="#A8713F" ${st()}/>`;
-function remalladora(x,y,mueve,t){
+function remalladora(x,y,mueve,t,dx=0){
  const j=mueve?Math.sin(t*90)*6:0,conos=[ROJO,A,VERDE,'#7B61C9'];
- return mesa(x,y)+`<g transform="translate(${x+j} ${y-292})"><path d="M-120-196H76" ${st(9)}/><path d="M66 0V-210" ${st(9)}/>`
+ return mesa(x,y)+`<g transform="translate(${x+j+dx} ${y-292})"><path d="M-120-196H76" ${st(9)}/><path d="M66 0V-210" ${st(9)}/>`
   +conos.map((c,i)=>`<path d="M${-112+i*46}-150L${-104+i*46}-188H${-88+i*46}L${-80+i*46}-150Z" fill="${c}" ${st(5)}/><path d="M${-96+i*46}-196L${-70+i*14}-96" stroke="${c}" stroke-width="4" fill="none"/>`).join('')
   +`<path d="M-118 0V-38H-60V-112Q-60-132-40-132H92Q112-132 112-112V0Z" fill="#fff" ${st()}/><path d="M-60-38H20V0" fill="none" ${st(6)}/><path d="M-84-38V-92H-60" fill="none" ${st(8)}/><circle cx="84" cy="-66" r="25" fill="${B}" ${st(7)}/><path d="M-32-104H42" stroke="${B}" stroke-width="12" stroke-linecap="round"/></g>`;
 }
 const humo=(x,y,t)=>[0,1,2].map(i=>{const p=(t*.6+i/3)%1;return`<circle cx="${x+Math.sin(p*7+i)*22}" cy="${y-p*190}" r="${16+p*34}" fill="#6B6F80" opacity="${(1-p)*.6}"/>`}).join('');
-function maquina(tipo,x,y,t,mala){
- const g=tipo==='remalladora'?remalladora(x,y,!mala,t):tipo==='recta'?machine(x,y,0,t):mesa(x,y);
- return g+(mala&&tipo!=='ninguna'?humo(x-10,y-440,t):'');
+function maquina(tipo,x,y,t,mala,dx=0){
+ const g=tipo==='remalladora'?remalladora(x,y,!mala,t,dx):tipo==='recta'?machine(x,y,0,t,dx):mesa(x,y);
+ return g+(mala&&tipo!=='ninguna'?humo(x-10+dx,y-440,t):'');
 }

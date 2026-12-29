@@ -23,12 +23,18 @@ PUERTO = 8097
 CUPO_DIARIO = 10
 URL = f'http://127.0.0.1:{PUERTO}'
 ESTATICOS = guion.B.parents[1] / 'static' / 'vendor'
-NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente'},
+NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galeria': 'Galería', 'cliente': 'Local del cliente', 'lluvia': 'Calle inundada'},
            'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
            'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
 candado = threading.Lock()
 trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': ''}
+
+
+def _modo(d):
+    if d.get('modo') not in ('prueba', 'real'):
+        raise ValueError('Elige si es de prueba o real.')
+    return d['modo']
 
 
 def orden(d):
@@ -42,13 +48,15 @@ def orden(d):
             raise ValueError('Ese episodio ya tiene video. Para otra historia, genera un guion nuevo.')
         extra = []
         if accion == 'producir':
-            libres = voces_libres()
+            modo, libres = _modo(d), voces_libres()
             try:
                 faltan = _faltan(tio.abrir(tio.EPISODIOS / carpeta), tio.EPISODIOS / carpeta)
             except SystemExit:
                 faltan = 0  # guion con errores: tio.py los explica
             # Si hoy no alcanza, no se gasta cupo a medias. Con el cupo entero sí: hay guiones de más de 10 voces.
-            extra = ['--reemplazar'] + (['--prueba'] if CUPO_DIARIO > libres < faltan else [])
+            if modo == 'real' and CUPO_DIARIO > libres < faltan:
+                raise ValueError(f'Para el video real faltan {faltan} voces originales y hoy quedan unas {libres}. Vuelven a las {vuelven()} Mientras tanto, haz el video de prueba.')
+            extra = ['--reemplazar'] + (['--prueba'] if modo == 'prueba' else [])
         return [accion, *extra, '--', carpeta]
     if accion != 'nuevo':
         raise ValueError('Acción desconocida.')
@@ -57,7 +65,7 @@ def orden(d):
         raise ValueError('Escribe el tema (de 4 a 140 letras).')
     if len(prompt) > 1500:
         raise ValueError('El prompt pasa de 1500 letras.')
-    args = ['nuevo'] + ([] if d.get('investigar') else ['--sin-investigar'])
+    args = ['nuevo', f'--modo={_modo(d)}'] + ([] if d.get('investigar') else ['--sin-investigar'])
     for campo in ('lugares', 'personajes'):
         if d.get(campo):
             args.append(f'--{campo}=' + ','.join(map(str, d[campo])))
@@ -101,6 +109,8 @@ def empezar(d):
             raise ValueError('Ya hay un trabajo en marcha; espera a que termine.')
         nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'producir': 'Generando el video',
                   'otro': 'Escribiendo otra historia', 'volver': 'Recuperando el guion anterior'}[args[0]]
+        if args[0] in ('nuevo', 'producir'):
+            nombre += {'prueba': ' de prueba', 'real': ' real'}[d['modo']]
         trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, accion=args[0], desde=time.time(), episodio=d.get('episodio') or '')
     threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
 
@@ -142,14 +152,14 @@ def episodios():
                 'anterior': bool(tio.anteriores(carpeta)), 'avisos': ep.get('avisos') or [],
                 'publico': guion.GUIAS.get((ep.get('opciones') or {}).get('publico'), {}).get('nombre', ''),
                 'humor': NOMBRES['humores'].get((ep.get('opciones') or {}).get('humor'), ''),
-                'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
+                'modo': (ep.get('opciones') or {}).get('modo') or '', 'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
                 'faltan': 0 if errores else _faltan(ep, carpeta),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
                 'dialogo': [{'quien': fichas.get(t.get('voz'), {}).get('nombre', ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
                 **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
-                          'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0, 'borrador': 0, 'anterior': False, 'avisos': [], 'publico': '', 'humor': '',
+                          'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0, 'borrador': 0, 'anterior': False, 'avisos': [], 'publico': '', 'humor': '', 'modo': '',
                           'viral': {}, 'pregunta': '', 'descripcion': ''})
     return lista
 
@@ -160,7 +170,10 @@ def opciones():
                             'grupo': next(g for g, ids in guion.CATALOGO['grupos'].items() if q in ids)} for q, f in guion.personajes().items()]
     lista['reglas'], lista['reglas_ia'] = guion.REGLAS_PANEL, guion.REGLAS
     lista['consideraciones'] = guion.consideraciones()
+    lista['pasos'] = [{'id': k, **guion.PASOS[k], 'original': guion.PASOS[k]['texto'], 'texto': x} for k, x in guion.pasos().items()]
+    lista['largo_paso'], lista['max_consideraciones'] = guion.LARGO_PASO, guion.MAX_CONSIDERACIONES
     lista['objetos'] = [{'id': k, 'detalle': v['es'], 'malogrado': bool(v.get('malogrado'))} for k, v in guion.CATALOGO['objetos'].items()]
+    lista['temas_actuales'] = guion.CATALOGO['temas_actuales']
     lista['oficios_grupo'] = guion.CATALOGO['oficios_grupo']
     lista['largos'], lista['max_personajes'] = guion.LARGOS, guion.MAX_PERSONAJES
     lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
@@ -256,6 +269,13 @@ class Pagina(BaseHTTPRequestHandler):
                 except OSError:
                     return self.responder({'error': 'No se pudo guardar. Cierra consideraciones.txt si lo tienes abierto y prueba otra vez.'}, codigo=500)
                 return self.responder({'texto': guion.consideraciones()})
+            if self.path == '/pasos':
+                try:
+                    with candado:
+                        guion.guardar_pasos(datos.get('pasos'))
+                except OSError:
+                    return self.responder({'error': 'No se pudo guardar. Cierra pasos_viral.json si lo tienes abierto y prueba otra vez.', 'campo': ''}, codigo=500)
+                return self.responder({'pasos': opciones()['pasos']})
             empezar(datos)
             self.responder({'ok': True})
         except (ValueError, TypeError) as error:
@@ -265,6 +285,7 @@ class Pagina(BaseHTTPRequestHandler):
 class Servidor(ThreadingHTTPServer):
     allow_reuse_address = False  # en Windows, True dejaría dos paneles en el mismo puerto
     daemon_threads = True
+    request_queue_size = 64  # el navegador pide muchos archivos juntos; con 5 rechaza algunos
 
 
 def _cerrar_anterior():

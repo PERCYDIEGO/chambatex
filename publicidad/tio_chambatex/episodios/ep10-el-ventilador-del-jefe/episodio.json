@@ -1,0 +1,183 @@
+{
+  "numero": 10,
+  "tema": "El calor insoportable de Lima: un solo ventilador para todo el taller",
+  "titulo": "El ventilador del jefe",
+  "color_prenda": "celeste",
+  "gancho": [
+    "Se fue",
+    "por el calor"
+  ],
+  "musica": {
+    "busca": "Vacilando Con Ayahuesca",
+    "motivo": "bochorno y enredo travieso",
+    "desde": 0
+  },
+  "pregunta_final": "¿El ventilador de tu taller es del jefe o de todos?",
+  "viral": {
+    "frase": "Para todos el calor, para él el ventilador",
+    "giro": "giro",
+    "por_que": "En todo taller hay un solo ventilador y todos saben quién se lo queda."
+  },
+  "historia": {
+    "quiere": "Wilmer necesita una maquinista para entregar mañana.",
+    "falla_por": "Él se quedó con el único ventilador y la maquinista se fue por el calor.",
+    "por_eso": "El Tío consigue a pie a la misma maquinista que se fue, y ella no vuelve.",
+    "la_guia_resuelve": "Publicar el aviso en ChambaTex para que le escriba otra maquinista."
+  },
+  "descripcion": "Con este calor, ¿quién se queda con el ventilador en tu taller? Busca maquinista en www.chambatex.pe #gamarra #taller #maquinista #calor",
+  "opciones": {
+    "publico": "personal",
+    "lugares": [
+      "taller",
+      "gamarra"
+    ],
+    "personajes": [
+      "encargado",
+      "jornalera",
+      "tio"
+    ],
+    "humor": "picaro",
+    "contexto": ""
+  },
+  "tomas": [
+    {
+      "id": "crisis",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "encargado",
+      "texto": "¡Se fue la maquinista por el calor, y mañana entrego!",
+      "estilo": "Desesperado, abrazando su ventilador.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "plano": "encargado",
+      "pausa": 0.2,
+      "encargado": {
+        "pose": "libre",
+        "animo": "susto",
+        "objeto": "ventilador"
+      },
+      "efecto": "calor"
+    },
+    {
+      "id": "sospecha",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "tio",
+      "texto": "Aquí sudan hasta las agujas, sobrino. Y tú, fresquito. Qué raro.",
+      "estilo": "Con sospecha, arrastrando el «qué raro».",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "plano": "tio",
+      "pausa": 0.2,
+      "encargado": {
+        "pose": "libre",
+        "animo": "neutra",
+        "objeto": "ventilador"
+      },
+      "tio": {
+        "pose": "senala",
+        "animo": "renegon",
+        "objeto": null,
+        "accion": "entra"
+      },
+      "efecto": "calor"
+    },
+    {
+      "id": "calle",
+      "escena": "taller",
+      "lugar": "gamarra",
+      "voz": "jornalera",
+      "texto": "Sí, coso recto y hoy mismo, tío. ¿Pero en ese taller corre aire?",
+      "estilo": "Segura, y luego desconfiada.",
+      "maquina": "ninguna",
+      "maquina_mala": false,
+      "plano": "general",
+      "pausa": 0.2,
+      "jornalera": {
+        "pose": "libre",
+        "animo": "neutra",
+        "objeto": null
+      },
+      "tio": {
+        "pose": "cadera",
+        "animo": "feliz",
+        "objeto": null
+      },
+      "efecto": "calor"
+    },
+    {
+      "id": "giro",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "jornalera",
+      "texto": "¡Si yo soy la que se fue! Para todos el calor, para él el ventilador.",
+      "estilo": "Indignada, lo descubre.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "plano": "general",
+      "pausa": 0.2,
+      "jornalera": {
+        "pose": "cadera",
+        "animo": "renegon",
+        "objeto": null,
+        "accion": "entra"
+      },
+      "encargado": {
+        "pose": "libre",
+        "animo": "susto",
+        "objeto": "ventilador"
+      },
+      "efecto": "golpe"
+    },
+    {
+      "id": "guia",
+      "escena": "celular",
+      "celular": {
+        "guia": "personal",
+        "estilo": "tio",
+        "datos": {
+          "prenda": "Polos",
+          "zona": "Gamarra",
+          "cantidad": "300",
+          "oficio": "Maquinista"
+        }
+      }
+    },
+    {
+      "id": "remate",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "tio",
+      "texto": "Ya te escribió otra maquinista. El ventilador es para ella… y mientras llega, ¡mío!",
+      "estilo": "Serio al inicio y pícaro al final.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "plano": "general",
+      "pausa": 0.2,
+      "tio": {
+        "pose": "libre",
+        "animo": "feliz",
+        "objeto": "ventilador"
+      },
+      "encargado": {
+        "pose": "asombro",
+        "animo": "susto",
+        "objeto": "celular"
+      },
+      "efecto": "calor"
+    },
+    {
+      "id": "puente",
+      "escena": "cierre",
+      "voz": "tio",
+      "texto": "¿Sin maquinista? Publica tu aviso en ChambaTex."
+    },
+    {
+      "id": "cierre",
+      "escena": "cierre",
+      "voz": "tio",
+      "texto": "ChambaTex te conecta. Tú cierras el trato.",
+      "archivo": "../../voces_aprobadas/B_t9.wav"
+    }
+  ]
+}

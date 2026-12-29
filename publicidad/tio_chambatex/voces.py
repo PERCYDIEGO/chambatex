@@ -6,8 +6,10 @@ import asyncio
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import http.client
 import io
 import json
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -161,11 +163,16 @@ def _pedir_prueba(toma):
         return None, f'la voz de prueba falló ({type(error).__name__})'
 
 
+_tardanzas = []  # a la segunda espera agotada ya no se pregunta por las demás
+
+
 def _sin_cupo(vuelve):
     return f"se acabaron las voces gratis de Gemini; vuelven a las {time.strftime('%H:%M', time.localtime(vuelve))}"
 
 
 def _pedir(toma):
+    if len(_tardanzas) > 1:
+        return None, 'Gemini no contesta'
     if vuelve := cupo_vuelve():
         return None, _sin_cupo(vuelve)
     voz, quien = VOCES[toma['voz']]
@@ -193,8 +200,13 @@ def _pedir(toma):
                 break
             if intento < 3:
                 time.sleep(30 * (intento + 1))
-        except (OSError, KeyError, IndexError, ValueError) as error:
+        except (OSError, http.client.HTTPException, KeyError, IndexError, ValueError) as error:
             fallo = type(error).__name__
+            if isinstance(getattr(error, 'reason', error), TimeoutError):
+                fallo = 'Gemini no contesta'
+                _tardanzas.append(toma['id'])
+                if len(_tardanzas) > 1:
+                    break
     return None, fallo
 
 
@@ -214,12 +226,38 @@ def falta(toma, carpeta):
     return not ruta_voz(toma, carpeta).exists() or _anotadas(registro).get(clave) != _huella(toma)
 
 
+def _copia(toma, carpeta, huella):
+    registro, clave = _registro(toma, carpeta)
+    return registro.parent / 'anteriores' / f'{clave}-{huella[:12]}.wav'
+
+
+def _poner(toma, carpeta, escribir):
+    """Cambia la voz final y guarda la que había: cuesta cupo y al volver al guion anterior se necesita."""
+    ruta, (registro, clave) = ruta_voz(toma, carpeta), _registro(toma, carpeta)
+    vieja = _anotadas(registro).get(clave)
+    if ruta.exists() and vieja:
+        copia = _copia(toma, carpeta, vieja)
+        copia.parent.mkdir(exist_ok=True)
+        shutil.copy2(ruta, copia)
+    escribir(ruta)
+    _guardar(registro, json.dumps({**_anotadas(registro), clave: _huella(toma)}, indent=1).encode())
+
+
+def _recuperar(toma, carpeta):
+    copia = _copia(toma, carpeta, _huella(toma))
+    if copia.exists():
+        _poner(toma, carpeta, lambda ruta: shutil.copy2(copia, ruta))  # con su fecha: no cuenta como voz de hoy
+
+
 def generar(ep, carpeta, rehacer=(), prueba=False):
     """Con prueba=True no se pide nada a Gemini: las que falten salen de prueba y no gastan cupo."""
     con_voz = [t for t in ep['tomas'] if t.get('voz') and not t.get('archivo')]
     desconocidas = set(rehacer) - {t['id'] for t in con_voz}
     if desconocidas:
         raise SystemExit(f'No hay voz que rehacer en: {", ".join(sorted(desconocidas))}.')
+    for toma in con_voz:
+        if toma['id'] not in rehacer and falta(toma, carpeta):
+            _recuperar(toma, carpeta)
     faltan = [t for t in con_voz if t['id'] in rehacer or falta(t, carpeta)]
     fallos, sin_prueba = [], []
     if prueba:
@@ -229,9 +267,7 @@ def generar(ep, carpeta, rehacer=(), prueba=False):
             if fallo:
                 fallos.append((toma, fallo))
                 continue
-            registro, clave = _registro(toma, carpeta)
-            _guardar(ruta_voz(toma, carpeta), audio)
-            registro.write_text(json.dumps({**_anotadas(registro), clave: _huella(toma)}, indent=1), encoding='utf-8')
+            _poner(toma, carpeta, lambda ruta: _guardar(ruta, audio))
         print(f'Voces: {sum(not falta(t, carpeta) for t in faltan)} nuevas, {sum(not falta(t, carpeta) for t in con_voz)} finales en total.')
         sin_final = [t for t, _ in fallos if falta(t, carpeta)]
         pedir = [t for t in sin_final if not es_prueba(t, carpeta)]

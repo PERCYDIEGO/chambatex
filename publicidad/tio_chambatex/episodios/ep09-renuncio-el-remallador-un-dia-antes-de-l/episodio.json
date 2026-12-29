@@ -1,0 +1,198 @@
+{
+  "numero": 9,
+  "tema": "renunció el remallador un día antes de la entrega",
+  "titulo": "Operación Remallador",
+  "color_prenda": "amarillo",
+  "gancho": [
+    "Sin remallador",
+    "un día antes"
+  ],
+  "musica": {
+    "busca": "Noche Tropical",
+    "motivo": "apuro contra el reloj",
+    "desde": 0
+  },
+  "pregunta_final": "¿Quién en tu taller va por una persona y trae tela?",
+  "viral": {
+    "frase": "Te piden una persona y traes tela",
+    "giro": "giro",
+    "por_que": "Todos en un taller han mandado a buscar algo y les trajeron otra cosa."
+  },
+  "historia": {
+    "quiere": "Wilmer necesita entregar los polos mañana.",
+    "falla_por": "El remallador renunció porque lo tuvieron tres noches sin dormir.",
+    "por_eso": "Sin remallador nadie termina los polos, y buscar a pie solo trajo tela.",
+    "la_guia_resuelve": "Publicar el aviso en ChambaTex para que le escriba un remallador."
+  },
+  "descripcion": "¡Nos quedamos sin remallador a un día de la entrega! Publica tu búsqueda en www.chambatex.pe #textil #gamarra #taller #maquinista",
+  "tomas": [
+    {
+      "id": "crisis",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "encargado",
+      "texto": "¡Renunció el remallador y mañana se entregan los polos!",
+      "estilo": "Desesperado agitando un polo.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "mesa": "polo",
+      "encargado": {
+        "pose": "panico",
+        "animo": "susto",
+        "objeto": "polo"
+      },
+      "habilitador": {
+        "pose": "asombro",
+        "animo": "susto",
+        "objeto": null
+      },
+      "tio": null,
+      "plano": "encargado",
+      "efecto": "golpe",
+      "pausa": 0.2
+    },
+    {
+      "id": "causa",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "tio",
+      "texto": "¡Con razón, pe! Lo tuviste tres noches seguidas sin dormir.",
+      "estilo": "Renegando, como quien ya lo había avisado.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "mesa": "polo",
+      "tio": {
+        "pose": "senala",
+        "animo": "renegon",
+        "objeto": null,
+        "accion": "entra"
+      },
+      "encargado": {
+        "pose": "cadera",
+        "animo": "susto",
+        "objeto": null
+      },
+      "habilitador": null,
+      "plano": "tio",
+      "efecto": "golpe",
+      "pausa": 0.2
+    },
+    {
+      "id": "carrera",
+      "escena": "taller",
+      "lugar": "gamarra",
+      "voz": "habilitador",
+      "texto": "¡Corrí por todo Gamarra buscando remallador, y solo conseguí esta tela!",
+      "estilo": "Agitado y orgulloso, sin aliento.",
+      "maquina": "ninguna",
+      "maquina_mala": false,
+      "mesa": "tela",
+      "habilitador": {
+        "pose": "muestra",
+        "animo": "feliz",
+        "objeto": "tela",
+        "accion": "salta"
+      },
+      "encargado": null,
+      "tio": {
+        "pose": "cadera",
+        "animo": "renegon",
+        "objeto": null
+      },
+      "plano": "habilitador",
+      "efecto": "clac",
+      "pausa": 0.2
+    },
+    {
+      "id": "giro",
+      "escena": "taller",
+      "lugar": "gamarra",
+      "voz": "tio",
+      "texto": "¡Te piden una persona y traes tela! Dame ese celular, sobrino.",
+      "estilo": "Incrédulo y renegón.",
+      "maquina": "ninguna",
+      "maquina_mala": false,
+      "mesa": "tela",
+      "encargado": null,
+      "tio": {
+        "pose": "muestra",
+        "animo": "renegon",
+        "objeto": "celular"
+      },
+      "habilitador": {
+        "pose": "asombro",
+        "animo": "susto",
+        "objeto": "tela"
+      },
+      "plano": "tio",
+      "efecto": "tristeza",
+      "pausa": 0.2
+    },
+    {
+      "id": "guia",
+      "escena": "celular",
+      "celular": {
+        "guia": "personal",
+        "estilo": "tio",
+        "datos": {
+          "prenda": "Polos",
+          "zona": "Gamarra",
+          "cantidad": "300",
+          "oficio": "Remallador"
+        }
+      }
+    },
+    {
+      "id": "remate",
+      "escena": "taller",
+      "lugar": "taller",
+      "voz": "tio",
+      "texto": "Ya te escribió un remallador. Pregunta si en tu taller se duerme, pe.",
+      "estilo": "Tranquilo y con sorna.",
+      "maquina": "remalladora",
+      "maquina_mala": false,
+      "mesa": "polo",
+      "tio": {
+        "pose": "cadera",
+        "animo": "renegon",
+        "objeto": null
+      },
+      "encargado": {
+        "pose": "viva",
+        "animo": "feliz",
+        "objeto": "celular"
+      },
+      "habilitador": null,
+      "plano": "tio",
+      "efecto": "golpe",
+      "pausa": 0.25
+    },
+    {
+      "id": "puente",
+      "escena": "cierre",
+      "voz": "tio",
+      "texto": "¿Sin remallador? Publica tu aviso en ChambaTex."
+    },
+    {
+      "id": "cierre",
+      "escena": "cierre",
+      "voz": "tio",
+      "texto": "ChambaTex te conecta. Tú cierras el trato.",
+      "archivo": "../../voces_aprobadas/B_t9.wav"
+    }
+  ],
+  "opciones": {
+    "publico": "personal",
+    "lugares": [
+      "taller",
+      "gamarra"
+    ],
+    "personajes": [
+      "encargado",
+      "habilitador",
+      "tio"
+    ],
+    "humor": "exagerado",
+    "contexto": ""
+  }
+}

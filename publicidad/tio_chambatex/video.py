@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -91,6 +92,18 @@ def ruta_borrador(carpeta):
     return carpeta / 'salida' / f'{carpeta.name}-borrador.mp4'
 
 
+def _colocar(temporal, destino):
+    """Windows no deja reemplazar un video abierto: se insiste un rato y, si no, se guarda al lado."""
+    for _ in range(10):
+        try:
+            return temporal.replace(destino)
+        except PermissionError:
+            time.sleep(1)
+    aparte = destino.with_name(f'{destino.stem}-nuevo.mp4')
+    print(f'El video anterior está abierto; el nuevo quedó como {aparte.name}.')
+    return temporal.replace(aparte)
+
+
 def grabar(datos, carpeta, reemplazar=False, procesos=2):
     salida = carpeta / 'salida'
     borrador = datos.get('borrador')
@@ -112,8 +125,8 @@ def grabar(datos, carpeta, reemplazar=False, procesos=2):
             '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
             '-metadata', f"title={'BORRADOR · ' if borrador else ''}Tío ChambaTex · {ep['titulo']}", '-metadata', 'artist=Licares Solutions',
             '-metadata', f"comment=Música: {ep['musica']['busca']}", str(temporal)], check=True)
-        temporal.replace(destino)
-        if not borrador:
+        destino = _colocar(temporal, destino)
+        if not borrador and destino.name == f'{carpeta.name}.mp4':
             ruta_borrador(carpeta).unlink(missing_ok=True)  # ya lo reemplaza el final
     finally:
         for resto in [*tramos, lista, temporal]:

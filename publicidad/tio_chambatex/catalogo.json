@@ -1,5 +1,12 @@
 {
  "_nota": "Todo lo que el guion puede pedir. «palabras»: si una frase calza con la expresión, ese objeto (o uno que la comparta) debe verse en pantalla.",
+ "temas_actuales": {
+  "Calor en Lima": "El calor insoportable de Lima: nadie en el taller quiere coser lejos del ventilador",
+  "Pelea por el ventilador": "Un solo ventilador para todo el taller y todos se lo pelean",
+  "Dengue": "El dengue dejó al taller sin maquinistas y el pedido se entrega mañana",
+  "Huaico": "El huaico cerró la carretera, el maquinista no puede llegar y el pedido se entrega mañana",
+  "Calles inundadas": "Se inundó la calle por la lluvia y hay que entregar el pedido hoy"
+ },
  "colores_prenda": ["blanco", "celeste", "amarillo", "verde", "morado", "naranja"],
  "objetos": {
   "polo": {"es": "polo bien cosido", "palabras": ["\\bpolos?\\b"]},
@@ -16,6 +23,9 @@
   "hilo": {"es": "cono de hilo", "palabras": ["\\bhilos?\\b|\\bconos?\\b"]},
   "tijera": {"es": "tijera de costura", "palabras": ["\\btijeras?\\b"]},
   "cinta": {"es": "cinta métrica", "palabras": ["cinta m[ée]trica|\\bcent[íi]metro\\b"]},
+  "ventilador": {"es": "ventilador de mesa que gira; en la mesa refresca a todos y en la mano se lo llevan", "palabras": ["\\bventilador(es)?\\b|\\bvientito\\b|aire fresco"]},
+  "paraguas": {"es": "paraguas abierto", "palabras": ["\\bparaguas\\b"]},
+  "repelente": {"es": "aerosol contra zancudos", "palabras": ["\\brepelente\\b|\\bzancudos?\\b|\\bmosquitos?\\b"]},
   "botones": {"es": "puñado de botones de colores", "palabras": ["\\bbotones\\b|\\bbot[óo]n\\b"]},
   "caja_pedido": {"es": "caja de cartón con la palabra PEDIDO", "palabras": ["\\bcajas?\\b"]},
   "celular": {"es": "celular común con ChambaTex abierto", "palabras": ["\\bcelular(es)?\\b|\\btel[ée]fono"]},
@@ -77,6 +87,7 @@
  },
  "efectos": [
   "clac",
+  "calor",
   "golpe",
   "brillo",
   "magia",
@@ -93,6 +104,7 @@
   "taller": "el taller de Rosa, con su máquina",
   "gamarra": "la calle en Gamarra: galerías, toldos y rollos de tela",
   "galeria": "dentro de una galería de Gamarra, entre stands de ropa",
+  "lluvia": "la calle de Gamarra inundada: llueve y el agua llega a los tobillos",
   "cliente": "el local de la marca: percheros y mesa para negociar"
  },
  "personajes": {

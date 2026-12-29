@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -39,7 +40,8 @@ def nuevo(tema, contexto, investigar, opciones=None):
     simple = unicodedata.normalize('NFKD', tema).encode('ascii', 'ignore').decode().lower()
     carpeta = EPISODIOS / f"ep{numero:02d}-{re.sub(r'[^a-z0-9]+', '-', simple).strip('-')[:40].strip('-') or 'tema'}"
     texto = Path(contexto).read_text(encoding='utf-8') if contexto else ''
-    if investigar:
+    guion.MODO = (opciones or {}).get('modo')
+    if investigar and guion.MODO != 'prueba':  # el buscador es de Gemini
         texto = f'{texto}\n{guion.investigar(tema)}'.strip()
     try:
         ep, errores = guion.crear(tema, numero, carpeta, texto, opciones)
@@ -51,8 +53,10 @@ def nuevo(tema, contexto, investigar, opciones=None):
 
 
 def _motivo(error):
+    if guion.MODO == 'prueba':
+        return 'No se pudo escribir el guion de prueba: la IA gratis de esta PC (Hermes) no contestó. Revisa que Hermes esté abierto o genera el guion real.'
     motivo = 'Gemini tardó demasiado en responder' if isinstance(error, TimeoutError) else {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
-    return (f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos; lo que elegiste sigue marcado.')
+    return (f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos o genera un guion de prueba, que es gratis; lo que elegiste sigue marcado.')
 
 
 def _guardar(ep, errores, carpeta):
@@ -61,7 +65,7 @@ def _guardar(ep, errores, carpeta):
     paso.replace(carpeta / 'episodio.json')
     print(f'Guion: {carpeta / "episodio.json"}')
     if errores:
-        raise SystemExit('Quedó como borrador; corrige esto:\n- ' + '\n- '.join(errores))
+        raise SystemExit('El guion salió con errores y no se puede grabar. Escríbelo de nuevo con «Otro guion» (python tio.py otro N):\n- ' + '\n- '.join(errores))
     return carpeta
 
 
@@ -79,6 +83,7 @@ def otro(carpeta):
     guia = next((t['celular'] for t in actual['tomas'] if t.get('escena') == 'celular'), {})
     opciones = actual.get('opciones') or {'publico': guia.get('guia'), 'estilo': guia.get('estilo'), 'musica': actual['musica']['busca']}
     version = f"{actual['titulo']}: {' '.join(map(str, actual['gancho']))}"
+    guion.MODO = opciones.get('modo')
     opciones = {**opciones, 'evita': [*opciones.get('evita', []), version][-6:]}
     try:
         ep, errores = guion.crear(actual['tema'], actual['numero'], carpeta, opciones.get('contexto', ''), opciones)
@@ -99,6 +104,20 @@ def volver(carpeta):
         raise SystemExit('No hay un guion anterior.')
     shutil.copyfile(carpeta / 'episodio.json', carpeta / f'anterior-{_numero(viejos[0]) - 1}.json')
     viejos[-1].replace(carpeta / 'episodio.json')
+
+
+def _bloquear():
+    """Un solo trabajo a la vez, sea del panel o de la consola. Windows suelta el bloqueo si el programa se cae."""
+    archivo = open(guion.B / '.bloqueo', 'a+b')
+    if os.name == 'nt':
+        import msvcrt
+        archivo.seek(0)
+        try:
+            msvcrt.locking(archivo.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            archivo.close()
+            raise SystemExit('Ya hay otro trabajo del Tío en marcha (panel o consola). Espera a que termine y vuelve a intentar.')
+    return archivo
 
 
 def _varios(opciones, tope=99):
@@ -129,6 +148,7 @@ def main():
         o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
         o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
         o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')
+        o.add_argument('--modo', choices=['prueba', 'real'], help='prueba: IA local gratis; real: solo Gemini. Si falta: Gemini y, si falla, la local')
         o.add_argument('--prompt', help='tus indicaciones para la historia')
     for orden, ayuda in [('revisar', 'comprueba el guion'), ('voces', 'genera las voces'),
                          ('muestras', 'una imagen por toma'), ('video', 'graba el MP4'), ('producir', 'voces que falten y MP4, de corrido'),
@@ -148,10 +168,11 @@ def main():
     if a.orden == 'panel':
         import panel
         return panel.abrir(not a.sin_abrir)
+    bloqueo = None if a.orden == 'revisar' else _bloquear()  # se suelta al terminar el programa
 
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
-                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt')})
+                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt', 'modo')})
     else:
         carpeta = buscar(a.episodio)
     if a.orden in ('otro', 'volver'):
@@ -164,7 +185,7 @@ def main():
         print('Guion correcto: todo lo que se dice se ve.')
     if a.orden in ('voces', 'todo', 'producir'):
         import voces
-        voces.generar(ep, carpeta, [x.strip() for x in getattr(a, 'rehacer', '').split(',') if x.strip()], getattr(a, 'prueba', False))
+        voces.generar(ep, carpeta, [x.strip() for x in getattr(a, 'rehacer', '').split(',') if x.strip()], getattr(a, 'prueba', False) or getattr(a, 'modo', None) == 'prueba')
     if a.orden in ('muestras', 'video', 'todo', 'producir'):
         import montaje
         import video

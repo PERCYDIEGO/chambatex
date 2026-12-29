@@ -22,6 +22,7 @@
    "celular": {"titulo": "Pedidos para tu taller", "seccion": "Avisos", "busca": "polos",
      "ficha": {"objeto": "polo", "titulo": "Busco taller: 300 polos", "detalle": "Gamarra"},
      "chat": ["Hola, ¿sigue disponible?", "Sí, escríbeme al toque."]}},
+  {"id": "puente", "escena": "cierre", "voz": "tio", "texto": "¿Taller sin pedidos? Busca clientes en ChambaTex."},
   {"id": "cierre", "escena": "cierre", "voz": "tio", "texto": "ChambaTex te conecta. Tú cierras el trato.",
    "archivo": "../../voces_aprobadas/B_t9.wav"}
  ]
@@ -34,8 +35,8 @@
 - `subtitulos` es opcional; si falta, se parte el `texto`. Unidos dicen lo mismo que `texto`. En `texto` se escribe
   «ChambaTex»; la voz recibe «Chamba, Tex» sola.
 - `archivo` es opcional: usa una voz ya grabada (relativa a la carpeta del episodio) en vez de generar.
-- Escena `celular`: `chat` son 0 o 2 mensajes. La última toma siempre es `cierre`.
-- `lugar`: `taller`, `gamarra`, `galeria` o `cliente` (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: las claves están en `personajes` de ese archivo.
+- Escena `celular`: `chat` son 0 o 2 mensajes. Las dos últimas son de escena `cierre`: el puente (une la historia con la web) y el eslogan. Los episodios viejos no tienen puente y siguen valiendo.
+- `lugar`: `taller`, `gamarra`, `galeria`, `cliente` o `lluvia` (calle inundada) (por defecto `taller`). También hablan y actúan los demás personajes de `catalogo.json`: las claves están en `personajes` de ese archivo.
 - Guía: `{"id":"guia","escena":"celular","celular":{"guia":"clientes","estilo":"tio","datos":{"prenda":"Polos"}}}`. Es obligatoria;
   texto, voz y pasos salen de `guias.json`. `estilo`: `tio`, `grande` o `lista`. `"sin_guia": true` en el episodio la quita.
 - Valores permitidos: `catalogo.json`.
@@ -44,4 +45,4 @@
 `const MONTAJE = {"fps":30,"fin":41.2,"episodio":{…episodio.json…},"tomas":[{"id","inicio","fin","voz_inicio","voz_fin","envolvente":[0..1 por cuadro desde voz_inicio],"subtitulos":[{"texto","inicio","fin"}]}]}`
 
 Las tomas van seguidas: `inicio` de una es `fin` de la anterior. `voz_inicio = inicio + 0.12`.
-Una toma dura al menos `voz_fin + pausa` (0.25 por defecto), 3.0 s la de celular (6.5 s si lleva chat) y `voz_fin + 2.2` el cierre.
+Una toma dura al menos `voz_fin + pausa` (0.25 por defecto), 3.0 s la de celular (6.5 s si lleva chat) y `voz_fin + 2.2` la última toma.

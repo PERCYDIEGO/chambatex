@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -55,6 +56,7 @@ class Guion(unittest.TestCase):
         partes = guion.partir_subtitulos(texto)
         self.assertEqual(' '.join(partes), texto)
         self.assertLessEqual(max(map(len, partes)), guion.ANCHO_SUBTITULO)
+        self.assertEqual(guion.partir_subtitulos('Malograste cien polos y viene el auditor.'), ['Malograste cien polos', 'y viene el auditor.'])
 
     def test_rechaza_lo_que_no_se_puede_producir(self):
         self.assertTrue(con(archivo='../../../../../secreto.wav'))
@@ -137,11 +139,12 @@ class Guion(unittest.TestCase):
             pagina.goto((guion.B / 'motor' / 'catalogo.html').as_uri())
             r = pagina.evaluate("""() => { const malas = []; let manos = 0;
               for (const q of ['tio', ...Object.keys(TRAJES)]) for (const n in OBJETOS) for (const lado of [-1, 1]) for (const alto of [false, true]) {
-                const s = q === 'tio' ? .81 : .83, e = TAMANO[alto ? 'alto' : 'pecho'] / s, g = sostener(n, lado, alto, e);
+                const s = q === 'tio' ? .81 : .83, e = tamano(n, alto) / s, g = sostener(n, lado, alto, e);
                 enMano(n, g, lado, e, 0).manos.forEach((h, i) => { manos++;
                   const m = g.dos ? (i ? 1 : -1) : -lado, b = brazoHasta(m * (q === 'tio' ? 92 : 84), -548, m, 14, 6, {...h, peso: 1});
-                  if (Math.hypot(b.hx - h.x, b.hy - h.y) > 3) malas.push([q, n, lado, alto]); });
-                if (!personaCon(q, n, lado, alto, 0, 0).includes('M-13 8V30')) malas.push([q, n, 'sin puño']); }
+                  if (Math.hypot(b.hx - h.x, b.hy - h.y) > 3) malas.push([q, n, lado, alto]);
+                  if (b.ey < -548 || m * b.ex < 84) malas.push([q, n, lado, alto, 'codo en la cara']); });
+                if (!/M-13 8V30|M10-24Q/.test(personaCon(q, n, lado, alto, 0, 0))) malas.push([q, n, 'mano abierta']); }
               return {malas, manos, objetos: Object.keys(OBJETOS), colores: Object.keys(COLORES)}; }""")
             navegador.close()
         self.assertEqual(r['malas'], [])
@@ -213,15 +216,16 @@ class Guion(unittest.TestCase):
 
     def test_panel_arma_ordenes_seguras(self):
         import panel
-        args = panel.orden({'accion': 'nuevo', 'tema': '--sin pedidos', 'prompt': '-x\ny', 'lugares': ['gamarra', 'cliente'], 'publico': 'clientes'})
+        args = panel.orden({'accion': 'nuevo', 'modo': 'prueba', 'tema': '--sin pedidos', 'prompt': '-x\ny', 'lugares': ['gamarra', 'cliente'], 'publico': 'clientes'})
         self.assertEqual(args[-2:], ['--', '--sin pedidos'])
         self.assertIn('--lugares=gamarra,cliente', args)
         self.assertIn('--prompt=-x y', args)
-        for malo in ({'accion': 'borrar'}, {'accion': 'nuevo', 'tema': ''}, {'accion': 'video', 'episodio': '../x'}):
+        self.assertIn('--modo=prueba', args)
+        for malo in ({'accion': 'borrar'}, {'accion': 'nuevo', 'modo': 'real', 'tema': ''}, {'accion': 'nuevo', 'tema': 'sin modo'}, {'accion': 'video', 'episodio': '../x'}):
             with self.assertRaises(ValueError):
                 panel.orden(malo)
 
-        self.assertIn('--musica=El Guapo', panel.orden({'accion': 'nuevo', 'tema': 'un tema', 'musica': 'El Guapo'}))
+        self.assertIn('--musica=El Guapo', panel.orden({'accion': 'nuevo', 'modo': 'real', 'tema': 'un tema', 'musica': 'El Guapo'}))
         for vieja in ('voces', 'video'):
             with self.assertRaises(ValueError):
                 panel.orden({'accion': vieja, 'episodio': 'ep03'})
@@ -233,7 +237,8 @@ class Guion(unittest.TestCase):
                   'Ya te vio escondido detrás de la remalladora, tío.', 'Entonces dile que soy un maniquí muy bien hecho.',
                   'Los maniquíes no sudan ni piden otro cafecito, tío.']
         tomas = [{'id': f't{i}', 'escena': 'taller', 'voz': 'rosa', 'texto': x, 'rosa': {'pose': 'libre'}} for i, x in enumerate(textos)]
-        ep.update(tomas=[*tomas[:4], {'id': 'guia', 'escena': 'celular', 'celular': {'guia': 'clientes'}}, tomas[4], BASE['tomas'][-1]],
+        ep.update(tomas=[*tomas[:4], {'id': 'guia', 'escena': 'celular', 'celular': {'guia': 'clientes'}}, tomas[4],
+                         {'id': 'puente', 'escena': 'cierre', 'voz': 'tio', 'texto': '¿Se te fue el maquinista? Publica tu aviso en ChambaTex.'}, BASE['tomas'][-1]],
                   tema='el que se esconde del cliente', viral={'frase': 'soy un maniquí muy bien hecho', 'giro': 't3', 'por_que': 'Todos se escondieron alguna vez.'},
                   historia={'quiere': 'a', 'falla_por': 'b', 'por_eso': 'c', 'la_guia_resuelve': 'd'},
                   pregunta_final='¿Quién se esconde más: el jefe o el maquinista?', descripcion='Nos pasó. www.chambatex.pe #textil #gamarra #taller')
@@ -257,10 +262,43 @@ class Guion(unittest.TestCase):
             'Rosa no está': lambda e: e['tomas'][1].update(texto='Sobrina, dile que salí a buscar maquinista por toda la galería.', rosa=None),
             'se ve sana': lambda e: e['tomas'][2].update(texto='Ya te vio y dice que el polo está malogrado, tío.'),
             'una sola prenda': lambda e: e['tomas'][2].update(texto='Ya te vio escondido detrás de ese pantalón, tío.'),
+            'Falta el puente': lambda e: e['tomas'].pop(-2),
+            'no tiene que ver': lambda e: e['tomas'][-2].update(texto='Entra a ChambaTex, regístrate y mira todo lo bonito.'),
+            'no puede asegurar': lambda e: e['tomas'][-2].update(texto='¿Sin maquinista? En ChambaTex te escriben.'),
             'sí o no': lambda e: e.update(pregunta_final='¿Tienes un tío que se esconde?'),
         }.items():
             with self.subTest(esperado):
                 self.assertIn(esperado, mal(cambio))
+
+    def test_el_puente_va_solo_antes_del_cierre(self):
+        self.assertNotIn('puente', ' '.join(guion.validar(self.bueno(), CARPETA)))
+        for cambio in ({'texto': 'Busca maquinista en la web y te escriben hoy.'}, {'voz': 'rosa'}, {'texto': 'ChambaTex y ya.'}, {'texto': 'ChambaTex ' * 11}):
+            ep = self.bueno()
+            ep['tomas'][-2].update(cambio)
+            self.assertIn('El puente', ' '.join(guion.validar(ep, CARPETA)))
+        ep = self.bueno()
+        ep['tomas'].insert(0, ep['tomas'].pop(-2))
+        self.assertIn('Solo el puente', ' '.join(guion.validar(ep, CARPETA)))
+
+    def test_los_pasos_se_editan_y_llegan_a_la_ia(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(guion, 'CAMBIOS_PASOS', Path(d) / 'pasos_viral.json'):
+            original = guion.pasos()
+            guion.guardar_pasos({**original, 'remate': 'El Tío siempre termina durmiendo en la mesa.'})
+            self.assertEqual(json.loads(guion.CAMBIOS_PASOS.read_text(encoding='utf-8')), {'remate': 'El Tío siempre termina durmiendo en la mesa.'})
+            with mock.patch.object(guion, 'pedir_texto', side_effect=OSError) as g:
+                self.assertRaises(OSError, guion.crear, 'tema', 4, Path(d) / 'ep04-b')
+                guion.criticar(self.bueno())
+            for pedido in g.call_args_list:
+                self.assertIn('termina durmiendo en la mesa', pedido.args[0])
+            for malo in ('corto', 'x' * 501):
+                with self.assertRaises(guion.FichaMala) as mal:
+                    guion.guardar_pasos({'giro': malo})
+                self.assertEqual(mal.exception.campo, 'giro')
+            guion.guardar_pasos({'remate': ''})
+            self.assertEqual(guion.pasos(), original)
+            guion.CAMBIOS_PASOS.write_text('{roto', encoding='utf-8')
+            self.assertEqual(guion.pasos(), original)
+            self.assertTrue((Path(d) / 'pasos_viral.danado.json').exists())
 
     def test_persona_o_maquina_se_entiende_y_cuadra_con_la_guia(self):
         def dice(texto, guia='personal', **cambios):
@@ -323,6 +361,18 @@ class Guion(unittest.TestCase):
                 vistos.append(leer('episodio.json')['titulo'])
             self.assertEqual(vistos, ['Tercera', 'Otra', 'Prueba', 'Tercera'])  # da la vuelta y no se pierde ninguna
 
+    def test_sobri_y_frase_para_repetir(self):
+        toma = {'id': 'uno', 'escena': 'taller', 'voz': 'tio', 'texto': '¡Corre, sobri! Gritar no trae maquinistas al taller, pues.', 'tio': {'pose': 'cadera'}, 'encargado': {'pose': 'cadera'}}
+        ep = {'tomas': [toma], 'viral': {'frase': 'Gritar como loco no trae ningún maquinista nuevo hasta el taller de costura'}}
+        guion._acortar_frase(ep)
+        self.assertEqual(ep['viral']['frase'], 'Gritar no trae maquinistas al taller, pues')
+        hay = lambda: [e for e in guion._engancha(ep) if 'sobri' in e or 'viral.frase' in e]
+        self.assertEqual(hay(), [])
+        toma['encargado'] = None
+        self.assertEqual(len(hay()), 1)
+        toma.update(texto='¡Corre, sobrina!', encargado={'pose': 'cadera'})
+        self.assertIn('Rosa no está', ' '.join(guion._engancha(ep)))
+
     def test_sin_cupo_pasa_a_otro_modelo(self):
         sin_cupo = guion.urllib.error.HTTPError('', 429, '', {}, None)
         listo = {'candidates': [{'content': {'parts': [{'text': 'hola'}]}}]}
@@ -335,6 +385,28 @@ class Guion(unittest.TestCase):
             r.return_value = 'local'
             self.assertEqual(guion.pedir_texto('x'), 'local')
             self.assertRaises(OSError, guion.pedir_texto, 'x', tools=[])
+        saturado = urllib.error.HTTPError('u', 503, '', {}, None)
+        with mock.patch.object(guion, '_colgados', set()), mock.patch.object(guion.time, 'sleep'), \
+                mock.patch.object(guion, 'gemini', side_effect=[TimeoutError(), saturado, saturado, listo, listo]) as g:
+            self.assertEqual(guion.pedir_texto('x'), 'hola')
+            self.assertEqual(guion.pedir_texto('x'), 'hola')
+        pedidos = [c.args[0].split('/')[1].split(':')[0] for c in g.call_args_list]
+        self.assertEqual(pedidos, [*guion.MODELOS, *guion.MODELOS[1:2] * 2])  # el colgado no se vuelve a esperar
+
+    def test_prueba_no_toca_gemini_y_real_no_cae_en_la_local(self):
+        import tio
+        with mock.patch.object(guion, 'gemini', side_effect=OSError) as g, mock.patch.object(guion, 'respaldo', return_value='local') as r, \
+                mock.patch.object(guion, '_colgados', set()):
+            with mock.patch.object(guion, 'MODO', 'prueba'):
+                self.assertEqual(guion.pedir_texto('x'), 'local')
+                g.assert_not_called()
+                r.return_value = ''
+                self.assertRaises(OSError, guion.pedir_texto, 'x')
+                self.assertIn('Hermes', tio._motivo(OSError()))
+            r.reset_mock(return_value=False)
+            with mock.patch.object(guion, 'MODO', 'real'):
+                self.assertRaises(OSError, guion.pedir_texto, 'x')
+            r.assert_not_called()
 
     def test_respaldo_local_prueba_otro_modelo_y_limpia_el_json(self):
         hermes = mock.MagicMock()
@@ -343,6 +415,33 @@ class Guion(unittest.TestCase):
             self.assertEqual(guion.respaldo('x'), '{"a": 1}')
         with mock.patch.object(guion.urllib.request, 'urlopen', side_effect=OSError):
             self.assertEqual(guion.respaldo('x'), '')
+
+    def test_conoce_los_episodios_anteriores_y_solo_las_fichas_elegidas(self):
+        with tempfile.TemporaryDirectory() as temporal:
+            viejo = Path(temporal) / 'ep03-a'
+            viejo.mkdir()
+            tomas = [{'escena': 'taller', 'texto': x} for x in ('Abro así', 'Giro así')] + [{'escena': 'celular'}]
+            tomas += [{'escena': 'taller', 'texto': 'Remato así'}, {'escena': 'cierre', 'texto': 'fin'}]
+            (viejo / 'episodio.json').write_text(json.dumps({'titulo': 'Viejo', 'tomas': tomas}), encoding='utf-8')
+            with mock.patch.object(guion, 'pedir_texto', side_effect=OSError) as g:
+                self.assertRaises(OSError, guion.crear, 'tema', 4, Path(temporal) / 'ep04-b', '', {'personajes': ['tio', 'rosa']})
+        pedido = g.call_args.args[0]
+        self.assertIn('Abre: «Abro así» Giro: «Giro así» Remate: «Remato así»', pedido)
+        fichas = pedido.split('PERSONAJES\n')[1].split('En «voz»')[0]
+        self.assertEqual([x.split(' = ')[0] for x in fichas.strip().splitlines()], ['tio', 'rosa'])
+
+    def test_celebrar_no_es_remate(self):
+        self.assertRegex('¡conseguimos maquinista!', guion.RESULTADO)
+        self.assertNotRegex('conseguí maquinista y se fue a almorzar.', guion.RESULTADO)
+
+    def test_temas_actuales(self):
+        import panel
+        for tema in guion.CATALOGO['temas_actuales'].values():
+            self.assertEqual(panel.orden({'accion': 'nuevo', 'modo': 'prueba', 'tema': tema})[-1], tema)
+        toma = {'id': 'a', 'escena': 'taller', 'voz': 'tio', 'texto': 'Se inundó la calle.', 'tio': {}}
+        dice = 'se habla de lluvia'
+        self.assertIn(dice, ' '.join(guion._engancha({'tomas': [toma]})).lower())
+        self.assertNotIn(dice, ' '.join(guion._engancha({'tomas': [{**toma, 'lugar': 'lluvia'}]})).lower())
 
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')
@@ -358,7 +457,8 @@ class Montaje(unittest.TestCase):
                 with wave.open(str(carpeta / 'voces' / f'{id}.wav'), 'wb') as w:
                     w.setparams((1, 2, 24000, 0, 'NONE', ''))
                     w.writeframes((np.sin(np.arange(36000) / 9) * 9000).astype('<i2').tobytes())
-            with mock.patch.object(montaje, 'leer_musica', lambda m, d: np.full((round(d * 48000), 2), .1)):
+            self.assertRaises(FileNotFoundError, montaje.preparar, BASE, carpeta)  # voz sin su texto: no se graba
+            with mock.patch.object(montaje, 'falta', return_value=False), mock.patch.object(montaje, 'leer_musica', lambda m, d: np.full((round(d * 48000), 2), .1)):
                 datos = montaje.preparar(BASE, carpeta)
             tomas = datos['tomas']
             self.assertEqual(tomas[0]['inicio'], 0)
@@ -416,6 +516,46 @@ class VocesDePrueba(unittest.TestCase):
         self.assertEqual(self.faltan(), [])
         self.assertFalse(any(voces.es_prueba(t, self.carpeta) for t in self.ep['tomas']))
 
+    def test_al_volver_al_texto_anterior_no_se_paga_otra_voz(self):
+        toma = self.ep['tomas'][0]
+        with mock.patch.object(voces, '_pedir', side_effect=lambda t: (t['texto'].encode(), None)) as g:
+            voces.generar(self.ep, self.carpeta)
+            toma['texto'] = 'Otra cosa'
+            voces.generar(self.ep, self.carpeta)
+            pedidas = g.call_count
+            toma['texto'] = 'Hola'
+            voces.generar(self.ep, self.carpeta, prueba=True)
+            self.assertEqual(g.call_count, pedidas)
+        self.assertEqual(self.faltan(), [])
+        self.assertEqual(voces.ruta_voz(toma, self.carpeta).read_bytes(), b'Hola')
+
+    def test_si_gemini_se_cuelga_no_espera_por_cada_voz(self):
+        with mock.patch.object(voces, '_tardanzas', []), mock.patch.object(voces, 'gemini', side_effect=TimeoutError) as g:
+            for toma in self.ep['tomas'] * 3:
+                self.assertEqual(voces._pedir(toma), (None, 'Gemini no contesta'))
+        self.assertEqual(g.call_count, 2)
+
+    def test_video_anterior_abierto_no_pierde_el_nuevo(self):
+        nuevo, destino = self.carpeta / 'en-render.mp4', self.carpeta / 'x.mp4'
+        nuevo.write_bytes(b'nuevo')
+        real = Path.replace
+
+        def ocupado(ruta, a):
+            if a == destino:
+                raise PermissionError
+            return real(ruta, a)
+        with mock.patch.object(Path, 'replace', ocupado), mock.patch.object(video.time, 'sleep'):
+            self.assertEqual(video._colocar(nuevo, destino).read_bytes(), b'nuevo')
+
+    @unittest.skipUnless(os.name == 'nt', 'el bloqueo es de Windows')
+    def test_dos_trabajos_a_la_vez_no(self):
+        import tio
+        with mock.patch.object(tio.guion, 'B', self.carpeta):
+            primero = tio._bloquear()
+            self.assertRaisesRegex(SystemExit, 'otro trabajo', tio._bloquear)
+            primero.close()
+            tio._bloquear().close()
+
     def test_borrador_no_gasta_cupo_y_un_texto_nuevo_pide_otra_voz(self):
         with mock.patch.object(voces, '_pedir') as g:
             voces.generar(self.ep, self.carpeta, prueba=True)
@@ -442,12 +582,17 @@ class VocesDePrueba(unittest.TestCase):
         self.assertEqual(final.read_bytes(), b'nuevo')
         self.assertFalse(video.ruta_borrador(self.carpeta).exists())
 
-    def test_el_panel_no_gasta_cupo_a_medias(self):
+    def test_el_panel_hace_lo_que_se_elige_y_no_gasta_cupo_a_medias(self):
         import panel
         with mock.patch.object(panel.tio, 'EPISODIOS', self.carpeta.parent), mock.patch.object(panel.tio, 'abrir', return_value=self.ep):
-            for libres, prueba in ((0, True), (1, True), (2, False), (10, False)):
+            pedir = lambda modo: panel.orden({'accion': 'producir', 'episodio': 'ep09-x', 'modo': modo})
+            for libres, alcanza in ((0, False), (1, False), (2, True), (10, True)):
                 with mock.patch.object(panel, 'voces_libres', return_value=libres):
-                    self.assertEqual('--prueba' in panel.orden({'accion': 'producir', 'episodio': 'ep09-x'}), prueba, libres)
+                    self.assertIn('--prueba', pedir('prueba'))
+                    if alcanza:
+                        self.assertNotIn('--prueba', pedir('real'))
+                    else:
+                        self.assertRaisesRegex(ValueError, 'video de prueba', pedir, 'real')
 
 
 if __name__ == '__main__':

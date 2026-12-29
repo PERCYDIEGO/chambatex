@@ -8,7 +8,7 @@
 @media(prefers-color-scheme:dark){:root{--fondo:#11152a;--hoja:#1b2140;--tinta:#f3f1ea;--suave:#b5bad0;--raya:#3a4166;--azul:#aebaff;--elegido:#2a3365;--rojo:#ff9da0;--verde:#7fdcae}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Instrument,"Segoe UI",sans-serif}
-header{background:#14204c;color:#fff;padding:14px max(24px,calc((100% - 1320px)/2 + 24px));display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}header a{margin-left:auto;color:#fff;min-height:44px;display:flex;align-items:center;font-weight:600}
+header{background:#14204c;color:#fff;padding:14px max(24px,calc((100% - 1320px)/2 + 24px));display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}header h1{margin-right:auto}header a{color:#fff;min-height:44px;display:flex;align-items:center;font-weight:600}
 h1,h2,h3{font-family:Bricolage,Instrument,sans-serif;line-height:1.15;margin:0}h1{font-size:22px}h2{font-size:24px}
 main{max-width:1320px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
 form{display:grid;gap:24px;margin-top:20px}fieldset{border:0;padding:0;margin:0;min-width:0}
@@ -23,12 +23,12 @@ input[type=text],textarea,select{width:100%;font:inherit;color:inherit;backgroun
 .ficha{position:relative;display:flex;flex-direction:column;background:var(--hoja);border:2px solid #858aa0;border-radius:12px}.ficha:has(:checked){border-color:var(--azul);background:var(--elegido)}.ficha .op{flex:1;border:0;border-radius:10px 10px 0 0}.ficha button{border:0;border-top:1px solid var(--raya);border-radius:0 0 10px 10px}#tope{position:sticky;top:0;z-index:2;background:var(--fondo);margin:0 0 8px;padding:6px 0;font-weight:600;color:var(--tinta)}#tope:empty{padding:0;margin:0}.elenco{border-top:1px solid var(--raya);padding:4px 0}.elenco summary{flex-wrap:wrap;column-gap:10px;padding:8px 0}.elenco summary small{order:1;flex-basis:100%;font-weight:400;color:var(--suave);line-height:1.35}.elenco[open] summary small{display:none}.elenco summary b{background:var(--azul);color:var(--hoja);border-radius:20px;padding:0 10px;font-size:14px}.elenco .fotos{padding:4px 0 14px}.op:has(:disabled){opacity:.55;cursor:not-allowed}
 dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid var(--raya);border-radius:16px;background:var(--fondo);color:var(--tinta);padding:20px;overflow:auto}dialog::backdrop{background:#0a0e20b3}
 dialog form{gap:16px;margin:0}.cara{display:flex;gap:14px;align-items:center}.cara svg{width:110px;height:84px;border-radius:10px;background:#fff2d8;flex:none}.cara p{margin:4px 0 0}.nombre{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}dialog textarea{min-height:104px;field-sizing:content}#ed-original{border-color:transparent;text-decoration:underline}#ed-nota{margin:0}dialog .acciones{margin:0}[aria-invalid=true]{border-color:var(--rojo)!important}
-.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{display:flex;align-items:center;padding:8px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.temas{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.temas button{border-radius:24px;min-height:44px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{display:flex;align-items:center;padding:8px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--azul)}
 button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--azul);background:transparent;color:var(--azul);padding:9px 16px;cursor:pointer}
 button.fuerte{background:var(--ambar);border-color:var(--ambar);color:#161b3a}button:disabled{opacity:.5;cursor:not-allowed}
-form>button{font-size:18px;min-height:54px}.error{color:var(--rojo);font-weight:600;margin:6px 0 0}
-#trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}#trabajo p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}#trabajo summary{color:inherit}
+.modos button{width:100%;font-size:18px;min-height:54px}.modos p{margin:6px 0 0}.error{color:var(--rojo);font-weight:600;margin:6px 0 0}
+#trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px;position:sticky;top:8px;z-index:2}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}#trabajo p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}#trabajo summary{color:inherit}
 #trabajo.fin,#trabajo.mal{background:var(--hoja);border:1px solid var(--verde);color:var(--verde)}#trabajo.mal{border-color:var(--rojo);color:var(--rojo)}#trabajo.mal :is(p,pre,summary){color:var(--tinta)}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px;overflow-wrap:anywhere}article p{margin:6px 0}.meta{color:var(--suave)}
@@ -45,11 +45,12 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
 .galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.galeria figure{margin:0;background:var(--hoja);border:1px solid var(--raya);border-radius:12px;overflow:hidden}.galeria svg{display:block;width:100%;background:#fff2d8}.galeria figcaption{padding:8px 10px;font-size:15px;line-height:1.3}.normas h4{margin:14px 0 4px;font-size:16px}.normas ul{margin:0;padding-left:20px}.normas li{margin:4px 0}#reglas{margin-top:32px;scroll-margin-top:12px;display:grid;gap:12px}#reglas details{border-top:1px solid var(--raya)}#ia{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Instrument,sans-serif;color:var(--suave);margin:0}
 @media(max-width:480px){.galeria{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1><a href="#reglas">Ver reglas</a></header>
+<header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1><a href="#episodios">Episodios</a><a href="#reglas">Reglas</a></header>
 <main><section><h2>Arma tu episodio</h2>
 <form id="f" novalidate>
  <div><label class="rotulo" for="tema">Tema</label><input type="text" id="tema" name="tema" maxlength="140" placeholder="Ej.: la chica del iPhone 18 Pro Max" aria-describedby="e-tema"><p class="error" id="e-tema" hidden></p>
- <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia</label></div>
+ <p class="ayuda" id="temas-t">Temas de ahora: toca uno y cámbialo a tu gusto</p><div class="temas" id="temas" role="group" aria-labelledby="temas-t"></div>
+ <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia (solo en el guion real)</label></div>
  <div><label class="rotulo" for="prompt">Tu idea <small>(opcional: sin esto, el guion se inventa la historia con el tema y lo que marques)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
  <div role="group" aria-labelledby="azar-t"><span class="rotulo" id="azar-t">Combinación al azar <small>Elige por ti todo lo de abajo; luego cambia lo que quieras</small></span><div class="fila azar"><select id="azar-max" aria-label="Cuántos personajes como máximo"></select><button type="button" id="azar">Elegir al azar</button><button type="button" id="azar-atras" hidden>Deshacer</button></div><p class="ayuda" id="azar-salio" role="status"></p></div>
  <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
@@ -59,7 +60,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <fieldset><legend>Humor</legend><div class="chips" id="humores"></div></fieldset>
  <div><label class="rotulo" for="musica">Música <small>Cumbias de tu carpeta</small></label><div class="fila"><select id="musica" name="musica" aria-describedby="cuando"></select><button type="button" id="oir" hidden>Escuchar</button></div><p class="ayuda" id="cuando" role="status"></p><audio id="audio" preload="none"></audio></div>
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
- <button class="fuerte">Generar guion</button>
+ <div class="dos modos"><div><button class="fuerte" value="prueba" aria-describedby="m-prueba">Generar guion de prueba</button><p class="ayuda" id="m-prueba">Todo gratis: lo escribe la IA de esta PC y no gasta cupo. Para probar ideas.</p></div><div><button value="real" aria-describedby="m-real">Generar guion real</button><p class="ayuda" id="m-real">Lo escribe Gemini, la IA del episodio 1. Tiene un cupo gratis por día.</p></div></div>
 </form>
  <section id="reglas" tabindex="-1" aria-labelledby="reglas-t"><h3 class="grupo" id="reglas-t">Reglas del guion <small>Valen para todos los episodios que generes desde ahora.</small></h3>
   <div><label class="rotulo" for="propias">Tus consideraciones <small>Se suman a las reglas de abajo. Si una se contradice, vale la de abajo.</small></label><textarea id="propias" aria-describedby="propias-nota" placeholder="Ej.: que siempre salga Gamarra. No digas «causa». El Tío nunca le grita a Rosa."></textarea>
@@ -67,7 +68,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
   <details class="normas"><summary id="normas-t"></summary><div id="normas"></div><details><summary>Texto completo que lee la IA</summary><p id="ia"></p></details></details>
   <details id="agarres"><summary>Cómo agarran cada objeto</summary><label class="rotulo" for="agarra">Ver con</label><select id="agarra"></select><p class="ayuda">A la izquierda lo tiene al pecho; a la derecha lo levanta para mostrarlo.</p><div class="galeria" id="galeria"></div></details>
  </section></section>
-<section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><p id="vacio" hidden>Todavía no hay episodios.</p><div id="lista"></div></section></main>
+<section id="episodios"><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><p id="vacio" hidden>Todavía no hay episodios.</p><div id="lista"></div></section></main>
 <dialog id="editor" aria-labelledby="ed-titulo" aria-describedby="ed-vale"><form id="ed" novalidate>
  <div class="cara"><div id="ed-cara"></div><div><h2 id="ed-titulo"></h2><p class="meta" id="ed-vale">Vale para los guiones que generes desde ahora. Su dibujo y su voz no cambian.</p></div></div>
  <div class="nombre"><div><label class="rotulo" for="ed-nombre">Nombre</label><input type="text" id="ed-nombre" name="nombre"></div><div><label class="rotulo" for="ed-edad">Edad</label><input type="text" inputmode="numeric" maxlength="2" id="ed-edad" name="edad"></div></div>
@@ -94,7 +95,7 @@ function pintarCaja(caja,xs,marcados){const[n,tipo,def]=CAMPOS[caja],p=caja==='p
  const abiertos=[...document.querySelectorAll('.elenco[open]')].map(d=>d.dataset.grupo),grupos=[...new Set(xs.map(x=>x.grupo))],primera=!elenco.length;elenco=xs;
  id(caja).innerHTML=grupos.map((g,i)=>{const ys=xs.filter(x=>x.grupo===g);return`<details class="elenco" data-grupo="${limpio(g)}" ${(primera?!i:abiertos.includes(g))?'open':''}><summary>${limpio(g)} (${ys.length}) <b hidden></b><small>${limpio(oficios[g])}</small></summary><div class="fotos">${ys.map(carta).join('')}</div></details>`}).join('');topar()}
 function topar(){const c=[...document.querySelectorAll('#personajes input')],van=c.filter(x=>x.checked).map(x=>elenco.find(g=>g.id===x.value).nombre),lleno=van.length>=tope;c.forEach(x=>x.disabled=lleno&&!x.checked);document.querySelectorAll('.elenco').forEach(d=>{const n=d.querySelectorAll('input:checked').length,b=d.querySelector('b');b.hidden=!n;b.textContent=`${n} ${n===1?'marcado':'marcados'}`});id('tope').textContent=van.length?`Llevas ${van.length} de ${tope}: ${van.join(', ')}.${lleno?' Para poner otro, desmarca uno.':''}`:''}
-function pintarOpciones(o){todas=o;pintarReglas(o);tope=o.max_personajes;id('azar-max').innerHTML=Array.from({length:tope-1},(_,i)=>`<option ${i===1?'selected':''} value="${i+2}">Hasta ${i+2} personajes</option>`).join('');oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
+function pintarOpciones(o){todas=o;id('temas').innerHTML=Object.entries(o.temas_actuales).map(([n,t])=>`<button type="button" data-tema="${limpio(t)}">${limpio(n)}</button>`).join('');pintarReglas(o);tope=o.max_personajes;id('azar-max').innerHTML=Array.from({length:tope-1},(_,i)=>`<option ${i===1?'selected':''} value="${i+2}">Hasta ${i+2} personajes</option>`).join('');oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
 let propias='';
 function pintarReglas(o){const n=Object.values(o.reglas).flat().length;id('normas-t').textContent=`Lo que todo guion cumple (${n} reglas)`;id('ia').textContent=o.reglas_ia;
@@ -108,26 +109,28 @@ function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audi
 const cuantas=n=>`${n} ${n===1?'voz':'voces'}`,alcanza=e=>e.faltan<=libres||libres>=cupo;
 function explicar(e){
  if(e.video)return e.faltan&&!alcanza(e)?`<p class="meta">Para volver a generarlo ${e.faltan===1?'hace':'hacen'} falta ${cuantas(e.faltan)}. Vuelven a las ${vuelven}</p>`:'';
- if(e.borrador){const nota=!e.faltan?'Ya están todas las voces finales.':alcanza(e)?`Ya hay voces para terminarlo: usará ${e.faltan} de las ${libres} gratis que quedan hoy.`:`Las voces finales vuelven a las ${vuelven}`;
+ if(e.borrador){const nota=!e.faltan?'Ya están todas las voces originales: genera el video real.':alcanza(e)?`Ya puedes hacer el video real: usará ${e.faltan} de las ${libres} voces originales que quedan hoy.`:`El video real se podrá hacer cuando vuelvan las voces originales, a las ${vuelven}`;
   return`<p><strong>No lo publiques todavía:</strong> tiene voces de prueba. Úsalo para revisar la historia y el ritmo.</p><p class="meta">${nota}</p>`}
  if(!e.faltan)return'';
- return`<p class="meta">${alcanza(e)?`El video usará ${cuantas(e.faltan)}. Hoy quedan unas ${libres} de las ${cupo} gratis.`:`Hoy no alcanzan las voces finales: ${e.faltan===1?'falta':'faltan'} ${e.faltan} y quedan unas ${libres}. Puedes hacer un borrador gratis con voces de prueba. Las finales vuelven a las ${vuelven}`}</p>`}
+ return`<p class="meta"><strong>Prueba:</strong> voces gratis, sin cupo. <strong>Real:</strong> ${alcanza(e)?`las voces originales del episodio 1; usará ${e.faltan} y hoy quedan unas ${libres} de ${cupo}.`:`necesita ${cuantas(e.faltan)} originales y hoy quedan unas ${libres}. Vuelven a las ${vuelven}`}</p>`}
 function tarjeta(e,actual,primero){
  const mal=e.errores.length,ide=limpio(e.id),n=`episodio ${limpio(e.numero||e.id)}`,url=k=>`/archivo/${encodeURIComponent(e.id)}/${k}?${e[k]}`;
- const [clase,rotulo]=mal?['mal','Guion con errores']:e.video?['final','Video final']:e.borrador?['borrador','Borrador · voces de prueba']:['','Guion listo'];
- const b=(a,t,fuerte,no)=>`<button data-a="${a}" data-e="${ide}" aria-label="${t}, ${n}" class="${fuerte?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
+ const [clase,rotulo]=mal?['mal','Guion con errores']:e.video?['final','Video real']:e.borrador?['borrador','Video de prueba']:['','Guion listo'];
+ const b=(a,t,fuerte,no,modo)=>`<button data-a="${a}" ${modo?`data-modo="${modo}"`:''} data-e="${ide}" aria-label="${t}, ${n}" class="${fuerte?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
  const resumen=t=>`<summary aria-label="${t}, ${n}">${t}</summary>`,ve=e.video?'video':e.borrador?'borrador':'';
- const puede=alcanza(e),producir=e.video?b('producir','Volver a generar el video',false,!puede):e.borrador?b('producir','Pasar a voces finales',actual&&puede,!puede):b('producir',puede?'Generar video':'Generar borrador',actual);
+ const puede=alcanza(e),prueba=!e.faltan?'':b('producir',e.borrador?'Repetir video de prueba':'Video de prueba',actual&&!e.borrador,false,'prueba'),producir=prueba+b('producir',e.video?'Repetir video real':'Video real',actual&&puede&&(e.borrador||!prueba),!puede,'real');
  return`<article class="${clase}" aria-labelledby="t-${ide}"><span class="estado ${clase}">${rotulo}</span>
- <h3 id="t-${ide}" tabindex="-1">${e.numero&&e.numero+'. '}${limpio(e.titulo)}</h3><p class="meta">${limpio([e.publico,e.lugares.join(', '),e.humor&&'Humor: '+e.humor,e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
- ${mal?`<ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:explicar(e)}
+ <h3 id="t-${ide}" tabindex="-1">${e.numero&&e.numero+'. '}${limpio(e.titulo)}</h3><p class="meta">${limpio([e.modo&&'Guion '+(e.modo==='real'?'real':'de prueba'),e.publico,e.lugares.join(', '),e.humor&&'Humor: '+e.humor,e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
+ ${mal?`<p>Este guion salió mal y no se puede grabar. Pulsa «Otro guion» para escribirlo de nuevo.</p><details data-d="${ide}-e">${resumen('Ver detalle')}<ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul></details>`:explicar(e)}
  <div class="acciones">${mal?'':producir}${e.video?'':b('otro','Otro guion',mal&&actual)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||ve||e.hoja?'':b('muestras','Ver muestras')}</div>
- ${e.video?'':`<p class="meta">«Otro guion» cambia la historia con las mismas opciones${e.borrador?' y borra este borrador':''}. El guion actual se guarda.</p>`}
- ${ve?`<video controls preload="metadata" aria-label="${e.video?'Video final':'Borrador con voces de prueba'}, ${n}" src="${url(ve)}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="${url('hoja')}"><img alt="Muestras del ${n}, se abre en grande" src="${url('hoja')}"></a>`:''}
+ ${e.video?'':`<p class="meta">«Otro guion» cambia la historia con las mismas opciones${e.borrador?' y borra este video de prueba':''}. El guion actual se guarda.${e.borrador&&e.anterior?' «Volver al guion anterior» también borra este video de prueba.':''}</p>`}
+ ${ve?`<video controls preload="none" aria-label="${e.video?'Video real':'Video de prueba'}, ${n}" src="${url(ve)}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="${url('hoja')}"><img alt="Muestras del ${n}, se abre en grande" src="${url('hoja')}"></a>`:''}
  ${!e.video&&e.avisos.length?`<p><strong>Lo que aún se puede mejorar:</strong></p><ul>${e.avisos.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:''}
  <details data-d="${ide}" ${primero&&!ve?'open':''}>${resumen('Leer el guion')}${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
- ${e.viral.frase?`<details class="viral" data-d="${ide}-p" ${e.video?'open':''}>${resumen(e.video?'Para publicar':'Ideas para publicar')}<p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p>${e.video?`<p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar aria-label="Copiar texto, ${n}">Copiar texto</button>`:'<p class="meta">El texto para publicar aparece cuando el video tenga las voces finales.</p>'}</details>`:''}</article>`}
+ ${e.viral.frase?`<details class="viral" data-d="${ide}-p" ${e.video?'open':''}>${resumen(e.video?'Para publicar':'Ideas para publicar')}<p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p>${e.video?`<p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar aria-label="Copiar texto, ${n}">Copiar texto</button>`:'<p class="meta">El texto para publicar aparece con el video real.</p>'}</details>`:''}</article>`}
 const tarjetas=new Map();
+// Cada video se pide recién al verse: todos juntos dejaban la página cargando con la PC llena.
+const alVerse=new IntersectionObserver(vs=>vs.forEach(v=>{if(v.isIntersecting){v.target.preload='metadata';alVerse.unobserve(v.target)}}),{rootMargin:'200px'});
 // Solo se cambia la tarjeta que cambió: repintar todo corta el video que se está viendo y pierde el foco.
 function pintarLista(es){lista=es;const caja=id('lista'),ids=new Set(es.map(e=>e.id)),actual=es.find(e=>!e.video);
  for(const[k,v]of tarjetas)if(!ids.has(k)){v.nodo.remove();tarjetas.delete(k)}
@@ -137,42 +140,45 @@ function pintarLista(es){lista=es;const caja=id('lista'),ids=new Set(es.map(e=>e
   if(!v)caja.insertBefore(nodo,caja.children[i]||null);
   else{const igual=v.html.includes('estado '+nodo.className+'"'),foco=v.nodo.contains(document.activeElement)&&document.activeElement;
    if(igual)nodo.querySelectorAll('details').forEach(d=>{const a=[...v.nodo.querySelectorAll('details')].find(x=>x.dataset.d===d.dataset.d);if(a)d.open=a.open});
-   const donde=foco&&(foco.dataset.a?`[data-a="${foco.dataset.a}"]`:foco.matches('summary')?`[data-d="${foco.parentElement.dataset.d}"]>summary`:foco.matches('[data-copiar]')?'[data-copiar]':'h3');
+   const donde=foco&&(foco.dataset.a?`[data-a="${foco.dataset.a}"]${foco.dataset.modo?`[data-modo="${foco.dataset.modo}"]`:''}`:foco.matches('summary')?`[data-d="${foco.parentElement.dataset.d}"]>summary`:foco.matches('[data-copiar]')?'[data-copiar]':'h3');
    v.nodo.replaceWith(nodo);if(foco)(nodo.querySelector(donde)||nodo.querySelector('h3')).focus({preventScroll:true})}
-  tarjetas.set(e.id,{html,nodo})})}
+  nodo.querySelectorAll('video').forEach(x=>alVerse.observe(x));tarjetas.set(e.id,{html,nodo})})}
 function listo(t){const e=lista.find(x=>x.id===t.episodio)||{},n=e.numero?`Episodio ${e.numero}: `:'';
  if(t.accion!=='producir')return[n+LISTO[t.accion]];
- if(!(e.borrador>e.video))return[n+'video final listo','Ya lo puedes publicar.'];
- return[n+'borrador listo',e.video?'Hoy no salieron todas las voces finales, así que se conserva tu video final.':`Tiene voces de prueba: sirve para revisar, no para publicar. ${e.faltan===1?'Falta 1 voz final':`Faltan ${e.faltan} voces finales`}.`]}
+ if(!(e.borrador>e.video))return[n+'video real listo','Ya lo puedes publicar.'];
+ return[n+'video de prueba listo',e.video?'Tu video real se conserva.':`Tiene voces de prueba: sirve para revisar, no para publicar. ${e.faltan===1?'Falta 1 voz original':`Faltan ${e.faltan} voces originales`}.`]}
 const LISTO={nuevo:'guion listo. Léelo aquí abajo.',otro:'otro guion listo. Léelo aquí abajo.',volver:'volviste al guion anterior.',muestras:'muestras listas.'},
  TARDA={nuevo:'Suele tardar de 1 a 5 minutos.',otro:'Suele tardar de 1 a 5 minutos.',producir:'Tarda varios minutos. Puedes dejarlo trabajando.'};
 function motivo(s){const l=s.trim().split('\n');let i=l.length-1;while(i>0&&/^\s*- /.test(l[i]))i--;return l.slice(i).join('\n')}
-function decir(clase,titulo,texto,detalle){const c=id('trabajo'),d=c.querySelector('details');c.hidden=!titulo;c.className=clase;c.querySelector('strong').textContent=titulo;c.querySelector('p').textContent=texto||'';d.hidden=!detalle;d.querySelector('pre').textContent=detalle||''}
+let suelta;// al terminar se queda a la vista un rato y luego vuelve a su sitio: en celular taparía el video
+function decir(clase,titulo,texto,detalle){const c=id('trabajo'),d=c.querySelector('details');clearTimeout(suelta);c.style.position='';if(clase)suelta=setTimeout(()=>c.style.position='static',12000);c.hidden=!titulo;c.className=clase;c.querySelector('strong').textContent=titulo;c.querySelector('p').textContent=texto||'';d.hidden=!detalle;d.querySelector('pre').textContent=detalle||''}
 function avisar(m){if(id('aviso').textContent!==m)id('aviso').textContent=m}
 function pintarTrabajo(t){ocupado=t.ocupado;const m=t.segundos,e=lista.find(x=>x.id===t.episodio),nombre=t.nombre+(e?`, episodio ${e.numero}`:'');
  if(!t.nombre)decir('','');
  else if(ocupado){decir('',`${nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,TARDA[t.accion]);avisar(nombre)}
  else if(t.ok){const r=listo(t);decir('fin',...r);avisar(r.join('. '))}
  else{decir('mal','No se pudo terminar',motivo(t.salida),t.salida.trim());avisar('No se pudo terminar. '+motivo(t.salida))}
- document.querySelectorAll('#f>button,button[data-a]').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
+ document.querySelectorAll('.modos button,button[data-a]').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
 async function estado(todo){const r=await(await fetch('/estado')).json();({libres,cupo,vuelven}=r);if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
 async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)await estado();else pintarTrabajo(t);fallas=0;if(!t.ocupado)return}catch{if(++fallas===3)fallo('Se perdió la conexión con el panel. Si no vuelve, abre ABRIR_PANEL_TIO.bat.')}setTimeout(seguir,1500)}
 function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{ocupado=false;return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
- if(!r.ok){ocupado=false;return fallo(j.error)}try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
-id('f').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
+ if(!r.ok){ocupado=false;return fallo(j.error)}if(d.accion==='nuevo')enviado=idea();try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
+id('f').onsubmit=async e=>{e.preventDefault();const modo=e.submitter?.value||'prueba',d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
  if(sinGuardar()&&!await guardarPropias())return;
- pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
+ pedir({accion:'nuevo',modo,tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
 id('agarres').ontoggle=id('agarra').onchange=pintarAgarres;
 const sinGuardar=()=>id('propias').value.trim()!==propias.trim();
 id('propias').oninput=()=>{id('propias-guardar').disabled=!sinGuardar();id('propias').removeAttribute('aria-invalid');id('propias-nota').className='ayuda';const m=sinGuardar()?'Falta guardar.':'';if(id('propias-nota').textContent!==m)id('propias-nota').textContent=m};
-addEventListener('beforeunload',e=>{if(sinGuardar())e.preventDefault()});
+const idea=()=>id('tema').value.trim()+'\n'+id('prompt').value.trim();let enviado='\n';
+addEventListener('beforeunload',e=>{if(sinGuardar()||idea()!==enviado&&idea()!=='\n')e.preventDefault()});
 async function guardarPropias(){const nota=(m,mal)=>{id('propias-nota').textContent=m;id('propias-nota').className=mal?'error':'ayuda';id('propias').toggleAttribute('aria-invalid',false);if(mal){id('propias').setAttribute('aria-invalid','true');id('propias').focus()}};let r,j;
  try{r=await fetch('/consideraciones',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:id('propias').value})});j=await r.json()}catch{nota('El panel está cerrado. Copia tu texto y vuelve a abrir ABRIR_PANEL_TIO.bat.',true);return false}
  if(!r.ok){nota(j.error,true);return false}
  propias=j.texto;const falta=sinGuardar();if(!falta&&document.activeElement===id('propias-guardar'))id('propias').focus();id('propias-guardar').disabled=!falta;nota(falta?'Falta guardar lo último que escribiste.':propias?'Guardado ✓ Se usará en los próximos guiones.':'Guardado ✓ Quedan solo las reglas de abajo.');return true}
 id('propias-guardar').onclick=guardarPropias;
 id('personajes').onchange=topar;
+id('temas').onclick=e=>{const b=e.target.closest('button');if(!b)return;id('tema').value=b.dataset.tema;id('tema').dispatchEvent(new Event('input',{bubbles:true}));id('tema').focus()};
 const marcados=caja=>[...document.querySelectorAll(`#${caja} input:checked`)].map(x=>x.value),elegido=()=>({...Object.fromEntries(Object.keys(CAMPOS).map(c=>[c,marcados(c)])),musica:[id('musica').value]});
 function poner(e){for(const caja in CAMPOS)document.querySelectorAll(`#${caja} input`).forEach(x=>x.checked=e[caja].includes(x.value));id('musica').value=e.musica[0];topar();cancion()}
 // Fisher-Yates: ordenar con Math.random() saca más seguido a los primeros
@@ -208,6 +214,6 @@ id('musica').onchange=cancion;
 id('oir').onclick=()=>{const a=id('audio');if(!a.paused)return a.pause();a.src='/musica/'+encodeURIComponent(id('musica').value);a.play().catch(()=>id('cuando').textContent='No se pudo abrir esa canción.')};
 id('audio').onplay=()=>id('oir').textContent='Parar';id('audio').onpause=()=>id('oir').textContent='Escuchar';
 id('lista').onclick=async e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';avisar('Texto copiado');setTimeout(()=>c.textContent='Copiar texto',2000)});return}
- const b=e.target.closest('button[data-a]');if(!b||b.dataset.a==='otro'&&sinGuardar()&&!await guardarPropias())return;pedir({accion:b.dataset.a,episodio:b.dataset.e})};
+ const b=e.target.closest('button[data-a]');if(!b||b.dataset.a==='otro'&&sinGuardar()&&!await guardarPropias())return;pedir({accion:b.dataset.a,episodio:b.dataset.e,modo:b.dataset.modo})};
 estado(true).catch(()=>fallo('No se pudo leer el panel.'));
 </script></body></html>

@@ -16,6 +16,7 @@
 .pedido-portada:hover{background:var(--surface-2)}
 .pedido-portada:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pedido-foto{flex:none;width:84px;height:84px;border-radius:var(--r-sm);object-fit:cover;background:var(--surface-2);border:1px solid var(--border)}
+.pedido-foto[hidden]{display:none!important}
 .pedido-foto.sin-foto{display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);font-size:32px}
 .pedido-cuerpo{display:grid;gap:4px;min-width:0}
 .pedido-ir{display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-weight:600;font-size:14px}

@@ -5,18 +5,31 @@
   var guardar = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
 
   /* 28-12-2026: foto que no carga (Supabase sin cupo, borrada) → dibujo neutro en vez del ícono roto del navegador */
-  var SIN_FOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" fill="none" stroke="#8A8F98" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="115" y="80" width="90" height="80" rx="10"/><circle cx="142" cy="106" r="8"/><path d="M118 148l28-24 18 15 16-13 22 20"/></svg>');
+  var SIN_FOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" fill="none" stroke="#7D838E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><rect x="115" y="80" width="90" height="80" rx="10"/><circle cx="142" cy="106" r="8"/><path d="M118 148l28-24 18 15 16-13 22 20"/></svg>');
   function fotoCaida(img) {
-    if (img.tagName !== "IMG" || img.src === SIN_FOTO) return;
+    if (img.tagName !== "IMG" || img.src === SIN_FOTO || img.closest(".chat-adj-foto")) return;  /* chat: se deja el enlace para reintentar */
+    img.dataset.caida = "1";
+    ["role", "tabindex", "aria-label"].forEach(function (k) { img.removeAttribute(k); });
+    img.classList.remove("ampliable");
     var a = img.closest("a");
-    if (a && a.href === img.src) a.removeAttribute("href");  /* abriría el mensaje de error de Supabase */
+    if (a && a.href === img.src) {  /* abriría el mensaje de error de Supabase */
+      a.removeAttribute("href");
+      a.querySelectorAll(".sr-only").forEach(function (t) { t.remove(); });
+    }
+    var caja = img.closest(".thumb"), prenda = img.nextElementSibling;
+    var rotulo = caja && caja.querySelector(".thumb-fuente");
+    if (rotulo) rotulo.remove();  /* «Foto de su anuncio» sobre un dibujo confunde */
+    if (prenda && prenda.matches(".sin-foto[hidden]")) { prenda.hidden = false; img.remove(); return; }  /* pedido: ícono de su prenda */
+    if (caja && caja.classList.contains("den-foto")) { caja.classList.remove("den-foto", "thumb-anuncio"); img.remove(); return; }  /* portada: queda la tela denim */
     if (img.alt) img.alt = "Foto no disponible por ahora";
+    img.style.objectFit = "contain";
+    img.style.objectPosition = "center";
     img.removeAttribute("srcset");
     img.src = SIN_FOTO;
   }
   document.addEventListener("error", function (e) { fotoCaida(e.target); }, true);
-  document.querySelectorAll("img").forEach(function (img) {  /* las que fallaron antes de cargar este script */
-    if (img.currentSrc && img.complete && !img.naturalWidth) fotoCaida(img);
+  document.querySelectorAll("img").forEach(function (img) {  /* las que fallaron antes de cargar este script: se piden de nuevo */
+    if (img.currentSrc && img.complete && !img.naturalWidth) img.src = img.src;
   });
 
   /* tema: claro → oscuro → rosado → claro (Claude 09-12-2026: rosado = claro + data-tono="rosa") */
@@ -304,7 +317,8 @@
       visor.classList.toggle("una", actual.length < 2);
     };
     grupos.forEach(function (fotos) {
-      fotos.forEach(function (f, i) {
+      fotos.forEach(function (f) {
+        if (f.dataset.caida) return;
         var enlace = f.closest("a"), disparador = enlace || f;
         if (enlace) {  // con JS ya no abre otra pestaña: amplía aquí
           enlace.removeAttribute("target");
@@ -314,7 +328,9 @@
           f.setAttribute("aria-label", f.alt + ", ampliar");
         }
         var abrir = function (e) {
-          e.preventDefault(); ultimo = disparador; actual = fotos; mostrar(i);
+          e.preventDefault();
+          if (f.dataset.caida) return;
+          ultimo = disparador; actual = fotos.filter(function (x) { return !x.dataset.caida; }); mostrar(actual.indexOf(f));
           visor.showModal(); visor.querySelector(".visor-cerrar").focus();
         };
         disparador.addEventListener("click", abrir);

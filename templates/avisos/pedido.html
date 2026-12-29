@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static pedidos chambatex %}
 {% block titulo %}Cliente busca taller: {{ p.lista_prendas|join:", "|capfirst }}{% endblock %}
 {% block descripcion %}Pedido de {{ p.lista_prendas|join:", " }}{% if p.zona %} en {{ p.zona.nombre }}{% endif %}, visto en grupos de confección.{% endblock %}
-{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=5">{% endblock %}
+{% block meta %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=6">{% endblock %}
 {% block contenido %}
 {# El celular se muestra solo al equipo. El texto del post queda en la publicación original. #}
 <p class="volver"><a href="/avisos/?tipo=taller"><i class="ph ph-arrow-left" aria-hidden="true"></i>Volver a los clientes</a></p>

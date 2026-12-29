@@ -30,6 +30,8 @@ const rad=a=>a*Math.PI/180;
 function bone(sx,sy,m,a1,a2,L1,L2){const ex=sx+m*Math.sin(rad(a1))*L1,ey=sy+Math.cos(rad(a1))*L1;return{ex,ey,hx:ex+m*Math.sin(rad(a2))*L2,hy:ey+Math.cos(rad(a2))*L2,r:-m*a2}}
 const brazo=(sx,sy,b,w,c)=>limb(`M${sx} ${sy}L${b.ex} ${b.ey}L${b.hx} ${b.hy}`,w,c);
 const mano=(b,m,c,cuff)=>`<g transform="translate(${b.hx} ${b.hy}) rotate(${b.r}) scale(${m} 1)"><rect x="-31" y="-16" width="62" height="22" rx="8" fill="${cuff}" ${st(7)}/><path d="M-24 6H24Q33 28 25 46Q0 60-25 46Q-33 28-24 6Z" fill="${c}" ${st(7)}/><path d="M-24 14Q-46 16-42 36Q-36 46-25 36" fill="${c}" ${st(7)}/><path d="M-9 34V49M8 34V49" ${st(4)}/></g>`;
+// Puño cerrado: va DELANTE del objeto, con los dedos por encima.
+const puno=(b,m,c,cuff)=>`<g transform="translate(${b.hx} ${b.hy}) rotate(${b.r}) scale(${m} 1)"><rect x="-29" y="-44" width="58" height="22" rx="8" fill="${cuff}" ${st(7)}/><path d="M-22-26H22Q36-18 34 6Q34 30 14 32H-16Q-34 30-34 6Q-36-18-22-26Z" fill="${c}" ${st(7)}/><path d="M-13 8V30M3 8V31M18 8V29" fill="none" ${st(4)}/><path d="M-32-6Q-14-16 6-6Q14 2 4 8Q-14 6-30 8" fill="${c}" ${st(5)}/></g>`;
 const bota=(x,y,r,m,c1,c2)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${m} 1)"><path d="M-33-30H30C36-8 88-6 90 24V34H-33Z" fill="${c1}" ${st(8)}/><path d="M-33 24H90V36H-33Z" fill="${c2}" ${st(5)}/></g>`;
 function piernas(t,walk,dir,w,c,c1,c2,hip,air){let g='';for(const m of[-1,1]){const f=walk?Math.sin(t*15+(m>0?Math.PI:0)):0,a1=walk?f*17*dir:air?m*14:m*3,a2=walk?a1-dir*Math.max(0,Math.cos(t*15+(m>0?Math.PI:0)))*34:air?m*-22:m*1.5;
  const k=bone(m*hip,-238,1,a1,a2,98,98),s=walk?dir:m;g+=limb(`M${m*hip}-238L${k.ex} ${k.ey}L${k.hx} ${k.hy}`,w,c)+bota(k.hx,k.hy+6,walk?-a2*.5:0,s,c1,c2)}return g}
@@ -58,18 +60,18 @@ function celularEnMano(muñeca,giro){
  <path d="M29-11Q17-21 12-12Q9-6 17 2L27 8M31 16Q21 11 15 17Q13 22 25 28" fill="${S}" ${st(5)}/>
  </g>`;
 }
-function tio(p){const{x,y,s=.8,rot=0,t,mood='renegon',k=0,look=.5,vib=0,A,hold=0,walk=0,dir=-1,hr=0,air=0,sq=0,front=0,izquierda,derecha,celular='funda',giroCelular=5}=p,br=Math.sin(t*3.2)*3-(walk?Math.abs(Math.sin(t*15))*9:0),sw=Math.sin(t*2.3)*1.6+k*3;
+function tio(p){const{x,y,s=.8,rot=0,t,mood='renegon',k=0,look=.5,vib=0,A,hold=0,walk=0,dir=-1,hr=0,air=0,sq=0,front=0,izquierda,derecha,sostiene='',celular='funda',giroCelular=5}=p,br=Math.sin(t*3.2)*3-(walk?Math.abs(Math.sin(t*15))*9:0),sw=Math.sin(t*2.3)*1.6+k*3;
  let g=`<g transform="translate(${x} ${y})">${rot||air?'':sombra(120*s*1.1,.28)}<g transform="rotate(${rot}) scale(${s*(1+sq*.12)} ${s*(1-sq*.14)})">`+piernas(t,walk,dir,58,B,A_,B,46,air);
  const l=brazoHasta(-92,-548,-1,A[0]+sw,A[1]+sw,izquierda),r=brazoHasta(92,-548,1,A[2]+(hold?0:sw),A[3]+(hold?0:sw),derecha);
- g+=`<g transform="translate(0 ${br})">`+brazo(-92,-548,l,48,B)+(front?'':brazo(92,-548,r,48,B));
+ g+=`<g transform="translate(0 ${br})">`+(sostiene&&izquierda?'':brazo(-92,-548,l,48,B))+(front||sostiene&&derecha?'':brazo(92,-548,r,48,B));
  g+=`<path d="M-62-600Q0-622 62-600Q122-590 122-540L84-322H-84L-122-540Q-122-590-62-600Z" fill="${B}" ${st()}/><path d="M-87-340H87L104-206H14L0-252L-14-206H-104Z" fill="${A_}" ${st()}/>`;
  g+=`<g transform="translate(0 -465) scale(.95)"><path d="M0 82C-34 56-82 26-82-22C-82-62-30-76 0-42C30-76 82-62 82-22C82 26 34 56 0 82Z" fill="${A_}" ${st()}/>${logo(0,-8,47)}</g>`+tape('M-72-596Q-92-494-86-390')+tape('M72-596Q92-532 86-430')+`<g transform="translate(46 -556)"><circle r="17" fill="#D91E2A"/><circle r="11" fill="#fff"/><circle r="5.5" fill="#D91E2A"/></g>`;
  g+=`<g transform="translate(0 ${-782-k*5}) rotate(${hr+Math.sin(t*2.1)*1.5+(rot?0:k*2)}) scale(1.05)">${headT(t,mood,k,look,vib)}</g>`;
  if(celular==='funda')g+=phone(108,-408,-8,0,.62);
  g+=`<path d="M85-382H135V-320Q112-305 88-320Z" fill="#28316a" ${st(6)}/><path d="M91-369H129" fill="none" stroke="${A_}" stroke-width="4" stroke-dasharray="6 5"/>`;
- if(front)g+=brazo(92,-548,r,48,B);
- g+=mano(l,-1,S,A_);
- g+=celular==='mano'?celularEnMano(r,giroCelular):mano(r,1,S,A_);
+ if(sostiene&&izquierda)g+=brazo(-92,-548,l,48,B);if(front||sostiene&&derecha)g+=brazo(92,-548,r,48,B);
+ g+=sostiene+(izquierda&&sostiene?puno:mano)(l,-1,S,A_);
+ g+=celular==='mano'?celularEnMano(r,giroCelular):(derecha&&sostiene?puno:mano)(r,1,S,A_);
  return g+'</g></g></g>'}
 // Mismo esqueleto para todos los que no son el Tío. Cada traje es un dato:
 // atras = pelo de atrás y orejas; frente = flequillo; torso = sobre la ropa; cabeza(look) = bajo los ojos; cara = sobre los ojos.
@@ -206,15 +208,17 @@ const TRAJES={rosa:{piel:'#D39A70',ropa:'#D9534A',pantalon:'#3B4A5A',zapato:'#7A
   atras:(pelo,sk)=>`<path d="M-30-120C-90-210-190-150-164-50C-156 0-176 40-186 60C-130 60-104 10-104-50Z" fill="${pelo}" ${st()}/>`+CORTO(pelo,sk),
   torso:`<path d="M-44-604Q0-552 44-604" fill="#C08258" ${st(6)}/><path d="M-108-500L108-450V-410L-106-462Z" fill="#fff" ${st(5)}/><g transform="translate(-4 -372) rotate(-10)"><path d="M-30-26L62-66V66L-30 26Z" fill="#fff" ${st(8)}/><rect x="-60" y="-26" width="34" height="52" rx="10" fill="#E5484D" ${st(7)}/><path d="M62-66V66" stroke="#E5484D" stroke-width="13" stroke-linecap="round"/><path d="M-20 30L-12 66H10L4 38" fill="#E5484D" ${st(6)}/></g><path d="M-100-276H100V-250H-100Z" fill="#33407A" ${st(5)}/>`,
   cabeza:look=>`<path d="M-100-60Q0-108 100-60L98-30Q0-76-98-30Z" fill="#F0488A" ${st(7)}/><path d="M${look>0?-60:60}-70Q${look>0?100:-100}-104 ${look>0?160:-160}-44Q${look>0?70:-70}-50 ${look>0?-50:50}-42Z" fill="#FFD25E" ${st(7)}/>`}};
-function rosa(p){const{x,y,s=.74,t,mood='susto',k=0,look=.5,A,hold='',hr=0,izquierda,derecha,walk=0,dir=1,traje='rosa'}=p,{piel:sk,ropa:c,pantalon,zapato,pelo,mujer,atras=CORTO,frente=FLEQUILLO,torso='',cabeza=()=>'',cara=()=>''}=TRAJES[traje],br=Math.sin(t*4+1)*3,sw=Math.sin(t*2.7)*1.6+k*3;let g=`<g transform="translate(${x} ${y}) scale(${s})">${sombra(125,.28)}`+piernas(t,walk,dir,60,pantalon,zapato,'#4E2419',44,0);
+function rosa(p){const{x,y,s=.74,t,mood='susto',k=0,look=.5,A,hold='',hr=0,izquierda,derecha,sostiene='',walk=0,dir=1,traje='rosa'}=p,{piel:sk,ropa:c,pantalon,zapato,pelo,mujer,atras=CORTO,frente=FLEQUILLO,torso='',cabeza=()=>'',cara=()=>''}=TRAJES[traje],br=Math.sin(t*4+1)*3,sw=Math.sin(t*2.7)*1.6+k*3;let g=`<g transform="translate(${x} ${y}) scale(${s})">${sombra(125,.28)}`+piernas(t,walk,dir,60,pantalon,zapato,'#4E2419',44,0);
  const l=brazoHasta(-84,-548,-1,A[0]+sw,A[1]+sw,izquierda),r=brazoHasta(84,-548,1,A[2]+sw,A[3]+sw,derecha);
- g+=`<g transform="translate(0 ${br})">`+brazo(-84,-548,l,46,c)+brazo(84,-548,r,46,c)+`<path d="M-58-598Q0-620 58-598Q112-588 112-540L98-236H-98L-112-540Q-112-588-58-598Z" fill="${c}" ${st()}/>`+torso;
+ g+=`<g transform="translate(0 ${br})">`+(izquierda?'':brazo(-84,-548,l,46,c))+(derecha?'':brazo(84,-548,r,46,c))+`<path d="M-58-598Q0-620 58-598Q112-588 112-540L98-236H-98L-112-540Q-112-588-58-598Z" fill="${c}" ${st()}/>`+torso;
+ // El brazo que sostiene pasa por delante del cuerpo.
+ if(izquierda)g+=brazo(-84,-548,l,46,c);if(derecha)g+=brazo(84,-548,r,46,c);
  if(hold=='polo')g+=polo(0,-470,1.2,Math.sin(t*9)*3);
  g+=`<g transform="translate(0 ${-752-k*5}) rotate(${hr+Math.sin(t*2.6)*2+k*2})">`+atras(pelo,sk)+`<path d="M0-112C70-112 94-62 92 0C90 80 50 138 0 138C-50 138-90 80-92 0C-94-62-70-112 0-112Z" fill="${sk}" ${st()}/>`+frente(pelo);
  g+=cabeza(look);
  if(mujer)for(const m of[-1,1])g+=`<circle cx="${m*100}" cy="58" r="12" fill="${A_}" ${st(5)}/><ellipse cx="${m*60}" cy="48" rx="17" ry="10" fill="#E07A5F" opacity=".55"/>`;
  if(mood=='susto')g+=`<path d="M84-60q22 34 0 44q-22-10 0-44Z" fill="#8FD3F4" ${st(4)}/>`;
- return g+eyes(mood,t,look,0,1.3)+`<path d="M-4 10Q-16 38 4 40" fill="none" ${st(5)}/>`+cara(pelo)+mouth(mood,k,86)+'</g>'+mano(l,-1,sk,c)+mano(r,1,sk,c)+'</g></g>'}
+ return g+eyes(mood,t,look,0,1.3)+`<path d="M-4 10Q-16 38 4 40" fill="none" ${st(5)}/>`+cara(pelo)+mouth(mood,k,86)+'</g>'+sostiene+(izquierda?puno:mano)(l,-1,sk,c)+(derecha?puno:mano)(r,1,sk,c)+'</g></g>'}
 function machine(x,y,sh,t){const j=sh?Math.sin(t*90)*7:0;return`<g><path d="M${x-150} ${y-262}L${x-162} ${y}M${x+150} ${y-262}L${x+162} ${y}" ${st(16)}/><path d="M${x-185} ${y-292}H${x+185}V${y-262}H${x-185}Z" fill="#A8713F" ${st()}/><g transform="translate(${x+j} ${y-292})"><path d="M-128 0V-34H128V0Z" fill="#DDE3EA" ${st()}/><path d="M50-34V-150H-100V-80H-62V-104H0V-34Z" fill="#fff" ${st()}/><circle cx="66" cy="-104" r="27" fill="${B}" ${st()}/><path d="M-81-80V-36" ${st(6)}/><rect x="-60" y="-196" width="30" height="42" fill="#E5484D" ${st(6)}/><rect x="-14" y="-196" width="30" height="42" fill="${A_}" ${st(6)}/></g></g>`}
 function fondo(){let g=`<rect x="-600" y="-600" width="2400" height="3100" fill="#F7DDAA"/><rect x="-600" y="1330" width="2400" height="1300" fill="#C98F58"/><path d="M-600 1330H1800" ${st(10)}/>`;for(let i=0;i<7;i++)g+=`<path d="M${i*260-300} 1335L${i*420-780} 2500" stroke="#B27B48" stroke-width="6"/>`;
  g+=`<rect x="80" y="560" width="350" height="290" fill="#9FD3E8" ${st(12)}/>`;[[86,690,80,'#E9A27B'],[166,640,90,'#F3C98B'],[256,710,74,'#D98B6A'],[330,620,94,'#EBB98A']].forEach(([x,y,w,c])=>{g+=`<path d="M${x} ${y}H${x+w}V844H${x}Z" fill="${c}"/>`;for(let a=0;a<3;a++)for(let b=0;b<2;b++)g+=`<rect x="${x+12+b*(w/2-4)}" y="${y+20+a*40}" width="18" height="22" fill="#fff" opacity=".65"/>`});

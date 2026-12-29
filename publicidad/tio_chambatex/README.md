@@ -36,6 +36,14 @@ Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. Si está el Tío, el ridículo lo hace él.
 
+**Reglas del guion:** en el panel, «Ver reglas» (arriba a la derecha) lleva a la zona con «Tus consideraciones» (se guardan en
+`consideraciones.txt` y entran a todos los guiones nuevos), lo que todo guion cumple (`REGLAS` y su versión simple `REGLAS_PANEL` en `guion.py`)
+y cómo agarra cada personaje cada objeto.
+
+**Objetos en la mano:** cada objeto lleva en `motor/objetos.js` su línea en `AGARRES` (el punto por donde se coge). La mano va sola a ese punto y los
+dedos quedan encima; `test_tio.py` lo mide con todos los personajes. Las prendas falladas llevan `"malogrado": true` en `catalogo.json` y no se
+repiten las de los 3 episodios anteriores.
+
 **Al azar:** en el panel, «Elegir al azar» marca público, 2 escenarios, de 2 a 3 personajes (el tope se cambia hasta 4), humor, música y guía. Se puede retocar o deshacer antes de generar.
 
 **Personajes (28, por grupos):** en el panel, «Editar» cambia nombre, edad, quién es, cómo es y cómo habla. Lo editado va en `personajes.json`

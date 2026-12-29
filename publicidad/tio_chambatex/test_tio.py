@@ -84,6 +84,71 @@ class Guion(unittest.TestCase):
         ep['tomas'][1]['celular'] = {'guia': 'nadie'}
         self.assertTrue(guion.validar(ep, CARPETA))
 
+    def test_prendas_malogradas(self):
+        for q in guion.MALOGRADAS:
+            self.assertIn(guion.CATALOGO['objetos'][q]['palabras'][0], [guion.CATALOGO['objetos'][b]['palabras'][0] for b in ('polo', 'pantalon')])
+        manchado = {'pose': 'muestra', 'objeto': 'polo_manchado'}
+        self.assertEqual(con(texto='¡El polo está manchado!', rosa=manchado), [])
+        self.assertTrue(con(texto='¡El polo está manchado!', rosa={'pose': 'muestra', 'objeto': 'polo_hueco'}))
+        ep = {**copy.deepcopy(BASE), 'color_prenda': 'fucsia'}
+        self.assertIn('fucsia', guion.validar(ep, CARPETA)[0])
+
+    def test_dialogos_sanos_no_piden_prenda_malograda(self):
+        sanos = ('Rosa, cose la manga y después el cuello del polo.', '¡Una manga larga por polo, son cien!', '¡Cose una manga y corta la otra!',
+                 '¡Basta! Me quedé torcido de tanto coser.', '¡Ya no me entra la cabeza de tanto pedido!')
+        for texto in sanos:
+            self.assertEqual(con(texto=texto, rosa={'pose': 'muestra', 'objeto': 'polo'}), [], texto)
+        self.assertEqual(con(texto='¡El pantalón está descosido!', rosa={'pose': 'muestra', 'objeto': 'pantalon_disparejo'}), [])
+        for texto, falla in (('La manga del polo sale del cuello.', 'polo_manga_cuello'), ('¡El polo está descosido!', 'polo_descosido'),
+                             ('Una manga quedó más larga.', 'polo_mangas_disparejas'), ('El cuello salió chiquito.', 'polo_cuello_chico'),
+                             ('¡La basta quedó chueca!', 'polo_chueco'), ('¡El polo tiene un hueco!', 'polo_hueco'),
+                             ('¡Manchaste el polo!', 'polo_manchado'), ('Una pierna quedó más corta.', 'pantalon_disparejo')):
+            self.assertIn(falla, ' '.join(con(texto=texto, rosa={'pose': 'muestra', 'objeto': 'tijera'})), texto)
+
+    def test_no_repite_la_falla_de_los_ultimos_episodios(self):
+        with tempfile.TemporaryDirectory() as d:
+            for n, falla in ((1, 'polo_hueco'), (2, 'polo_descosido'), (3, 'polo_manchado'), (4, 'polo'), (5, 'polo_chueco')):
+                (Path(d) / f'ep{n:02d}-x').mkdir()
+                (Path(d) / f'ep{n:02d}-x' / 'episodio.json').write_text(json.dumps({'objeto': falla}), encoding='utf-8')
+            nuevo = Path(d) / 'ep05-x'
+            self.assertEqual(guion._fallas_recientes(nuevo, 'mañana te pago'), ['polo_descosido', 'polo_manchado'])
+            self.assertEqual(guion._fallas_recientes(nuevo, 'el polo manchado'), ['polo_descosido'])
+
+    def test_consideraciones(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(guion, 'CONSIDERACIONES', Path(d) / 'c.txt'):
+            self.assertEqual(guion.consideraciones(), '')
+            guion.guardar_consideraciones('  Siempre Gamarra.\r\nSin «causa». ')
+            self.assertEqual(guion.consideraciones(), 'Siempre Gamarra.\nSin «causa».')
+            guion.CONSIDERACIONES.write_bytes('mañana'.encode('cp1252'))
+            self.assertEqual(guion.consideraciones(), 'mañana')
+            guion.guardar_consideraciones('Siempre Gamarra.')
+            with self.assertRaises(ValueError):
+                guion.guardar_consideraciones('x' * (guion.MAX_CONSIDERACIONES + 1))
+            with mock.patch.object(guion, 'pedir_texto', side_effect=OSError) as pedir, self.assertRaises(OSError):
+                guion.crear('x', 1, Path(d) / 'ep01-x')
+            self.assertIn('Siempre Gamarra.', pedir.call_args[0][0])
+
+    def test_todos_agarran_todo(self):
+        """La mano cae justo en el punto de agarre: cada personaje × objeto × lado × altura."""
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            navegador = p.chromium.launch(headless=True)
+            pagina = navegador.new_page()
+            pagina.goto((guion.B / 'motor' / 'catalogo.html').as_uri())
+            r = pagina.evaluate("""() => { const malas = []; let manos = 0;
+              for (const q of ['tio', ...Object.keys(TRAJES)]) for (const n in OBJETOS) for (const lado of [-1, 1]) for (const alto of [false, true]) {
+                const s = q === 'tio' ? .81 : .83, e = TAMANO[alto ? 'alto' : 'pecho'] / s, g = sostener(n, lado, alto, e);
+                enMano(n, g, lado, e, 0).manos.forEach((h, i) => { manos++;
+                  const m = g.dos ? (i ? 1 : -1) : -lado, b = brazoHasta(m * (q === 'tio' ? 92 : 84), -548, m, 14, 6, {...h, peso: 1});
+                  if (Math.hypot(b.hx - h.x, b.hy - h.y) > 3) malas.push([q, n, lado, alto]); });
+                if (!personaCon(q, n, lado, alto, 0, 0).includes('M-13 8V30')) malas.push([q, n, 'sin puño']); }
+              return {malas, manos, objetos: Object.keys(OBJETOS), colores: Object.keys(COLORES)}; }""")
+            navegador.close()
+        self.assertEqual(r['malas'], [])
+        self.assertGreater(r['manos'], 2000)
+        self.assertEqual(set(r['objetos']), set(guion.CATALOGO['objetos']))
+        self.assertEqual(r['colores'], guion.CATALOGO['colores_prenda'])
+
     def test_lugares_y_personajes(self):
         dos = {'voz': 'cliente', 'lugar': 'cliente', 'cliente': {'pose': 'cadera', 'objeto': 'polo_manga_cuello'}}
         self.assertEqual(con(**dos), [])

@@ -30,6 +30,7 @@
 
 - `voz`: `tio`, `rosa` o `null` (toma muda; entonces `duracion` en segundos es obligatoria).
 - `tio: null` = todavía no está en escena. `objeto` puede ser texto (`"iphone"`) u objeto (`{"nombre":"cuenta","texto":"S/ 10.00"}`).
+- `color_prenda` (opcional, arriba, junto a «tema»): blanco, celeste, amarillo, verde, morado o naranja. Pinta la prenda en todo el episodio; si falta, toca uno por número.
 - `subtitulos` es opcional; si falta, se parte el `texto`. Unidos dicen lo mismo que `texto`. En `texto` se escribe
   «ChambaTex»; la voz recibe «Chamba, Tex» sola.
 - `archivo` es opcional: usa una voz ya grabada (relativa a la carpeta del episodio) en vez de generar.

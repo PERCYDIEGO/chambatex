@@ -158,6 +158,9 @@ def opciones():
     lista = {k: [{'id': i, 'nombre': NOMBRES[k].get(i, i), 'detalle': texto} for i, texto in guion.CATALOGO[k].items()] for k in NOMBRES}
     lista['personajes'] = [{'id': q, 'nombre': f['nombre'], 'detalle': f['quien'], 'ficha': f, 'original': guion.FICHAS[q],
                             'grupo': next(g for g, ids in guion.CATALOGO['grupos'].items() if q in ids)} for q, f in guion.personajes().items()]
+    lista['reglas'], lista['reglas_ia'] = guion.REGLAS_PANEL, guion.REGLAS
+    lista['consideraciones'] = guion.consideraciones()
+    lista['objetos'] = [{'id': k, 'detalle': v['es'], 'malogrado': bool(v.get('malogrado'))} for k, v in guion.CATALOGO['objetos'].items()]
     lista['oficios_grupo'] = guion.CATALOGO['oficios_grupo']
     lista['largos'], lista['max_personajes'] = guion.LARGOS, guion.MAX_PERSONAJES
     lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
@@ -246,6 +249,13 @@ class Pagina(BaseHTTPRequestHandler):
                 except OSError:
                     return self.responder({'error': 'No se pudo guardar la ficha. Cierra personajes.json si lo tienes abierto y prueba otra vez.', 'campo': ''}, codigo=500)
                 return self.responder({'personajes': opciones()['personajes']})
+            if self.path == '/consideraciones':
+                try:
+                    with candado:
+                        guion.guardar_consideraciones(datos.get('texto'))
+                except OSError:
+                    return self.responder({'error': 'No se pudo guardar. Cierra consideraciones.txt si lo tienes abierto y prueba otra vez.'}, codigo=500)
+                return self.responder({'texto': guion.consideraciones()})
             empezar(datos)
             self.responder({'ok': True})
         except (ValueError, TypeError) as error:

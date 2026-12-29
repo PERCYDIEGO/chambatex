@@ -1,9 +1,9 @@
-<!doctype html><meta charset="utf-8"><title>Objetos del Tío ChambaTex</title>
-<body style="margin:0;background:#F7DDAA;font:700 22px Segoe UI;color:#161B3A"><svg id="c" width="1500"></svg>
+<!doctype html><html lang="es-PE"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cómo se agarra cada objeto</title>
+<body style="margin:0;background:#F7DDAA"><svg id="c" width="100%" role="img" aria-label="Cada objeto en la mano: a la izquierda frente al pecho y a la derecha en alto"></svg>
 <script src="personajes.js"></script><script src="objetos.js"></script><script>
-const ej={cuenta:{nombre:'cuenta',texto:'S/ 10.00'},calendario:{nombre:'calendario',texto:'LUNES'}};
-let g='';const n=Object.keys(OBJETOS);
-n.forEach((k,i)=>{const x=150+i%5*300,y=250+Math.floor(i/5)*370;g+=objeto(ej[k]||k,x,y)+`<text x="${x}" y="${y+165}" text-anchor="middle">${k}</text>`});
-const y0=250+Math.ceil(n.length/5)*370;
-g+=maquina('remalladora',300,y0+330,1,false)+maquina('recta',750,y0+330,1,true)+maquina('ninguna',1200,y0+330,1);
-c.setAttribute('height',y0+380);c.innerHTML=g</script>
+// Muestra cada objeto como sale en el video: frente al pecho y en alto. ?columnas=2 para el celular.
+const F=new URLSearchParams(location.search),N=+F.get('columnas')||4,W=1000,HT=1150,ej={cuenta:'S/ 10.00',calendario:'LUNES'},gente=['tio',...Object.keys(TRAJES)];
+const nombres=Object.keys(OBJETOS);
+c.innerHTML=nombres.map((n,i)=>{pintar('',i);const x=i%N*W,y=Math.floor(i/N)*HT,q=gente[1+i%(gente.length-1)],r=i%3===2?'tio':gente[1+(i*5+3)%(gente.length-1)];
+ return`<rect x="${x+12}" y="${y+12}" width="${W-24}" height="${HT-24}" rx="36" fill="#fff" opacity=".45"/>`+personaCon(q,{nombre:n,texto:ej[n]},-1,false,x+220,y+960)+personaCon(r,{nombre:n,texto:ej[n]},1,true,x+760,y+960)+`<text x="${x+W/2}" y="${y+1070}" font-family="Segoe UI,sans-serif" font-size="52" font-weight="700" text-anchor="middle" fill="${K}">${n.replace(/_/g,' ')}</text>`}).join('');
+c.setAttribute('viewBox',`0 0 ${N*W} ${Math.ceil(nombres.length/N)*HT}`)</script></html>

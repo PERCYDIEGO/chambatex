@@ -8,14 +8,14 @@ const TIO={x:814,y:1463,s:.81},ROSA={x:239,y:1472,s:.83},MAQ={x:545,y:1465};
 // El Tío va a la derecha. Sin él, el segundo personaje ocupa ese lugar y mira a la izquierda.
 const lado=(toma,q)=>q==='tio'||!toma.tio&&QUIENES.filter(o=>toma[o]).indexOf(q)===1?1:-1;
 const sitio=(toma,q)=>q==='tio'?TIO:lado(toma,q)>0?{...ROSA,x:836}:ROSA;
-// Mano que sostiene, relativa al personaje: en alto (pose «muestra») o frente al pecho.
-const MANO={tio:{alto:{x:-270,y:-690,e:.95},pecho:{x:-105,y:-400,e:.72}},otro:{alto:{x:250,y:-700,e:.95},pecho:{x:0,y:-395,e:.85}}};
+// Por dónde y de qué tamaño se agarra cada cosa: objetos.js (AGARRES, TAMANO).
+pintar(EP.color_prenda,EP.numero);
 const GANCHO=2.6,PASO=.32;
 
 const de=(toma,quien)=>toma.escena==='taller'?toma[quien]:null;
 const anterior=i=>{for(let j=i-1;j>=0;j--)if(T[j].escena==='taller')return T[j];return null};
 const claves=(quien,P)=>T.filter(x=>de(x,quien)).map(x=>{const p=x[quien];
- return[x.inicio,quien!=='tio'&&p.objeto&&p.pose!=='muestra'?'polo':P[p.pose]?p.pose:'libre']});
+ return[x.inicio,p.objeto&&/muestra|polo/.test(p.pose)?'libre':P[p.pose]?p.pose:'libre']});
 const CLAVES=Object.fromEntries(QUIENES.map(q=>[q,claves(q,q==='tio'?PT:PR)]));
 // Queda en el piso desde «cae» hasta «se_levanta».
 const CAIDO={};for(const q of QUIENES){let c=false;CAIDO[q]=T.map(x=>{const a=(de(x,q)||{}).accion,antes=c;if(a==='cae')c=true;if(a==='se_levanta')c=false;return antes})}
@@ -23,8 +23,8 @@ const CAIDO={};for(const q of QUIENES){let c=false;CAIDO[q]=T.map(x=>{const a=(d
 function agarre(quien,toma){const p=toma&&de(toma,quien);if(!p||!p.objeto)return null;
  const d=lado(toma,quien),otro=QUIENES.find(q=>q!==quien&&de(toma,q)&&lado(toma,q)>0),o=otro&&toma[otro];
  // Dos objetos en alto se taparían: el de la izquierda baja al pecho.
- const alto=p.pose==='muestra'&&!(d<0&&o&&o.objeto&&o.pose==='muestra'),g=MANO[quien==='tio'?'tio':'otro'][alto?'alto':'pecho'];
- return{...g,x:quien!=='tio'&&d>0?-g.x:g.x,objeto:p.objeto}}
+ const alto=p.pose==='muestra'&&!(d<0&&o&&o.objeto&&o.pose==='muestra'),e=TAMANO[alto?'alto':'pecho']/sitio(toma,quien).s;
+ return{...sostener(nombreDe(p.objeto),d,alto,e),e,objeto:p.objeto}}
 const boca=(toma,quien,t)=>toma.voz===quien?(toma.envolvente[Math.floor((t-toma.voz_inicio)*M.fps)]||0):0;
 const mundo=(p,x,y)=>{const a=rad(p.rot||0),dx=x*p.s,dy=y*p.s;return{x:p.x+dx*Math.cos(a)-dy*Math.sin(a),y:p.y+dx*Math.sin(a)+dy*Math.cos(a)}};
 
@@ -40,18 +40,17 @@ function personaje(quien,toma,i,t){
  if(piso){p.rot=-m*84*piso;p.x+=m*170*piso;p.y+=50*piso}
  p.A=pose(quien==='tio'?PT:PR,t,CLAVES[quien]);if(quien!=='tio'&&m>0)p.A=[p.A[2],p.A[3],p.A[0],p.A[1]];
  const ya=agarre(quien,toma),era=previa&&agarre(quien,previa),e=pr(u,0,.25);
- if(ya){const o=era||{...ya};p.agarre={x:mix(o.x,ya.x,e),y:mix(o.y,ya.y,e),e:mix(o.e,ya.e,e),objeto:ya.objeto};
+ if(ya){const mismo=era&&nombreDe(era.objeto)===nombreDe(ya.objeto)&&era.dos===ya.dos,o=mismo?era:ya;
   // Un objeto nuevo aparece creciendo; si es el mismo de antes, no parpadea.
-  if(!era||nombreDe(era.objeto)!==nombreDe(ya.objeto))p.agarre.e*=Math.max(.01,back(cl(u/.3)));
-  const mano={x:p.agarre.x,y:p.agarre.y+(ya.y<-600?55:40),peso:era?1:e,giro:m*150};
-  if(quien==='tio'||m>0&&ya.x)p.izquierda=mano;else if(ya.x)p.derecha=mano}
+  p.agarre={...ya,x:mix(o.x,ya.x,e),y:mix(o.y,ya.y,e),e:mix(o.e,ya.e,e),crece:mismo?1:Math.max(.01,back(cl(u/.3)))};
+  const{manos,svg}=enMano(ya.objeto,p.agarre,m,p.agarre.e,Math.sin(t*2.6)*2.5),una=q=>({...q,peso:era?1:e});
+  p.sostiene=svg;
+  if(ya.dos)[p.izquierda,p.derecha]=manos.map(una);else p[m>0?'izquierda':'derecha']=una(manos[0])}
  return p}
 
 function dibujar(quien,p){if(!p)return'';
  const cuerpo=quien==='tio'?tio(p):p.rot?`<g transform="rotate(${p.rot} ${p.x} ${p.y})">${rosa(p)}</g>`:rosa(p);
- if(!p.agarre)return cuerpo;
- const g=p.agarre,o=mundo(p,g.x,g.y);
- return cuerpo+objeto(g.objeto,o.x,o.y,g.e,p.rot+Math.sin(p.t*2.6)*2.5)}
+ return cuerpo}
 
 const estrella=(x,y,r,o)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z" fill="#fff" ${st(4)} opacity="${o}"/>`;
 const chispas=(c,t,n,radio)=>Array.from({length:n},(_,i)=>{const a=i*2.4+t*.7,f=(Math.sin(t*6+i*1.9)+1)/2;return estrella(c.x+Math.cos(a)*radio,c.y+Math.sin(a)*radio,12+f*24,.35+f*.65)}).join('');

@@ -1,120 +1,31 @@
 {
  "_nota": "Todo lo que el guion puede pedir. «palabras»: si una frase calza con la expresión, ese objeto (o uno que la comparta) debe verse en pantalla.",
+ "colores_prenda": ["blanco", "celeste", "amarillo", "verde", "morado", "naranja"],
  "objetos": {
-  "polo": {
-   "es": "polo blanco bien cosido",
-   "palabras": [
-    "\\bpolos?\\b"
-   ]
-  },
-  "polo_manga_cuello": {
-   "es": "polo malogrado: una manga cosida saliendo del cuello y el hombro vacío",
-   "palabras": [
-    "\\bpolos?\\b",
-    "manga.*cuello|cuello.*manga"
-   ]
-  },
-  "polo_descosido": {
-   "es": "polo con la costura del costado abierta e hilos colgando",
-   "palabras": [
-    "\\bpolos?\\b",
-    "descosid|se abri[óo] la costura"
-   ]
-  },
-  "pantalon": {
-   "es": "pantalón jean",
-   "palabras": [
-    "pantal[óo]n|\\bjeans?\\b"
-   ]
-  },
-  "tela": {
-   "es": "rollo de tela",
-   "palabras": [
-    "\\btelas?\\b|\\brollos?\\b"
-   ]
-  },
-  "hilo": {
-   "es": "cono de hilo",
-   "palabras": [
-    "\\bhilos?\\b|\\bconos?\\b"
-   ]
-  },
-  "tijera": {
-   "es": "tijera de costura",
-   "palabras": [
-    "\\btijeras?\\b"
-   ]
-  },
-  "cinta": {
-   "es": "cinta métrica",
-   "palabras": [
-    "cinta m[ée]trica|\\bcent[íi]metro\\b"
-   ]
-  },
-  "botones": {
-   "es": "puñado de botones de colores",
-   "palabras": [
-    "\\bbotones\\b|\\bbot[óo]n\\b"
-   ]
-  },
-  "caja_pedido": {
-   "es": "caja de cartón con la palabra PEDIDO",
-   "palabras": [
-    "\\bcajas?\\b"
-   ]
-  },
-  "celular": {
-   "es": "celular común con ChambaTex abierto",
-   "palabras": [
-    "\\bcelular(es)?\\b|\\btel[ée]fono"
-   ]
-  },
-  "celular_viejo": {
-   "es": "celular antiguo de teclas",
-   "palabras": [
-    "\\bcelular(es)?\\b|\\btel[ée]fono",
-    "celular.*(viejito|viejo|antiguo)|(viejito|viejo|antiguo).*celular"
-   ]
-  },
-  "iphone": {
-   "es": "celular de lujo con tres cámaras brillantes, visto por atrás",
-   "palabras": [
-    "\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono"
-   ]
-  },
-  "iphone_carton": {
-   "es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras",
-   "palabras": [
-    "\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono",
-    "\\bcart[óo]n\\b",
-    "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?",
-    "\\bbotones\\b|\\bbot[óo]n\\b"
-   ]
-  },
-  "billetera_vacia": {
-   "es": "billetera abierta y vacía, sale una polilla",
-   "palabras": [
-    "\\bbilletera\\b|\\bmisio\\b|sin plata|ni un sol"
-   ]
-  },
-  "monedas": {
-   "es": "monedas de un sol",
-   "palabras": [
-    "\\bmonedas?\\b|\\bsencillo\\b"
-   ]
-  },
-  "cuenta": {
-   "es": "boleta de papel con el monto por pagar; usa el campo «texto»",
-   "palabras": [
-    "\\bcuenta\\b|\\bboleta\\b|\\bme debes?\\b|\\bme debe\\b"
-   ]
-  },
-  "calendario": {
-   "es": "calendario con un día marcado; usa el campo «texto»",
-   "palabras": [
-    "\\bcalendario\\b"
-   ]
-  }
+  "polo": {"es": "polo bien cosido", "palabras": ["\\bpolos?\\b"]},
+  "polo_manga_cuello": {"es": "polo malogrado: una manga cosida saliendo del cuello y el hombro vacío", "palabras": ["\\bpolos?\\b", "mangas?\\b[^.!?¡¿,]{0,25}\\b(sale|sali[óo]|en el|con el|al|del|por el|pegad[oa]|cosid[oa])[^.!?¡¿,]{0,25}\\bcuello|cuello[^.!?¡¿,]{0,25}\\b(pegado|cosido|en|con)[^.!?¡¿,]{0,25}\\bmanga"], "malogrado": true},
+  "polo_descosido": {"es": "polo malogrado: la costura del costado abierta e hilos colgando", "palabras": ["\\bpolos?\\b", "polos?\\b[^.!?¡¿,]{0,25}descosid\\w*|descosid\\w*[^.!?¡¿,]{0,25}polos?\\b|se abri[óo] la costura"], "malogrado": true},
+  "polo_mangas_disparejas": {"es": "polo malogrado: una manga le quedó el doble de larga que la otra", "palabras": ["\\bpolos?\\b", "mangas? (\\w+ )?(disparej|desigual)\\w*|(una|esta|esa|la) manga (\\w+ )?(m[áa]s|qued[óo]|sali[óo]) (\\w+ )?(larg|cort)a"], "malogrado": true},
+  "polo_cuello_chico": {"es": "polo malogrado: el cuello quedó tan chiquito que no entra la cabeza", "palabras": ["\\bpolos?\\b", "cuello[^.!?¡¿,]{0,25}\\b(chic|chiquit|angost)[oa]\\b|no (le |me |te )?entra la cabeza (en|por) (el|este|ese) (polo|cuello)"], "malogrado": true},
+  "polo_chueco": {"es": "polo malogrado: la basta quedó en diagonal, chueca", "palabras": ["\\bpolos?\\b", "\\b(polos?|prendas?|(la|esa|esta) basta)\\b[^.!?¡¿,]{0,25}(chuec|torcid)\\w*"], "malogrado": true},
+  "polo_hueco": {"es": "polo malogrado: un hueco grande al medio del pecho", "palabras": ["\\bpolos?\\b", "polos?\\b[^.!?¡¿,]{0,25}\\b(hueco|agujero)|\\b(hueco|agujero)[^.!?¡¿,]{0,25}\\bpolos?\\b"], "malogrado": true},
+  "polo_manchado": {"es": "polo malogrado: manchas de aceite de máquina", "palabras": ["\\bpolos?\\b", "polos?\\b[^.!?¡¿,]{0,25}\\bmanch\\w*|\\bmanch\\w*[^.!?¡¿,]{0,25}\\b(polos?|aceite)\\b"], "malogrado": true},
+  "pantalon": {"es": "pantalón jean", "palabras": ["pantal[óo]n|\\bjeans?\\b"]},
+  "pantalon_disparejo": {"es": "pantalón malogrado: una pierna quedó más corta que la otra", "palabras": ["pantal[óo]n|\\bjeans?\\b", "\\bpiernas? (\\w+ )?(\\w+ )?(m[áa]s |disparej|cort[oa]|larg[oa])\\w*"], "malogrado": true},
+  "tela": {"es": "rollo de tela", "palabras": ["\\btelas?\\b|\\brollos?\\b"]},
+  "hilo": {"es": "cono de hilo", "palabras": ["\\bhilos?\\b|\\bconos?\\b"]},
+  "tijera": {"es": "tijera de costura", "palabras": ["\\btijeras?\\b"]},
+  "cinta": {"es": "cinta métrica", "palabras": ["cinta m[ée]trica|\\bcent[íi]metro\\b"]},
+  "botones": {"es": "puñado de botones de colores", "palabras": ["\\bbotones\\b|\\bbot[óo]n\\b"]},
+  "caja_pedido": {"es": "caja de cartón con la palabra PEDIDO", "palabras": ["\\bcajas?\\b"]},
+  "celular": {"es": "celular común con ChambaTex abierto", "palabras": ["\\bcelular(es)?\\b|\\btel[ée]fono"]},
+  "celular_viejo": {"es": "celular antiguo de teclas", "palabras": ["\\bcelular(es)?\\b|\\btel[ée]fono", "celular.*(viejito|viejo|antiguo)|(viejito|viejo|antiguo).*celular"]},
+  "iphone": {"es": "celular de lujo con tres cámaras brillantes, visto por atrás", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono"]},
+  "iphone_carton": {"es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono", "\\bcart[óo]n\\b", "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?", "\\bbotones\\b|\\bbot[óo]n\\b"]},
+  "billetera_vacia": {"es": "billetera abierta y vacía, sale una polilla", "palabras": ["\\bbilletera\\b|\\bmisio\\b|sin plata|ni un sol"]},
+  "monedas": {"es": "monedas de un sol", "palabras": ["\\bmonedas?\\b|\\bsencillo\\b"]},
+  "cuenta": {"es": "boleta de papel con el monto por pagar; usa el campo «texto»", "palabras": ["\\bcuenta\\b|\\bboleta\\b|\\bme debes?\\b|\\bme debe\\b"]},
+  "calendario": {"es": "calendario con un día marcado; usa el campo «texto»", "palabras": ["\\bcalendario\\b"]}
  },
  "maquinas": {
   "remalladora": {

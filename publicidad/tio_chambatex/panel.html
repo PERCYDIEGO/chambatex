@@ -8,7 +8,7 @@
 @media(prefers-color-scheme:dark){:root{--fondo:#11152a;--hoja:#1b2140;--tinta:#f3f1ea;--suave:#b5bad0;--raya:#3a4166;--azul:#aebaff;--elegido:#2a3365;--rojo:#ff9da0;--verde:#7fdcae}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Instrument,"Segoe UI",sans-serif}
-header{background:#14204c;color:#fff;padding:14px max(24px,calc((100% - 1320px)/2 + 24px));display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}
+header{background:#14204c;color:#fff;padding:14px max(24px,calc((100% - 1320px)/2 + 24px));display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}header a{margin-left:auto;color:#fff;min-height:44px;display:flex;align-items:center;font-weight:600}
 h1,h2,h3{font-family:Bricolage,Instrument,sans-serif;line-height:1.15;margin:0}h1{font-size:22px}h2{font-size:24px}
 main{max-width:1320px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
 form{display:grid;gap:24px;margin-top:20px}fieldset{border:0;padding:0;margin:0;min-width:0}
@@ -42,8 +42,10 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
 .fila{display:flex;gap:8px}.fila select{flex:1;min-width:0}.azar{flex-wrap:wrap}.azar select{flex:0 1 230px}#azar-salio span{display:block}#azar-salio strong{color:var(--tinta)}.ayuda{color:var(--suave);margin:6px 0 0}
 @media(max-width:480px){.azar select{flex:1 1 100%}}
 .viral{border-top:1px solid var(--raya);margin-top:12px;padding-top:4px}.copiar{white-space:pre-line}
+.galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.galeria figure{margin:0;background:var(--hoja);border:1px solid var(--raya);border-radius:12px;overflow:hidden}.galeria svg{display:block;width:100%;background:#fff2d8}.galeria figcaption{padding:8px 10px;font-size:15px;line-height:1.3}.normas h4{margin:14px 0 4px;font-size:16px}.normas ul{margin:0;padding-left:20px}.normas li{margin:4px 0}#reglas{margin-top:32px;scroll-margin-top:12px;display:grid;gap:12px}#reglas details{border-top:1px solid var(--raya)}#ia{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Instrument,sans-serif;color:var(--suave);margin:0}
+@media(max-width:480px){.galeria{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1></header>
+<header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1><a href="#reglas">Ver reglas</a></header>
 <main><section><h2>Arma tu episodio</h2>
 <form id="f" novalidate>
  <div><label class="rotulo" for="tema">Tema</label><input type="text" id="tema" name="tema" maxlength="140" placeholder="Ej.: la chica del iPhone 18 Pro Max" aria-describedby="e-tema"><p class="error" id="e-tema" hidden></p>
@@ -58,7 +60,13 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <div><label class="rotulo" for="musica">Música <small>Cumbias de tu carpeta</small></label><div class="fila"><select id="musica" name="musica" aria-describedby="cuando"></select><button type="button" id="oir" hidden>Escuchar</button></div><p class="ayuda" id="cuando" role="status"></p><audio id="audio" preload="none"></audio></div>
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
  <button class="fuerte">Generar guion</button>
-</form></section>
+</form>
+ <section id="reglas" tabindex="-1" aria-labelledby="reglas-t"><h3 class="grupo" id="reglas-t">Reglas del guion <small>Valen para todos los episodios que generes desde ahora.</small></h3>
+  <div><label class="rotulo" for="propias">Tus consideraciones <small>Se suman a las reglas de abajo. Si una se contradice, vale la de abajo.</small></label><textarea id="propias" aria-describedby="propias-nota" placeholder="Ej.: que siempre salga Gamarra. No digas «causa». El Tío nunca le grita a Rosa."></textarea>
+  <div class="acciones"><button type="button" id="propias-guardar" disabled>Guardar consideraciones</button></div><p class="ayuda" id="propias-nota" role="status"></p></div>
+  <details class="normas"><summary id="normas-t"></summary><div id="normas"></div><details><summary>Texto completo que lee la IA</summary><p id="ia"></p></details></details>
+  <details id="agarres"><summary>Cómo agarran cada objeto</summary><label class="rotulo" for="agarra">Ver con</label><select id="agarra"></select><p class="ayuda">A la izquierda lo tiene al pecho; a la derecha lo levanta para mostrarlo.</p><div class="galeria" id="galeria"></div></details>
+ </section></section>
 <section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><p id="vacio" hidden>Todavía no hay episodios.</p><div id="lista"></div></section></main>
 <dialog id="editor" aria-labelledby="ed-titulo" aria-describedby="ed-vale"><form id="ed" novalidate>
  <div class="cara"><div id="ed-cara"></div><div><h2 id="ed-titulo"></h2><p class="meta" id="ed-vale">Vale para los guiones que generes desde ahora. Su dibujo y su voz no cambian.</p></div></div>
@@ -86,8 +94,16 @@ function pintarCaja(caja,xs,marcados){const[n,tipo,def]=CAMPOS[caja],p=caja==='p
  const abiertos=[...document.querySelectorAll('.elenco[open]')].map(d=>d.dataset.grupo),grupos=[...new Set(xs.map(x=>x.grupo))],primera=!elenco.length;elenco=xs;
  id(caja).innerHTML=grupos.map((g,i)=>{const ys=xs.filter(x=>x.grupo===g);return`<details class="elenco" data-grupo="${limpio(g)}" ${(primera?!i:abiertos.includes(g))?'open':''}><summary>${limpio(g)} (${ys.length}) <b hidden></b><small>${limpio(oficios[g])}</small></summary><div class="fotos">${ys.map(carta).join('')}</div></details>`}).join('');topar()}
 function topar(){const c=[...document.querySelectorAll('#personajes input')],van=c.filter(x=>x.checked).map(x=>elenco.find(g=>g.id===x.value).nombre),lleno=van.length>=tope;c.forEach(x=>x.disabled=lleno&&!x.checked);document.querySelectorAll('.elenco').forEach(d=>{const n=d.querySelectorAll('input:checked').length,b=d.querySelector('b');b.hidden=!n;b.textContent=`${n} ${n===1?'marcado':'marcados'}`});id('tope').textContent=van.length?`Llevas ${van.length} de ${tope}: ${van.join(', ')}.${lleno?' Para poner otro, desmarca uno.':''}`:''}
-function pintarOpciones(o){todas=o;tope=o.max_personajes;id('azar-max').innerHTML=Array.from({length:tope-1},(_,i)=>`<option ${i===1?'selected':''} value="${i+2}">Hasta ${i+2} personajes</option>`).join('');oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
+function pintarOpciones(o){todas=o;pintarReglas(o);tope=o.max_personajes;id('azar-max').innerHTML=Array.from({length:tope-1},(_,i)=>`<option ${i===1?'selected':''} value="${i+2}">Hasta ${i+2} personajes</option>`).join('');oficios=o.oficios_grupo;for(const c in o.largos)id('ed-'+c).maxLength=o.largos[c][1];for(const caja in CAMPOS)pintarCaja(caja,o[caja]);
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
+let propias='';
+function pintarReglas(o){const n=Object.values(o.reglas).flat().length;id('normas-t').textContent=`Lo que todo guion cumple (${n} reglas)`;id('ia').textContent=o.reglas_ia;
+ id('normas').innerHTML=Object.entries(o.reglas).map(([t,xs])=>`<h4>${limpio(t)}</h4><ul>${xs.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`).join('');
+ propias=id('propias').value=o.consideraciones;
+ id('agarra').innerHTML=o.personajes.map(x=>`<option value="${x.id}">${limpio(x.nombre)}</option>`).join('')}
+// Son muchos dibujos: se hacen recién al abrir
+function pintarAgarres(){if(!id('agarres').open)return;const q=id('agarra').value,ej={cuenta:'S/ 10.00',calendario:'LUNES'};
+ id('galeria').innerHTML=todas.objetos.map(o=>{const x={nombre:o.id,texto:ej[o.id]};return`<figure><svg viewBox="0 0 1000 1000" aria-hidden="true">${personaCon(q,x,-1,false,230,960)}${personaCon(q,x,1,true,760,960)}</svg><figcaption>${limpio(o.detalle[0].toUpperCase()+o.detalle.split('; usa')[0].slice(1))}</figcaption></figure>`}).join('')}
 function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
 const cuantas=n=>`${n} ${n===1?'voz':'voces'}`,alcanza=e=>e.faltan<=libres||libres>=cupo;
 function explicar(e){
@@ -144,8 +160,18 @@ async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.
 function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{ocupado=false;return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
  if(!r.ok){ocupado=false;return fallo(j.error)}try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
-id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
+id('f').onsubmit=async e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
+ if(sinGuardar()&&!await guardarPropias())return;
  pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
+id('agarres').ontoggle=id('agarra').onchange=pintarAgarres;
+const sinGuardar=()=>id('propias').value.trim()!==propias.trim();
+id('propias').oninput=()=>{id('propias-guardar').disabled=!sinGuardar();id('propias').removeAttribute('aria-invalid');id('propias-nota').className='ayuda';const m=sinGuardar()?'Falta guardar.':'';if(id('propias-nota').textContent!==m)id('propias-nota').textContent=m};
+addEventListener('beforeunload',e=>{if(sinGuardar())e.preventDefault()});
+async function guardarPropias(){const nota=(m,mal)=>{id('propias-nota').textContent=m;id('propias-nota').className=mal?'error':'ayuda';id('propias').toggleAttribute('aria-invalid',false);if(mal){id('propias').setAttribute('aria-invalid','true');id('propias').focus()}};let r,j;
+ try{r=await fetch('/consideraciones',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:id('propias').value})});j=await r.json()}catch{nota('El panel está cerrado. Copia tu texto y vuelve a abrir ABRIR_PANEL_TIO.bat.',true);return false}
+ if(!r.ok){nota(j.error,true);return false}
+ propias=j.texto;const falta=sinGuardar();if(!falta&&document.activeElement===id('propias-guardar'))id('propias').focus();id('propias-guardar').disabled=!falta;nota(falta?'Falta guardar lo último que escribiste.':propias?'Guardado ✓ Se usará en los próximos guiones.':'Guardado ✓ Quedan solo las reglas de abajo.');return true}
+id('propias-guardar').onclick=guardarPropias;
 id('personajes').onchange=topar;
 const marcados=caja=>[...document.querySelectorAll(`#${caja} input:checked`)].map(x=>x.value),elegido=()=>({...Object.fromEntries(Object.keys(CAMPOS).map(c=>[c,marcados(c)])),musica:[id('musica').value]});
 function poner(e){for(const caja in CAMPOS)document.querySelectorAll(`#${caja} input`).forEach(x=>x.checked=e[caja].includes(x.value));id('musica').value=e.musica[0];topar();cancion()}
@@ -181,7 +207,7 @@ id('ed').onsubmit=async e=>{e.preventDefault();if(guardando)return;guardando=tru
 id('musica').onchange=cancion;
 id('oir').onclick=()=>{const a=id('audio');if(!a.paused)return a.pause();a.src='/musica/'+encodeURIComponent(id('musica').value);a.play().catch(()=>id('cuando').textContent='No se pudo abrir esa canción.')};
 id('audio').onplay=()=>id('oir').textContent='Parar';id('audio').onpause=()=>id('oir').textContent='Escuchar';
-id('lista').onclick=e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';avisar('Texto copiado');setTimeout(()=>c.textContent='Copiar texto',2000)});return}
- const b=e.target.closest('button[data-a]');if(b)pedir({accion:b.dataset.a,episodio:b.dataset.e})};
+id('lista').onclick=async e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';avisar('Texto copiado');setTimeout(()=>c.textContent='Copiar texto',2000)});return}
+ const b=e.target.closest('button[data-a]');if(!b||b.dataset.a==='otro'&&sinGuardar()&&!await guardarPropias())return;pedir({accion:b.dataset.a,episodio:b.dataset.e})};
 estado(true).catch(()=>fallo('No se pudo leer el panel.'));
 </script></body></html>

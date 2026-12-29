@@ -6,6 +6,9 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -285,7 +288,31 @@ def respaldo(mensaje):
     return ''
 
 
-MODO = None  # 'prueba': solo la IA local, gratis. 'real': solo Gemini. None: Gemini y, si falla, la local
+def codex(mensaje, espera=600):
+    """El guion con la cuenta de ChatGPT de esta PC. Corre en una carpeta vacía, solo de lectura y sin ventana."""
+    programa = shutil.which('codex')
+    if not programa:
+        raise OSError('Codex no está instalado')
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as carpeta:
+        salida = Path(carpeta) / 'respuesta.txt'
+        proceso = subprocess.Popen([programa, 'exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--ephemeral', '--ignore-user-config', '--web-search', 'disabled', '-C', carpeta, '-o', str(salida), '-'],
+                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        try:
+            proceso.communicate(f'No uses herramientas ni leas archivos: responde solo con el JSON pedido.\n\n{mensaje}'.encode(), timeout=espera)
+        except subprocess.TimeoutExpired:
+            if os.name == 'nt':  # codex.cmd abre otros programas: se cierra solo ese árbol
+                subprocess.run(['taskkill', '/PID', str(proceso.pid), '/T', '/F'], capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            proceso.kill()
+            proceso.wait()
+            raise TimeoutError('Codex tardó demasiado')
+        texto = salida.read_text(encoding='utf-8').strip() if salida.is_file() else ''
+    if proceso.returncode or not texto:
+        raise OSError('Codex no contestó')
+    print('Respondió Codex.')
+    return re.sub(r'^```\w*\s*|\s*```$', '', texto)
+
+
+MODO = None  # 'prueba': solo la IA local, gratis. 'real': solo Gemini. 'codex': solo Codex. None: Gemini y, si falla, la local
 _colgados = set()  # el modelo que no contestó no se vuelve a esperar en esta corrida
 
 
@@ -295,6 +322,8 @@ def pedir_texto(mensaje, **extra):
         if texto := respaldo(mensaje):
             return texto
         raise OSError('La IA local no contesta')
+    if MODO == 'codex':
+        return codex(mensaje)
     datos = {'contents': [{'role': 'user', 'parts': [{'text': mensaje}]}], **extra}
     fila, vistos, falla = [m for m in MODELOS if m not in _colgados], set(), OSError('Gemini no contesta')
     while fila:

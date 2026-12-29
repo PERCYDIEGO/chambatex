@@ -408,6 +408,25 @@ class Guion(unittest.TestCase):
                 self.assertRaises(OSError, guion.pedir_texto, 'x')
             r.assert_not_called()
 
+    def test_codex_escribe_solo_en_su_modo(self):
+        import panel
+        import tio
+        def responde(orden, **_):
+            Path(orden[orden.index('-o') + 1]).write_text('```json\n{"a": 1}\n```', encoding='utf-8')
+            self.assertEqual(orden[orden.index('--sandbox') + 1], 'read-only')
+            return mock.Mock(returncode=0)
+        with mock.patch.object(guion, 'MODO', 'codex'), mock.patch.object(guion.shutil, 'which', return_value='codex'), \
+                mock.patch.object(guion, 'gemini') as g, mock.patch.object(guion, 'respaldo') as r:
+            with mock.patch.object(guion.subprocess, 'Popen', side_effect=responde):
+                self.assertEqual(guion.pedir_texto('x'), '{"a": 1}')
+            with mock.patch.object(guion.subprocess, 'Popen', return_value=mock.Mock(returncode=1)):
+                self.assertRaises(OSError, guion.pedir_texto, 'x')
+            self.assertIn('Codex', tio._motivo(OSError()))
+            g.assert_not_called()
+            r.assert_not_called()
+        self.assertIn('--modo=codex', panel.orden({'accion': 'nuevo', 'modo': 'codex', 'tema': 'un tema'}))
+        self.assertRaises(ValueError, panel._modo, {'modo': 'codex'})  # el video es de prueba o real
+
     def test_respaldo_local_prueba_otro_modelo_y_limpia_el_json(self):
         hermes = mock.MagicMock()
         hermes.__enter__.return_value.read.return_value = json.dumps({'choices': [{'message': {'content': '```json\n{"a": 1}\n```'}}]}).encode()

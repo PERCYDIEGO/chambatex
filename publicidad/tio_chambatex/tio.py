@@ -41,7 +41,7 @@ def nuevo(tema, contexto, investigar, opciones=None):
     carpeta = EPISODIOS / f"ep{numero:02d}-{re.sub(r'[^a-z0-9]+', '-', simple).strip('-')[:40].strip('-') or 'tema'}"
     texto = Path(contexto).read_text(encoding='utf-8') if contexto else ''
     guion.MODO = (opciones or {}).get('modo')
-    if investigar and guion.MODO != 'prueba':  # el buscador es de Gemini
+    if investigar and guion.MODO not in ('prueba', 'codex'):  # el buscador es de Gemini
         texto = f'{texto}\n{guion.investigar(tema)}'.strip()
     try:
         ep, errores = guion.crear(tema, numero, carpeta, texto, opciones)
@@ -55,6 +55,9 @@ def nuevo(tema, contexto, investigar, opciones=None):
 def _motivo(error):
     if guion.MODO == 'prueba':
         return 'No se pudo escribir el guion de prueba: la IA gratis de esta PC (Hermes) no contestó. Revisa que Hermes esté abierto o genera el guion real.'
+    if guion.MODO == 'codex':
+        que = 'tardó demasiado' if isinstance(error, TimeoutError) else 'no contestó'
+        return f'No se pudo escribir el guion: Codex {que}. Revisa que siga con tu cuenta abierta y con cupo, o genera el guion de prueba o el real; lo que elegiste sigue marcado.'
     motivo = 'Gemini tardó demasiado en responder' if isinstance(error, TimeoutError) else {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
     return (f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos o genera un guion de prueba, que es gratis; lo que elegiste sigue marcado.')
 
@@ -148,7 +151,7 @@ def main():
         o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
         o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
         o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')
-        o.add_argument('--modo', choices=['prueba', 'real'], help='prueba: IA local gratis; real: solo Gemini. Si falta: Gemini y, si falla, la local')
+        o.add_argument('--modo', choices=['prueba', 'real', 'codex'], help='prueba: IA local gratis; real: solo Gemini; codex: tu cuenta de ChatGPT. Si falta: Gemini y, si falla, la local')
         o.add_argument('--prompt', help='tus indicaciones para la historia')
     for orden, ayuda in [('revisar', 'comprueba el guion'), ('voces', 'genera las voces'),
                          ('muestras', 'una imagen por toma'), ('video', 'graba el MP4'), ('producir', 'voces que falten y MP4, de corrido'),

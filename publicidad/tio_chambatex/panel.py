@@ -31,8 +31,8 @@ candado = threading.Lock()
 trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': ''}
 
 
-def _modo(d):
-    if d.get('modo') not in ('prueba', 'real'):
+def _modo(d, *otros):
+    if d.get('modo') not in ('prueba', 'real', *otros):
         raise ValueError('Elige si es de prueba o real.')
     return d['modo']
 
@@ -65,7 +65,7 @@ def orden(d):
         raise ValueError('Escribe el tema (de 4 a 140 letras).')
     if len(prompt) > 1500:
         raise ValueError('El prompt pasa de 1500 letras.')
-    args = ['nuevo', f'--modo={_modo(d)}'] + ([] if d.get('investigar') else ['--sin-investigar'])
+    args = ['nuevo', f'--modo={_modo(d, "codex")}'] + ([] if d.get('investigar') else ['--sin-investigar'])
     for campo in ('lugares', 'personajes'):
         if d.get(campo):
             args.append(f'--{campo}=' + ','.join(map(str, d[campo])))
@@ -110,7 +110,7 @@ def empezar(d):
         nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'producir': 'Generando el video',
                   'otro': 'Escribiendo otra historia', 'volver': 'Recuperando el guion anterior'}[args[0]]
         if args[0] in ('nuevo', 'producir'):
-            nombre += {'prueba': ' de prueba', 'real': ' real'}[d['modo']]
+            nombre += {'prueba': ' de prueba', 'real': ' real', 'codex': ' con Codex'}[d['modo']]
         trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, accion=args[0], desde=time.time(), episodio=d.get('episodio') or '')
     threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
 

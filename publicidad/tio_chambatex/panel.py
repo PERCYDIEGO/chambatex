@@ -27,7 +27,7 @@ NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galer
            'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
 candado = threading.Lock()
-trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': ''}
+trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': ''}
 
 
 def orden(d):
@@ -91,12 +91,21 @@ def empezar(d):
             raise ValueError('Ya hay un trabajo en marcha; espera a que termine.')
         nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'producir': 'Generando el video',
                   'otro': 'Escribiendo otra historia', 'volver': 'Recuperando el guion anterior'}[args[0]]
-        trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, desde=time.time(), episodio=d.get('episodio') or '')
+        trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, accion=args[0], desde=time.time(), episodio=d.get('episodio') or '')
     threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
 
 
 def _archivos(carpeta):
     return {'hoja': carpeta / 'salida' / 'muestras' / 'hoja.jpg', 'video': carpeta / 'salida' / f'{carpeta.name}.mp4'}
+
+
+def voces_libres():
+    """Voces gratis que quedan, contando las grabadas desde las 3 a. m., cuando Gemini renueva el cupo."""
+    # shortcut: una voz rehecha cuenta una sola vez; llevar un registro si el aviso falla seguido.
+    ahora = time.localtime()
+    inicio = time.mktime((ahora.tm_year, ahora.tm_mon, ahora.tm_mday - (ahora.tm_hour < 3), 3, 0, 0, 0, 0, -1))
+    hechas = [*tio.EPISODIOS.glob('ep*/voces/*.wav'), *voces.GUIAS_VOZ.glob('*.wav')]
+    return max(0, 10 - sum(a.stat().st_mtime >= inicio for a in hechas))
 
 
 def episodios():
@@ -109,7 +118,9 @@ def episodios():
             lista.append({
                 'id': carpeta.name, 'numero': ep['numero'], 'titulo': ep['titulo'], 'errores': errores,
                 'musica': (ep.get('musica') or {}).get('busca', ''),
-                'anterior': (carpeta / 'anterior.json').exists(),
+                'anterior': bool(tio.anteriores(carpeta)), 'avisos': ep.get('avisos') or [],
+                'publico': guion.GUIAS.get((ep.get('opciones') or {}).get('publico'), {}).get('nombre', ''),
+                'humor': NOMBRES['humores'].get((ep.get('opciones') or {}).get('humor'), ''),
                 'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
                 'faltan': 0 if errores else sum(voces.falta(t, carpeta) for t in tomas),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
@@ -117,7 +128,8 @@ def episodios():
                 **{k: int(a.stat().st_mtime) if a.exists() else 0 for k, a in _archivos(carpeta).items()}})
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             lista.append({'id': carpeta.name, 'numero': '', 'titulo': carpeta.name, 'errores': [f'No se puede leer el guion ({type(error).__name__}).'], 'musica': '',
-                          'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0})
+                          'faltan': 0, 'lugares': [], 'dialogo': [], 'hoja': 0, 'video': 0, 'anterior': False, 'avisos': [], 'publico': '', 'humor': '',
+                          'viral': {}, 'pregunta': '', 'descripcion': ''})
     return lista
 
 
@@ -163,7 +175,7 @@ class Pagina(BaseHTTPRequestHandler):
         if ruta == '/':
             return self.responder((guion.B / 'panel.html').read_bytes(), 'text/html; charset=utf-8')
         if ruta == '/estado':
-            return self.responder({'panel': 'tio-chambatex', 'opciones': opciones(), 'episodios': episodios(),
+            return self.responder({'panel': 'tio-chambatex', 'opciones': opciones(), 'episodios': episodios(), 'libres': voces_libres(),
                                    'trabajo': {**trabajo, 'segundos': int(time.time() - trabajo['desde'])}})
         if ruta == '/trabajo':
             return self.responder({**trabajo, 'segundos': int(time.time() - trabajo['desde'])})

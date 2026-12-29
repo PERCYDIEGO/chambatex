@@ -116,17 +116,60 @@ class Guion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 panel.orden({'accion': vieja, 'episodio': 'ep03'})
 
-    def test_lo_viral_se_exige_al_escribir(self):
+    def bueno(self):
+        """Un guion completo que cumple todo lo que se exige para compartirse."""
         ep = copy.deepcopy(BASE)
-        ep['tomas'].insert(2, {'id': 'guia', 'escena': 'celular'})
-        self.assertEqual(len(guion._engancha(ep)), 5)
-        ep['tomas'][1]['texto'] = 'Eso no es polo, es bufanda.'
-        ep.update(viral={'frase': 'Eso no es polo', 'giro': 'mira', 'por_que': 'Todos cosieron algo al revés.'},
-                  pregunta_final='¿A quién le pasó?', descripcion='Nos pasó. www.chambatex.pe #textil #gamarra #taller')
-        self.assertEqual(guion._engancha(ep), [])
-        ep['viral']['giro'] = 'guia'
-        ep['tomas'][0]['texto'] = 'uno ' * 13
-        self.assertEqual(len(guion._engancha(ep)), 2)
+        textos = ['Tío, el cliente del polo está en la puerta.', 'Dile que salí a buscar maquinista por toda la galería.',
+                  'Ya te vio escondido detrás de la remalladora, tío.', 'Entonces dile que soy un maniquí muy bien hecho.',
+                  'Los maniquíes no sudan ni piden otro cafecito, tío.']
+        tomas = [{'id': f't{i}', 'escena': 'taller', 'voz': 'rosa', 'texto': x, 'rosa': {'pose': 'libre'}} for i, x in enumerate(textos)]
+        ep.update(tomas=[*tomas[:4], {'id': 'guia', 'escena': 'celular', 'celular': {'guia': 'clientes'}}, tomas[4], BASE['tomas'][-1]],
+                  tema='el que se esconde del cliente', viral={'frase': 'soy un maniquí muy bien hecho', 'giro': 't3', 'por_que': 'Todos se escondieron alguna vez.'},
+                  historia={'quiere': 'a', 'falla_por': 'b', 'por_eso': 'c', 'la_guia_resuelve': 'd'},
+                  pregunta_final='¿Quién se esconde más: el jefe o el maquinista?', descripcion='Nos pasó. www.chambatex.pe #textil #gamarra #taller')
+        return ep
+
+    def test_lo_viral_se_exige_al_escribir(self):
+        self.assertEqual(guion._engancha(self.bueno()), [])
+
+        def mal(cambio):
+            ep = self.bueno()
+            cambio(ep)
+            return ' '.join(guion._engancha(ep))
+        for esperado, cambio in {
+            '12 palabras': lambda e: e['tomas'][0].update(texto='uno ' * 13),
+            'viral.giro': lambda e: e['viral'].update(giro='t1'),
+            'viral.frase': lambda e: e['viral'].update(frase='algo que nadie dijo'),
+            'repite el tema': lambda e: e.update(tema='soy un maniquí muy bien hecho'),
+            'de 40 a 65': lambda e: e['tomas'][1].update(texto='Sí.'),
+            'al menos 4': lambda e: e['tomas'].pop(0),
+            'historia': lambda e: e.pop('historia'),
+            'Rosa no está': lambda e: e['tomas'][1].update(texto='Sobrina, dile que salí a buscar maquinista por toda la galería.', rosa=None),
+            'se ve sana': lambda e: e['tomas'][2].update(texto='Ya te vio y dice que el polo está malogrado, tío.'),
+            'una sola prenda': lambda e: e['tomas'][2].update(texto='Ya te vio escondido detrás de ese pantalón, tío.'),
+            'sí o no': lambda e: e.update(pregunta_final='¿Tienes un tío que se esconde?'),
+        }.items():
+            with self.subTest(esperado):
+                self.assertIn(esperado, mal(cambio))
+
+    def test_el_editor_avisa_pero_no_bloquea(self):
+        with mock.patch.object(guion, 'validar', return_value=[]), mock.patch.object(guion, '_cumple', return_value=[]), \
+                mock.patch.object(guion, 'pedir_texto', side_effect=lambda p, **_: json.dumps({'fallas': ['Remate flojo.']} if 'editor exigente' in p else self.bueno())):
+            ep, errores = guion.crear('x', 99, CARPETA)
+        self.assertEqual((ep['avisos'], errores), (['Remate flojo.'], []))
+        with mock.patch.object(guion, 'pedir_texto', side_effect=OSError):
+            self.assertEqual(guion.criticar(self.bueno()), [])
+
+    def test_un_guion_roto_no_borra_la_lista_del_panel(self):
+        import panel
+        with tempfile.TemporaryDirectory() as d:
+            for nombre, texto in (('ep98-roto', '{'), ('ep99-bueno', json.dumps(BASE))):
+                (Path(d) / nombre).mkdir()
+                (Path(d) / nombre / 'episodio.json').write_text(texto, encoding='utf-8')
+            with mock.patch.object(panel.tio, 'EPISODIOS', Path(d)):
+                bueno, roto = panel.episodios()
+        self.assertEqual(set(bueno), set(roto))  # la página lee los mismos campos en los dos
+        self.assertTrue(roto['errores'])
 
     def test_la_cancion_elegida_manda(self):
         with mock.patch.object(guion, 'pedir_texto', return_value=json.dumps(BASE)) as pedido:
@@ -147,9 +190,13 @@ class Guion(unittest.TestCase):
             with mock.patch.object(guion, 'crear', return_value=(dict(nuevo), [])) as crear:
                 tio.otro(carpeta)
             self.assertEqual(crear.call_args.args[4]['evita'], ['Prueba: Hola'])
-            self.assertEqual((leer('episodio.json')['titulo'], leer('anterior.json')['titulo']), ('Otra', 'Prueba'))
-            tio.volver(carpeta)
-            self.assertEqual((leer('episodio.json')['titulo'], leer('anterior.json')['titulo']), ('Prueba', 'Otra'))
+            with mock.patch.object(guion, 'crear', return_value=({**BASE, 'titulo': 'Tercera'}, [])):
+                tio.otro(carpeta)
+            vistos = [leer('episodio.json')['titulo']]
+            for _ in range(3):
+                tio.volver(carpeta)
+                vistos.append(leer('episodio.json')['titulo'])
+            self.assertEqual(vistos, ['Tercera', 'Otra', 'Prueba', 'Tercera'])  # da la vuelta y no se pierde ninguna
 
     def test_sin_cupo_pasa_a_otro_modelo(self):
         sin_cupo = guion.urllib.error.HTTPError('', 429, '', {}, None)

@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 import unicodedata
 
@@ -55,15 +56,25 @@ def _motivo(error):
 
 
 def _guardar(ep, errores, carpeta):
-    (carpeta / 'episodio.json').write_text(json.dumps(ep, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    paso = carpeta / 'episodio.tmp'
+    paso.write_text(json.dumps(ep, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    paso.replace(carpeta / 'episodio.json')
     print(f'Guion: {carpeta / "episodio.json"}')
     if errores:
         raise SystemExit('Quedó como borrador; corrige esto:\n- ' + '\n- '.join(errores))
     return carpeta
 
 
+def anteriores(carpeta):
+    return sorted(carpeta.glob('anterior-*.json'))
+
+
+def _numero(ruta):
+    return int(ruta.stem.split('-')[1])
+
+
 def otro(carpeta):
-    """Otra historia con el mismo tema y opciones. La actual queda en anterior.json por si era mejor."""
+    """Otra historia con el mismo tema y opciones. La actual queda en anterior-NNN.json por si era mejor."""
     actual = json.loads((carpeta / 'episodio.json').read_text(encoding='utf-8'))
     guia = next((t['celular'] for t in actual['tomas'] if t.get('escena') == 'celular'), {})
     opciones = actual.get('opciones') or {'publico': guia.get('guia'), 'estilo': guia.get('estilo'), 'musica': actual['musica']['busca']}
@@ -76,18 +87,18 @@ def otro(carpeta):
     if errores:
         raise SystemExit('La historia nueva no salió bien; se conserva la que tenías. Prueba otra vez.\n- ' + '\n- '.join(errores))
     ep['opciones'] = opciones
-    (carpeta / 'episodio.json').replace(carpeta / 'anterior.json')
+    viejos = anteriores(carpeta)
+    shutil.copyfile(carpeta / 'episodio.json', carpeta / f'anterior-{_numero(viejos[-1]) + 1 if viejos else 500}.json')
     _guardar(ep, errores, carpeta)
 
 
 def volver(carpeta):
-    """Intercambia el guion actual con el anterior."""
-    actual, anterior, paso = carpeta / 'episodio.json', carpeta / 'anterior.json', carpeta / 'cambio.json'
-    if not anterior.exists():
+    """Recupera el guion anterior; repetido, recorre todas las versiones y ninguna se pierde."""
+    viejos = anteriores(carpeta)
+    if not viejos:
         raise SystemExit('No hay un guion anterior.')
-    actual.replace(paso)
-    anterior.replace(actual)
-    paso.replace(anterior)
+    shutil.copyfile(carpeta / 'episodio.json', carpeta / f'anterior-{_numero(viejos[0]) - 1}.json')
+    viejos[-1].replace(carpeta / 'episodio.json')
 
 
 def _varios(opciones):

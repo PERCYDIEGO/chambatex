@@ -8,32 +8,34 @@
 @media(prefers-color-scheme:dark){:root{--fondo:#11152a;--hoja:#1b2140;--tinta:#f3f1ea;--suave:#b5bad0;--raya:#3a4166;--azul:#aebaff;--elegido:#2a3365;--rojo:#ff9da0;--verde:#7fdcae}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 Instrument,"Segoe UI",sans-serif}
-header{background:#14204c;color:#fff;padding:14px 24px;display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}
+header{background:#14204c;color:#fff;padding:14px max(24px,calc((100% - 1320px)/2 + 24px));display:flex;gap:12px;align-items:center}header img{width:38px;height:38px}
 h1,h2,h3{font-family:Bricolage,Instrument,sans-serif;line-height:1.15;margin:0}h1{font-size:22px}h2{font-size:24px}
 main{max-width:1320px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
 form{display:grid;gap:24px;margin-top:20px}fieldset{border:0;padding:0;margin:0;min-width:0}
 legend,.rotulo{font-weight:700;padding:0;margin-bottom:8px;display:block}legend small,.rotulo small{font-weight:400;color:var(--suave)}
-input[type=text],textarea,select{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}
-:is(input,textarea,select,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--ambar);outline-offset:2px}
+input[type=text],textarea,select{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}::placeholder{color:var(--suave);opacity:1}
+:is(input,textarea,select,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--azul);outline-offset:2px}
 .fotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .op{position:relative;cursor:pointer;background:var(--hoja);border:2px solid var(--raya);border-radius:12px;overflow:hidden;display:block}
 .op input{position:absolute;opacity:0}.op:has(:checked){border-color:var(--azul);background:var(--elegido)}
-.op:has(:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:#2f3c8f;color:#fff;font-weight:700;display:grid;place-items:center;line-height:1}
+.op:has(:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--azul);color:var(--hoja);font-weight:700;display:grid;place-items:center;line-height:1}
 .op svg{display:block;width:100%;height:112px;background:#fff2d8}.op span{display:block;padding:8px 10px;font-weight:600;line-height:1.25}.op small{display:block;font-weight:400;color:var(--suave);margin-top:2px}
-.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{padding:9px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{display:flex;align-items:center;padding:8px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:#2f3c8f}
 button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--azul);background:transparent;color:var(--azul);padding:9px 16px;cursor:pointer}
 button.fuerte{background:var(--ambar);border-color:var(--ambar);color:#161b3a}button:disabled{opacity:.5;cursor:not-allowed}
 form>button{font-size:18px;min-height:54px}.error{color:var(--rojo);font-weight:600;margin:6px 0 0}
-#trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}
-article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px}article p{margin:6px 0}.meta{color:var(--suave)}.ok{color:var(--verde);font-weight:600}
-article .hoja{display:block;max-height:340px;overflow:auto;border-radius:8px;margin:10px 0}article img,article video{width:100%;display:block;border-radius:8px}article video{max-height:560px;background:#000;margin:10px 0}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--azul)}.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}#trabajo p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}#trabajo summary{color:inherit}
+#trabajo.fin,#trabajo.mal{background:var(--hoja);border:1px solid var(--verde);color:var(--verde)}#trabajo.mal{border-color:var(--rojo);color:var(--rojo)}#trabajo.mal :is(p,pre,summary){color:var(--tinta)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px;overflow-wrap:anywhere}article p{margin:6px 0}.meta{color:var(--suave)}.ok{color:var(--verde);font-weight:600}
+article .hoja{display:block;margin:12px 0}article img,article video{width:100%;display:block;border-radius:8px}article video{max-height:560px;background:#000;margin:10px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none;font-weight:600;color:var(--azul)}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:center;gap:10px;align-items:center}footer img{height:24px}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}header{padding-inline:16px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.dos{grid-template-columns:1fr}}
 .fila{display:flex;gap:8px}.fila select{flex:1;min-width:0}.ayuda{color:var(--suave);margin:6px 0 0}
-.viral{border-top:1px solid var(--raya);margin-top:12px;padding-top:10px}.copiar{white-space:pre-line}
+.viral{border-top:1px solid var(--raya);margin-top:12px;padding-top:4px}.copiar{white-space:pre-line}
 </style></head><body>
 <header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1></header>
 <main><section><h2>Arma tu episodio</h2>
@@ -49,7 +51,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
  <button class="fuerte">Generar guion</button>
 </form></section>
-<section><h2>Episodios</h2><div id="trabajo" role="status" hidden><strong></strong><pre></pre></div><div id="lista"></div></section></main>
+<section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><div id="lista"></div></section></main>
 <footer><span>Hecho por</span><img src="/motor/firma-oscuro.png" alt="Licares Solutions"></footer>
 <script src="/motor/personajes.js"></script><script src="/motor/objetos.js"></script><script src="/motor/lugares.js"></script>
 <script>
@@ -57,24 +59,33 @@ const id=x=>document.getElementById(x),limpio=s=>String(s).replace(/[&<>"]/g,c=>
 const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${LUGARES[k](0)}</svg>`,
  personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 385 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
 const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
-let ocupado=false,visto='',canciones=[];
+let ocupado=false,visto='',canciones=[],libres=10,fallas=0;
 function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
 function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
-function pintarLista(es){const huella=JSON.stringify(es);if(huella===visto)return;visto=huella;id('lista').innerHTML=es.map(e=>{const mal=e.errores.length,b=(a,t,f,no)=>`<button data-a="${a}" data-e="${limpio(e.id)}" class="${f?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
- return`<article><h3>${e.numero}. ${limpio(e.titulo)}</h3><p class="meta">${limpio([e.lugares.join(', '),e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
- ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':`<p class="ok">Guion listo</p>${e.faltan?`<p class="meta">Al generar se graban ${e.faltan} ${e.faltan===1?'voz':'voces'}. Hay 10 gratis al día.</p>`:''}`}
+function pintarLista(es){const huella=JSON.stringify(es);if(huella===visto)return;visto=huella;const antes=new Map([...document.querySelectorAll('#lista details')].map(d=>[d.dataset.d,d.open]));id('lista').innerHTML=es.map(e=>{const mal=e.errores.length,b=(a,t,f,no)=>`<button data-a="${a}" data-e="${limpio(e.id)}" class="${f?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
+ return`<article><h3>${e.numero&&e.numero+'. '}${limpio(e.titulo)}</h3><p class="meta">${limpio([e.publico,e.lugares.join(', '),e.humor&&'Humor: '+e.humor,e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
+ ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':`<p class="ok">Guion listo</p>${e.faltan?`<p class="meta">El video necesita grabar ${e.faltan} ${e.faltan===1?'voz':'voces'}. Hoy quedan unas ${libres} de las 10 gratis.${e.faltan>libres?' No alcanzan: se guardan las que salgan y mañana sigues.':''}</p>`:''}${e.avisos.length?`<p><strong>Lo que aún se puede mejorar:</strong></p><ul>${e.avisos.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:''}`}
  ${e.video?`<video controls preload="metadata" src="/archivo/${encodeURIComponent(e.id)}/video?${e.video}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"><img alt="Muestras del episodio ${e.numero}" src="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"></a>`:''}
- <details ${e===es[0]&&!e.video?'open':''}><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
- ${e.viral.frase?`<div class="viral"><p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p><p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar>Copiar texto</button></div>`:''}
- <div class="acciones">${mal?'':b('producir',e.video?'Volver a generar el video':'Generar video',!e.video)}${e.video?'':b('otro','Otro guion',mal)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||e.hoja?'':b('muestras','Ver muestras')}</div></article>`}).join('')||'<p>Todavía no hay episodios.</p>'}
-function pintarTrabajo(t){ocupado=t.ocupado;const c=id('trabajo');c.hidden=!t.nombre;const m=t.segundos;c.querySelector('strong').textContent=t.ocupado?`${t.nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:t.ok?`${t.nombre}: listo`:`${t.nombre}: no se pudo`;
- const p=c.querySelector('pre');p.textContent=t.ok?'':t.salida.trim().split('\n').slice(-14).join('\n');p.hidden=!p.textContent;
+ <details data-d="${limpio(e.id)}" ${e===es[0]&&!e.video?'open':''}><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
+ <div class="acciones">${mal?'':b('producir',e.video?'Volver a generar el video':'Generar video',!e.video)}${e.video?'':b('otro','Otro guion',mal)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||e.hoja?'':b('muestras','Ver muestras')}</div>${e.video?'':'<p class="meta">«Otro guion» cambia la historia con las mismas opciones. Para cambiar las opciones usa «Generar guion».</p>'}
+ ${e.viral.frase?`<details class="viral" data-d="${limpio(e.id)}-p" ${e.video?'open':''}><summary>Para publicar</summary><p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p><p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar>Copiar texto</button></details>`:''}</article>`}).join('')||'<p>Todavía no hay episodios.</p>';document.querySelectorAll('#lista details').forEach(d=>{if(antes.has(d.dataset.d))d.open=antes.get(d.dataset.d)})}
+const LISTO={nuevo:'Guion listo. Léelo aquí abajo.',otro:'Otro guion listo. Léelo aquí abajo.',volver:'Volviste al guion anterior.',producir:'Video listo.',muestras:'Muestras listas.'},
+ TARDA={nuevo:'Suele tardar de 1 a 5 minutos.',otro:'Suele tardar de 1 a 5 minutos.',producir:'Tarda varios minutos. Puedes dejarlo trabajando.'};
+function motivo(s){const l=s.trim().split('\n');let i=l.length-1;while(i>0&&/^\s*- /.test(l[i]))i--;return l.slice(i).join('\n')}
+function decir(clase,titulo,texto,detalle){const c=id('trabajo'),d=c.querySelector('details');c.hidden=!titulo;c.className=clase;c.querySelector('strong').textContent=titulo;c.querySelector('p').textContent=texto||'';d.hidden=!detalle;d.querySelector('pre').textContent=detalle||''}
+function avisar(m){if(id('aviso').textContent!==m)id('aviso').textContent=m}
+function pintarTrabajo(t){ocupado=t.ocupado;const m=t.segundos;
+ if(!t.nombre)decir('','');
+ else if(ocupado){decir('',`${t.nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,TARDA[t.accion]);avisar(t.nombre)}
+ else if(t.ok){decir('fin',LISTO[t.accion]);avisar(LISTO[t.accion])}
+ else{decir('mal','No se pudo terminar',motivo(t.salida),t.salida.trim());avisar('No se pudo terminar. '+motivo(t.salida))}
  document.querySelectorAll('button').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
-async function estado(todo){const r=await(await fetch('/estado')).json();if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
-async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)return estado();pintarTrabajo(t)}catch{}setTimeout(seguir,1500)}
-function fallo(m){const c=id('trabajo');c.hidden=false;c.querySelector('strong').textContent=m;c.querySelector('pre').hidden=true;c.scrollIntoView({block:'center'})}
-async function pedir(d){if(ocupado)return;try{const r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)return fallo(j.error);await estado();id('trabajo').scrollIntoView({block:'center'})}catch{fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}}
+async function estado(todo){const r=await(await fetch('/estado')).json();libres=r.libres;if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
+async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)await estado();else pintarTrabajo(t);fallas=0;if(!t.ocupado)return}catch{if(++fallas===3)fallo('Se perdió la conexión con el panel. Si no vuelve, abre ABRIR_PANEL_TIO.bat.')}setTimeout(seguir,1500)}
+function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'})}
+async function pedir(d){if(ocupado)return;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
+ if(!r.ok)return fallo(j.error);try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
  pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
 id('musica').onchange=cancion;

@@ -53,7 +53,7 @@
     {% for p in pedidos %}
     <li class="pedido" id="pedido-{{ p.pk }}">{# Percy 06-12-2026: portada del aviso con la foto del lead; el detalle y las respuestas van dentro #}
       <a class="pedido-portada" href="{% url 'avisos:pedido' p.pk %}">
-        {% if p.foto %}<img class="pedido-foto" src="{{ p.foto|media_url }}" alt="" loading="lazy" decoding="async">{% else %}<span class="pedido-foto sin-foto" aria-hidden="true"><i class="ph ph-t-shirt"></i></span>{% endif %}
+        {% if p.foto %}<img class="pedido-foto" src="{{ p.foto|media_url }}" alt="" loading="lazy" decoding="async">{% else %}<span class="pedido-foto sin-foto" aria-hidden="true">{{ p|icono_pedido }}</span>{% endif %}
         <span class="pedido-cuerpo">
           <span class="pedido-prenda">{{ p.lista_prendas|join:", "|capfirst }}</span>
           <span class="pedido-datos small">

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load chambatex static %}
 {% block titulo %}{% if request.path == "/" %}Todo el mundo textil del Perú en un solo lugar{% else %}{{ titulo }} textiles del Perú con reseñas{% endif %}{% endblock %}
 {% block descripcion %}{% if request.path == "/" %}{{ sitio.lema }}: talleres, maquinistas y proveedores de Gamarra y todo el Perú, con reseñas de gente del rubro, avisos de chamba y comunidad para cotizar.{% else %}{{ titulo }} textiles de Gamarra, Lima y todo el Perú: mira sus prendas, máquinas, zona y reseñas antes de trabajar con ellos.{% endif %}{% endblock %}
-{% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=3">{% endif %}{% if busqueda.hay_filtros or not pagina.paginator.count %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
+{% block meta %}{% if tipo == "taller" %}<link rel="stylesheet" href="{% static 'css/pedidos.css' %}?v=5">{% endif %}{% if busqueda.hay_filtros or not pagina.paginator.count %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block contenido %}
 {# Claude 27-11-2026 (Percy: «aprovechar los laterales, sobre todo para los filtros» + council UI/UX/marca/a11y): #}
 {# en escritorio (≥1100 px) los filtros van fijos a la izquierda y se aplican al marcar sin recargar (directorio/lista.js #}

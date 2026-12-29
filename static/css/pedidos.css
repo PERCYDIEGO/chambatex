@@ -66,3 +66,8 @@
 .pedido-celular-wa i{font-size:20px}
 .pedido-detalle-datos dd>a{display:inline-flex;align-items:center;min-height:44px}
 .pedido-origen-grupo{font-size:14px}
+
+/* Percy 28-12-2026: prendas que la fuente de íconos no trae, e imagen original del lead (solo equipo) */
+.ico-prenda{width:1em;height:1em;flex:none;vertical-align:-.125em}
+.pedido-detalle-datos dd .pedido-original{display:inline-grid;gap:8px;justify-items:start;min-height:44px}
+.pedido-original img{display:block;max-width:min(100%,280px);max-height:280px;height:auto;border:1px solid var(--border);border-radius:var(--r-sm)}

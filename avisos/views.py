@@ -7,6 +7,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.core.files.storage import storages
 from django.db.models import Case, F, IntegerField, Q, When
 from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
@@ -330,6 +331,12 @@ def pedido_detalle(request, pk):
         raise Http404
     ctx = contexto_pedidos(request, "detalle")
     ctx["p"] = encontrados[0]
+    if ctx["es_equipo"]:  # la sube la carga de leads (sitio/buzon_consumidor.py › guardar_originales)
+        ruta = f"leads/pedido-{pk}.webp"
+        try:
+            ctx["captura"] = ruta if storages["privado"].exists(ruta) else ""
+        except OSError:  # sin respuesta del almacén, el pedido se abre igual
+            ctx["captura"] = ""
     return render(request, "avisos/pedido.html", ctx)
 
 

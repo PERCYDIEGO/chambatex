@@ -8,6 +8,8 @@
  "gancho": ["Tiene iPhone", "y no tiene chamba"],
  "musica": {"busca": "El Guapo", "motivo": "alguien que presume", "desde": 0},
  "pregunta_final": "¿Quién en tu taller es así?",
+ "viral": {"frase": "copiada tal cual de una toma", "giro": "id de una toma antes de la guía", "por_que": "Por qué lo compartiría alguien del rubro."},
+ "descripcion": "Texto de la publicación. www.chambatex.pe #textil #gamarra #taller",
  "tomas": [
   {"id": "presume", "escena": "taller", "voz": "tio", "texto": "Lo que se oye y se lee.",
    "estilo": "Orgulloso, a viva voz.", "subtitulos": ["Lo que se oye", "y se lee."],

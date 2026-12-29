@@ -42,15 +42,52 @@ def nuevo(tema, contexto, investigar, opciones=None):
         texto = f'{texto}\n{guion.investigar(tema)}'.strip()
     try:
         ep, errores = guion.crear(tema, numero, carpeta, texto, opciones)
+        ep['opciones'] = {**{k: v for k, v in (opciones or {}).items() if v}, 'contexto': texto}
     except (OSError, KeyError, IndexError) as error:
-        motivo = {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
-        raise SystemExit(f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos; no se guardó nada.')
+        raise SystemExit(_motivo(error))
     carpeta.mkdir(parents=True)
+    return _guardar(ep, errores, carpeta)
+
+
+def _motivo(error):
+    motivo = 'Gemini tardó demasiado en responder' if isinstance(error, TimeoutError) else {429: 'se acabó el cupo de Gemini por ahora', 503: 'Gemini está saturado'}.get(getattr(error, 'code', 0), type(error).__name__)
+    return (f'No se pudo escribir el guion: {motivo}. Prueba de nuevo en unos minutos; lo que elegiste sigue marcado.')
+
+
+def _guardar(ep, errores, carpeta):
     (carpeta / 'episodio.json').write_text(json.dumps(ep, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(f'Guion: {carpeta / "episodio.json"}')
     if errores:
         raise SystemExit('Quedó como borrador; corrige esto:\n- ' + '\n- '.join(errores))
     return carpeta
+
+
+def otro(carpeta):
+    """Otra historia con el mismo tema y opciones. La actual queda en anterior.json por si era mejor."""
+    actual = json.loads((carpeta / 'episodio.json').read_text(encoding='utf-8'))
+    guia = next((t['celular'] for t in actual['tomas'] if t.get('escena') == 'celular'), {})
+    opciones = actual.get('opciones') or {'publico': guia.get('guia'), 'estilo': guia.get('estilo'), 'musica': actual['musica']['busca']}
+    version = f"{actual['titulo']}: {' '.join(map(str, actual['gancho']))}"
+    opciones = {**opciones, 'evita': [*opciones.get('evita', []), version][-6:]}
+    try:
+        ep, errores = guion.crear(actual['tema'], actual['numero'], carpeta, opciones.get('contexto', ''), opciones)
+    except (OSError, KeyError, IndexError) as error:
+        raise SystemExit(_motivo(error))
+    if errores:
+        raise SystemExit('La historia nueva no salió bien; se conserva la que tenías. Prueba otra vez.\n- ' + '\n- '.join(errores))
+    ep['opciones'] = opciones
+    (carpeta / 'episodio.json').replace(carpeta / 'anterior.json')
+    _guardar(ep, errores, carpeta)
+
+
+def volver(carpeta):
+    """Intercambia el guion actual con el anterior."""
+    actual, anterior, paso = carpeta / 'episodio.json', carpeta / 'anterior.json', carpeta / 'cambio.json'
+    if not anterior.exists():
+        raise SystemExit('No hay un guion anterior.')
+    actual.replace(paso)
+    anterior.replace(actual)
+    paso.replace(anterior)
 
 
 def _varios(opciones):
@@ -78,14 +115,16 @@ def main():
         o.add_argument('--personajes', type=_varios(guion.QUIENES), help='separados por coma')
         o.add_argument('--humor', choices=list(guion.CATALOGO['humores']))
         o.add_argument('--estilo', choices=list(guion.CATALOGO['guias_estilo']), help='cómo se ve la guía')
+        o.add_argument('--musica', choices=[c['busca'] for c in guion.MUSICA['canciones']], help='si falta, la elige el guion')
         o.add_argument('--prompt', help='tus indicaciones para la historia')
     for orden, ayuda in [('revisar', 'comprueba el guion'), ('voces', 'genera las voces'),
-                         ('muestras', 'una imagen por toma'), ('video', 'graba el MP4')]:
+                         ('muestras', 'una imagen por toma'), ('video', 'graba el MP4'), ('producir', 'voces que falten y MP4, de corrido'),
+                         ('otro', 'escribe otra historia con el mismo tema y opciones'), ('volver', 'recupera el guion anterior')]:
         o = ordenes.add_parser(orden, help=ayuda)
         o.add_argument('episodio', help='3, ep03 o el nombre de la carpeta')
         if orden == 'voces':
             o.add_argument('--rehacer', default='', help='ids separados por coma')
-        if orden == 'video':
+        if orden in ('video', 'producir'):
             o.add_argument('--reemplazar', action='store_true')
             o.add_argument('--procesos', type=int, default=2, choices=range(1, 5))
     o = ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
@@ -97,23 +136,26 @@ def main():
 
     if a.orden in ('nuevo', 'todo'):
         carpeta = nuevo(a.tema, a.contexto, not a.sin_investigar,
-                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'prompt')})
+                        {k: getattr(a, k) for k in ('publico', 'lugares', 'personajes', 'humor', 'estilo', 'musica', 'prompt')})
     else:
         carpeta = buscar(a.episodio)
+    if a.orden in ('otro', 'volver'):
+        {'otro': otro, 'volver': volver}[a.orden](carpeta)
+        (carpeta / 'salida' / 'muestras' / 'hoja.jpg').unlink(missing_ok=True)  # era de la otra historia
     ep = abrir(carpeta)
     if a.orden == 'revisar':
         print('Guion correcto: todo lo que se dice se ve.')
-    if a.orden in ('voces', 'todo'):
+    if a.orden in ('voces', 'todo', 'producir'):
         import voces
         voces.generar(ep, carpeta, [x.strip() for x in getattr(a, 'rehacer', '').split(',') if x.strip()])
-    if a.orden in ('muestras', 'video', 'todo'):
+    if a.orden in ('muestras', 'video', 'todo', 'producir'):
         import montaje
         import video
         try:
             datos = montaje.preparar(ep, carpeta, ensayo=a.orden == 'muestras')
         except FileNotFoundError as error:
             raise SystemExit(f'Falta un archivo: {error}. Si es una voz, corre primero: python tio.py voces {ep["numero"]}')
-        if a.orden == 'video':
+        if a.orden in ('video', 'producir'):
             print(f'Video: {video.grabar(datos, carpeta, a.reemplazar, a.procesos)}')
         else:
             print(f'Muestras: {video.muestras(datos, carpeta)}\nSi te gustan: python tio.py video {ep["numero"]}')

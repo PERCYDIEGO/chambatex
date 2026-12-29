@@ -14,6 +14,7 @@ import urllib.request
 import webbrowser
 
 import guion
+import montaje
 import tio
 import voces
 
@@ -24,6 +25,7 @@ NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galer
            'personajes': {'tio': 'Tío ChambaTex', 'rosa': 'Rosa', 'cliente': 'Valeria', 'maquinista': 'Beto'},
            'humores': {'renegon': 'Renegón', 'enredo': 'Enredo', 'picaro': 'Pícaro', 'tierno': 'Tierno', 'exagerado': 'Exagerado'},
            'guias_estilo': {'tio': 'El Tío señala', 'grande': 'Celular grande', 'lista': 'Lista de pasos'}}
+NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
 candado = threading.Lock()
 trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': ''}
 
@@ -31,11 +33,13 @@ trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0,
 def orden(d):
     """De lo elegido en la página a los argumentos de tio.py; tio.py vuelve a validar cada valor."""
     accion = d.get('accion')
-    if accion in ('muestras', 'voces', 'video'):
+    if accion in ('muestras', 'producir', 'otro', 'volver'):
         carpeta = d.get('episodio')
         if carpeta not in [c.name for c in tio.EPISODIOS.glob('ep*')]:
             raise ValueError('Ese episodio no existe.')
-        return [accion] + (['--reemplazar'] if accion == 'video' else []) + ['--', carpeta]
+        if accion in ('otro', 'volver') and _archivos(tio.EPISODIOS / carpeta)['video'].exists():
+            raise ValueError('Ese episodio ya tiene video. Para otra historia, genera un guion nuevo.')
+        return [accion] + (['--reemplazar'] if accion == 'producir' else []) + ['--', carpeta]
     if accion != 'nuevo':
         raise ValueError('Acción desconocida.')
     tema, prompt = (' '.join(str(d.get(k) or '').split()) for k in ('tema', 'prompt'))
@@ -47,7 +51,7 @@ def orden(d):
     for campo in ('lugares', 'personajes'):
         if d.get(campo):
             args.append(f'--{campo}=' + ','.join(map(str, d[campo])))
-    for campo in ('publico', 'humor', 'estilo'):
+    for campo in ('publico', 'humor', 'estilo', 'musica'):
         if d.get(campo):
             args.append(f'--{campo}={d[campo]}')
     return args + ([f'--prompt={prompt}'] if prompt else []) + ['--', tema]
@@ -71,9 +75,9 @@ def _trabajar(args):
         if args[0] == 'nuevo':
             creado = {c.name for c in tio.EPISODIOS.glob('ep*')} - antes
             trabajo['episodio'] = max(creado, default='')
-            if ok:
-                trabajo['nombre'] = 'Dibujando las muestras'
-                ok = _correr(['muestras', '--', trabajo['episodio']])
+        if ok and args[0] in ('nuevo', 'otro', 'volver'):
+            trabajo['nombre'] = 'Dibujando las muestras'
+            ok = _correr(['muestras', '--', trabajo['episodio']])
     except Exception as error:
         trabajo['salida'] += f'\nError del panel: {error}'
     finally:
@@ -85,7 +89,8 @@ def empezar(d):
     with candado:
         if trabajo['ocupado']:
             raise ValueError('Ya hay un trabajo en marcha; espera a que termine.')
-        nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'voces': 'Grabando las voces', 'video': 'Grabando el video'}[args[0]]
+        nombre = {'nuevo': 'Escribiendo el guion', 'muestras': 'Dibujando las muestras', 'producir': 'Generando el video',
+                  'otro': 'Escribiendo otra historia', 'volver': 'Recuperando el guion anterior'}[args[0]]
         trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, desde=time.time(), episodio=d.get('episodio') or '')
     threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
 
@@ -104,6 +109,8 @@ def episodios():
             lista.append({
                 'id': carpeta.name, 'numero': ep['numero'], 'titulo': ep['titulo'], 'errores': errores,
                 'musica': (ep.get('musica') or {}).get('busca', ''),
+                'anterior': (carpeta / 'anterior.json').exists(),
+                'viral': ep.get('viral') or {}, 'pregunta': ep.get('pregunta_final') or '', 'descripcion': ep.get('descripcion') or '',
                 'faltan': 0 if errores else sum(voces.falta(t, carpeta) for t in tomas),
                 'lugares': [NOMBRES['lugares'].get(x, x) for x in dict.fromkeys(t.get('lugar') or 'taller' for t in tomas if t.get('escena') == 'taller')],
                 'dialogo': [{'quien': NOMBRES['personajes'].get(t.get('voz'), ''), 'texto': t.get('texto') or '', 'guia': bool((t.get('celular') or {}).get('guia'))} for t in tomas if t.get('texto')],
@@ -117,6 +124,7 @@ def episodios():
 def opciones():
     lista = {k: [{'id': i, 'nombre': NOMBRES[k].get(i, i), 'detalle': texto} for i, texto in guion.CATALOGO[k].items()] for k in NOMBRES}
     lista['publico'] = [{'id': k, 'nombre': g['nombre'], 'detalle': ' → '.join(p['titulo'] for p in g['pasos'])} for k, g in guion.GUIAS.items()]
+    lista['musica'] = [{'id': c['busca'], 'nombre': NOMBRES_MUSICA.get(c['busca'], c['busca']), 'detalle': c['cuando']} for c in guion.MUSICA['canciones']]
     return lista
 
 
@@ -124,17 +132,25 @@ class Pagina(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def responder(self, cuerpo, tipo='application/json; charset=utf-8', codigo=200):
+    def responder(self, cuerpo, tipo='application/json; charset=utf-8', codigo=200, extra=()):
         if not isinstance(cuerpo, bytes):
             cuerpo = json.dumps(cuerpo, ensure_ascii=False).encode()
         self.send_response(codigo)
-        for k, v in (('Content-Type', tipo), ('Content-Length', len(cuerpo)), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')):
+        for k, v in (('Content-Type', tipo), ('Content-Length', len(cuerpo)), ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), *extra):
             self.send_header(k, str(v))
         self.end_headers()
         try:
             self.wfile.write(cuerpo)
         except ConnectionError:
             pass
+
+    def enviar(self, cuerpo, tipo):
+        """Archivo entero o el pedazo pedido: sin esto el navegador no puede adelantar videos ni canciones."""
+        rango = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range') or '')
+        if not rango or int(rango[1]) >= len(cuerpo):
+            return self.responder(cuerpo, tipo, extra=[('Accept-Ranges', 'bytes')])
+        desde, hasta = int(rango[1]), min(int(rango[2] or len(cuerpo)), len(cuerpo) - 1)
+        self.responder(cuerpo[desde:hasta + 1], tipo, 206, [('Accept-Ranges', 'bytes'), ('Content-Range', f'bytes {desde}-{hasta}/{len(cuerpo)}')])
 
     def propio(self):
         """Solo esta página puede dar órdenes: otra web abierta en el navegador, no."""
@@ -156,6 +172,11 @@ class Pagina(BaseHTTPRequestHandler):
         if len(partes) == 3 and partes[0] == 'archivo':
             carpeta = next((c for c in tio.EPISODIOS.glob('ep*') if c.name == partes[1]), None)
             archivo = carpeta and _archivos(carpeta).get(partes[2])
+        elif len(partes) == 2 and partes[0] == 'musica' and partes[1] in [c['busca'] for c in guion.MUSICA['canciones']]:
+            try:
+                archivo = montaje.cancion(partes[1])
+            except FileNotFoundError:
+                pass
         else:
             for prefijo, base in (('/motor/', guion.B / 'motor'), ('/vendor/', ESTATICOS)):
                 if ruta.startswith(prefijo):
@@ -164,7 +185,7 @@ class Pagina(BaseHTTPRequestHandler):
         if not archivo or not archivo.is_file():
             return self.responder({'error': 'No existe'}, codigo=404)
         tipos = {'.js': 'text/javascript', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'}
-        self.responder(archivo.read_bytes(), tipos.get(archivo.suffix) or mimetypes.guess_type(archivo.name)[0] or 'application/octet-stream')
+        self.enviar(archivo.read_bytes(), tipos.get(archivo.suffix) or mimetypes.guess_type(archivo.name)[0] or 'application/octet-stream')
 
     def do_POST(self):
         if not self.propio() or self.headers.get('Origin') not in (URL, f'http://localhost:{PUERTO}'):

@@ -1,0 +1,172 @@
+{
+ "numero": 5,
+ "tema": "el jefe que siempre dice: mañana te pago",
+ "titulo": "Mañana te pago",
+ "gancho": [
+  "¡Mañana te pago!",
+  "Falta maquinista"
+ ],
+ "musica": {
+  "busca": "El Milagro Verde",
+  "motivo": "el milagro que salva el pedido",
+  "desde": 0
+ },
+ "pregunta_final": "¿Tu jefe también te dice 'mañana te pago'?",
+ "viral": {
+  "frase": "¡Tranquila sobrina, mañana te pago!",
+  "giro": "arruina",
+  "por_que": "En todo taller textil hay un jefe que promete pagar mañana y no soluciona la falta de personal."
+ },
+ "descripcion": "¡No esperes a mañana! Encuentra maquinistas al toque para tu taller en www.chambatex.pe #textil #gamarra #taller #maquinista #chambatex",
+ "tomas": [
+  {
+   "id": "pedido",
+   "lugar": "gamarra",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "¡El cliente pide mil polos y me falta maquinista!",
+   "estilo": "Desesperada, mostrando el trabajo.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": "tela",
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "polo",
+    "animo": "susto",
+    "objeto": "polo",
+    "accion": "entra"
+   },
+   "plano": "rosa",
+   "efecto": "golpe",
+   "pausa": 0.2
+  },
+  {
+   "id": "excusa",
+   "lugar": "taller",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "¡Tranquila sobrina, mañana te pago! Digo, ¡busco!",
+   "estilo": "Canchero, confiado pero torpe.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "tio",
+   "efecto": "clac",
+   "pausa": 0.2
+  },
+  {
+   "id": "intento",
+   "lugar": "taller",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "Yo mismo coso este pantalon al toque, sobrina.",
+   "estilo": "Orgulloso, presumiendo maña.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "pantalon"
+   },
+   "rosa": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "objeto_tio",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "arruina",
+   "lugar": "taller",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "¡Arruinaste el pantalon! ¡Necesitamos maquinista ya!",
+   "estilo": "Gritando indignada.",
+   "maquina": "recta",
+   "maquina_mala": true,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "verg",
+    "animo": "triste",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "pantalon"
+   },
+   "plano": "rosa",
+   "efecto": "tristeza",
+   "pausa": 0.2
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "personal",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "Polos",
+     "oficio": "Maquinista",
+     "zona": "Gamarra"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "lugar": "taller",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "¡Viste sobrina! ¡El maquinista llegó al toque!",
+   "estilo": "Victorioso, salvando el día.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "senala",
+    "animo": "heroe",
+    "objeto": null
+   },
+   "maquinista": {
+    "pose": "viva",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "plano": "general",
+   "efecto": "magia",
+   "pausa": 0.25
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "personal",
+  "humor": "renegon",
+  "estilo": "tio",
+  "musica": "El Milagro Verde",
+  "contexto": ""
+ }
+}

@@ -13,8 +13,8 @@ h1,h2,h3{font-family:Bricolage,Instrument,sans-serif;line-height:1.15;margin:0}h
 main{max-width:1320px;margin:auto;padding:28px 24px 48px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
 form{display:grid;gap:24px;margin-top:20px}fieldset{border:0;padding:0;margin:0;min-width:0}
 legend,.rotulo{font-weight:700;padding:0;margin-bottom:8px;display:block}legend small,.rotulo small{font-weight:400;color:var(--suave)}
-input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}
-:is(input,textarea,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--ambar);outline-offset:2px}
+input[type=text],textarea,select{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}
+:is(input,textarea,select,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--ambar);outline-offset:2px}
 .fotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .op{position:relative;cursor:pointer;background:var(--hoja);border:2px solid var(--raya);border-radius:12px;overflow:hidden;display:block}
 .op input{position:absolute;opacity:0}.op:has(:checked){border-color:var(--azul);background:var(--elegido)}
@@ -32,19 +32,22 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:center;gap:10px;align-items:center}footer img{height:24px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.dos{grid-template-columns:1fr}}
+.fila{display:flex;gap:8px}.fila select{flex:1;min-width:0}.ayuda{color:var(--suave);margin:6px 0 0}
+.viral{border-top:1px solid var(--raya);margin-top:12px;padding-top:10px}.copiar{white-space:pre-line}
 </style></head><body>
 <header><img src="/motor/chambatex.svg" alt=""><h1>Panel del Tío ChambaTex</h1></header>
 <main><section><h2>Arma tu episodio</h2>
 <form id="f" novalidate>
  <div><label class="rotulo" for="tema">Tema</label><input type="text" id="tema" name="tema" maxlength="140" placeholder="Ej.: la chica del iPhone 18 Pro Max" aria-describedby="e-tema"><p class="error" id="e-tema" hidden></p>
  <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia</label></div>
- <div><label class="rotulo" for="prompt">Tu prompt <small>(opcional: qué pasa, chistes, final)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
+ <div><label class="rotulo" for="prompt">Tu idea <small>(opcional: sin esto, el guion se inventa la historia con el tema y lo que marques)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
  <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
  <fieldset><legend>Escenarios <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="lugares"></div></fieldset>
  <fieldset><legend>Personajes <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="personajes"></div></fieldset>
  <fieldset><legend>Humor</legend><div class="chips" id="humores"></div></fieldset>
+ <div><label class="rotulo" for="musica">Música <small>Cumbias de tu carpeta</small></label><div class="fila"><select id="musica" name="musica" aria-describedby="cuando"></select><button type="button" id="oir" hidden>Escuchar</button></div><p class="ayuda" id="cuando" role="status"></p><audio id="audio" preload="none"></audio></div>
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
- <button class="fuerte">Escribir guion y ver muestras</button>
+ <button class="fuerte">Generar guion</button>
 </form></section>
 <section><h2>Episodios</h2><div id="trabajo" role="status" hidden><strong></strong><pre></pre></div><div id="lista"></div></section></main>
 <footer><span>Hecho por</span><img src="/motor/firma-oscuro.png" alt="Licares Solutions"></footer>
@@ -54,14 +57,17 @@ const id=x=>document.getElementById(x),limpio=s=>String(s).replace(/[&<>"]/g,c=>
 const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${LUGARES[k](0)}</svg>`,
  personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 385 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
 const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
-let ocupado=false,visto='';
-function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}}
+let ocupado=false,visto='',canciones=[];
+function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}
+ canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
+function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
 function pintarLista(es){const huella=JSON.stringify(es);if(huella===visto)return;visto=huella;id('lista').innerHTML=es.map(e=>{const mal=e.errores.length,b=(a,t,f,no)=>`<button data-a="${a}" data-e="${limpio(e.id)}" class="${f?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
  return`<article><h3>${e.numero}. ${limpio(e.titulo)}</h3><p class="meta">${limpio([e.lugares.join(', '),e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
- ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':e.faltan?`<p>Faltan ${e.faltan} ${e.faltan===1?'voz':'voces'}. Gemini gratis da 10 al día.</p>`:'<p class="ok">Listo para grabar</p>'}
- ${e.video?`<video controls preload="metadata" src="/archivo/${encodeURIComponent(e.id)}/video?${e.video}"></video>`:e.hoja?`<a class="hoja" target="_blank" href="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"><img alt="Muestras del episodio ${e.numero}" src="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"></a>`:''}
- <details><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
- <div class="acciones">${b('muestras','Ver muestras',!mal&&!e.hoja,mal)}${b('voces','Grabar voces',e.hoja&&e.faltan,mal||!e.faltan)}${b('video',e.video?'Volver a grabar video':'Grabar video',!mal&&!e.faltan&&!e.video,mal||e.faltan)}</div></article>`}).join('')||'<p>Todavía no hay episodios.</p>'}
+ ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':`<p class="ok">Guion listo</p>${e.faltan?`<p class="meta">Al generar se graban ${e.faltan} ${e.faltan===1?'voz':'voces'}. Hay 10 gratis al día.</p>`:''}`}
+ ${e.video?`<video controls preload="metadata" src="/archivo/${encodeURIComponent(e.id)}/video?${e.video}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"><img alt="Muestras del episodio ${e.numero}" src="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"></a>`:''}
+ <details ${e===es[0]&&!e.video?'open':''}><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
+ ${e.viral.frase?`<div class="viral"><p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p><p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar>Copiar texto</button></div>`:''}
+ <div class="acciones">${mal?'':b('producir',e.video?'Volver a generar el video':'Generar video',!e.video)}${e.video?'':b('otro','Otro guion',mal)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||e.hoja?'':b('muestras','Ver muestras')}</div></article>`}).join('')||'<p>Todavía no hay episodios.</p>'}
 function pintarTrabajo(t){ocupado=t.ocupado;const c=id('trabajo');c.hidden=!t.nombre;const m=t.segundos;c.querySelector('strong').textContent=t.ocupado?`${t.nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:t.ok?`${t.nombre}: listo`:`${t.nombre}: no se pudo`;
  const p=c.querySelector('pre');p.textContent=t.ok?'':t.salida.trim().split('\n').slice(-14).join('\n');p.hidden=!p.textContent;
  document.querySelectorAll('button').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
@@ -70,7 +76,11 @@ async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.
 function fallo(m){const c=id('trabajo');c.hidden=false;c.querySelector('strong').textContent=m;c.querySelector('pre').hidden=true;c.scrollIntoView({block:'center'})}
 async function pedir(d){if(ocupado)return;try{const r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)return fallo(j.error);await estado();id('trabajo').scrollIntoView({block:'center'})}catch{fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}}
 id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
- pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
-id('lista').onclick=e=>{const b=e.target.closest('button[data-a]');if(b)pedir({accion:b.dataset.a,episodio:b.dataset.e})};
+ pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
+id('musica').onchange=cancion;
+id('oir').onclick=()=>{const a=id('audio');if(!a.paused)return a.pause();a.src='/musica/'+encodeURIComponent(id('musica').value);a.play().catch(()=>id('cuando').textContent='No se pudo abrir esa canción.')};
+id('audio').onplay=()=>id('oir').textContent='Parar';id('audio').onpause=()=>id('oir').textContent='Escuchar';
+id('lista').onclick=e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';setTimeout(()=>c.textContent='Copiar texto',2000)});return}
+ const b=e.target.closest('button[data-a]');if(b)pedir({accion:b.dataset.a,episodio:b.dataset.e})};
 estado(true).catch(()=>fallo('No se pudo leer el panel.'));
 </script></body></html>

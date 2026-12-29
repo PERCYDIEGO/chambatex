@@ -111,6 +111,56 @@ class Guion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 panel.orden(malo)
 
+        self.assertIn('--musica=El Guapo', panel.orden({'accion': 'nuevo', 'tema': 'un tema', 'musica': 'El Guapo'}))
+        for vieja in ('voces', 'video'):
+            with self.assertRaises(ValueError):
+                panel.orden({'accion': vieja, 'episodio': 'ep03'})
+
+    def test_lo_viral_se_exige_al_escribir(self):
+        ep = copy.deepcopy(BASE)
+        ep['tomas'].insert(2, {'id': 'guia', 'escena': 'celular'})
+        self.assertEqual(len(guion._engancha(ep)), 5)
+        ep['tomas'][1]['texto'] = 'Eso no es polo, es bufanda.'
+        ep.update(viral={'frase': 'Eso no es polo', 'giro': 'mira', 'por_que': 'Todos cosieron algo al revés.'},
+                  pregunta_final='¿A quién le pasó?', descripcion='Nos pasó. www.chambatex.pe #textil #gamarra #taller')
+        self.assertEqual(guion._engancha(ep), [])
+        ep['viral']['giro'] = 'guia'
+        ep['tomas'][0]['texto'] = 'uno ' * 13
+        self.assertEqual(len(guion._engancha(ep)), 2)
+
+    def test_la_cancion_elegida_manda(self):
+        with mock.patch.object(guion, 'pedir_texto', return_value=json.dumps(BASE)) as pedido:
+            ep, _ = guion.crear('x', 99, CARPETA, opciones={'musica': 'Muraya'})
+        self.assertEqual(ep['musica']['busca'], 'Muraya')
+        self.assertIn('Muraya» (Hechicera', pedido.call_args_list[0].args[0])
+
+    def test_otro_guion_conserva_el_anterior(self):
+        import tio
+        with tempfile.TemporaryDirectory() as d:
+            carpeta = Path(d)
+            (carpeta / 'episodio.json').write_text(json.dumps(BASE), encoding='utf-8')
+            nuevo = {**BASE, 'titulo': 'Otra'}
+            with mock.patch.object(guion, 'crear', return_value=(dict(nuevo), ['mal'])), self.assertRaises(SystemExit):
+                tio.otro(carpeta)
+            leer = lambda n: json.loads((carpeta / n).read_text(encoding='utf-8'))
+            self.assertEqual(leer('episodio.json')['titulo'], 'Prueba')
+            with mock.patch.object(guion, 'crear', return_value=(dict(nuevo), [])) as crear:
+                tio.otro(carpeta)
+            self.assertEqual(crear.call_args.args[4]['evita'], ['Prueba: Hola'])
+            self.assertEqual((leer('episodio.json')['titulo'], leer('anterior.json')['titulo']), ('Otra', 'Prueba'))
+            tio.volver(carpeta)
+            self.assertEqual((leer('episodio.json')['titulo'], leer('anterior.json')['titulo']), ('Prueba', 'Otra'))
+
+    def test_sin_cupo_pasa_a_otro_modelo(self):
+        sin_cupo = guion.urllib.error.HTTPError('', 429, '', {}, None)
+        listo = {'candidates': [{'content': {'parts': [{'text': 'hola'}]}}]}
+        with mock.patch.object(guion, 'gemini', side_effect=[sin_cupo, listo]) as g:
+            self.assertEqual(guion.pedir_texto('x'), 'hola')
+        self.assertIn(guion.MODELOS[1], g.call_args.args[0])
+        with mock.patch.object(guion, 'gemini', side_effect=sin_cupo) as g, self.assertRaises(OSError):
+            guion.pedir_texto('x')
+        self.assertEqual(g.call_count, len(guion.MODELOS))
+
     def test_musica_por_tema(self):
         self.assertEqual(guion.elegir_musica(['presumido']), 'El Guapo')
         self.assertEqual(guion.elegir_musica(['nada']), 'Sonido Amazonico')

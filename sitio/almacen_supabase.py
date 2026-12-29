@@ -48,7 +48,7 @@ class AlmacenSupabase(Storage):
         name = self.get_available_name(name)
         content.seek(0)
         tipo = mimetypes.guess_type(name)[0] or "application/octet-stream"
-        self._pedir("POST", self._ruta(name), content.read(), tipo, {"x-upsert": "false", "cache-control": "31536000"})
+        self._pedir("POST", self._ruta(name), content.read(), tipo, {"x-upsert": "false", "cache-control": "max-age=31536000"})
         return name
 
     def _open(self, name, mode="rb"):

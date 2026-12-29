@@ -12,6 +12,7 @@ urlpatterns = [
     path("grupo/invitacion/<str:token>/", grupo.invitacion, name="grupo_invitacion"),
     path("<int:pk>/", views.detalle, name="detalle"),
     path("<int:pk>/enviar/", views.enviar, name="enviar"),
+    path("<int:pk>/eliminar/", views.eliminar, name="eliminar"),
     path("<int:pk>/proponer/", views.proponer, name="proponer"),
     path("<int:pk>/whatsapp/compartir/", views.compartir_whatsapp, name="compartir_whatsapp"),
     path("<int:pk>/whatsapp/", views.abrir_whatsapp, name="abrir_whatsapp"),

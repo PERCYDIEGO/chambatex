@@ -798,6 +798,10 @@ body:has(.chat-app) .chat-paneles { flex: 1; height: auto; min-height: 0; }
 .hoja-chat .prop-grid .ancho { grid-column: 1 / -1; }
 .hoja-chat .error { margin: 0; color: var(--danger); font-size: 14px; }
 .hoja-chat .field [aria-invalid="true"] { border-color: var(--danger) !important; }
+.hoja-chat #d-eliminar p { margin: 0 0 8px; }
+.hoja-chat .dlg-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hoja-chat .dlg-dos .btn { min-height: 48px; justify-content: center; }
+.hoja-chat .btn-borrar { color: var(--danger); border-color: var(--danger); background: transparent; }
 .hoja-chat .chat-wa { display: grid; gap: 10px; }
 .hoja-chat .chat-wa .btn { min-height: 48px; justify-content: center; }
 dialog.hoja-chat:not([open]) { display: none; }

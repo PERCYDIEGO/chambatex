@@ -49,6 +49,8 @@ class Participante(models.Model):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_participaciones")
     rol = models.CharField(max_length=10, choices=Rol.choices, default=Rol.MIEMBRO)
     ultimo_leido = models.DateTimeField(null=True, blank=True)
+    eliminado_hasta = models.DateTimeField(null=True, blank=True, db_default=None,
+                                           help_text="Eliminó el chat solo para sí: no ve los mensajes hasta esta fecha")
     silenciado = models.BooleanField(default=False)
     comparte_whatsapp = models.BooleanField(default=False, db_default=False,
                                             help_text="Aceptó mostrar su WhatsApp en esta conversación (se abre solo si los dos aceptan)")

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone as dt_timezone
 
 from django.db import transaction
-from django.db.models import Count, Exists, F, Max, OuterRef, Q, Value
+from django.db.models import Count, Exists, F, Max, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -12,14 +12,19 @@ from cuentas.models import Usuario, normalizar_celular
 
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
 
+DESDE_SIEMPRE = Value(datetime(2000, 1, 1, tzinfo=dt_timezone.utc))
+
 
 TIPOS_CITABLES = (Mensaje.Tipo.TEXTO, Mensaje.Tipo.PROPUESTA)
 
 
 def conversaciones_de(usuario):
+    mio = Participante.objects.filter(conversacion=OuterRef("pk"), usuario=usuario)
     return (Conversacion.objects.filter(participantes__usuario=usuario, activa=True, tipo=Conversacion.Tipo.DIRECTA)
-            .annotate(ult_msg=Max("mensajes__creado"), n_msgs=Count("mensajes", filter=Q(mensajes__oculto=False), distinct=True))
+            .annotate(eliminado_hasta=Subquery(mio.values("eliminado_hasta")[:1]),
+                      ult_msg=Max("mensajes__creado", filter=Q(mensajes__oculto=False)), n_msgs=Count("mensajes", filter=Q(mensajes__oculto=False), distinct=True))
             .filter(Q(n_msgs__gt=0) | Q(creado_por=usuario))  # abrir el chat sin escribir no le aparece al otro
+            .filter(Q(eliminado_hasta__isnull=True) | Q(ult_msg__gt=F("eliminado_hasta")))  # eliminado: vuelve si hay algo nuevo
             .prefetch_related("participantes__usuario", "aviso", "perfil")
             .order_by(F("ult_msg").desc(nulls_last=True), "-actualizado"))  # Postgres pone los nulos primero
 
@@ -29,6 +34,9 @@ def buscar_conversaciones(conversaciones, consulta):
     mensajes = (Mensaje.objects.filter(conversacion_id__in=faltan, oculto=False).exclude(texto="")
                 .select_related("propuesta").order_by("-creado", "-id"))
     for mensaje in mensajes.iterator():
+        hasta = faltan[mensaje.conversacion_id].eliminado_hasta if mensaje.conversacion_id in faltan else None
+        if hasta and mensaje.creado <= hasta:
+            continue
         if mensaje.conversacion_id in faltan and consulta in plano(mensaje.texto):
             conversacion = faltan.pop(mensaje.conversacion_id)
             conversacion.ultimo = mensaje
@@ -78,6 +86,17 @@ def marcar_leido(conv, usuario, hasta):
          .filter(Q(ultimo_leido__isnull=True) | Q(ultimo_leido__lt=hasta)).update(ultimo_leido=hasta))
 
 
+def eliminar_para(conv, usuario, visto=None):
+    """Vacía el chat solo para `usuario`, como WhatsApp. Corta en `visto`, el último mensaje en pantalla al abrir la
+    confirmación (sin él, en lo último que leyó o escribió): lo que llegó mientras confirmaba no se pierde."""
+    mio = Participante.objects.get(conversacion=conv, usuario=usuario)
+    propio = conv.mensajes.filter(autor=usuario).aggregate(m=Max("creado"))["m"]
+    hasta = max(filter(None, (mio.ultimo_leido, propio)), default=conv.creado)
+    if visto:
+        hasta = conv.mensajes.filter(pk__lte=visto).aggregate(m=Max("creado"))["m"] or hasta
+    Participante.objects.filter(pk=mio.pk).update(eliminado_hasta=hasta, ultimo_leido=hasta)
+
+
 def _nombre_sin_celular(valor):
     nombre = (valor or "").strip()
     digitos = normalizar_celular(nombre)
@@ -111,7 +130,7 @@ def sin_leer_total(usuario) -> int:
         return 0
     nuevos = (Mensaje.objects.filter(conversacion=OuterRef("conversacion_id"), oculto=False)
               .exclude(autor=usuario)
-              .filter(creado__gt=Coalesce(OuterRef("ultimo_leido"), Value(datetime(2000, 1, 1, tzinfo=dt_timezone.utc)))))
+              .filter(creado__gt=Coalesce(OuterRef("ultimo_leido"), DESDE_SIEMPRE)))
     directas = Participante.objects.filter(
         usuario=usuario, conversacion__activa=True, conversacion__tipo=Conversacion.Tipo.DIRECTA,
     ).filter(Exists(nuevos)).count()

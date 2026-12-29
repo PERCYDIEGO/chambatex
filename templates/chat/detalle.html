@@ -37,6 +37,7 @@
             <button type="submit"><i class="ph ph-warning-circle" aria-hidden="true"></i>Reportar a {{ otro|nombre_chat }}</button></form>{% endif %}
           {% if otro and not bloqueado %}<form method="post" action="{% url 'chat:bloquear' otro.id %}" data-confirmar="¿Bloquear a {{ otro|nombre_chat }}? Ya no podrán escribirse.">{% csrf_token %}
             <button class="peligro" type="submit"><i class="ph ph-prohibit" aria-hidden="true"></i>Bloquear a {{ otro|nombre_chat }}</button></form>{% endif %}
+          <button class="peligro" type="button" data-abrir="dlg-eliminar"><i class="ph ph-trash" aria-hidden="true"></i>Eliminar chat</button>
         </div>
       </details>
     </div>
@@ -46,7 +47,7 @@
     <p class="chat-consejo" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span><b>No des adelanto sin ver una muestra.</b> ChambaTex no cobra ni recibe pagos.</span></p>
     {% for m in mensajes %}{% ifchanged m.creado|date:"Ymd" %}<p class="chat-dia"><time datetime="{{ m.creado|date:'Y-m-d' }}">{{ m.creado|dia_chat }}</time></p>{% endifchanged %}{% include "chat/_mensaje.html" %}
     {% empty %}
-    <p id="chat-vacio"><i class="ph ph-chats-circle" aria-hidden="true"></i>{% if preguntas %}Aún no hay mensajes. Toca una pregunta de abajo para empezar o escribe la tuya.{% else %}Aún no hay mensajes. Escribe el primero.{% endif %}</p>
+    <p id="chat-vacio"><i class="ph ph-chats-circle" aria-hidden="true"></i>{% if conv.eliminado_hasta %}Eliminaste los mensajes anteriores. Escribe para conversar de nuevo.{% elif preguntas %}Aún no hay mensajes. Toca una pregunta de abajo para empezar o escribe la tuya.{% else %}Aún no hay mensajes. Escribe el primero.{% endif %}</p>
     {% endfor %}
   </div>
   <p class="sr-only" id="chat-estado" role="status" aria-live="polite"></p>
@@ -105,6 +106,19 @@
   <div class="dlg-body"><div class="chat-wa" id="chat-wa">{% include "chat/_wa.html" %}</div></div>
 </dialog>
 {% endif %}
+
+<dialog id="dlg-eliminar" class="hoja hoja-chat" aria-labelledby="t-eliminar" aria-describedby="d-eliminar">
+  <div class="dlg-head"><h2 id="t-eliminar">¿Eliminar el chat con {{ otro|nombre_chat }}?</h2><button class="btn btn-ghost btn-icon" type="button" data-cerrar aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button></div>
+  <form method="post" action="{% url 'chat:eliminar' conv.pk %}" class="dlg-body">{% csrf_token %}<input type="hidden" name="visto">
+    <div id="d-eliminar">
+      <p>Ya no verás estos mensajes y no se pueden recuperar. {{ otro|nombre_chat }} sí los conserva.</p>
+      {% if propuesta_mia %}<p><b>Tu propuesta sigue en pie:</b> si {{ otro|nombre_chat }} la acepta, el trato se cierra.</p>{% endif %}
+      {% if hubo_trato %}<p>Tus tratos cerrados siguen en «Mis tratos».</p>{% endif %}
+    </div>
+    <div class="dlg-dos"><button class="btn btn-ghost" type="button" data-cerrar>Cancelar</button>
+      <button class="btn btn-borrar" type="submit"><i class="ph ph-trash" aria-hidden="true"></i>Eliminar chat</button></div>
+  </form>
+</dialog>
 
 {{ conv.pk|json_script:"chat-conv-id" }}
 <script src="{% static 'vendor/supabase/supabase.min.js' %}?v=2.119.2" defer></script>
@@ -383,6 +397,12 @@
   var menu=document.querySelector('.chat-menu');
   document.addEventListener('click', function(e){ if(menu && menu.open && !menu.contains(e.target)) menu.removeAttribute('open'); });
   if(menu){
+    // Se elimina hasta lo que se veía al abrir la confirmación; lo que llegue después se conserva.
+    var elim=document.getElementById('dlg-eliminar');
+    menu.querySelector('[data-abrir="dlg-eliminar"]').addEventListener('click', function(){
+      elim.querySelector('[name=visto]').value=Math.max.apply(null,[0].concat([].map.call(box.querySelectorAll('[id^="msg-"]'), function(n){ return +n.id.slice(4)||0; }))) || '';
+    });
+    elim.addEventListener('close', function(){ menu.querySelector('summary').focus(); });
     menu.addEventListener('keydown', function(e){ if(e.key==='Escape' && menu.open){ menu.removeAttribute('open'); menu.querySelector('summary').focus(); } });
     menu.addEventListener('focusout', function(e){ if(menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) menu.removeAttribute('open'); });
   }

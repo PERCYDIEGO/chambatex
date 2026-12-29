@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from datetime import timedelta, timezone as dt_timezone
 from django.db.models import Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
+from django.db.models.functions import Coalesce
 import os
 
 from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
@@ -53,7 +54,8 @@ def _verif_de(usuario):
 
 def contexto_lista(usuario, filtro="todos", q="", abierto=None):
     """Lista de chats. `abierto`: pk del chat (o «grupo») que se ve al lado; None = página Mensajes."""
-    visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False)
+    visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False,
+                                      creado__gt=Coalesce(OuterRef("eliminado_hasta"), servicios.DESDE_SIEMPRE))
     perfiles = Perfil.objects.filter(activo=True).select_related("zona", "verificacion").order_by("pk")
     bloqueos = Bloqueo.objects.filter(
         Q(bloqueador=usuario, bloqueado_id=OuterRef("usuario_id"))
@@ -104,6 +106,8 @@ def contexto_lista(usuario, filtro="todos", q="", abierto=None):
         c.ultimo = ultimos.get(c.ultimo_id)
         c.sin_leer = sin_leer.get(c.pk, 0)
         c.pendiente = pendientes.get(c.pk)
+        if c.pendiente and c.eliminado_hasta and c.pendiente.creado <= c.eliminado_hasta:
+            c.pendiente = None  # quedó en la parte que eliminó: ya no puede responderla
         c.estado = ""
         if c.pendiente:
             if c.pendiente.autor_id == usuario.pk:
@@ -160,8 +164,10 @@ def bandeja(request):
 def _conv_permitida(request, pk):
     conv = get_object_or_404(Conversacion.objects.prefetch_related("participantes__usuario"),
                             pk=pk, activa=True, tipo=Conversacion.Tipo.DIRECTA)
-    if not conv.participantes.filter(usuario=request.user).exists():
+    yo = conv.participantes.filter(usuario=request.user).first()
+    if not yo:
         raise Http404()
+    conv.eliminado_hasta = yo.eliminado_hasta
     return conv
 
 
@@ -220,8 +226,14 @@ def detalle(request, pk):
     return _pagina_detalle(request, conv, msgs)
 
 
+def _visibles(conv):
+    """Mensajes que ve quien pidió la página (`_conv_permitida` deja en `conv` hasta dónde eliminó el chat)."""
+    visibles = conv.mensajes.filter(oculto=False)
+    return visibles.filter(creado__gt=conv.eliminado_hasta) if conv.eliminado_hasta else visibles
+
+
 def _mensajes(conv):
-    return conv.mensajes.filter(oculto=False).select_related(
+    return _visibles(conv).select_related(
         "autor", "propuesta__autor", "responde_a__autor", "responde_a__propuesta",
     ).order_by("creado", "id")
 
@@ -266,7 +278,10 @@ def _html(request, m, verif_pend, *, leido_hasta=None, bloqueado=False):
 
 def _verif_pend(conv):
     """Percy 03-12-2026: con una propuesta pendiente se avisa quién debe verificarse antes de cerrar el trato."""
-    if not conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE).exists():
+    pendientes = conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE)
+    if conv.eliminado_hasta:
+        pendientes = pendientes.filter(creado__gt=conv.eliminado_hasta)
+    if not pendientes.exists():
         return []
     from directorio.verificacion import pendientes_para_trato
     return pendientes_para_trato(conv)
@@ -275,7 +290,7 @@ def _verif_pend(conv):
 def _inicial_propuesta(conv):
     """Contrapropuesta rápida: se precargan los datos de la última propuesta (council UX: «Pido cambios» → nueva)."""
     ultima = conv.propuestas.order_by("-creado", "-id").first()
-    if not ultima:
+    if not ultima or (conv.eliminado_hasta and ultima.creado <= conv.eliminado_hasta):
         return {}
     datos = {k: getattr(ultima, k) for k in ("que", "cantidad", "precio_unitario", "total", "fecha_entrega", "adelanto", "nota")}
     if datos["precio_unitario"] is not None:  # el total se recalcula del precio nuevo (si no, quedaba el total viejo)
@@ -312,7 +327,7 @@ def _contexto_detalle(request, conv, mensajes, propuesta_form=None, *, bloqueado
             "propuesta_mia": conv.propuestas.filter(estado=Propuesta.Estado.PENDIENTE, autor=request.user).exists(),
             "verif_pend": _verif_pend(conv), "verif_otro": _verif_de(otro_u), "hubo_trato": conv.propuestas.filter(estado=Propuesta.Estado.ACEPTADA).exists(),
             # Claude 27-11-2026 (council): «Reportar a X» va en el menú ⋮ y reporta su último mensaje
-            "ultimo_del_otro": (conv.mensajes.filter(oculto=False, autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
+            "ultimo_del_otro": (_visibles(conv).filter(autor=otro_u).exclude(tipo=Mensaje.Tipo.SISTEMA)
                                 .order_by("-creado", "-id").first() if otro_u else None)}
 
 
@@ -339,7 +354,7 @@ def enviar(request, pk):
     form = MensajeForm(request.POST, request.FILES)
     citado = None
     if responde_a := request.POST.get("responde_a"):
-        citado = conv.mensajes.filter(pk=grupo._id(responde_a), oculto=False, tipo__in=servicios.TIPOS_CITABLES).select_related(
+        citado = _visibles(conv).filter(pk=grupo._id(responde_a), tipo__in=servicios.TIPOS_CITABLES).select_related(
             "autor", "propuesta",
         ).first()
         if citado is None:
@@ -354,6 +369,9 @@ def enviar(request, pk):
             if msg.adjunto.name.endswith(".webp") and not nombre.lower().endswith(".webp"):
                 nombre = os.path.splitext(nombre)[0][:170] + ".webp"
             msg.adjunto_nombre = nombre[:180]
+            # Se sube antes de poner la hora: si no, nace con hora vieja y quien eliminó el chat mientras subía no la ve.
+            msg.adjunto.save(msg.adjunto.name, msg.adjunto.file, save=False)
+            msg.creado = timezone.now()
         msg.save()
         conv.save(update_fields=["actualizado"])
         realtime.avisar(conv.pk)
@@ -377,7 +395,8 @@ def _es_fetch(request):
 def adjunto(request, mensaje_id):
     """Adjuntos del chat: están en el almacén privado y solo los abren los participantes."""
     msg = get_object_or_404(Mensaje, pk=mensaje_id, oculto=False, conversacion__tipo=Conversacion.Tipo.DIRECTA)
-    if not msg.adjunto or not Participante.objects.filter(conversacion_id=msg.conversacion_id, usuario=request.user).exists():
+    mio = Participante.objects.filter(conversacion_id=msg.conversacion_id, usuario=request.user).first()
+    if not msg.adjunto or mio is None or (mio.eliminado_hasta and msg.creado <= mio.eliminado_hasta):
         raise Http404()
     nombre = msg.adjunto_nombre or os.path.basename(msg.adjunto.name)
     tipo = mime_adjunto_chat(msg.adjunto.name)
@@ -459,6 +478,16 @@ def reportar(request, mensaje_id):
         return JsonResponse({"ok": True})
     messages.success(request, "Reporte enviado. Gracias por avisarnos.")
     return redirect("chat:detalle", pk=msg.conversacion_id)
+
+
+@login_required
+@require_POST
+def eliminar(request, pk):
+    conv = _conv_permitida(request, pk)
+    servicios.eliminar_para(conv, request.user, grupo._id(request.POST.get("visto")))
+    vuelve = "" if hay_bloqueo(conv, request.user) else " Si te vuelven a escribir, aparecerá de nuevo."
+    messages.info(request, "Chat eliminado." + vuelve)
+    return redirect("chat:bandeja")
 
 
 @login_required

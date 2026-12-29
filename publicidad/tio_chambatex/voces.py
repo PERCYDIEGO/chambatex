@@ -1,10 +1,14 @@
-"""Voces de los personajes con Gemini. Las que ya existen y no cambiaron no se vuelven a pedir."""
+"""Voces de los personajes con Gemini. Las que ya existen y no cambiaron no se vuelven a pedir.
 
+Si Gemini no da una voz, se usa una de prueba y el video sale como borrador."""
+
+import asyncio
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
+import subprocess
 import time
 import urllib.error
 import wave
@@ -26,6 +30,11 @@ VOCES = {
 }
 
 
+# Voces de prueba (Microsoft Edge, gratis): solo cuando Gemini no da la suya. El video queda como borrador.
+VOCES_PRUEBA = {'tio': 'es-PE-AlexNeural', 'rosa': 'es-PE-CamilaNeural', 'cliente': 'es-MX-DaliaNeural', 'maquinista': 'es-MX-JorgeNeural'}
+CUPO = B / 'cupo_voces.json'
+
+
 def pronunciar(texto):
     return texto.replace('www.chambatex.pe', 'chamba tex punto pe').replace('ChambaTex', 'Chamba, Tex')
 
@@ -43,12 +52,68 @@ def ruta_voz(toma, carpeta):
     return (carpeta / toma['archivo']).resolve() if toma.get('archivo') else carpeta / 'voces' / f"{toma['id']}.wav"
 
 
-def _huella(toma):
-    datos = [VOCES[toma['voz']], pronunciar(toma['texto']), toma.get('estilo', '')]
+def _sello(datos):
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()
 
 
+def _huella(toma):
+    return _sello([VOCES[toma['voz']], pronunciar(toma['texto']), toma.get('estilo', '')])
+
+
+def ruta_prueba(toma, carpeta):
+    """Aparte de las finales, para no confundirlas. El sello va en el nombre: si cambia el texto, es otro archivo."""
+    return carpeta / 'salida' / 'voces_prueba' / f"{toma['id']}-{_sello([VOCES_PRUEBA[toma['voz']], pronunciar(toma['texto'])])[:12]}.wav"
+
+
+def es_prueba(toma, carpeta):
+    return falta(toma, carpeta) and ruta_prueba(toma, carpeta).exists()
+
+
+def cupo_vuelve():
+    """Hora (epoch) en que Gemini vuelve a dar voces; 0 si no avisó que se acabaron."""
+    try:
+        vuelve = json.loads(CUPO.read_text(encoding='utf-8'))['vuelve']
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+    return vuelve if vuelve > time.time() else 0
+
+
+def _wav(pcm):
+    salida = io.BytesIO()
+    with wave.open(salida, 'wb') as wav:
+        wav.setparams((1, 2, 24000, 0, 'NONE', ''))
+        wav.writeframes(pcm)
+    return salida.getvalue()
+
+
+def _guardar(ruta, audio):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_suffix('.tmp')
+    temporal.write_bytes(audio)
+    temporal.replace(ruta)
+
+
+def _pedir_prueba(toma):
+    try:
+        import edge_tts
+
+        async def leer():
+            return b''.join([c['data'] async for c in edge_tts.Communicate(pronunciar(toma['texto']), VOCES_PRUEBA[toma['voz']]).stream()
+                             if c['type'] == 'audio'])
+        pcm = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-f', 'mp3', '-i', 'pipe:0', '-f', 's16le', '-ar', '24000', '-ac', '1', 'pipe:1'],
+                             input=asyncio.run(leer()), stdout=subprocess.PIPE, check=True, timeout=60).stdout
+        return (_wav(pcm), None) if pcm else (None, 'la voz de prueba llegó vacía')
+    except Exception as error:  # sin internet, sin edge-tts o sin FFmpeg: se informa y no se pierde lo demás
+        return None, f'la voz de prueba falló ({type(error).__name__})'
+
+
+def _sin_cupo(vuelve):
+    return f"se acabaron las voces gratis de Gemini; vuelven a las {time.strftime('%H:%M', time.localtime(vuelve))}"
+
+
 def _pedir(toma):
+    if vuelve := cupo_vuelve():
+        return None, _sin_cupo(vuelve)
     voz, quien = VOCES[toma['voz']]
     datos = {
         'model': MODELO,
@@ -62,18 +127,14 @@ def _pedir(toma):
             r = gemini('interactions', datos)
             audio = [c for s in r['steps'] if s['type'] == 'model_output' for c in s['content'] if c['type'] == 'audio'][-1]
             crudo = base64.b64decode(audio['data'])
-            if crudo[:4] == b'RIFF':
-                return crudo, None
-            salida = io.BytesIO()
-            with wave.open(salida, 'wb') as wav:
-                wav.setparams((1, 2, 24000, 0, 'NONE', ''))
-                wav.writeframes(crudo)
-            return salida.getvalue(), None
+            return (crudo if crudo[:4] == b'RIFF' else _wav(crudo)), None
         except urllib.error.HTTPError as error:
             fallo = f'Gemini respondió {error.code}'
             espera = int(error.headers.get('retry-after') or 0)
             if espera > 120:
-                fallo = f'se acabó el cupo de voces de Gemini por hoy (vuelve en {espera / 3600:.0f} h)'
+                vuelve = time.time() + espera
+                CUPO.write_text(json.dumps({'vuelve': vuelve}), encoding='utf-8')  # las demás ya ni preguntan
+                fallo = _sin_cupo(vuelve)
             if espera > 120 or (error.code != 429 and error.code < 500):
                 break
             if intento < 3:
@@ -99,24 +160,38 @@ def falta(toma, carpeta):
     return not ruta_voz(toma, carpeta).exists() or _anotadas(registro).get(clave) != _huella(toma)
 
 
-def generar(ep, carpeta, rehacer=()):
+def generar(ep, carpeta, rehacer=(), prueba=False):
+    """Con prueba=True no se pide nada a Gemini: las que falten salen de prueba y no gastan cupo."""
     con_voz = [t for t in ep['tomas'] if t.get('voz') and not t.get('archivo')]
     desconocidas = set(rehacer) - {t['id'] for t in con_voz}
     if desconocidas:
         raise SystemExit(f'No hay voz que rehacer en: {", ".join(sorted(desconocidas))}.')
     faltan = [t for t in con_voz if t['id'] in rehacer or falta(t, carpeta)]
-    fallos = []
+    fallos, sin_prueba = [], []
+    if prueba:
+        fallos, faltan = [(t, 'se guardan sus voces gratis para el video final') for t in faltan], []
     with ThreadPoolExecutor(2) as hilos:
         for toma, (audio, fallo) in zip(faltan, hilos.map(_pedir, faltan)):
             if fallo:
-                fallos.append(f"{toma['id']}: {fallo}")
+                fallos.append((toma, fallo))
                 continue
-            ruta, (registro, clave) = ruta_voz(toma, carpeta), _registro(toma, carpeta)
-            ruta.parent.mkdir(parents=True, exist_ok=True)
-            temporal = ruta.with_suffix('.tmp')
-            temporal.write_bytes(audio)
-            temporal.replace(ruta)
+            registro, clave = _registro(toma, carpeta)
+            _guardar(ruta_voz(toma, carpeta), audio)
             registro.write_text(json.dumps({**_anotadas(registro), clave: _huella(toma)}, indent=1), encoding='utf-8')
-    print(f'Voces: {len(faltan) - len(fallos)} nuevas, {len(con_voz) - len(faltan)} ya estaban.')
+        print(f'Voces: {sum(not falta(t, carpeta) for t in faltan)} nuevas, {sum(not falta(t, carpeta) for t in con_voz)} finales en total.')
+        sin_final = [t for t, _ in fallos if falta(t, carpeta)]
+        pedir = [t for t in sin_final if not es_prueba(t, carpeta)]
+        for toma, (audio, fallo) in zip(pedir, hilos.map(_pedir_prueba, pedir)):
+            if fallo:
+                sin_prueba.append(fallo)
+            else:
+                _guardar(ruta_prueba(toma, carpeta), audio)
     if fallos:
-        raise SystemExit('No salieron estas voces: ' + '; '.join(fallos))
+        print('Voces de Gemini: ' + '; '.join(dict.fromkeys(f for _, f in fallos)) + '.')
+    if sin_prueba:
+        raise SystemExit(f"No se pudieron hacer {len(sin_prueba)} voces de prueba: {'; '.join(dict.fromkeys(sin_prueba))}. "
+                         'Revisa tu internet y vuelve a intentar. Tu guion sigue guardado.')
+    if sin_final:
+        print(f'{len(sin_final)} van con voz de prueba: el video queda como borrador.')
+    if len(sin_final) < len(fallos):
+        raise SystemExit('Se conservan las voces que ya tenías; no se pudieron rehacer.')

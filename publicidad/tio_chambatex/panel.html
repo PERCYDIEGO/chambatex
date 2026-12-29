@@ -16,20 +16,22 @@ legend,.rotulo{font-weight:700;padding:0;margin-bottom:8px;display:block}legend 
 input[type=text],textarea,select{width:100%;font:inherit;color:inherit;background:var(--hoja);border:1px solid #858aa0;border-radius:10px;padding:11px 13px}textarea{min-height:128px;resize:vertical}::placeholder{color:var(--suave);opacity:1}
 :is(input,textarea,select,button,summary):focus-visible,label:has(input:focus-visible){outline:3px solid var(--azul);outline-offset:2px}
 .fotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.op{position:relative;cursor:pointer;background:var(--hoja);border:2px solid var(--raya);border-radius:12px;overflow:hidden;display:block}
+.op{position:relative;cursor:pointer;background:var(--hoja);border:2px solid #858aa0;border-radius:12px;overflow:hidden;display:block}
 .op input{position:absolute;opacity:0}.op:has(:checked){border-color:var(--azul);background:var(--elegido)}
 .op:has(:checked)::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--azul);color:var(--hoja);font-weight:700;display:grid;place-items:center;line-height:1}
 .op svg{display:block;width:100%;height:112px;background:#fff2d8}.op span{display:block;padding:8px 10px;font-weight:600;line-height:1.25}.op small{display:block;font-weight:400;color:var(--suave);margin-top:2px}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .op{border-radius:24px}.chips .op span{display:flex;align-items:center;padding:8px 16px;min-height:44px}.chips .op:has(:checked)::after{content:none}
-.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:#2f3c8f}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:20px;height:20px;accent-color:var(--azul)}
 button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--azul);background:transparent;color:var(--azul);padding:9px 16px;cursor:pointer}
 button.fuerte{background:var(--ambar);border-color:var(--ambar);color:#161b3a}button:disabled{opacity:.5;cursor:not-allowed}
 form>button{font-size:18px;min-height:54px}.error{color:var(--rojo);font-weight:600;margin:6px 0 0}
 #trabajo{background:#14204c;color:#fff;border-radius:12px;padding:14px 16px;margin-top:20px}#trabajo pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 Instrument,sans-serif;margin:6px 0 0;max-height:220px;overflow:auto}#trabajo p{margin:4px 0 0;overflow-wrap:anywhere;white-space:pre-line}#trabajo summary{color:inherit}
 #trabajo.fin,#trabajo.mal{background:var(--hoja);border:1px solid var(--verde);color:var(--verde)}#trabajo.mal{border-color:var(--rojo);color:var(--rojo)}#trabajo.mal :is(p,pre,summary){color:var(--tinta)}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px;overflow-wrap:anywhere}article p{margin:6px 0}.meta{color:var(--suave)}.ok{color:var(--verde);font-weight:600}
-article .hoja{display:block;margin:12px 0}article img,article video{width:100%;display:block;border-radius:8px}article video{max-height:560px;background:#000;margin:10px 0}
+article{background:var(--hoja);border:1px solid var(--raya);border-radius:14px;padding:16px;margin-top:16px;overflow-wrap:anywhere}article p{margin:6px 0}.meta{color:var(--suave)}
+.estado{display:inline-block;border:1.5px solid var(--azul);color:var(--azul);border-radius:20px;padding:2px 12px;font-size:14px;font-weight:700;margin-bottom:8px}.estado.borrador{background:var(--ambar);border-color:var(--ambar);color:#161b3a}.estado.final{background:var(--verde);border-color:var(--verde);color:var(--hoja)}.estado.mal{border-color:var(--rojo);color:var(--rojo)}article.borrador{border:2px dashed #858aa0}
+.grupo{border-top:1px solid var(--raya);padding-top:20px;font-size:18px}.grupo small{display:block;font:400 14px/1.4 Instrument,sans-serif;color:var(--suave);margin-top:4px}
+article .hoja{display:block;margin:12px 0}article img{width:100%;display:block;border-radius:8px}article video{width:min(100%,315px);aspect-ratio:9/16;display:block;border-radius:8px;background:#000;margin:14px auto}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none;font-weight:600;color:var(--azul)}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}details[open]>summary::after{transform:rotate(225deg);margin-top:4px}.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:center;gap:10px;align-items:center}footer img{height:24px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:20px 16px 40px}header{padding-inline:16px}.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -44,6 +46,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <label class="check"><input type="checkbox" name="investigar" checked> Buscar en internet si es tendencia</label></div>
  <div><label class="rotulo" for="prompt">Tu idea <small>(opcional: sin esto, el guion se inventa la historia con el tema y lo que marques)</small></label><textarea id="prompt" name="prompt" maxlength="1500" placeholder="Ej.: el Tío sale a gritar a Gamarra para conseguir clientes y espanta a todos. Rosa le enseña que se hace desde el celular."></textarea></div>
  <fieldset><legend>¿A quién quieres captar? <small>Decide qué se enseña en el celular</small></legend><div class="dos" id="publico"></div></fieldset>
+ <h3 class="grupo">Ajustes del video <small>Ya vienen listos; cambia solo lo que quieras.</small></h3>
  <fieldset><legend>Escenarios <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="lugares"></div></fieldset>
  <fieldset><legend>Personajes <small>Sin marcar: los elige el guion</small></legend><div class="fotos" id="personajes"></div></fieldset>
  <fieldset><legend>Humor</legend><div class="chips" id="humores"></div></fieldset>
@@ -51,7 +54,7 @@ footer{background:#14204c;color:#fff;padding:18px;display:flex;justify-content:c
  <fieldset><legend>Cómo se ve la guía en el celular</legend><div class="chips" id="guias_estilo"></div></fieldset>
  <button class="fuerte">Generar guion</button>
 </form></section>
-<section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><div id="lista"></div></section></main>
+<section><h2>Episodios</h2><p class="oculto" id="aviso" role="status"></p><div id="trabajo" tabindex="-1" hidden><strong></strong><p></p><details hidden><summary>Ver detalle</summary><pre></pre></details></div><p id="vacio" hidden>Todavía no hay episodios.</p><div id="lista"></div></section></main>
 <footer><span>Hecho por</span><img src="/motor/firma-oscuro.png" alt="Licares Solutions"></footer>
 <script src="/motor/personajes.js"></script><script src="/motor/objetos.js"></script><script src="/motor/lugares.js"></script>
 <script>
@@ -59,39 +62,71 @@ const id=x=>document.getElementById(x),limpio=s=>String(s).replace(/[&<>"]/g,c=>
 const dibujo={lugares:k=>`<svg viewBox="0 440 1080 756" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${LUGARES[k](0)}</svg>`,
  personajes:k=>{const p={x:540,y:1330,s:1,t:1,k:0,mood:'feliz',look:0,hr:0,rot:0,A:(k==='tio'?PT:PR).cadera,traje:k};return`<svg viewBox="270 385 540 378" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${k==='tio'?tio(p):rosa(p)}</svg>`}};
 const CAMPOS={publico:['publico','radio','clientes'],lugares:['lugares','checkbox'],personajes:['personajes','checkbox'],humores:['humor','radio','renegon'],guias_estilo:['estilo','radio','tio']};
-let ocupado=false,visto='',canciones=[],libres=10,fallas=0;
+let ocupado=false,lista=[],canciones=[],libres=10,cupo=10,vuelven='',fallas=0;
 function pintarOpciones(o){for(const caja in CAMPOS){const[n,tipo,def]=CAMPOS[caja];id(caja).innerHTML=o[caja].map(x=>`<label class="op" title="${limpio(x.detalle)}"><input type="${tipo}" name="${n}" value="${x.id}" ${x.id===def?'checked':''}>${dibujo[caja]?dibujo[caja](x.id):''}<span>${limpio(x.nombre)}${caja==='publico'?`<small>${limpio(x.detalle)}</small>`:''}</span></label>`).join('')}
  canciones=o.musica;id('musica').innerHTML='<option value="">Que la elija el guion</option>'+canciones.map(c=>`<option value="${limpio(c.id)}">${limpio(c.nombre)}</option>`).join('');cancion()}
 function cancion(){const c=canciones.find(x=>x.id===id('musica').value);id('audio').pause();id('oir').hidden=!c;id('cuando').textContent=c?c.detalle:'Elige la cumbia que mejor va con la historia.'}
-function pintarLista(es){const huella=JSON.stringify(es);if(huella===visto)return;visto=huella;const antes=new Map([...document.querySelectorAll('#lista details')].map(d=>[d.dataset.d,d.open]));id('lista').innerHTML=es.map(e=>{const mal=e.errores.length,b=(a,t,f,no)=>`<button data-a="${a}" data-e="${limpio(e.id)}" class="${f?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
- return`<article><h3>${e.numero&&e.numero+'. '}${limpio(e.titulo)}</h3><p class="meta">${limpio([e.publico,e.lugares.join(', '),e.humor&&'Humor: '+e.humor,e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
- ${mal?`<p class="error">El guion necesita arreglos:</p><ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:e.video?'<p class="ok">Video grabado</p>':`<p class="ok">Guion listo</p>${e.faltan?`<p class="meta">El video necesita grabar ${e.faltan} ${e.faltan===1?'voz':'voces'}. Hoy quedan unas ${libres} de las 10 gratis.${e.faltan>libres?' No alcanzan: se guardan las que salgan y mañana sigues.':''}</p>`:''}${e.avisos.length?`<p><strong>Lo que aún se puede mejorar:</strong></p><ul>${e.avisos.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:''}`}
- ${e.video?`<video controls preload="metadata" src="/archivo/${encodeURIComponent(e.id)}/video?${e.video}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"><img alt="Muestras del episodio ${e.numero}" src="/archivo/${encodeURIComponent(e.id)}/hoja?${e.hoja}"></a>`:''}
- <details data-d="${limpio(e.id)}" ${e===es[0]&&!e.video?'open':''}><summary>Leer el guion</summary>${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
- <div class="acciones">${mal?'':b('producir',e.video?'Volver a generar el video':'Generar video',!e.video)}${e.video?'':b('otro','Otro guion',mal)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||e.hoja?'':b('muestras','Ver muestras')}</div>${e.video?'':'<p class="meta">«Otro guion» cambia la historia con las mismas opciones. Para cambiar las opciones usa «Generar guion».</p>'}
- ${e.viral.frase?`<details class="viral" data-d="${limpio(e.id)}-p" ${e.video?'open':''}><summary>Para publicar</summary><p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p><p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar>Copiar texto</button></details>`:''}</article>`}).join('')||'<p>Todavía no hay episodios.</p>';document.querySelectorAll('#lista details').forEach(d=>{if(antes.has(d.dataset.d))d.open=antes.get(d.dataset.d)})}
-const LISTO={nuevo:'Guion listo. Léelo aquí abajo.',otro:'Otro guion listo. Léelo aquí abajo.',volver:'Volviste al guion anterior.',producir:'Video listo.',muestras:'Muestras listas.'},
+const cuantas=n=>`${n} ${n===1?'voz':'voces'}`,alcanza=e=>e.faltan<=libres||libres>=cupo;
+function explicar(e){
+ if(e.video)return e.faltan&&!alcanza(e)?`<p class="meta">Para volver a generarlo ${e.faltan===1?'hace':'hacen'} falta ${cuantas(e.faltan)}. Vuelven a las ${vuelven}</p>`:'';
+ if(e.borrador){const nota=!e.faltan?'Ya están todas las voces finales.':alcanza(e)?`Ya hay voces para terminarlo: usará ${e.faltan} de las ${libres} gratis que quedan hoy.`:`Las voces finales vuelven a las ${vuelven}`;
+  return`<p><strong>No lo publiques todavía:</strong> tiene voces de prueba. Úsalo para revisar la historia y el ritmo.</p><p class="meta">${nota}</p>`}
+ if(!e.faltan)return'';
+ return`<p class="meta">${alcanza(e)?`El video usará ${cuantas(e.faltan)}. Hoy quedan unas ${libres} de las ${cupo} gratis.`:`Hoy no alcanzan las voces finales: ${e.faltan===1?'falta':'faltan'} ${e.faltan} y quedan unas ${libres}. Puedes hacer un borrador gratis con voces de prueba. Las finales vuelven a las ${vuelven}`}</p>`}
+function tarjeta(e,actual,primero){
+ const mal=e.errores.length,ide=limpio(e.id),n=`episodio ${limpio(e.numero||e.id)}`,url=k=>`/archivo/${encodeURIComponent(e.id)}/${k}?${e[k]}`;
+ const [clase,rotulo]=mal?['mal','Guion con errores']:e.video?['final','Video final']:e.borrador?['borrador','Borrador · voces de prueba']:['','Guion listo'];
+ const b=(a,t,fuerte,no)=>`<button data-a="${a}" data-e="${ide}" aria-label="${t}, ${n}" class="${fuerte?'fuerte':''}" ${no?'data-no disabled':''}>${t}</button>`;
+ const resumen=t=>`<summary aria-label="${t}, ${n}">${t}</summary>`,ve=e.video?'video':e.borrador?'borrador':'';
+ const puede=alcanza(e),producir=e.video?b('producir','Volver a generar el video',false,!puede):e.borrador?b('producir','Pasar a voces finales',actual&&puede,!puede):b('producir',puede?'Generar video':'Generar borrador',actual);
+ return`<article class="${clase}" aria-labelledby="t-${ide}"><span class="estado ${clase}">${rotulo}</span>
+ <h3 id="t-${ide}" tabindex="-1">${e.numero&&e.numero+'. '}${limpio(e.titulo)}</h3><p class="meta">${limpio([e.publico,e.lugares.join(', '),e.humor&&'Humor: '+e.humor,e.musica&&'Música: '+e.musica].filter(Boolean).join(' · '))}</p>
+ ${mal?`<ul>${e.errores.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:explicar(e)}
+ <div class="acciones">${mal?'':producir}${e.video?'':b('otro','Otro guion',mal&&actual)}${e.video||!e.anterior?'':b('volver','Volver al guion anterior')}${mal||ve||e.hoja?'':b('muestras','Ver muestras')}</div>
+ ${e.video?'':`<p class="meta">«Otro guion» cambia la historia con las mismas opciones${e.borrador?' y borra este borrador':''}. El guion actual se guarda.</p>`}
+ ${ve?`<video controls preload="metadata" aria-label="${e.video?'Video final':'Borrador con voces de prueba'}, ${n}" src="${url(ve)}#t=1"></video>`:e.hoja?`<a class="hoja" target="_blank" href="${url('hoja')}"><img alt="Muestras del ${n}, se abre en grande" src="${url('hoja')}"></a>`:''}
+ ${!e.video&&e.avisos.length?`<p><strong>Lo que aún se puede mejorar:</strong></p><ul>${e.avisos.map(x=>`<li>${limpio(x)}</li>`).join('')}</ul>`:''}
+ <details data-d="${ide}" ${primero&&!ve?'open':''}>${resumen('Leer el guion')}${e.dialogo.map(d=>`<p><strong>${limpio(d.quien)}${d.guia?' (guía en el celular)':''}:</strong> ${limpio(d.texto)}</p>`).join('')}</details>
+ ${e.viral.frase?`<details class="viral" data-d="${ide}-p" ${e.video?'open':''}>${resumen(e.video?'Para publicar':'Ideas para publicar')}<p><strong>Frase para repetir:</strong> ${limpio(e.viral.frase)}</p><p><strong>Por qué lo compartirían:</strong> ${limpio(e.viral.por_que||'')}</p><p><strong>Pregunta para los comentarios:</strong> ${limpio(e.pregunta)}</p>${e.video?`<p><strong>Texto para publicar:</strong> <span class="copiar">${limpio(e.descripcion)}</span></p><button type="button" data-copiar aria-label="Copiar texto, ${n}">Copiar texto</button>`:'<p class="meta">El texto para publicar aparece cuando el video tenga las voces finales.</p>'}</details>`:''}</article>`}
+const tarjetas=new Map();
+// Solo se cambia la tarjeta que cambió: repintar todo corta el video que se está viendo y pierde el foco.
+function pintarLista(es){lista=es;const caja=id('lista'),ids=new Set(es.map(e=>e.id)),actual=es.find(e=>!e.video);
+ for(const[k,v]of tarjetas)if(!ids.has(k)){v.nodo.remove();tarjetas.delete(k)}
+ id('vacio').hidden=es.length>0;
+ es.forEach((e,i)=>{const html=tarjeta(e,e===actual,!i),v=tarjetas.get(e.id);if(v&&v.html===html)return;
+  const molde=document.createElement('template');molde.innerHTML=html;const nodo=molde.content.firstElementChild;
+  if(!v)caja.insertBefore(nodo,caja.children[i]||null);
+  else{const igual=v.html.includes('estado '+nodo.className+'"'),foco=v.nodo.contains(document.activeElement)&&document.activeElement;
+   if(igual)nodo.querySelectorAll('details').forEach(d=>{const a=[...v.nodo.querySelectorAll('details')].find(x=>x.dataset.d===d.dataset.d);if(a)d.open=a.open});
+   const donde=foco&&(foco.dataset.a?`[data-a="${foco.dataset.a}"]`:foco.matches('summary')?`[data-d="${foco.parentElement.dataset.d}"]>summary`:foco.matches('[data-copiar]')?'[data-copiar]':'h3');
+   v.nodo.replaceWith(nodo);if(foco)(nodo.querySelector(donde)||nodo.querySelector('h3')).focus({preventScroll:true})}
+  tarjetas.set(e.id,{html,nodo})})}
+function listo(t){const e=lista.find(x=>x.id===t.episodio)||{},n=e.numero?`Episodio ${e.numero}: `:'';
+ if(t.accion!=='producir')return[n+LISTO[t.accion]];
+ if(!(e.borrador>e.video))return[n+'video final listo','Ya lo puedes publicar.'];
+ return[n+'borrador listo',e.video?'Hoy no salieron todas las voces finales, así que se conserva tu video final.':`Tiene voces de prueba: sirve para revisar, no para publicar. ${e.faltan===1?'Falta 1 voz final':`Faltan ${e.faltan} voces finales`}.`]}
+const LISTO={nuevo:'guion listo. Léelo aquí abajo.',otro:'otro guion listo. Léelo aquí abajo.',volver:'volviste al guion anterior.',muestras:'muestras listas.'},
  TARDA={nuevo:'Suele tardar de 1 a 5 minutos.',otro:'Suele tardar de 1 a 5 minutos.',producir:'Tarda varios minutos. Puedes dejarlo trabajando.'};
 function motivo(s){const l=s.trim().split('\n');let i=l.length-1;while(i>0&&/^\s*- /.test(l[i]))i--;return l.slice(i).join('\n')}
 function decir(clase,titulo,texto,detalle){const c=id('trabajo'),d=c.querySelector('details');c.hidden=!titulo;c.className=clase;c.querySelector('strong').textContent=titulo;c.querySelector('p').textContent=texto||'';d.hidden=!detalle;d.querySelector('pre').textContent=detalle||''}
 function avisar(m){if(id('aviso').textContent!==m)id('aviso').textContent=m}
-function pintarTrabajo(t){ocupado=t.ocupado;const m=t.segundos;
+function pintarTrabajo(t){ocupado=t.ocupado;const m=t.segundos,e=lista.find(x=>x.id===t.episodio),nombre=t.nombre+(e?`, episodio ${e.numero}`:'');
  if(!t.nombre)decir('','');
- else if(ocupado){decir('',`${t.nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,TARDA[t.accion]);avisar(t.nombre)}
- else if(t.ok){decir('fin',LISTO[t.accion]);avisar(LISTO[t.accion])}
+ else if(ocupado){decir('',`${nombre}… ${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`,TARDA[t.accion]);avisar(nombre)}
+ else if(t.ok){const r=listo(t);decir('fin',...r);avisar(r.join('. '))}
  else{decir('mal','No se pudo terminar',motivo(t.salida),t.salida.trim());avisar('No se pudo terminar. '+motivo(t.salida))}
- document.querySelectorAll('button').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
-async function estado(todo){const r=await(await fetch('/estado')).json();libres=r.libres;if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
+ document.querySelectorAll('#f>button,button[data-a]').forEach(b=>b.disabled=ocupado||'no'in b.dataset)}
+async function estado(todo){const r=await(await fetch('/estado')).json();({libres,cupo,vuelven}=r);if(todo)pintarOpciones(r.opciones);pintarLista(r.episodios);pintarTrabajo(todo&&r.trabajo.ok?{...r.trabajo,nombre:''}:r.trabajo);if(r.trabajo.ocupado)setTimeout(seguir,1500)}
 async function seguir(){try{const t=await(await fetch('/trabajo')).json();if(!t.ocupado)await estado();else pintarTrabajo(t);fallas=0;if(!t.ocupado)return}catch{if(++fallas===3)fallo('Se perdió la conexión con el panel. Si no vuelve, abre ABRIR_PANEL_TIO.bat.')}setTimeout(seguir,1500)}
-function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'})}
-async function pedir(d){if(ocupado)return;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
- if(!r.ok)return fallo(j.error);try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
+function fallo(m){decir('mal',m);avisar(m);id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
+async function pedir(d){if(ocupado)return;ocupado=true;let r,j;try{r=await fetch('/accion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});j=await r.json()}catch{ocupado=false;return fallo('El panel está cerrado. Vuelve a abrir ABRIR_PANEL_TIO.bat.')}
+ if(!r.ok){ocupado=false;return fallo(j.error)}try{await estado()}catch{setTimeout(seguir,1500)}id('trabajo').scrollIntoView({block:'center'});id('trabajo').focus({preventScroll:true})}
 id('f').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target),t=id('tema').value.trim(),m=id('e-tema');m.hidden=t.length>=4;id('tema').setAttribute('aria-invalid',t.length<4);if(t.length<4){m.textContent='Escribe el tema del episodio.';id('tema').focus();return}
  pedir({accion:'nuevo',tema:t,prompt:d.get('prompt'),investigar:!!d.get('investigar'),publico:d.get('publico'),humor:d.get('humor'),musica:d.get('musica'),estilo:d.get('estilo'),lugares:d.getAll('lugares'),personajes:d.getAll('personajes')})};
 id('musica').onchange=cancion;
 id('oir').onclick=()=>{const a=id('audio');if(!a.paused)return a.pause();a.src='/musica/'+encodeURIComponent(id('musica').value);a.play().catch(()=>id('cuando').textContent='No se pudo abrir esa canción.')};
 id('audio').onplay=()=>id('oir').textContent='Parar';id('audio').onpause=()=>id('oir').textContent='Escuchar';
-id('lista').onclick=e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';setTimeout(()=>c.textContent='Copiar texto',2000)});return}
+id('lista').onclick=e=>{const c=e.target.closest('[data-copiar]');if(c){navigator.clipboard.writeText(c.parentElement.querySelector('.copiar').textContent).then(()=>{c.textContent='Copiado';avisar('Texto copiado');setTimeout(()=>c.textContent='Copiar texto',2000)});return}
  const b=e.target.closest('button[data-a]');if(b)pedir({accion:b.dataset.a,episodio:b.dataset.e})};
 estado(true).catch(()=>fallo('No se pudo leer el panel.'));
 </script></body></html>

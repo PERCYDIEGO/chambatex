@@ -10,7 +10,7 @@ import numpy as np
 from scipy.signal import resample_poly
 
 from guion import MUSICA, QUIENES, partir_subtitulos
-from voces import falta, pronunciar, ruta_voz
+from voces import es_prueba, falta, pronunciar, ruta_prueba, ruta_voz
 
 FRECUENCIA = 48000
 FPS = 30
@@ -145,8 +145,10 @@ def _voz_de_ensayo(toma):
 def preparar(ep, carpeta, ensayo=False):
     """Con ensayo=True las voces que faltan se imitan en silencio: sirve para ver las muestras sin gastar cupo."""
     tomas = ep['tomas']
-    sin_voz = [t['id'] for t in tomas if ensayo and falta(t, carpeta)]
-    voces = {t['id']: _voz_de_ensayo(t) if t['id'] in sin_voz else leer_voz(ruta_voz(t, carpeta)) for t in tomas if t.get('voz')}
+    prueba = [t['id'] for t in tomas if es_prueba(t, carpeta)]
+    sin_voz = [t['id'] for t in tomas if ensayo and falta(t, carpeta) and t['id'] not in prueba]
+    voces = {t['id']: _voz_de_ensayo(t) if t['id'] in sin_voz else leer_voz((ruta_prueba if t['id'] in prueba else ruta_voz)(t, carpeta))
+             for t in tomas if t.get('voz')}
     tiempos, fin = organizar(tomas, voces)
     salida = carpeta / 'salida'
     salida.mkdir(parents=True, exist_ok=True)
@@ -157,7 +159,7 @@ def preparar(ep, carpeta, ensayo=False):
         with wave.open(str(salida / 'mezcla.wav'), 'wb') as wav:
             wav.setparams((2, 2, FRECUENCIA, 0, 'NONE', ''))
             wav.writeframes(pcm.tobytes())
-    datos = {'fps': FPS, 'fin': fin, 'episodio': ep, 'tomas': tiempos}
+    datos = {'fps': FPS, 'fin': fin, 'episodio': ep, 'tomas': tiempos, 'borrador': bool(prueba)}
     (salida / 'tiempos.js').write_text('const MONTAJE = ' + json.dumps(datos, ensure_ascii=False) + ';\n', encoding='utf-8')
     print(f'Montaje: {fin:.1f} segundos, {len(tomas)} tomas, música «{ep["musica"]["busca"]}».')
     return datos

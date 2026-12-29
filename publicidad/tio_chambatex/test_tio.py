@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import urllib.error
 from unittest import mock
 import wave
 
@@ -15,6 +16,8 @@ B = Path(__file__).resolve().parent
 sys.path.insert(0, str(B))
 import guion
 import montaje
+import video
+import voces
 
 CARPETA = B / 'episodios' / 'ep99-prueba'
 BASE = {
@@ -261,6 +264,72 @@ class Montaje(unittest.TestCase):
         self.assertTrue(all(any(s['texto'] in d for d in dichos) for s in guia['subtitulos']))
         self.assertGreaterEqual(inicios[0], guia['inicio'])
         self.assertGreaterEqual(guia['fin'] - inicios[-1], 4)
+
+
+class VocesDePrueba(unittest.TestCase):
+    """Sin cupo de Gemini el video sale como borrador, y nunca se confunde con el final."""
+
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.carpeta = Path(temporal.name) / 'ep09-x'
+        self.carpeta.mkdir()
+        self.ep = {'numero': 9, 'titulo': 'X', 'tomas': [{'id': 'a', 'voz': 'tio', 'texto': 'Hola'}, {'id': 'b', 'voz': 'rosa', 'texto': 'Chau'}]}
+        for parche in (mock.patch('voces.CUPO', Path(temporal.name) / 'cupo.json'), mock.patch('voces.GUIAS_VOZ', Path(temporal.name) / 'guias'),
+                       mock.patch('voces._pedir_prueba', return_value=(b'prueba', None))):
+            parche.start()
+            self.addCleanup(parche.stop)
+
+    def faltan(self):
+        return [t['id'] for t in self.ep['tomas'] if voces.falta(t, self.carpeta)]
+
+    def test_sin_cupo_usa_voces_de_prueba_y_luego_las_finales(self):
+        sin_cupo = urllib.error.HTTPError('u', 429, 'cupo', {'retry-after': '20000'}, None)
+        with mock.patch.object(voces, 'gemini', side_effect=sin_cupo):
+            voces.generar(self.ep, self.carpeta)
+        self.assertEqual(self.faltan(), ['a', 'b'])
+        self.assertTrue(all(voces.es_prueba(t, self.carpeta) for t in self.ep['tomas']))
+        with mock.patch.object(voces, 'gemini') as g:  # mientras no vuelva el cupo, ni pregunta
+            voces.generar(self.ep, self.carpeta)
+        g.assert_not_called()
+        voces.CUPO.unlink()
+        with mock.patch.object(voces, '_pedir', return_value=(b'final', None)):
+            voces.generar(self.ep, self.carpeta)
+        self.assertEqual(self.faltan(), [])
+        self.assertFalse(any(voces.es_prueba(t, self.carpeta) for t in self.ep['tomas']))
+
+    def test_borrador_no_gasta_cupo_y_un_texto_nuevo_pide_otra_voz(self):
+        with mock.patch.object(voces, '_pedir') as g:
+            voces.generar(self.ep, self.carpeta, prueba=True)
+        g.assert_not_called()
+        self.ep['tomas'][0]['texto'] = 'Otra cosa'
+        self.assertFalse(voces.es_prueba(self.ep['tomas'][0], self.carpeta))
+
+    def test_si_tampoco_sale_la_de_prueba_avisa(self):
+        with mock.patch('voces._pedir_prueba', return_value=(None, 'sin internet')), self.assertRaisesRegex(SystemExit, 'Tu guion sigue guardado'):
+            voces.generar(self.ep, self.carpeta, prueba=True)
+
+    def test_el_borrador_no_pisa_el_final(self):
+        final = self.carpeta / 'salida' / 'ep09-x.mp4'
+        final.parent.mkdir()
+        final.write_bytes(b'final')
+        datos = {'fin': 1, 'fps': 30, 'episodio': {**self.ep, 'musica': {'busca': 'x'}}, 'borrador': True}
+
+        def ffmpeg(orden, **_):
+            Path(orden[-1]).write_bytes(b'nuevo')
+        with mock.patch.object(video, 'ProcessPoolExecutor'), mock.patch.object(video.subprocess, 'run', ffmpeg):
+            self.assertEqual(video.grabar(datos, self.carpeta, reemplazar=True), video.ruta_borrador(self.carpeta))
+            self.assertEqual(final.read_bytes(), b'final')
+            video.grabar({**datos, 'borrador': False}, self.carpeta, reemplazar=True)
+        self.assertEqual(final.read_bytes(), b'nuevo')
+        self.assertFalse(video.ruta_borrador(self.carpeta).exists())
+
+    def test_el_panel_no_gasta_cupo_a_medias(self):
+        import panel
+        with mock.patch.object(panel.tio, 'EPISODIOS', self.carpeta.parent), mock.patch.object(panel.tio, 'abrir', return_value=self.ep):
+            for libres, prueba in ((0, True), (1, True), (2, False), (10, False)):
+                with mock.patch.object(panel, 'voces_libres', return_value=libres):
+                    self.assertEqual('--prueba' in panel.orden({'accion': 'producir', 'episodio': 'ep09-x'}), prueba, libres)
 
 
 if __name__ == '__main__':

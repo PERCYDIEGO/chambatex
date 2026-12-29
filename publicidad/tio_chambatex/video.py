@@ -9,6 +9,9 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 B = Path(__file__).resolve().parent
+# Va dentro de la imagen: así un borrador reenviado por error se reconoce.
+MARCA = '''body::after{content:"BORRADOR · voces de prueba";position:fixed;z-index:99999;top:24px;left:50%;transform:translateX(-50%);
+white-space:nowrap;background:#f0b24a;color:#161b3a;font:700 38px/1 Instrument,sans-serif;padding:16px 30px;border-radius:40px}'''
 
 
 @contextmanager
@@ -23,7 +26,7 @@ def lienzo(datos):
             pagina.add_init_script('window.MONTAJE = ' + json.dumps(datos, ensure_ascii=False))
             pagina.goto((B / 'motor' / 'index.html').as_uri())
             try:
-                pagina.wait_for_function('window.listo === true', timeout=45000)
+                pagina.wait_for_function('window.listo === true', timeout=120000)
             except Exception as error:
                 raise RuntimeError(errores[0] if errores else 'El motor no terminó de cargar.') from error
 
@@ -71,6 +74,8 @@ def _tramo(datos, desde, hasta, destino):
     ], stdin=subprocess.PIPE) as ffmpeg:
         try:
             with lienzo(datos) as (pagina, dibujar):
+                if datos.get('borrador'):
+                    pagina.add_style_tag(content=MARCA)
                 for cuadro in range(desde, hasta):
                     dibujar(cuadro / fps)
                     ffmpeg.stdin.write(pagina.screenshot(type='jpeg', quality=94, timeout=60000))
@@ -82,10 +87,16 @@ def _tramo(datos, desde, hasta, destino):
             raise
 
 
+def ruta_borrador(carpeta):
+    return carpeta / 'salida' / f'{carpeta.name}-borrador.mp4'
+
+
 def grabar(datos, carpeta, reemplazar=False, procesos=2):
     salida = carpeta / 'salida'
-    destino, temporal, lista = salida / f'{carpeta.name}.mp4', salida / 'en-render.mp4', salida / 'tramos.txt'
-    if destino.exists() and not reemplazar:
+    borrador = datos.get('borrador')
+    destino = ruta_borrador(carpeta) if borrador else salida / f'{carpeta.name}.mp4'
+    temporal, lista = salida / 'en-render.mp4', salida / 'tramos.txt'
+    if not borrador and destino.exists() and not reemplazar:
         raise SystemExit(f'Ya existe {destino}. Usa --reemplazar para grabarlo de nuevo.')
     cuadros = round(datos['fin'] * datos['fps'])
     cortes = [cuadros * i // procesos for i in range(procesos + 1)]
@@ -99,9 +110,11 @@ def grabar(datos, carpeta, reemplazar=False, procesos=2):
         subprocess.run([
             'ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'concat', '-i', str(lista), '-i', str(salida / 'mezcla.wav'),
             '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
-            '-metadata', f"title=Tío ChambaTex · {ep['titulo']}", '-metadata', 'artist=Licares Solutions',
+            '-metadata', f"title={'BORRADOR · ' if borrador else ''}Tío ChambaTex · {ep['titulo']}", '-metadata', 'artist=Licares Solutions',
             '-metadata', f"comment=Música: {ep['musica']['busca']}", str(temporal)], check=True)
         temporal.replace(destino)
+        if not borrador:
+            ruta_borrador(carpeta).unlink(missing_ok=True)  # ya lo reemplaza el final
     finally:
         for resto in [*tramos, lista, temporal]:
             resto.unlink(missing_ok=True)

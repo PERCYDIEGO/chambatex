@@ -137,6 +137,8 @@ def main():
             o.add_argument('--rehacer', default='', help='ids separados por coma')
         if orden in ('video', 'producir'):
             o.add_argument('--reemplazar', action='store_true')
+            if orden == 'producir':
+                o.add_argument('--prueba', action='store_true', help='borrador: no gasta voces de Gemini')
             o.add_argument('--procesos', type=int, default=2, choices=range(1, 5))
     o = ordenes.add_parser('panel', help='abre la página para elegir todo y escribir tu prompt')
     o.add_argument('--sin-abrir', action='store_true', help='no abre el navegador')
@@ -152,13 +154,15 @@ def main():
         carpeta = buscar(a.episodio)
     if a.orden in ('otro', 'volver'):
         {'otro': otro, 'volver': volver}[a.orden](carpeta)
-        (carpeta / 'salida' / 'muestras' / 'hoja.jpg').unlink(missing_ok=True)  # era de la otra historia
+        import video
+        for viejo in (carpeta / 'salida' / 'muestras' / 'hoja.jpg', video.ruta_borrador(carpeta)):
+            viejo.unlink(missing_ok=True)  # eran de la otra historia
     ep = abrir(carpeta)
     if a.orden == 'revisar':
         print('Guion correcto: todo lo que se dice se ve.')
     if a.orden in ('voces', 'todo', 'producir'):
         import voces
-        voces.generar(ep, carpeta, [x.strip() for x in getattr(a, 'rehacer', '').split(',') if x.strip()])
+        voces.generar(ep, carpeta, [x.strip() for x in getattr(a, 'rehacer', '').split(',') if x.strip()], getattr(a, 'prueba', False))
     if a.orden in ('muestras', 'video', 'todo', 'producir'):
         import montaje
         import video

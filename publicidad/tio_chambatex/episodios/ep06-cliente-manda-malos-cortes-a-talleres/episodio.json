@@ -1,0 +1,183 @@
+{
+ "numero": 6,
+ "tema": "cliente manda malos cortes a talleres",
+ "titulo": "Corte de terror en el taller",
+ "gancho": [
+  "¡Corte de terror!",
+  "¡Manga en cuello!"
+ ],
+ "musica": {
+  "busca": "Carinito",
+  "motivo": "emoción y drama exagerado por el mal corte",
+  "desde": 0
+ },
+ "pregunta_final": "¿Rechazas el mal corte o coses como venga?",
+ "viral": {
+  "frase": "Corte chueco no entra a mi máquina",
+  "giro": "giro",
+  "por_que": "Los talleres peruanos prefieren rechazar malos cortes antes que arruinar su reputación con ropa mal hecha."
+ },
+ "historia": {
+  "quiere": "conseguir clientes con buen corte para su taller",
+  "falla_por": "la cliente trae tela mal cortada de galerías picadas",
+  "por_eso": "el maquinista rechaza el trabajo y se queda sin pedidos",
+  "la_guia_resuelve": "conecta al taller con clientes serios directamente desde el celular"
+ },
+ "descripcion": "Cuando el cliente trae mal corte de Gamarra y quiere milagros. Encuentra clientes serios en www.chambatex.pe #textil #gamarra #taller #confeccion",
+ "tomas": [
+  {
+   "id": "alerta",
+   "escena": "taller",
+   "lugar": "cliente",
+   "voz": "cliente",
+   "texto": "¡Beto, cose estos polos que mandé a cortar baratito!",
+   "estilo": "Exagerado y apurada.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "cliente": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "polo_manga_cuello",
+    "accion": "entra"
+   },
+   "maquinista": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "cliente",
+   "efecto": "golpe",
+   "pausa": 0.25
+  },
+  {
+   "id": "revision",
+   "escena": "taller",
+   "lugar": "cliente",
+   "voz": "maquinista",
+   "texto": "¡Aguanta, jefa! ¡La manga sale del cuello y el hombro está vacío!",
+   "estilo": "Alarmado, estilo película de acción.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "cliente": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "maquinista": {
+    "pose": "polo",
+    "animo": "susto",
+    "objeto": "polo_manga_cuello"
+   },
+   "plano": "objeto_maquinista",
+   "efecto": null,
+   "pausa": 0.2
+  },
+  {
+   "id": "discusion",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "cliente",
+   "texto": "¡Cóselo nomás! ¡El cliente final ni se va a fijar!",
+   "estilo": "Exigente y descarada.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "cliente": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "maquinista": {
+    "pose": "panico",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "cliente",
+   "efecto": null,
+   "pausa": 0.2
+  },
+  {
+   "id": "giro",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "maquinista",
+   "texto": "¡Corte chueco no entra a mi máquina! Prefiero buscar otro cliente.",
+   "estilo": "Firme y heroico.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "cliente": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
+   },
+   "maquinista": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null
+   },
+   "plano": "maquinista",
+   "efecto": "clac",
+   "pausa": 0.3
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "clientes",
+    "estilo": "lista",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "cantidad": "500",
+     "oficio": "Taller"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "maquinista",
+   "texto": "¡Conseguí cliente serio! Pero le cosí el polo al revés.",
+   "estilo": "Torpe pero contento.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "cliente": null,
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "polo_manga_cuello"
+   },
+   "plano": "maquinista",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "Inserta la guía «Taller busca clientes» antes del remate para resolver el problema expuesto.",
+  "Cambia el lugar de las tomas 1 y 2 a «taller» para mantener la continuidad del espacio."
+ ],
+ "opciones": {
+  "publico": "clientes",
+  "personajes": [
+   "cliente",
+   "maquinista"
+  ],
+  "humor": "exagerado",
+  "estilo": "lista",
+  "musica": "Carinito",
+  "prompt": "existen clientes que mandan a cortar a galerias de gamarra y mandan malos cortes a los talleres",
+  "contexto": ""
+ }
+}

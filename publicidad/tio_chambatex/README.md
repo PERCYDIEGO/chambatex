@@ -36,8 +36,16 @@ Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. El ridículo lo hace el Tío.
 
-**Cupo de voces:** el plan gratis de Gemini da 10 al día y un episodio usa 7 u 8. Las voces listas no se repiten: si se
-acaba, corre `voces` al día siguiente. Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.
+**Cupo de voces:** el plan gratis de Gemini da 10 al día y un episodio usa 6 a 8. Las voces listas no se repiten.
+Una toma sin voz (`"voz": null` y `duracion`) no gasta cupo.
 
-Necesita FFmpeg, Playwright con Chromium, numpy, scipy y `GEMINI_API_KEY` en las variables de usuario.
+**Voces de prueba:** si hoy no alcanza el cupo, el video sale igual con voces de Microsoft Edge (gratis, piden internet;
+`VOCES_PRUEBA` en `voces.py`). Queda como `salida/<episodio>-borrador.mp4`, con la marca BORRADOR en la imagen: sirve para
+moldear la historia, no para publicar. Nunca pisa una voz ni un video final. Con cupo, «Pasar a voces finales» (o
+`producir 3`) graba las que faltan y borra el borrador. A mano: `producir 3 --prueba`.
+
+**Otro guion / Volver:** el guion actual se guarda en `anterior-NNN.json`; ninguna versión se pierde. Lo que el revisor
+de guiones aún critica sale en la tarjeta como «Lo que aún se puede mejorar» (`avisos`).
+
+Necesita FFmpeg, Playwright con Chromium, numpy, scipy, edge-tts y `GEMINI_API_KEY` en las variables de usuario.
 Pruebas: `python -m unittest test_tio`.

@@ -10,11 +10,18 @@
     <a class="chat-boton-tratos" href="{% url 'chat:tratos' %}"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
   </header>
 
+  <form class="chat-buscar field" method="get" action="{{ url_bandeja }}" role="search">
+    <label class="sr-only" for="chat-q">Buscar por nombre o mensaje</label>
+    <input id="chat-q" type="search" name="q" maxlength="80" value="{{ q }}" placeholder="Buscar por nombre o mensaje">
+    <input type="hidden" name="ver" value="{{ filtro }}">
+    <button type="submit" class="btn">Buscar</button>
+  </form>
+
   {% if chips.0.2 or filtro != "todos" %}
   <nav class="chat-filtros" aria-label="Filtrar conversaciones">
     {% for clave, etiqueta, cantidad in chips %}
     {% if cantidad or clave == "todos" or clave == filtro %}
-    <a class="chat-chip" href="{% if clave == 'todos' %}{{ url_bandeja }}{% else %}?ver={{ clave }}{% endif %}"{% if clave == filtro %} aria-current="page"{% endif %}>{{ etiqueta }} {{ cantidad }}</a>
+    <a class="chat-chip" href="{% if clave == 'todos' %}{{ url_bandeja }}{% if q %}?q={{ q|urlencode }}{% endif %}{% else %}?ver={{ clave }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}{% endif %}"{% if clave == filtro %} aria-current="page"{% endif %}>{{ etiqueta }} {{ cantidad }}</a>
     {% endif %}
     {% endfor %}
   </nav>
@@ -39,10 +46,13 @@
           </h2>
           <p class="chat-previa">
             {% if c.ultimo %}
-              {% if c.ultimo.autor_id == user.id %}Tú: {% endif %}
-              {% if c.ultimo.tipo == "propuesta" and c.ultimo.propuesta_id %}
+              {% if c.ultimo.autor_id == user.id %}
+                {% if not c.es_grupo %}{% include "chat/_palomitas.html" with m=c.ultimo leido_hasta=c.leido_hasta only %}{% endif %}
+                Tú:
+              {% endif %}
+              {% if c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}
+              {% elif c.ultimo.tipo == "propuesta" and c.ultimo.propuesta_id %}
               Propuesta · {{ c.ultimo.propuesta.que|truncatechars:60 }}
-              {% elif c.ultimo.texto %}{{ c.ultimo.texto|truncatechars:80 }}
               {% elif c.ultimo.tiene_adjunto %}
                 {% if c.ultimo.adjunto.name|lower|slice:"-4:" == ".pdf" %}
                 <i class="ph ph-file-pdf" aria-hidden="true"></i> PDF
@@ -76,7 +86,10 @@
   {% else %}
   <div class="empty chat-vacia">
     <i class="ph ph-chats-circle" aria-hidden="true"></i>
-    {% if filtro == "todos" %}
+    {% if q %}
+    <p>No encontramos «{{ q }}». Prueba con otro nombre o palabra.</p>
+    <a class="btn btn-primary" href="{{ url_bandeja }}">Ver todos los chats</a>
+    {% elif filtro == "todos" %}
     <p>Aún no tienes conversaciones. Entra a un aviso o a la ficha de alguien con cuenta en ChambaTex y toca «Mensaje».</p>
     <div class="chat-vacia-acciones">
       <a class="btn btn-primary" href="/avisos/?tipo=taller"><i class="ph ph-t-shirt" aria-hidden="true"></i>Ver clientes que buscan taller</a>

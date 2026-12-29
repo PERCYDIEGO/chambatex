@@ -5,11 +5,15 @@ from django.db.models import Count, Exists, F, Max, OuterRef, Q, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from avisos.buscador import plano
 from avisos.models import Aviso
 from comunidad.models import Post
 from cuentas.models import Usuario, normalizar_celular
 
 from .models import Bloqueo, Conversacion, Mensaje, Participante, Propuesta
+
+
+TIPOS_CITABLES = (Mensaje.Tipo.TEXTO, Mensaje.Tipo.PROPUESTA)
 
 
 def conversaciones_de(usuario):
@@ -18,6 +22,19 @@ def conversaciones_de(usuario):
             .filter(Q(n_msgs__gt=0) | Q(creado_por=usuario))  # abrir el chat sin escribir no le aparece al otro
             .prefetch_related("participantes__usuario", "aviso", "perfil")
             .order_by(F("ult_msg").desc(nulls_last=True), "-actualizado"))  # Postgres pone los nulos primero
+
+
+def buscar_conversaciones(conversaciones, consulta):
+    faltan = {c.pk: c for c in conversaciones if consulta not in plano(c.nombre_ui)}
+    mensajes = (Mensaje.objects.filter(conversacion_id__in=faltan, oculto=False).exclude(texto="")
+                .select_related("propuesta").order_by("-creado", "-id"))
+    for mensaje in mensajes.iterator():
+        if mensaje.conversacion_id in faltan and consulta in plano(mensaje.texto):
+            conversacion = faltan.pop(mensaje.conversacion_id)
+            conversacion.ultimo = mensaje
+            if not faltan:
+                break
+    return [c for c in conversaciones if c.pk not in faltan]
 
 
 @transaction.atomic

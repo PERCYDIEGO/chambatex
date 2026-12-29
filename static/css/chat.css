@@ -55,6 +55,9 @@
 .chat-boton-tratos:hover { background: var(--den-hilo); }
 .chat-boton-tratos:focus-visible { outline-color: var(--den-hilo); }
 
+.chat-bandeja .chat-buscar { display: flex; gap: 8px; margin-bottom: 12px; }
+.chat-buscar input[type="search"] { min-width: 0; }
+
 .chat-filtros {
   display: flex;
   gap: 8px;
@@ -515,6 +518,14 @@ body:has(.chat-app) .aviso-clave[role="status"] { flex: none; }
 
 .chat-app .chat-pie { color: var(--text-2); }
 .chat-app .chat-msg.propio:not(.chat-prop) .chat-pie { color: inherit; }
+.chat-palomitas { display: inline-flex; vertical-align: middle; }
+.chat-palomitas:not([data-leido]) .chat-palomita-doble { display: none; }
+.chat-app .chat-responder { margin-inline-end: auto; min-width: 44px; color: inherit; }
+.chat-app .chat-msg.chat-cita-destacada { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chat-app :is(a.chat-cita, .chat-panel-cita blockquote) {
+  display: grid; gap: 2px; margin: 4px 0 6px; padding-inline-start: 8px;
+  border-inline-start: 3px solid currentColor; font-size: 13px; color: inherit; overflow-wrap: anywhere;
+}
 .chat-app .chat-adj { margin-top: 4px; }
 
 .chat-app .chat-adj a,
@@ -746,6 +757,11 @@ body:has(.chat-app) .aviso-clave[role="status"] { flex: none; }
 .chat-app .chat-archivo { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; }
 .chat-app .chat-archivo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-app .chat-archivo .btn-link { min-width: 44px; min-height: 44px; }
+.chat-app .chat-panel-cita {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 8px;
+  background: var(--surface-2); border-radius: var(--r-md);
+}
+.chat-app .chat-panel-cita .btn-link { flex: none; min-width: 44px; min-height: 44px; }
 .chat-app .chat-ayuda { color: var(--text-3); font-size: 12px; }
 .chat-app .chat-error { color: var(--danger); font-size: 14px; }
 .chat-app .chat-aviso { flex: none; padding: 12px 16px; border-top: 1px solid var(--border); background: var(--warn-soft); color: var(--text); }

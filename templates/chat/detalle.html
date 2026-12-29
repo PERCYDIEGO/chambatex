@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static chambatex chat_extras %}
+{% extends "base.html" %}{% load static chambatex chat_extras l10n %}
 {% block titulo %}{{ nombre_ui }}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{% static 'css/chat.css' %}?v=2">{% endblock %}
 {% block contenido %}
@@ -54,11 +54,16 @@
   {% else %}
   <form method="post" action="{% url 'chat:enviar' conv.pk %}" enctype="multipart/form-data" class="chat-form" id="chat-form">
     {% csrf_token %}
+    <input type="hidden" name="responde_a">
     <div class="chat-atajos" role="group" aria-label="Acciones rápidas">
       <button type="button" class="atajo-prop" data-abrir-propuesta><i class="ph ph-handshake" aria-hidden="true"></i>Cotizar precio y fecha</button>
       {% if preguntas %}<div class="chat-rapidas">{% for q in preguntas %}<button type="button" class="rapida" data-rapida="{{ q }}">{{ q }}</button>{% endfor %}</div>{% endif %}
     </div>
     <div class="chat-archivo" id="chat-archivo" hidden><i class="ph ph-paperclip" aria-hidden="true"></i><span id="chat-archivo-nombre"></span><button type="button" class="btn-link" id="chat-quitar">Quitar</button></div>
+    <div class="chat-panel-cita" id="chat-panel-cita" hidden>
+      <blockquote id="chat-cita-resumen"><b></b><span></span></blockquote>
+      <button type="button" class="btn-link">Quitar cita</button>
+    </div>
     <div class="chat-barra">
       <input type="file" name="adjunto" id="id_adjunto" class="sr-only chat-file" accept=".jpg,.jpeg,.png,.webp,.pdf">
       <label for="id_adjunto" class="chat-clip" title="Adjuntar foto o PDF (máx. 4 MB)"><i class="ph ph-camera" aria-hidden="true"></i><span class="sr-only">Adjuntar foto o PDF, máximo 4 MB</span></label>
@@ -104,11 +109,27 @@
   var box=document.getElementById('chat-box'); if(!box) return; box.scrollTop=box.scrollHeight;
   // Una foto crece al cargar: si ya estabas abajo, sigues abajo.
   box.addEventListener('load', function(e){ if(e.target.tagName==='IMG' && box.scrollHeight-box.scrollTop-box.clientHeight<e.target.clientHeight+120) box.scrollTop=box.scrollHeight; }, true);
-  var last={% with mensajes|last as lm %}{{ lm.id|default:0 }}{% endwith %};
+  var last={% with mensajes|last as lm %}{{ lm.id|default:0|unlocalize }}{% endwith %};
   var convId=JSON.parse(document.getElementById('chat-conv-id').textContent||'0');
   var estado=document.getElementById('chat-estado');
   var timer=null, enCurso=false;
   function decir(t){ estado.textContent=''; setTimeout(function(){ estado.textContent=t; },50); }
+
+  var destacado, quitarDestacado;
+  box.addEventListener('click', function(e){
+    var enlace=e.target.closest('a.chat-cita');
+    if(!enlace || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var original=document.getElementById(enlace.hash.slice(1));
+    if(!original || !box.contains(original)) return;
+    e.preventDefault();
+    original.scrollIntoView({block:'nearest',behavior:'instant'});
+    original.focus({preventScroll:true});
+    clearTimeout(quitarDestacado);
+    if(destacado) destacado.classList.remove('chat-cita-destacada');
+    destacado=original;
+    original.classList.add('chat-cita-destacada');
+    quitarDestacado=setTimeout(function(){ original.classList.remove('chat-cita-destacada'); },1400);
+  });
 
   // Confirmación para Reportar y Bloquear; Reportar va por fetch para no perder lo que se está escribiendo.
   document.addEventListener('submit', async function(e){
@@ -180,12 +201,22 @@
   // council UX: si ya hay una actualización en curso, la siguiente queda en cola (antes se saltaba y el mensaje
   // recién enviado podía tardar hasta 1 min en aparecer, y la persona lo reenviaba)
   var enCola=null;
+  function actualizarPalomitas(leidoId,hasta){
+    box.querySelectorAll('.chat-palomitas').forEach(function(palomitas){
+      var leido=Boolean(leidoId && palomitas.dataset.creado<=hasta);
+      if(leido!==palomitas.hasAttribute('data-leido')){
+        palomitas.toggleAttribute('data-leido',leido);
+        palomitas.querySelector('.sr-only').textContent=leido?'Leído':'Enviado';
+      }
+    });
+  }
   async function poll(){
     if(document.hidden) return; // al volver a la pestaña se pide al toque (visibilitychange)
     if(enCurso){ if(!enCola) enCola=new Promise(function(ok){ var t=setInterval(function(){ if(!enCurso){ clearInterval(t); enCola=null; poll().then(ok); } },120); }); return enCola; }
     enCurso=true;
     try{ var r=await fetch('?desde='+last+'&solape=1&visible=1',{headers:{'X-Requested-With':'fetch'},credentials:'same-origin'});
       if(r.ok){ var d=await r.json(); (d.mensajes||[]).forEach(function(m){ addMsg(m); });
+        actualizarPalomitas(d.leido_id,d.leido_hasta);
         if(d.wa_html){ var wa=document.getElementById('chat-wa'); if(wa){ wa.innerHTML=d.wa_html; } }
         if('verif_html' in d) document.getElementById('chat-verif').innerHTML=d.verif_html; } }catch(e){}
     enCurso=false;
@@ -199,9 +230,29 @@
   if(form){
     var err=document.getElementById('chat-error'), btn=document.getElementById('chat-enviar'), txt=document.getElementById('id_texto');
     var file=document.getElementById('id_adjunto'), chip=document.getElementById('chat-archivo'), chipNombre=document.getElementById('chat-archivo-nombre');
+    var cita=document.getElementById('chat-panel-cita'), respondeA=form.elements.responde_a;
     var EXT=/\.(jpe?g|png|webp|pdf)$/i, MAX=4*1024*1024, tecladoFisico=matchMedia('(pointer:fine)').matches;
     function error(t){ err.textContent=t; err.hidden=!t; if(t){ txt.setAttribute('aria-invalid','true'); } else { txt.removeAttribute('aria-invalid'); } }
     function crecer(){ txt.style.height='auto'; txt.style.height=Math.min(txt.scrollHeight+2,140)+'px'; }
+    function quitarCita(){
+      respondeA.value='';
+      cita.hidden=true;
+      txt.setAttribute('aria-describedby','chat-error chat-ayuda');
+    }
+    box.addEventListener('click', function(e){
+      var responder=e.target.closest('[data-responder]');
+      if(!responder || responder.disabled) return;
+      respondeA.value=responder.dataset.responder;
+      cita.querySelector('b').textContent=responder.dataset.nombre;
+      cita.querySelector('span').textContent=responder.dataset.extracto;
+      txt.setAttribute('aria-describedby','chat-cita-resumen chat-error chat-ayuda');
+      cita.hidden=false;
+      txt.focus();
+    });
+    cita.querySelector('button').addEventListener('click', function(){ quitarCita(); txt.focus(); });
+    form.addEventListener('keydown', function(e){
+      if(e.key==='Escape' && !e.isComposing && !cita.hidden){ quitarCita(); txt.focus(); }
+    });
     txt.addEventListener('input', function(){ crecer(); if(!err.hidden) error(''); });
     txt.addEventListener('keydown',function(e){ if(tecladoFisico && e.key==='Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); form.requestSubmit(); } });
     // Al abrir el teclado del celular, que el último mensaje siga a la vista.
@@ -268,6 +319,7 @@
           var d=await r.json();
           if(d.ok){
             addMsg(d,burbuja);
+            if(respondeA.value===cuerpo.get('responde_a')) quitarCita();
             decir('Mensaje enviado.');
             if(document.activeElement===btn) txt.focus();
             poll();
@@ -294,6 +346,7 @@
       var cuerpo=new FormData(form);
       error('');
       form.reset();
+      respondeA.value=cuerpo.get('responde_a');
       chip.hidden=true;
       crecer();
       prepararEnvio(cuerpo);
@@ -347,7 +400,8 @@
           if(status==='SUBSCRIBED'){ stopPoll(); poll(); }
           else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){ startPoll(); }
         });
-      setInterval(poll, 60000); // red de seguridad: un aviso perdido se recupera en 1 min
+      setInterval(function(){ if(!timer) poll(); },60000); // red de seguridad: un aviso perdido se recupera en 1 min
+      setInterval(function(){ if(!timer && box.querySelector('.chat-palomitas:not([data-leido])')) poll(); },10000); // Realtime no avisa las lecturas
     }catch(e){ startPoll(); }
   }
   window.addEventListener('load', startRealtime);

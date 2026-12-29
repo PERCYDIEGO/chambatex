@@ -1,8 +1,8 @@
 from copy import copy
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from datetime import timedelta
-from django.db.models import Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery
+from datetime import timedelta, timezone as dt_timezone
+from django.db.models import Count, DateTimeField, Exists, F, OuterRef, Prefetch, Q, Subquery, prefetch_related_objects
 import os
 
 from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
@@ -10,8 +10,10 @@ from django.template.loader import render_to_string
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import Truncator
 from django.views.decorators.http import require_GET, require_POST
 
+from avisos.buscador import plano
 from avisos.models import Aviso
 from cuentas.models import Usuario
 from directorio.contacto import MAX_POR_DIA
@@ -54,9 +56,13 @@ def bandeja(request):
     usuario = request.user
     visibles = Mensaje.objects.filter(conversacion=OuterRef("pk"), oculto=False)
     perfiles = Perfil.objects.filter(activo=True).select_related("zona", "verificacion").order_by("pk")
+    bloqueos = Bloqueo.objects.filter(
+        Q(bloqueador=usuario, bloqueado_id=OuterRef("usuario_id"))
+        | Q(bloqueador_id=OuterRef("usuario_id"), bloqueado=usuario),
+    )
     otros = Participante.objects.exclude(usuario=usuario).select_related("usuario__verificacion_cuenta").prefetch_related(
         Prefetch("usuario__perfiles", queryset=perfiles, to_attr="perfiles_chat"),
-    )
+    ).annotate(bloqueado=Exists(bloqueos))
     aceptadas = Propuesta.objects.filter(conversacion=OuterRef("pk"), estado=Propuesta.Estado.ACEPTADA)
     # shortcut: la bandeja y sus filtros abarcan las 50 conversaciones más recientes.
     convs = list(conversaciones_de(usuario).prefetch_related(None).prefetch_related(
@@ -76,7 +82,9 @@ def bandeja(request):
                     .filter(Q(leido__isnull=True) | Q(creado__gt=F("leido")))
                     .order_by().values_list("conversacion").annotate(n=Count("id")))
     for c in convs:
-        otro = c.otros_chat[0].usuario if c.otros_chat else None
+        contraparte = next(iter(c.otros_chat), None)
+        otro = contraparte.usuario if contraparte else None
+        c.leido_hasta = contraparte.ultimo_leido if contraparte and not contraparte.bloqueado else None
         c.otro = otro
         c.ficha = next(iter(otro.perfiles_chat), None) if otro else None
         c.nombre_ui = servicios.nombre_de(otro) if otro else "Conversación"
@@ -121,8 +129,13 @@ def bandeja(request):
         ("responder", "Por responder", len(bandejas["responder"])),
         ("cerrados", "Tratos cerrados", len(bandejas["cerrados"])),
     ]
+    q = request.GET.get("q", "").strip()[:80]
+    consulta = plano(q)
     grupo_ui = resumen if filtro == "todos" or (filtro == "sin_leer" and grupo_sin_leer) else None
-    tarjetas = bandejas[filtro]
+    if grupo_ui and consulta not in plano(grupo_ui["titulo"]):
+        grupo_ui = None
+    conversaciones = servicios.buscar_conversaciones(bandejas[filtro], consulta) if consulta else bandejas[filtro]
+    tarjetas = conversaciones
     if grupo_ui:
         tarjetas = [{
             **grupo_ui,
@@ -131,8 +144,8 @@ def bandeja(request):
             "rol": "Pregunta, busca chamba o encuentra taller",
         }] + tarjetas
     return render(request, "chat/bandeja.html", {
-        "conversaciones": bandejas[filtro], "grupo": grupo_ui, "tarjetas": tarjetas,
-        "chips": chips, "filtro": filtro,
+        "conversaciones": conversaciones, "grupo": grupo_ui, "tarjetas": tarjetas,
+        "chips": chips, "filtro": filtro, "q": q,
     })
 
 
@@ -142,6 +155,10 @@ def _conv_permitida(request, pk):
     if not conv.participantes.filter(usuario=request.user).exists():
         raise Http404()
     return conv
+
+
+def _otro_participante(conv, usuario):
+    return next((p for p in conv.participantes.all() if p.usuario_id != usuario.pk), None)
 
 
 @login_required
@@ -157,22 +174,36 @@ def detalle(request, pk):
         filas = list(msgs.filter(nuevos))
         cambio = any(m.tipo != Mensaje.Tipo.TEXTO for m in filas)
         verif = _verif_pend(conv) if cambio else []
+        bloqueado = hay_bloqueo(conv, request.user)
+        otro = _otro_participante(conv, request.user)
+        leido_hasta = otro.ultimo_leido if otro and not bloqueado else None
+        leido_id = None
+        if leido_hasta:
+            leido_id = (msgs.filter(autor=request.user, tipo__in=servicios.TIPOS_CITABLES, creado__lte=leido_hasta)
+                        .order_by("-creado", "-id").values_list("id", flat=True).first())
+        reemplazos = {m.propuesta_id for m in filas if m.tipo == Mensaje.Tipo.SISTEMA and m.propuesta_id}
+        originales = {}
+        for propuesta in msgs.filter(tipo=Mensaje.Tipo.PROPUESTA, propuesta_id__in=reemplazos):
+            originales.setdefault(propuesta.propuesta_id, propuesta)
+        _preparar_mensajes(filas + list(originales.values()), request.user)
         # El HTML de cada mensaje lo arma Django (misma plantilla que al cargar): el navegador solo lo inserta.
         data = []
         for m in filas:
-            d = {"id": m.id, "propio": m.autor_id == request.user.id, "html": _html(request, m, verif)}
-            if m.tipo == Mensaje.Tipo.SISTEMA and m.propuesta_id:  # la tarjeta de la propuesta cambió de estado
-                original = m.propuesta.mensajes.filter(tipo=Mensaje.Tipo.PROPUESTA, oculto=False).select_related("autor", "propuesta__autor").first()
-                if original:
-                    d["reemplazar"] = {"id": original.id, "html": _html(request, original, verif)}
+            d = {"id": m.id, "propio": m.autor_id == request.user.id,
+                 "html": _html(request, m, verif, leido_hasta=leido_hasta, bloqueado=bloqueado)}
+            if m.tipo == Mensaje.Tipo.SISTEMA and (original := originales.get(m.propuesta_id)):
+                d["reemplazar"] = {"id": original.id,
+                                   "html": _html(request, original, verif, leido_hasta=leido_hasta, bloqueado=bloqueado)}
             data.append(d)
-        r = {"mensajes": data}
+        # Un id puede llegar fuera de orden. Las palomitas comparan la fecha completa.
+        r = {"mensajes": data, "leido_id": leido_id,
+             "leido_hasta": leido_hasta.astimezone(dt_timezone.utc).isoformat(timespec="microseconds") if leido_id else None}
         if request.GET.get("visible") == "1":  # council QA: con la pestaña oculta no se marca como leído
             # sin mensajes nuevos también: pudieron llegar con la pestaña oculta y recién se ven al volver
-            visto = filas[-1] if filas else msgs.filter(id__lte=ultimo_id).last()
-            marcar_leido(conv, request.user, visto.creado if visto else None)
+            visto = filas[-1].creado if filas else msgs.filter(id__lte=ultimo_id).values_list("creado", flat=True).last()
+            marcar_leido(conv, request.user, visto)
         if cambio:
-            ctx = _contexto_detalle(request, conv, [])
+            ctx = _contexto_detalle(request, conv, [], bloqueado=bloqueado)
             r["wa_html"] = render_to_string("chat/_wa.html", ctx, request=request)
             r["verif_html"] = render_to_string("chat/_verif.html", ctx, request=request)
         return JsonResponse(r)
@@ -182,11 +213,47 @@ def detalle(request, pk):
 
 
 def _mensajes(conv):
-    return conv.mensajes.filter(oculto=False).select_related("autor", "propuesta__autor").order_by("creado", "id")
+    return conv.mensajes.filter(oculto=False).select_related(
+        "autor", "propuesta__autor", "responde_a__autor", "responde_a__propuesta",
+    ).order_by("creado", "id")
 
 
-def _html(request, m, verif_pend):
-    return render_to_string("chat/_mensaje.html", {"m": m, "user": request.user, "verif_pend": verif_pend}, request=request)
+def _extracto(m):
+    texto = " ".join(m.texto.split())
+    if not texto:
+        if m.propuesta_id and m.tipo == Mensaje.Tipo.PROPUESTA:
+            texto = f"Propuesta · {m.propuesta.que}"
+        elif m.tiene_adjunto:
+            texto = "Foto" if mime_adjunto_chat(m.adjunto.name).startswith("image/") else "Archivo"
+        else:
+            texto = m.get_tipo_display()
+    return Truncator(texto).chars(80)
+
+
+def _preparar_mensajes(mensajes, usuario):
+    autores = []
+    for m in mensajes:
+        if m.tipo not in servicios.TIPOS_CITABLES:
+            continue
+        m.extracto = _extracto(m)
+        if m.autor_id and m.autor_id != usuario.pk:
+            autores.append(m.autor)
+        citado = m.responde_a
+        if (citado and citado.conversacion_id == m.conversacion_id and not citado.oculto
+                and citado.tipo in servicios.TIPOS_CITABLES):
+            m.cita = citado
+            m.cita_extracto = _extracto(citado)
+            if citado.autor_id and citado.autor_id != usuario.pk:
+                autores.append(citado.autor)
+    perfiles = Perfil.objects.filter(activo=True).only("dueno_id", "nombre").order_by("pk")
+    prefetch_related_objects(autores, Prefetch("perfiles", queryset=perfiles, to_attr="perfiles_chat"))
+
+
+def _html(request, m, verif_pend, *, leido_hasta=None, bloqueado=False):
+    return render_to_string("chat/_mensaje.html", {
+        "m": m, "user": request.user, "verif_pend": verif_pend,
+        "leido_hasta": leido_hasta, "bloqueado": bloqueado,
+    }, request=request)
 
 
 def _verif_pend(conv):
@@ -208,14 +275,18 @@ def _inicial_propuesta(conv):
     return datos
 
 
-def _contexto_detalle(request, conv, mensajes, propuesta_form=None):
-    yo = conv.participantes.filter(usuario=request.user).first()
-    otro = conv.participantes.exclude(usuario=request.user).select_related("usuario").first()
+def _contexto_detalle(request, conv, mensajes, propuesta_form=None, *, bloqueado=None):
+    yo = next((p for p in conv.participantes.all() if p.usuario_id == request.user.pk), None)
+    otro = _otro_participante(conv, request.user)
     otro_u = otro.usuario if otro else None
     ficha_otro = otro_u.perfiles.publicos().select_related("zona").first() if otro_u else None
     propios = sum(1 for m in mensajes if m.autor_id == request.user.id)
+    if bloqueado is None:
+        bloqueado = hay_bloqueo(conv, request.user)
+    _preparar_mensajes(mensajes, request.user)
     return {"conv": conv, "ruta_chat": reverse("chat:detalle", args=[conv.pk]), "mensajes": mensajes, "otro": otro_u, "form": MensajeForm(),
-            "bloqueado": hay_bloqueo(conv, request.user), "nombre_ui": conv.nombre_para(request.user),
+            "bloqueado": bloqueado, "nombre_ui": conv.nombre_para(request.user),
+            "leido_hasta": otro.ultimo_leido if otro and not bloqueado else None,
             "preguntas": servicios.preguntas_rapidas(conv, request.user) if propios < 2 else [],
             "propuesta_form": propuesta_form or PropuestaForm(initial=_inicial_propuesta(conv)),
             "abrir_propuesta": propuesta_form is not None or request.GET.get("proponer") == "1",
@@ -249,10 +320,18 @@ def enviar(request, pk):
         messages.error(request, aviso)
         return redirect("chat:detalle", pk=pk)
     form = MensajeForm(request.POST, request.FILES)
+    citado = None
+    if responde_a := request.POST.get("responde_a"):
+        citado = conv.mensajes.filter(pk=grupo._id(responde_a), oculto=False, tipo__in=servicios.TIPOS_CITABLES).select_related(
+            "autor", "propuesta",
+        ).first()
+        if citado is None:
+            form.add_error(None, "Ese mensaje ya no está disponible.")
     if form.is_valid():
         msg = form.save(commit=False)
         msg.conversacion = conv
         msg.autor = request.user
+        msg.responde_a = citado
         if msg.adjunto:
             nombre = getattr(form, "nombre_original", "") or os.path.basename(msg.adjunto.name)
             if msg.adjunto.name.endswith(".webp") and not nombre.lower().endswith(".webp"):
@@ -262,6 +341,7 @@ def enviar(request, pk):
         conv.save(update_fields=["actualizado"])
         realtime.avisar(conv.pk)
         if _es_fetch(request):
+            _preparar_mensajes([msg], request.user)
             return JsonResponse({"ok": True, "id": msg.id, "propio": True, "html": _html(request, msg, [])})
     else:
         errores = list(form.non_field_errors()) + list(form.errors.get("adjunto", []))

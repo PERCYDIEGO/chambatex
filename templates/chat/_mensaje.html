@@ -1,7 +1,14 @@
-{% load chambatex chat_extras %}{# Claude 27-11-2026 (Percy: chat más amigable): sin nombre repetido en cada burbuja (es una conversación de dos) y la hora abajo a la derecha. «Reportar» está en el menú ⋮ (council: el ícono en la burbuja parecía un error de envío). El nombre sigue para lectores de pantalla. #}{% if m.tipo == "sistema" %}
-<div id="msg-{{ m.id }}" class="chat-sistema{% if m.propuesta.estado == 'aceptada' and 'aceptó' in m.texto %} ok{% endif %}" role="note">{% if 'WhatsApp' in m.texto and m.propuesta.estado != 'aceptada' %}{% icono_whatsapp %}{% else %}<i class="ph {% if m.propuesta.estado == 'aceptada' %}ph-handshake{% else %}ph-info{% endif %}" aria-hidden="true"></i>{% endif %}<span>{{ m.texto|urlize }}</span> <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time></div>
-{% elif m.tipo == "propuesta" and m.propuesta %}{% with p=m.propuesta %}
-<div id="msg-{{ m.id }}" class="chat-msg chat-prop{% if m.autor_id == user.id %} propio{% endif %} prop-{{ p.estado }}">
+{% load chambatex chat_extras l10n %}{# Claude 27-11-2026 (Percy: chat más amigable): sin nombre repetido en cada burbuja (es una conversación de dos) y la hora abajo a la derecha. «Reportar» está en el menú ⋮ (council: el ícono en la burbuja parecía un error de envío). El nombre sigue para lectores de pantalla. #}{% if m.tipo == "sistema" %}
+<div id="msg-{{ m.id|unlocalize }}" class="chat-sistema{% if m.propuesta.estado == 'aceptada' and 'aceptó' in m.texto %} ok{% endif %}" role="note">{% if 'WhatsApp' in m.texto and m.propuesta.estado != 'aceptada' %}{% icono_whatsapp %}{% else %}<i class="ph {% if m.propuesta.estado == 'aceptada' %}ph-handshake{% else %}ph-info{% endif %}" aria-hidden="true"></i>{% endif %}<span>{{ m.texto|urlize }}</span> <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time></div>
+{% else %}{% with p=m.propuesta %}
+<div id="msg-{{ m.id|unlocalize }}" class="chat-msg{% if m.tipo == 'propuesta' and p %} chat-prop prop-{{ p.estado }}{% endif %}{% if m.autor_id == user.id %} propio{% endif %}"{% if m.extracto %} tabindex="-1"{% endif %}>
+  {% if m.cita %}
+  <a class="chat-cita" href="#msg-{{ m.cita.id|unlocalize }}">
+    <b>{% if m.cita.autor_id == user.id %}Tú{% else %}{{ m.cita.autor|nombre_chat }}{% endif %}</b>
+    <span>{{ m.cita_extracto }}</span>
+  </a>
+  {% endif %}
+  {% if m.tipo == "propuesta" and p %}
   <p class="prop-titulo"><i class="ph ph-handshake" aria-hidden="true"></i><span>{% if m.autor_id == user.id %}Tu propuesta{% else %}Propuesta de {{ m.autor|nombre_chat }}{% endif %}</span> <span class="badge {% if p.estado == 'aceptada' %}badge-ok{% elif p.estado == 'pendiente' %}badge-warn{% endif %}">{{ p.get_estado_display }}</span></p>
   <p class="prop-que">{{ p.que }}</p>
   <dl class="prop-datos">
@@ -34,10 +41,7 @@
     {% else %}<p class="prop-espera small"><i class="ph ph-hourglass" aria-hidden="true"></i> Esperando su respuesta. Si envías otra, esta queda reemplazada.</p>{% endif %}
   {% elif p.estado == "aceptada" %}<p class="prop-espera small"><a href="{% url 'chat:tratos' %}">Ver en Mis tratos <i class="ph ph-arrow-right" aria-hidden="true"></i></a></p>
   {% elif p.estado == "cambio" and m.autor_id == user.id %}<p class="prop-espera small"><a class="btn" href="?proponer=1#panel-propuesta" data-abrir-propuesta><i class="ph ph-handshake" aria-hidden="true"></i>Enviar nueva propuesta</a></p>{% endif %}
-  <div class="chat-pie"><time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time></div>
-</div>{% endwith %}
-{% else %}
-<div id="msg-{{ m.id }}" class="chat-msg{% if m.autor_id == user.id %} propio{% endif %}">
+  {% else %}
   <span class="sr-only">{% if m.autor_id == user.id %}Tú:{% else %}{{ m.autor|nombre_chat }}:{% endif %}</span>
   {% if m.texto %}<div class="chat-texto">{{ m.texto }}</div>{% endif %}
   {% if m.tiene_adjunto %}{% with nombre=m|nombre_adjunto_chat tipo=m.adjunto|tipo_adjunto_chat %}
@@ -49,6 +53,16 @@
     {% endif %}
   </div>
   {% endwith %}{% endif %}
-  <div class="chat-pie"><time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time></div>
-</div>
+  {% endif %}
+  <div class="chat-pie">
+    {% if m.extracto %}
+    <button type="button" class="btn-link chat-responder" data-responder="{{ m.id|unlocalize }}"
+            data-nombre="{% if m.autor_id == user.id %}Tú{% else %}{{ m.autor|nombre_chat }}{% endif %}"
+            data-extracto="{{ m.extracto }}"
+            aria-label="{% if m.autor_id == user.id %}Responder a tu mensaje{% else %}Responder al mensaje de {{ m.autor|nombre_chat }}{% endif %}: {{ m.extracto }}"{% if bloqueado %} disabled{% endif %}>Responder</button>
+    {% endif %}
+    <time datetime="{{ m.creado|date:'c' }}">{{ m.creado|date:"H:i" }}</time>
+    {% if m.autor_id == user.id %}{% include "chat/_palomitas.html" %}{% endif %}
+  </div>
+</div>{% endwith %}
 {% endif %}

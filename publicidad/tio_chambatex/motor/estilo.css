@@ -81,3 +81,71 @@ h1, h2, .marca-nombre { font-family: "Arial Black", "Segoe UI", sans-serif; font
 #gancho, .toque, .mensaje, .chat, .ficha { will-change: transform; }
 .velo { position: absolute; inset: 0; z-index: 1; background: #24305f; opacity: 0; }
 #gancho { font-size: var(--gancho, 118px) !important; transform-origin: left top; }
+
+/* ===== Guía en el celular: 3 presentaciones (tio, grande, lista) ===== */
+@font-face { font-family: "Instrument Sans"; src: url("../../../static/vendor/fuentes/instrument.woff2"); font-weight: 400 700; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("../../../static/vendor/fuentes/bricolage.woff2"); font-weight: 700 800; }
+@font-face { font-family: "Phosphor"; src: url("../../../static/vendor/phosphor/Phosphor.woff2"); }
+@font-face { font-family: "Phosphor-Fill"; src: url("../../../static/vendor/phosphor/Phosphor-Fill.woff2"); }
+.escena-guia { color: #fff; background: radial-gradient(ellipse at 49% 59%, #334e9b 0%, #203372 56%, var(--azul-noche) 100%); }
+.guia-paso { position: absolute; top: 104px; left: 64px; right: 64px; height: 236px; display: flex; align-items: center; gap: 30px; }
+.guia-paso b { flex: none; display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%; background: var(--ambar); color: var(--tinta); font: 800 84px/1 "Bricolage Grotesque"; }
+.guia-paso h2 { font: 800 74px/1.04 "Bricolage Grotesque"; letter-spacing: -.02em; text-wrap: balance; }
+.guia-paso small { display: block; font: 700 31px/1.2 "Instrument Sans"; color: var(--suave); letter-spacing: 0; margin-bottom: 8px; }
+.guia-tel { position: absolute; border: 17px solid #0e1837; border-radius: 68px; background: #0e1837; box-shadow: 0 38px 66px #090d2780; }
+.guia-vista { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 51px; background: #F6F4EF; }
+.guia-hoja { position: absolute; inset: 0; background: #F6F4EF; }
+.guia-web { position: absolute; left: 0; top: 0; width: 320px; transform-origin: 0 0; display: flex; flex-direction: column; background: #F6F4EF; color: #1B1E29; font: 400 15px/1.35 "Instrument Sans"; }
+.guia-dedo { position: absolute; width: 100px; height: 100px; margin: -50px 0 0 -50px; border: 9px solid var(--ambar); border-radius: 50%; background: #f0b24a55; box-shadow: 0 0 0 6px #252f76b0; }
+.guia-arte { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+.guia-lista { position: absolute; left: 652px; right: 40px; top: 430px; display: flex; flex-direction: column; gap: 26px; }
+.guia-lista p { display: flex; gap: 18px; align-items: center; min-height: 176px; padding: 20px; border-radius: 26px; background: #14204ce8; font: 700 37px/1.13 "Instrument Sans"; opacity: .62; }
+.guia-lista p.activo { background: var(--ambar); color: var(--tinta); opacity: 1; }
+.guia-lista p.hecho { opacity: .92; }
+.guia-lista b { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #fff; color: var(--tinta); font: 800 38px/1 "Bricolage Grotesque"; }
+.guia-nota { position: absolute; left: 0; right: 0; top: 1712px; text-align: center; color: #e6edff; font: 600 29px/1.2 "Instrument Sans"; }
+.guia-grande .guia-tel { left: 215px; top: 352px; width: 650px; height: 1150px; }
+.guia-tio .guia-tel { left: 424px; top: 352px; width: 616px; height: 1150px; }
+.guia-lista-pasos .guia-tel { left: 40px; top: 352px; width: 588px; height: 1150px; }
+.guia-lista-pasos .guia-arte { filter: blur(9px) brightness(.62) saturate(.85); transform: scale(1.04); }
+
+.ic { font: normal 400 1.15em/1 "Phosphor"; vertical-align: -.14em; } .ic.lleno { font-family: "Phosphor-Fill"; }
+.guia-web h1, .guia-web h2, .guia-web h3 { font-family: "Bricolage Grotesque"; font-weight: 800; letter-spacing: -.01em; margin: 0; line-height: 1.12; }
+.guia-web p { margin: 0; }
+.w-cabeza { flex: none; display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 10px; border-bottom: 1px solid #E2DED3; background: #F6F4EF; }
+.w-cabeza img { width: 27px; } .w-cabeza b { font: 800 19px "Bricolage Grotesque"; margin-right: auto; }
+.w-cabeza span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 42px; border-radius: 21px; border: 1px solid #7D786B; background: #fff; color: #2E3D8F; font-size: 11px; font-weight: 700; line-height: 1.1; }
+.w-cabeza .w-crear { background: #2E3D8F; color: #fff; border-color: #1f2b6b; }
+.w-lienzo { flex: 1; overflow: hidden; } .w-contenido { padding: 9px 10px 30px; display: flex; flex-direction: column; gap: 11px; }
+.w-contenido h2 { font-size: 22px; padding: 7px 4px 0; }
+.w-hero { background: #26347f; border-radius: 17px; padding: 6px; color: #fff; } .w-hero > div { border: 2px dashed #F0B24A; border-radius: 13px; padding: 14px 12px; }
+.w-hero h1 { font-size: 27px; } .w-hero u { color: #F0B24A; text-decoration-style: dotted; text-underline-offset: 4px; } .w-hero p { font-size: 15px; margin-top: 7px; line-height: 1.3; }
+.w-buscar { background: #fff; border-radius: 14px; padding: 8px; margin-top: 11px; color: #4F5565; } .w-buscar span { display: block; padding: 5px 6px 11px; font-size: 16px; } .w-buscar span .ic { margin-right: 7px; }
+.w-buscar b { display: block; text-align: center; background: #F0B24A; color: #1B1E29; border-radius: 20px; padding: 8px; font-size: 16px; }
+.w-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.w-necesita { background: #fff; border-radius: 16px; padding: 6px; box-shadow: 0 3px 9px #1b1e2914; } .w-necesita > div { border: 1px dashed var(--c); border-radius: 12px; padding: 9px; height: 100%; }
+.w-necesita em, .w-pedido em { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--f); color: var(--c); font-size: 21px; font-style: normal; }
+.w-necesita h3 { font-size: 18px; margin: 8px 0 4px; } .w-necesita p { font-size: 13.5px; color: #4F5565; line-height: 1.25; } .w-necesita b { display: block; margin-top: 7px; color: var(--c); font-size: 14px; } .w-necesita.ancha { grid-column: 1/3; }
+.azul { --c: #2E3D8F; --f: #E7EAF6; } .ambar { --c: #8F5B06; --f: #FDEBCB; } .verde { --c: #23704F; --f: #DDEFE5; } .gris { --c: #3F4556; --f: #E4E6EA; } .lila { --c: #6E3F79; --f: #F0E3F2; }
+.w-caja { background: #fff; border: 1px solid #E2DED3; border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 8px; }
+.w-caja h1 { font-size: 26px; } .w-caja h3 { font-size: 19px; } .w-caja p, .w-caja small { color: #4F5565; font-size: 15px; }
+.w-pedido { display: flex; gap: 11px; padding: 3px 0 11px; border-bottom: 1px solid #E2DED3; } .w-pedido:last-child { border: 0; padding-bottom: 0; } .w-pedido em { --f: #EFECE4; --c: #3F4556; width: 62px; height: 62px; font-size: 29px; flex: none; }
+.w-pedido b, .w-ver { color: #2E3D8F; font-size: 15px; } .w-pedido p { margin-top: 3px; }
+.w-dato b { display: block; color: #1B1E29; font-size: 18px; font-weight: 600; }
+.w-mensaje { background: #EFECE4; border-radius: 12px; padding: 10px; font-size: 15px; } .w-mensaje strong { display: block; margin-bottom: 3px; }
+.w-wsp { background: #DFF3E8; border: 1.5px solid #6FBF95; color: #0F5E3B; border-radius: 24px; padding: 12px; text-align: center; font-weight: 700; font-size: 18px; box-shadow: 0 3px 0 #b9cfc2; }
+.w-volver { font-size: 16px; color: #4F5565; font-weight: 600; padding: 4px; } .w-nota { text-align: center; font-size: 14px; color: #4F5565; }
+.w-tipo { align-self: flex-start; background: #E7EAF6; color: #2E3D8F !important; border-radius: 12px; padding: 4px 9px; font-weight: 700; }
+.w-chips { display: flex; gap: 8px; flex-wrap: wrap; } .w-chips span { background: #fff; border: 1.5px solid #7D786B; border-radius: 20px; padding: 8px 13px; font-size: 16px; font-weight: 600; } .w-chips .activo { background: #E7EAF6; border-color: #2E3D8F; color: #2E3D8F; }
+.w-foto { display: grid; place-items: center; height: 104px; border-radius: 12px; background: #E7EAF6; color: #2E3D8F; font-size: 48px; }
+.w-campo { font-size: 15px; font-weight: 700; } .w-campo span { display: block; margin-top: 4px; border: 1.5px solid #8A8778; border-radius: 11px; padding: 11px; font-weight: 400; font-size: 17px; }
+.w-boton { background: #2E3D8F; color: #fff; border-radius: 25px; padding: 13px; text-align: center; font-weight: 700; font-size: 18px; box-shadow: 0 3px 0 #1a245c; }
+.w-nav { flex: none; display: flex; height: 58px; background: #fff; border-top: 1px solid #E2DED3; } .w-nav span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 600; color: #4F5565; } .w-nav .ic { font-size: 22px; } .w-nav .activo { color: #2E3D8F; background: #E7EAF6; }
+.w-nav .n-publicar { color: #2E3D8F; font-weight: 700; } .w-nav .n-publicar .ic { background: #2E3D8F; color: #fff; border-radius: 50%; padding: 6px; font-size: 19px; }
+.toca-ya { outline: 4px solid #F0B24A; outline-offset: 2px; }
+.c-cabeza { flex: none; display: flex; align-items: center; gap: 10px; background: #0F5E4B; color: #fff; padding: 12px; } .c-cabeza em { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #DFF3E8; color: #0F5E4B; font: 800 21px "Bricolage Grotesque"; } .c-cabeza b { font-size: 18px; } .c-cabeza small { display: block; font-size: 13px; }
+.c-mensajes { flex: 1; background: #ECE5DA; padding: 16px 11px; display: flex; flex-direction: column; gap: 13px; } .c-mensajes p { max-width: 88%; padding: 10px 12px; font-size: 18px; line-height: 1.3; border-radius: 13px; } .c-mensajes small { display: block; text-align: right; font-size: 11px; color: #4F5565; }
+.yo { align-self: flex-end; background: #D6F5C8; } .otro { align-self: flex-start; background: #fff; }
+.c-barra { flex: none; display: flex; align-items: flex-end; gap: 8px; background: #ECE5DA; padding: 9px; } .c-barra span { flex: 1; background: #fff; border-radius: 19px; padding: 10px 13px; font-size: 16px; color: #4F5565; } .c-barra b { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #128C5E; color: #fff; font-size: 21px; }
+.subtitulos.cliente span { border-bottom: 6px solid #5fc7a8; }
+.subtitulos.maquinista span { border-bottom: 6px solid #f08d6a; }

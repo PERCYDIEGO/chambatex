@@ -151,9 +151,29 @@
    "muestra": "enseña el objeto en alto",
    "verg": "mano en la nuca, avergonzado",
    "fiesta": "baila",
-   "senala": "señala a Rosa"
+   "senala": "señala a quien tiene al frente"
   },
   "rosa": {
+   "libre": "brazos abajo",
+   "cadera": "manos en la cintura, reclama",
+   "ruego": "pide ayuda",
+   "panico": "manos a la cabeza",
+   "polo": "sostiene el objeto con las dos manos",
+   "viva": "celebra",
+   "muestra": "enseña el objeto en alto",
+   "asombro": "una mano a la cabeza"
+  },
+  "cliente": {
+   "libre": "brazos abajo",
+   "cadera": "manos en la cintura, reclama",
+   "ruego": "pide ayuda",
+   "panico": "manos a la cabeza",
+   "polo": "sostiene el objeto con las dos manos",
+   "viva": "celebra",
+   "muestra": "enseña el objeto en alto",
+   "asombro": "una mano a la cabeza"
+  },
+  "maquinista": {
    "libre": "brazos abajo",
    "cadera": "manos en la cintura, reclama",
    "ruego": "pide ayuda",
@@ -167,9 +187,13 @@
  "planos": [
   "general",
   "tio",
-  "rosa",
   "objeto_tio",
-  "objeto_rosa"
+  "rosa",
+  "objeto_rosa",
+  "cliente",
+  "objeto_cliente",
+  "maquinista",
+  "objeto_maquinista"
  ],
  "efectos": [
   "clac",
@@ -184,5 +208,24 @@
   "cae",
   "se_levanta",
   "baila"
- ]
+ ],
+ "lugares": {
+  "taller": "el taller de Rosa, con su máquina",
+  "gamarra": "la calle en Gamarra: galerías, toldos y rollos de tela",
+  "galeria": "dentro de una galería de Gamarra, entre stands de ropa",
+  "cliente": "el local de la marca: percheros y mesa para negociar"
+ },
+ "personajes": {
+  "tio": "Tío ChambaTex: héroe renegón limeño de 55 años, torpe, disfrazado, cariñoso. Dice «sobri», «pe», «al toque». Mete la pata.",
+  "rosa": "Rosa: dueña de un taller en Gamarra, 35 años, lista y sufrida. Ella tiene la razón.",
+  "cliente": "Valeria: emprendedora de 28 años con su propia marca de ropa. Exigente, apurada, regatea con cariño.",
+  "maquinista": "Beto: maquinista de 30 años, chambero y pícaro. Sabe de máquinas y busca un buen taller."
+ },
+ "humores": {
+  "renegon": "el Tío reniega de todo y termina ayudando",
+  "enredo": "malentendidos y objetos equivocados que se enredan cada vez más",
+  "picaro": "viveza de barrio y doble sentido inocente, apto para toda la familia",
+  "tierno": "risa con corazón: alguien la pasa mal y lo levantan",
+  "exagerado": "el Tío trata un problema chico como si fuera una película de acción"
+ }
 }

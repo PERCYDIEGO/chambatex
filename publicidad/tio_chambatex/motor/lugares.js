@@ -1,0 +1,54 @@
+// Escenarios. El piso está en y=1330 y el gancho ocupa hasta y=440: arriba va siempre despejado.
+const letrero=(x,y,w,h,c,s,n,f='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${c}" ${st(8)}/>${texto(x+w/2,y+h/2+n*.36,s,n,f,w-28)}`;
+const toldo=(x,y,w,c,n=6)=>{const p=w/n;let g='';for(let i=0;i<n;i++)g+=`<path d="M${x+i*p} ${y}H${x+(i+1)*p}V${y+66}Q${x+(i+.5)*p} ${y+100} ${x+i*p} ${y+66}Z" fill="${i%2?'#fff':c}" ${st(6)}/>`;return g};
+const rollo=(x,y,h,c)=>`<rect x="${x}" y="${y-h}" width="54" height="${h}" rx="10" fill="${c}" ${st(7)}/><ellipse cx="${x+27}" cy="${y-h+4}" rx="26" ry="12" fill="#fff" ${st(5)}/><circle cx="${x+27}" cy="${y-h+4}" r="5" fill="${K}"/>`;
+const gente=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})" opacity=".6"><path d="M-48 0V-190Q-48-250 0-250Q48-250 48-190V0Z" fill="${c}"/><circle cy="-300" r="42" fill="${c}"/></g>`;
+const percha=(x,y,c)=>`<path d="M${x} ${y}V${y+20}L${x-46} ${y+46}M${x} ${y+20}L${x+46} ${y+46}" fill="none" ${st(6)}/><path d="M${x-40} ${y+40}L${x-76} ${y+82}L${x-52} ${y+104}L${x-42} ${y+94}V${y+186}H${x+42}V${y+94}L${x+52} ${y+104}L${x+76} ${y+82}L${x+40} ${y+40}Q${x} ${y+64} ${x-40} ${y+40}Z" fill="${c}" ${st(7)}/>`;
+
+function gamarra(t){
+ let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#BFE4F2"/><circle cx="930" cy="190" r="74" fill="#FFE08A"/>`;
+ // Tres galerías seguidas, con sus ventanas y carteles inventados.
+ [[-80,520,420,'#F2B78C','GALERÍA EL HILO','#9D2529'],[340,470,400,'#F7DDAA','TELAS Y MÁS',B],[740,540,440,'#E99A86','BOTONES',  '#237A64']].forEach(([x,y,w,c,s,f])=>{
+  g+=`<rect x="${x}" y="${y}" width="${w}" height="${1340-y}" fill="${c}" ${st(9)}/>`;
+  for(let i=0;i<4;i++)g+=`<rect x="${x+28+i*(w-40)/4}" y="${y+130}" width="${(w-40)/4-18}" height="96" fill="#8CC4DB" ${st(6)}/>`;
+  g+=letrero(x+24,y+24,w-48,82,f,s,44)});
+ [[-40,'#D9534A'],[380,B],[780,'#2E9E83']].forEach(([x,c])=>g+=`<rect x="${x}" y="930" width="330" height="410" fill="#5A4636" ${st(8)}/>`+toldo(x-14,880,358,c));
+ g+=percha(40,985,'#F0B24A')+percha(150,985,'#fff')+percha(245,985,'#7B61C9');
+ g+=`<rect x="-600" y="1330" width="2400" height="1300" fill="#CFC6B6"/><path d="M-600 1330H1800" ${st(10)}/>`;
+ for(let i=0;i<6;i++)g+=`<path d="M${i*250-150} 1335L${i*420-560} 2500" stroke="#B5AA97" stroke-width="6"/>`;
+ g+=`<path d="M-600 1560H1800" stroke="#B5AA97" stroke-width="6"/>`;
+ const v=(t*42)%1500;g+=gente(1240-v,1345,.8,'#6E7391')+gente(v-160,1350,.88,'#8A6A5C');
+ ['#E5484D','#F0B24A','#2E9E83','#7B61C9','#F3EDE0'].forEach((c,i)=>g+=rollo(405+i*58,1345,250-i%2*36,c));
+ // Banderines entre galerías
+ g+=`<path d="M-20 470Q540 610 1100 470" fill="none" ${st(4)}/>`;for(let i=1;i<14;i++){const k=i/14,x=-20+1120*k,y=470+280*k*(1-k);g+=`<path d="M${x-22} ${y}H${x+22}L${x} ${y+42+Math.sin(t*4+i)*4}Z" fill="${['#E5484D','#fff'][i%2]}" ${st(4)}/>`}
+ return g}
+
+function galeria(t){
+ let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#F3E7D3"/>`;
+ for(let i=0;i<3;i++)g+=`<path d="M${60+i*370} 462H${300+i*370}" stroke="#fff" stroke-width="22" stroke-linecap="round"/><path d="M${60+i*370} 476H${300+i*370}" ${st(4)}/>`;
+ [[-60,'#7B61C9','STAND 114'],[390,B,'STAND 115'],[840,'#C8553D','STAND 116']].forEach(([x,c,s],k)=>{
+  g+=`<rect x="${x}" y="540" width="420" height="800" fill="#fff" ${st(9)}/><rect x="${x+16}" y="640" width="388" height="690" fill="#EAD9BE"/>`+letrero(x+10,520,400,92,c,s,50);
+  g+=`<path d="M${x+30} 690H${x+390}" ${st(10)}/>`;
+  ['#F0B24A','#E5484D','#2E9E83'].forEach((q,i)=>g+=percha(x+90+i*120,692,['#F0B24A','#E5484D','#2E9E83','#4C8FD6','#fff'][(i+k*2)%5]));
+  g+=`<path d="M${x+30} 950H${x+390}V976H${x+30}Z" fill="#A8713F" ${st(7)}/>`;
+  for(let i=0;i<5;i++)g+=`<rect x="${x+44+i*68}" y="${904-i%2*18}" width="56" height="${46+i%2*18}" rx="6" fill="${['#8FB6E8','#F0B24A','#fff','#E08A7A','#9CCFB5'][(i+k)%5]}" ${st(5)}/>`;
+  g+=`<path d="M${x+10} 1130H${x+410}V1335H${x+10}Z" fill="${c}" ${st(8)}/><path d="M${x} 1106H${x+420}V1134H${x}Z" fill="#fff" ${st(8)}/>`});
+ g+=`<rect x="-600" y="1330" width="2400" height="1300" fill="#E4DCCB"/><path d="M-600 1330H1800" ${st(10)}/>`;
+ for(let i=0;i<8;i++)g+=`<path d="M${i*230-260} 1335L${i*430-960} 2500" stroke="#CBBFA8" stroke-width="6"/>`;
+ [1420,1560].forEach(y=>g+=`<path d="M-600 ${y}H1800" stroke="#CBBFA8" stroke-width="6"/>`);
+ return g}
+
+function cliente(){
+ let g=`<rect x="-600" y="-600" width="2400" height="2000" fill="#F6D9D0"/><rect x="-600" y="1040" width="2400" height="300" fill="#EBC3B8"/><path d="M-600 1040H1800" ${st(6)}/>`;
+ g+=letrero(280,470,520,112,'#fff','VALERIA MODA',62,K);
+ // Perchero a la izquierda y cuaderno de ideas a la derecha
+ g+=`<path d="M40 690H400M58 690V1330M382 690V1330M20 1330H96M344 1330H420" fill="none" ${st(13)}/>`;
+ ['#2E9E83','#F0B24A','#fff'].forEach((c,i)=>g+=percha(112+i*108,692,c));
+ g+=`<rect x="640" y="650" width="380" height="290" rx="8" fill="#D8A36B" ${st(9)}/>`;
+ [[664,676,'#fff'],[790,690,'#CFE3F7'],[908,674,'#FFF3DC'],[676,806,'#F9D5D0'],[800,820,'#fff'],[914,800,'#D5EBDD']].forEach(([x,y,c],i)=>g+=`<rect x="${x}" y="${y}" width="92" height="104" fill="${c}" ${st(4)}/><circle cx="${x+46}" cy="${y+8}" r="7" fill="#E5484D"/><path d="M${x+20} ${y+40+i%2*8}H${x+72}M${x+20} ${y+62}H${x+60}" stroke="#8A8FA6" stroke-width="6" stroke-linecap="round"/>`);
+ g+=`<rect x="-600" y="1330" width="2400" height="1300" fill="#B98A64"/><path d="M-600 1330H1800" ${st(10)}/>`;
+ for(let i=0;i<7;i++)g+=`<path d="M${i*260-300} 1335L${i*420-780} 2500" stroke="#A37550" stroke-width="6"/>`;
+ return g}
+
+const TALLER=fondo().replace('y="352"','y="444"').replace('y="424"','y="516"');
+const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente};

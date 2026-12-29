@@ -1,0 +1,183 @@
+{
+ "numero": 7,
+ "tema": "El practicante cortó mal cien polos y el auditor llega hoy al taller",
+ "titulo": "Cien polos mal cortados",
+ "gancho": [
+  "Cortó 100 polos",
+  "y llega el auditor"
+ ],
+ "musica": {
+  "busca": "Vacilando Con Ayahuesca",
+  "motivo": "enredos y malentendidos",
+  "desde": 0
+ },
+ "pregunta_final": "¿En tu taller el practicante también inventa modas?",
+ "viral": {
+  "frase": "¡Es diseño moderno, maestro!",
+  "giro": "busqueda",
+  "por_que": "En los talleres siempre hay un practicante que arruina el corte y lo justifica como moda."
+ },
+ "historia": {
+  "quiere": "Una marca necesita mandar a confeccionar cien polos.",
+  "falla_por": "El practicante cortó mal cien polos y el auditor los rechazó.",
+  "por_eso": "La marca se queda sin taller de confección.",
+  "la_guia_resuelve": "Muestra cómo encontrar un taller disponible para confeccionar polos en ChambaTex."
+ },
+ "descripcion": "¡El practicante arruinó cien polos justo el día de la auditoría! Encuentra un taller listo en www.chambatex.pe #textil #gamarra #confeccion #taller",
+ "tomas": [
+  {
+   "id": "mal_corte",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "practicante",
+   "texto": "¡Es diseño moderno, maestro! La manga sale del cuello.",
+   "estilo": "Seguro y entusiasta.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": "polo_manga_cuello",
+   "tio": null,
+   "practicante": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "polo_manga_cuello",
+    "accion": null
+   },
+   "patronista": {
+    "pose": "cadera",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "practicante",
+   "efecto": null,
+   "pausa": 0.25
+  },
+  {
+   "id": "regano",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "patronista",
+   "texto": "¡Medio centímetro es medio centímetro! Malograste cien polos y viene el auditor.",
+   "estilo": "Exigente y alterado.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": "cinta",
+   "tio": null,
+   "patronista": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "polo_manga_cuello"
+   },
+   "practicante": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "patronista",
+   "efecto": "golpe",
+   "pausa": 0.2
+  },
+  {
+   "id": "auditoria",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "auditor",
+   "texto": "Esto no pasa. Observado. La marca se queda sin taller.",
+   "estilo": "Formal y seco.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": "polo_manga_cuello",
+   "tio": null,
+   "auditor": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "polo_manga_cuello"
+   },
+   "patronista": {
+    "pose": "ruego",
+    "animo": "triste",
+    "objeto": null
+   },
+   "plano": "auditor",
+   "efecto": null,
+   "pausa": 0.2
+  },
+  {
+   "id": "busqueda",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "patronista",
+   "texto": "¡En toda Gamarra no hay taller libre para salvar esta marca!",
+   "estilo": "Desesperado.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "tio": null,
+   "patronista": {
+    "pose": "panico",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "practicante": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "patronista",
+   "efecto": "tristeza",
+   "pausa": 0.25
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "taller",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "Polos",
+     "cantidad": "100 polos",
+     "zona": "Gamarra"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "practicante",
+   "texto": "¡Conseguimos taller nuevo! ¿Y mis cien polos modernos?",
+   "estilo": "Sonriente y conchudo.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": "polo_descosido",
+   "tio": null,
+   "practicante": {
+    "pose": "viva",
+    "animo": "feliz",
+    "objeto": "tijera"
+   },
+   "patronista": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "tijera"
+   },
+   "plano": "practicante",
+   "efecto": "clac",
+   "pausa": 0.2
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "taller",
+  "personajes": [
+   "practicante",
+   "patronista",
+   "auditor"
+  ],
+  "contexto": ""
+ }
+}

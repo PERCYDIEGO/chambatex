@@ -33,7 +33,7 @@ AVERIA = r'malogr|descompu|quem[oó]|muri[oó]|rompi[oó]|tranc[oó]|no (prende|
 MODELOS = ('gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash')
 API = 'https://generativelanguage.googleapis.com/v1beta/'
 RESPALDO = 'http://127.0.0.1:8645/v1/chat/completions'  # Hermes, en esta PC
-MODELOS_RESPALDO = ('upstage/solar-mini4:free', 'stepfun/step-3.7-flash:free')
+MODELOS_RESPALDO = ('stepfun/step-3.7-flash:free', 'upstage/solar-mini4:free')  # Step acierta más
 
 REGLAS = f'''- FINALIDAD: que quien lo vea entre a www.chambatex.pe y sepa cómo hacerlo desde su celular.
 - 7 u 8 tomas: al menos 4 antes de la guía, luego guía, remate y cierre. La historia (sin guía ni cierre) lleva de 40 a 65 palabras habladas. Frases cortas, de conversación.

@@ -90,6 +90,12 @@ class Guion(unittest.TestCase):
         elegido = {'lugares': ['gamarra'], 'personajes': ['rosa']}
         self.assertEqual(len(guion._cumple(BASE, elegido)), 1)
 
+    def test_la_camara_no_deja_fuera_a_quien_habla(self):
+        for plano, queda in (('objeto_cliente', 'general'), ('objeto_rosa', 'objeto_rosa'), ('general', 'general')):
+            toma = {'voz': 'rosa', 'plano': plano}
+            guion._enfocar_a_quien_habla(toma)
+            self.assertEqual(toma['plano'], queda)
+
     def test_un_iphone_tambien_es_un_celular(self):
         ep = copy.deepcopy(BASE)
         ep['tomas'][0].update(texto='Se buscan desde el celular.', rosa={'pose': 'muestra', 'objeto': 'iphone'})

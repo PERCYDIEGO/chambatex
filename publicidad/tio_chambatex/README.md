@@ -1,6 +1,9 @@
 # Videos del Tío ChambaTex
 
-De un tema a un video. Todo se maneja desde esta carpeta:
+**Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Ahí se elige tema,
+prompt, a quién captar, escenarios, personajes, humor y estilo de guía, y se graban voces y video. No publica nada.
+
+De un tema a un video, por comandos, desde esta carpeta:
 
 ```
 python tio.py todo "la tendencia de hoy"   # guion + voces + una imagen por toma
@@ -23,6 +26,13 @@ el chiste y la verdad de lo que promete ChambaTex los decide una persona.
 **Regla de oro: lo que se dice, se ve.** Si una frase dice «la manga con el cuello», `revisar` no deja seguir con un
 polo cualquiera. Para un objeto nuevo: dibújalo en `motor/objetos.js`, agrégalo con sus `palabras` en `catalogo.json`
 y míralo en `motor/catalogo.html`.
+
+**Guía en el celular, siempre.** Cada episodio enseña los pasos reales de www.chambatex.pe según el público (`--publico
+clientes|chamba|taller|personal`). Los pasos están en `guias.json` y las pantallas en `motor/pantallas.js`: si la web cambia,
+se corrigen ahí. La voz de cada guía se graba una vez y se guarda en `voces_guias/`. Solo el episodio 3 va sin guía (`sin_guia`).
+
+**Opciones por comando:** `--lugares gamarra,cliente --personajes tio,rosa,cliente --humor exagerado --estilo tio --prompt "…"`.
+Escenarios en `motor/lugares.js`; opciones válidas en `catalogo.json`.
 
 **Tendencias:** se usa la situación, nunca a la persona real. El ridículo lo hace el Tío.
 

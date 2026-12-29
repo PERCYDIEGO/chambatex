@@ -16,6 +16,7 @@ import webbrowser
 
 import guion
 import montaje
+import publicar
 import tio
 import video
 import voces
@@ -31,7 +32,7 @@ NOMBRES = {'lugares': {'taller': 'Taller', 'gamarra': 'Calle de Gamarra', 'galer
            'duraciones': {'larga': 'Larga, unos 70 s', 'corta': 'Corta, unos 45 s'}}
 NOMBRES_MUSICA = {'El Pelejito Bailarin': 'El Pelejito Bailarín', 'Sonido Amazonico': 'Sonido Amazónico', 'Carinito': 'Cariñito', 'Sacalo Sacalo': 'Sácalo, Sácalo'}
 candado = threading.Lock()
-trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': ''}
+trabajo = {'ocupado': False, 'nombre': '', 'salida': '', 'ok': None, 'desde': 0, 'episodio': '', 'accion': '', 'redes': {}}
 
 
 def _modo(d, *otros):
@@ -141,8 +142,35 @@ def empezar(d):
                   'otro': 'Escribiendo otra historia', 'volver': 'Recuperando el guion anterior'}[args[0]]
         if args[0] in ('nuevo', 'producir'):
             nombre += {'prueba': ' de prueba', 'real': ' real', 'codex': ' con Codex'}[d['modo']]
-        trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, accion=args[0], desde=time.time(), episodio=d.get('episodio') or '')
+        trabajo.update(ocupado=True, nombre=nombre, salida='', ok=None, accion=args[0], desde=time.time(), episodio=d.get('episodio') or '', redes={})
     threading.Thread(target=_trabajar, args=(args,), daemon=True).start()
+
+
+def _publicar(p):
+    bien = True
+    try:
+        publicar.registrar(p)
+        for red in p['redes']:
+            nombre = publicar.REDES[red]
+            trabajo['nombre'] = f"{'Publicando' if p['real'] else 'Probando'} en {nombre}"
+            r = publicar.lanzar(red, p['video'], p['real'])
+            trabajo['redes'] = {**trabajo['redes'], red: r}
+            trabajo['salida'] += f"{nombre}: {r['texto']}\n"
+            bien = bien and r['clase'] != 'mal'
+    except Exception as error:
+        bien = False
+        trabajo['salida'] += f'No se pudo seguir: {error}\n'
+    finally:
+        trabajo.update(ok=bien, ocupado=False)
+
+
+def empezar_publicar(d):
+    p = publicar.pedido(d)
+    with candado:
+        if trabajo['ocupado']:
+            raise ValueError('Ya hay un trabajo en marcha; espera a que termine.')
+        trabajo.update(ocupado=True, nombre='Preparando el video', salida='', ok=None, accion='publicar' if p['real'] else 'probar', desde=time.time(), episodio='', redes={})
+    threading.Thread(target=_publicar, args=(p,), daemon=True).start()
 
 
 def _archivos(carpeta):
@@ -272,11 +300,15 @@ class Pagina(BaseHTTPRequestHandler):
                                    'trabajo': {**trabajo, 'segundos': int(time.time() - trabajo['desde'])}})
         if ruta == '/trabajo':
             return self.responder({**trabajo, 'segundos': int(time.time() - trabajo['desde'])})
+        if ruta == '/publicar':
+            return self.responder(publicar.estado())
         partes = ruta.strip('/').split('/')
         archivo = None
         if len(partes) == 3 and partes[0] == 'archivo':
             carpeta = next((c for c in tio.EPISODIOS.glob('ep*') if c.name == partes[1]), None)
             archivo = carpeta and _archivos(carpeta).get(partes[2])
+        elif len(partes) == 2 and partes[0] == 'publicable':
+            archivo = next((Path(v['ruta']) for v in publicar.videos() if v['id'] == partes[1]), None)
         elif len(partes) == 2 and partes[0] == 'musica' and partes[1] in [c['busca'] for c in guion.MUSICA['canciones']]:
             try:
                 archivo = montaje.cancion(partes[1])
@@ -334,6 +366,12 @@ class Pagina(BaseHTTPRequestHandler):
                 except OSError:
                     return self.responder({'error': 'No se pudo guardar. Cierra pasos_viral.json si lo tienes abierto y prueba otra vez.', 'campo': ''}, codigo=500)
                 return self.responder({'pasos': opciones()['pasos']})
+            if self.path == '/aprobar':
+                publicar.aprobar(datos.get('episodio'))
+                return self.responder(publicar.estado())
+            if self.path == '/publicar':
+                empezar_publicar(datos)
+                return self.responder({'ok': True})
             empezar(datos)
             self.responder({'ok': True})
         except (ValueError, TypeError) as error:

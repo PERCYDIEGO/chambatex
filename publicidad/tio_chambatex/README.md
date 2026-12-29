@@ -1,7 +1,7 @@
 # Videos del Tío ChambaTex
 
 **Panel:** doble clic en `ABRIR_PANEL_TIO.bat` (o `python tio.py panel`) y se abre http://127.0.0.1:8097. Secciones: Crear, Receta viral,
-Prompt, Videos y Personajes. No publica nada.
+Prompt, Videos, Publicar y Personajes. Solo publica el botón «Publicar en…» (Facebook, WhatsApp y TikTok, con las cuentas y los topes del monitor); «Probar sin publicar» solo simula.
 
 De un tema a un video, por comandos, desde esta carpeta:
 

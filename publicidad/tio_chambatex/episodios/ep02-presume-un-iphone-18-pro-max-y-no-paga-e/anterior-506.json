@@ -1,0 +1,376 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi de S/ 10",
+ "titulo": "Diez soles o cien polos",
+ "largo": "larga",
+ "color_prenda": "celeste",
+ "gancho": [
+  "¿iPhone 18 Pro Max",
+  "y sin S/ 10?"
+ ],
+ "musica": {
+  "busca": "Elsa",
+  "motivo": "Conversación alegre y tranquila de Gamarra. El Tío acelera con cada excusa mientras Edgar contesta cada vez más despacio. Una pausa larga deja caer el giro. El remate vuelve al ritmo tranquilo del inicio.",
+  "desde": 0
+ },
+ "pregunta_final": "¿A qué amigo etiquetas que presume su iPhone y nunca paga?",
+ "viral": {
+  "frase": "Por diez soles perdiste cien polos.",
+  "giro": "t9",
+  "por_que": "En todo taller conocen a alguien que presume lo último y se hace el loco cuando toca pagar."
+ },
+ "historia": {
+  "quiere": "El Tío necesita conseguir clientes para su taller de polos porque tiene las máquinas paradas y ningún pedido.",
+  "falla_por": "Se quedó sin sencillo por comprarse el iPhone. Quiere conservarlo impecable, se niega a instalar Yape y ofrece una foto como pago. Apurado por la espera de Edgar, hasta confunde unos botones con monedas.",
+  "por_eso": "El Tío lleva a Edgar al taller, junta las monedas que guarda debajo del cono de hilo y paga los diez soles. Edgar buscaba taller para cien polos de su paradero, pero después de tanta vuelta descarta trabajar con él. El Tío sigue sin pedidos.",
+  "la_guia_resuelve": "El Tío entra desde su computadora a www.chambatex.pe, busca clientes que necesiten confeccionar polos y les escribe para ofrecer el servicio de su taller."
+ },
+ "descripcion": "Estrenó iPhone 18 Pro Max y quiso pagar el taxi con una foto. Edgar tenía cien polos por mandar a confeccionar. ¿Tu taller busca clientes? www.chambatex.pe #Gamarra #TallerTextil #Confecciones #Polos",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "¿iPhone 18 Pro Max y no tienes diez soles, Tío?",
+   "estilo": "Cobra apenas baja el Tío. Le pone el monto delante mientras mira las tres cámaras del iPhone.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": "entra"
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.3
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Recién lo estreno, Edgar. Por comprarlo me quedé sin sencillo.",
+   "estilo": "Todavía orgulloso. Acerca el iPhone para que Edgar aprecie las cámaras. Edgar ya tiene sus monedas listas para dar vuelto.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.25
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "Ya, pues. Págame por Yape.",
+   "estilo": "Paciente todavía. Le acerca la cuenta al iPhone esperando que haga el pago.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.2
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "¿Instalarle Yape? Lo quiero limpiecito, sin aplicaciones. ¡Ni lo apoyo pa' que no se raye!",
+   "estilo": "Reniega mientras aparta el iPhone de la cuenta de Edgar y lo protege contra el pecho.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio",
+   "pausa": 0.3
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "tio",
+   "texto": "Ya, sobri. Te saco una foto y quedamos.",
+   "estilo": "Camino al taller, se voltea convencido de que encontró cómo pagar. Encuadra a Edgar y toma la foto sin esperar respuesta.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.4
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "taxista",
+   "texto": "Sigue corriendo el tiempo, Tío. Mis diez soles.",
+   "estilo": "Ya perdió la paciencia. Levanta la cuenta justo delante de las cámaras. Habla bajo y separa bien las últimas palabras.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.45
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "tio",
+   "texto": "¡Acá tengo! Pucha, botones. Ven al taller, pe.",
+   "estilo": "Guarda el iPhone. Saca un puñado del bolsillo y se lo extiende a Edgar creyendo que encontró plata. Reconoce los botones y se apura hacia su taller.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "botones",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "asombro",
+    "animo": "renegon",
+    "objeto": "iphone_carton",
+    "accion": null
+   },
+   "plano": "objeto_tio",
+   "efecto": "golpe",
+   "pausa": 0.35
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Debajo del hilo… ocho, nueve, diez. Toma, Edgar. Máquinas paradas, sin pedidos. Necesito clientes.",
+   "estilo": "Desesperado. Levanta el cono de hilo de la mesa, descubre las monedas que guarda debajo y vuelve a dejar el cono a un lado. Junta las monedas de un sol, cuenta las últimas y entrega los diez soles completos en las manos de Edgar. Mira la máquina parada con angustia.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "ruego",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.6
+  },
+  {
+   "id": "t9",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "taxista",
+   "texto": "Justo buscaba taller para cien polos de mi paradero. Por diez soles perdiste cien polos.",
+   "estilo": "Guarda el pago y saca el polo de muestra que traía para cotizar. Se lo enseña al Tío. Hace una pausa, recoge la muestra y suelta la última frase completamente seco. El Tío se queda mirando la máquina parada.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "taxista": {
+    "pose": "polo",
+    "animo": "neutra",
+    "objeto": "polo",
+    "accion": null
+   },
+   "tio": {
+    "pose": "verg",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "tristeza",
+   "pausa": 1
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "clientes",
+    "estilo": "lista",
+    "equipo": "pc",
+    "datos": {
+     "prenda": "Polos"
+    }
+   }
+  },
+  {
+   "id": "remate_entrada",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": null,
+   "duracion": 1.5,
+   "estilo": "El Tío alcanza a Edgar antes de que arranque. Abre su billetera completamente vacía, la guarda y empieza a subir otra vez al taxi.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": "billetera_vacia",
+    "accion": "entra"
+   },
+   "taxista": {
+    "pose": "cadera",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_tio",
+   "pausa": 0.2
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "¿Con sencillo o con iPhone?",
+   "estilo": "Lo detiene justo cuando está subiendo. Le muestra las monedas que acaba de cobrar y mira el iPhone que el Tío vuelve a sacar. Pregunta sin sonreír.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.5
+  },
+  {
+   "id": "remate_respuesta",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Ahora sí, Edgar. Te saco dos fotos.",
+   "estilo": "Sigue subiendo al taxi, levanta el iPhone para encuadrar a Edgar y ofrece el doble con absoluta seriedad. Edgar se queda inmóvil.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "taxista": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.8
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Sin pedidos? Busca clientes en ChambaTex y escríbeles."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "Aclara en el gancho qué deuda esquiva: «Presume su iPhone 18 Pro Max y no paga los S/ 10 del taxi».",
+  "En la toma 8, muestra las máquinas paradas y deja que el Tío diga «Ni un corte, sobri» en vez de explicar que necesita clientes.",
+  "Conecta el remate con la guía: que el Tío suba al taxi para ir a ver a un cliente de ChambaTex."
+ ],
+ "opciones": {
+  "publico": "clientes",
+  "lugares": [
+   "taxi",
+   "gamarra",
+   "taller"
+  ],
+  "personajes": [
+   "tio",
+   "taxista"
+  ],
+  "humor": "enredo",
+  "estilo": "lista",
+  "equipo": "pc",
+  "largo": "larga",
+  "musica": "Elsa",
+  "prompt": "Solo dos personajes: el Tío (dueño de un taller de polos) y Edgar, el taxista. Historia: el Tío llega en taxi estrenando su iPhone 18 Pro Max y no tiene los S/ 10 de la carrera. Edgar cobra desde la primera frase: gancho de contraste, iPhone carísimo contra diez soles. Cada excusa del Tío nace de presumir el iPhone: gastó hasta el sencillo en él, no quiere rayarlo ni instalarle Yape, le ofrece una foto. Mientras espera, a Edgar le sigue corriendo el tiempo y se pone más serio; el Tío pasa de presumido a apurado y a desesperado. GIRO: Edgar no solo manejaba; venía a buscar taller para cien polos de su paradero, y ve que el Tío no paga ni diez soles. Frase para compartir, dicha seca por Edgar: «Por diez soles perdiste cien polos». El Tío junta monedas y paga los S/ 10 en escena, pero el pedido ya se fue: se queda sin pedidos y necesita clientes (eso resuelve la guía). REMATE: el Tío quiere subir otra vez al taxi y Edgar pregunta: «¿Con sencillo o con iPhone?». Hablan como en la calle de Gamarra, en serio, sin chistes, sin explicar la moraleja, sin insultos. Nadie resume. No hay iPhone de cartón, ni Rosa, ni garantía. Pregunta final que haga etiquetar al amigo que presume y no paga.",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

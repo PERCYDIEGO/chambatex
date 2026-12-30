@@ -1,0 +1,275 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga taxi de S/10",
+ "titulo": "El iPhone del tacaño",
+ "gancho": [
+  "Tiene iPhone",
+  "y no paga taxi"
+ ],
+ "musica": {
+  "busca": "Si Me Quieres",
+  "motivo": "Regateo, condiciones, acuerdos",
+  "desde": 0
+ },
+ "pregunta_final": "¿Conoces a alguien que presume iPhone pero no paga el taxi?",
+ "viral": {
+  "frase": "Lo hablado es lo hablado.",
+  "giro": "t8",
+  "por_que": "Muestra el reclamo real de los trabajadores frente al cliente tacaño que presume lujos."
+ },
+ "historia": {
+  "quiere": "El maquinista quiere encontrar chamba en un taller.",
+  "falla_por": "Don Roque presume su iPhone pero no paga los diez soles del taxi a la jornalera.",
+  "por_eso": "La jornalera se retira y el maquinista se queda sin contrato en la calle.",
+  "la_guia_resuelve": "ChambaTex conecta al maquinista directamente con talleres que buscan su oficio."
+ },
+ "descripcion": "¡Presume iPhone de lujo pero no paga diez soles de taxi! Si buscas chamba de maquinista, entra a www.chambatex.pe #textil #gamarra #chamba #maquinista",
+ "largo": "larga",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "jornalera",
+   "texto": "¡Don Roque, pague los diez soles del taxi al toque!",
+   "estilo": "Reclamando indignada.",
+   "maquina": "ninguna",
+   "jornalera": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "S/ 10.00"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_jornalera"
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "tio",
+   "texto": "Sobri, el hombre anda feliz mostrando su iphone caro.",
+   "estilo": "Burlón y mostrando.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "jornalera": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio"
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "ronoso",
+   "texto": "¡En otro lado me cobran menos! Mañana te pago.",
+   "estilo": "Regateando con frescura.",
+   "maquina": "ninguna",
+   "ronoso": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "ronoso"
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "jornalera",
+   "texto": "¡Lo hablado es lo hablado! Sin pago no hay taller.",
+   "estilo": "Firme y molesta.",
+   "maquina": "ninguna",
+   "jornalera": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "jornalera"
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Tranquila, Charo. Yo busco chamba de maquinista para pagarle.",
+   "estilo": "Tratando de calmar las cosas.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null,
+    "accion": null
+   },
+   "jornalera": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio"
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "ronoso",
+   "texto": "¡Ni hablar! Tú no consigues taller en la calle, sobrino.",
+   "estilo": "Despreciativo.",
+   "maquina": "ninguna",
+   "ronoso": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "ronoso"
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "¡Soy maquinista trome! Solo necesito un contrato en un taller.",
+   "estilo": "Orgulloso.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio"
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "ronoso",
+   "texto": "¡Nadie contrata maquinista aquí! Te quedarás sin chamba en la lluvia.",
+   "estilo": "Burlándose.",
+   "maquina": "ninguna",
+   "ronoso": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "ronoso"
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "grande",
+    "equipo": "celular",
+    "datos": {
+     "prenda": "Polos",
+     "oficio": "Remalladora"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "tio",
+   "texto": "¡Ya conseguí chamba de maquinista en Gamarra! Y tú sigues debiendo.",
+   "estilo": "Alegre y burlón.",
+   "maquina": "ninguna",
+   "tio": {
+    "pose": "triunfo",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
+   },
+   "jornalera": {
+    "pose": "libre",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio"
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Sin chamba de maquinista? Encuéntrala en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "El problema del taxi con iPhone no se conecta con la falta de chamba del maquinista: haz que la tacañería de Don Roque afecte directamente la contratación del taller.",
+  "La toma 8 antes de la guía no tiene un giro de poder sino que repite la falta de empleo: haz que la excusa de Don Roque le rebote con una frase memorable.",
+  "El remate muestra una victoria en lugar de un chiste: haz que a Don Roque le salga el tiro por la culata recayendo en su maña y repitiendo una frase del inicio."
+ ],
+ "opciones": {
+  "publico": "chamba",
+  "lugares": [
+   "lluvia",
+   "taxi"
+  ],
+  "personajes": [
+   "tio",
+   "jornalera",
+   "ronoso"
+  ],
+  "humor": "tierno",
+  "estilo": "grande",
+  "equipo": "celular",
+  "largo": "larga",
+  "musica": "Si Me Quieres",
+  "modo": "real",
+  "contexto": ""
+ }
+}

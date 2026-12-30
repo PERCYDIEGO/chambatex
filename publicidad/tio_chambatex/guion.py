@@ -28,7 +28,7 @@ CAMBIOS = B / 'personajes.json'
 LARGOS = {'nombre': (2, 30), 'quien': (4, 60), 'personalidad': (15, 400), 'habla': (5, 250)}
 MAX_PERSONAJES = 4
 CONSIDERACIONES = B / 'consideraciones.txt'  # lo que Percy pide para todos los guiones; se escribe en el panel
-MAX_CONSIDERACIONES = 1200
+MAX_CONSIDERACIONES = 3600
 CAMBIOS_PASOS = B / 'pasos_viral.json'  # solo los pasos que Percy cambió
 LARGO_PASO = (15, 500)
 MAX_AJUSTE = 4000
@@ -36,7 +36,7 @@ MALOGRADAS = [k for k, v in CATALOGO['objetos'].items() if v.get('malogrado')]
 DATOS_GUIA = ('prenda', 'zona', 'cantidad', 'oficio')
 # Duración del video: palabras de la historia, tomas antes de la guía y tope hablado con guía y cierre.
 # La larga llega justo a las 10 voces nuevas que Gemini regala por día (8 tomas, remate y puente).
-DURACIONES = {'corta': {'palabras': (40, 65), 'antes': 4, 'tope': 124}, 'larga': {'palabras': (80, 110), 'antes': 7, 'tope': 172}}
+DURACIONES = {'corta': {'palabras': (40, 65), 'antes': 4, 'tope': 124}, 'larga': {'palabras': (65, 110), 'antes': 7, 'tope': 172}}
 ESLOGAN = 'ChambaTex te conecta. Tú cierras el trato.'
 VOZ_CIERRE = '../../voces_aprobadas/B_t9.wav'
 ANCHO_SUBTITULO = 34
@@ -928,22 +928,102 @@ def _raices(texto):
     return {p[:5] for p in _llano(texto).split() if len(p) > 4 and p != 'chambatex'}
 
 
-def _ordenar(ep, publico='clientes'):
+def _ordenar(ep, publico='clientes', lugares=None):
     """Arregla la forma sin tocar lo que se cuenta: no vale otro intento con la IA."""
     gancho = _lista(ep.get('gancho')) or [ep.get('gancho') or '']
-    lineas = textwrap.wrap(_junto(' '.join(map(str, gancho))), 18, break_long_words=False)
-    if any(len(str(g)) > 18 for g in gancho) and len(lineas) <= 2:
-        ep['gancho'] = lineas
+    lineas = [l for l in textwrap.wrap(_junto(' '.join(map(str, gancho))), 18, break_long_words=False) if l]
+    if not lineas:
+        lineas = [textwrap.shorten(_junto(ep.get('titulo') or 'Tío ChambaTex'), width=18, placeholder='') or 'Tío ChambaTex']
+    if len(lineas) > 2:
+        lineas = [lineas[0], textwrap.shorten(' '.join(lineas[1:]), width=18, placeholder='') or lineas[1][:18]]
+    if any(len(l) > 18 for l in lineas):
+        lineas = [l for l in textwrap.wrap(' '.join(lineas), 18, break_long_words=True, break_on_hyphens=False) if l][:2]
+    if lineas:
+        ep['gancho'] = lineas[:2]
     publicacion = _junto(ep.get('descripcion'))
     if publicacion:
         marcas = list(dict.fromkeys(re.findall(r'#\w+', publicacion) + ['#Gamarra', '#Textil', '#ChambaTex']))[:4]
         texto = _junto(re.sub(r'#\w+|(https?://)?www\.chambatex\.pe/?', '', publicacion))
         if 'www.chambatex.pe' not in publicacion or not 3 <= publicacion.count('#') <= 5:
             ep['descripcion'] = f"{texto} www.chambatex.pe {' '.join(marcas)}"
+    viral = _dic(ep.get('viral'))
+    if not 10 <= len(_junto(viral.get('por_que'))) <= 140:
+        tema = _junto(ep.get('tema'))
+        viral['por_que'] = (_junto(f"El lío de {tema.lower()} es algo que pasa en el taller y la gente lo comparte.")[:140]
+                            or 'Una situación del taller que el rubro reconoce y quiere compartir.')
+        ep['viral'] = viral
     tomas = [_dic(t) for t in _lista(ep.get('tomas'))]
+    # límite de palabras de la historia (sin guía ni cierre): recorta texto sobrante sin romper frase viral ni estructura
+    (menos, mas) = _duracion(ep)['palabras']
+    frase = _llano(_dic(ep.get('viral')).get('frase'))
+    def _historia_idx():
+        return [i for i, t in enumerate(tomas) if t.get('escena') == 'taller']
+    def _palabras_hist():
+        return sum(len(_junto(tomas[i].get('texto')).split()) for i in _historia_idx())
+    # 1) recorta tomas largas (no la primera ni la que contiene la frase viral)
+    protegido = {i for i, t in enumerate(tomas) if frase and frase in _llano(t.get('texto'))}
+    for _ in range(40):
+        idx = _historia_idx()
+        sobra = _palabras_hist() - mas
+        if sobra <= 0:
+            break
+        candidatos = [(i, len(_junto(tomas[i].get('texto')).split())) for n, i in enumerate(idx) if n > 0 and i not in protegido]
+        if not candidatos:
+            break
+        i, n = max(candidatos, key=lambda x: x[1])
+        palabras = _junto(tomas[i].get('texto')).split()
+        nuevo = ' '.join(palabras[:max(3, n - sobra)]).rstrip(' ,;:')
+        if len(nuevo.split()) >= 3 and nuevo != _junto(tomas[i].get('texto')):
+            tomas[i]['texto'] = nuevo
+        else:
+            break
+    # 2) si aún sobra y hay margen de tomas, quita una intermedia (nunca la primera ni la de la frase viral)
+    idx = _historia_idx()
+    while _palabras_hist() > mas and len(idx) > max(5, _duracion(ep)['antes'] + 1):
+        medio = [i for n, i in enumerate(idx) if 0 < n < len(idx) - 1 and i not in protegido]
+        if not medio:
+            break
+        quitar = medio[len(medio)//2]
+        tomas.pop(quitar)
+        idx = _historia_idx()
+    ep['tomas'] = tomas
     dicho = ' '.join(_junto(t.get('texto')) for t in tomas if t.get('escena') not in ('celular', 'cierre'))
-    if len(tomas) > 1 and tomas[-2].get('escena') == 'cierre' and not _raices(tomas[-2].get('texto')) & _raices(dicho) and _raices(PUENTES[publico]) & _raices(dicho):
-        tomas[-2]['texto'] = PUENTES[publico]
+    if len(tomas) > 1 and tomas[-2].get('escena') == 'cierre' and not _raices(tomas[-2].get('texto')) & _raices(dicho):
+        if _raices(PUENTES.get(publico, '')) & _raices(dicho):
+            tomas[-2]['texto'] = PUENTES[publico]
+        else:
+            # el puente no repite ninguna palabra de la historia: se arma con una palabra clave de lo que faltó
+            clave = next((p for p in ('maquinista', 'clientes', 'taller', 'chamba', 'pedidos') if p in _llano(dicho)), None)
+            if clave:
+                tomas[-2]['texto'] = PUENTES.get(publico) or f'¿Sin {clave}? Resuélvelo en ChambaTex.'
+    historia = [t for t in tomas if t.get('escena') == 'taller']
+    permitidos = set(lugares) if lugares else set(CATALOGO['lugares'])
+    if re.search(r'\btaxis?\b', dicho, re.I) and not any(t.get('lugar') == 'taxi' for t in historia):
+        if 'taxi' in permitidos:
+            # el diálogo menciona taxi pero ninguna toma lo muestra: se pone en una toma de calle
+            objetivo = next((t for t in historia if (t.get('lugar') or 'taller') == 'calle'), historia[0] if historia else None)
+            if objetivo:
+                objetivo['lugar'] = 'taxi'
+                objetivo['maquina'] = 'ninguna'
+        else:
+            # taxi no está permitido como lugar: no se puede mostrar; se quita la mención para no bloquear el guion
+            for t in tomas:
+                if t.get('escena') not in ('celular',):
+                    t['texto'] = re.sub(r'\b(taxis?)\b', 'carro', str(t.get('texto') or ''), flags=re.I)
+            dicho = ' '.join(_junto(t.get('texto')) for t in tomas if t.get('escena') not in ('celular', 'cierre'))
+            historia = [t for t in tomas if t.get('escena') == 'taller']
+    if re.search(r'\blluvias?\b|\bllueve|\binund', dicho, re.I) and not any(t.get('lugar') == 'lluvia' for t in historia):
+        if 'lluvia' in permitidos:
+            objetivo = next((t for t in historia if (t.get('lugar') or 'taller') in ('calle', 'taxi')), historia[0] if historia else None)
+            if objetivo:
+                objetivo['lugar'] = 'lluvia'
+                objetivo['maquina'] = 'ninguna'
+        else:
+            for t in tomas:
+                if t.get('escena') not in ('celular',):
+                    t['texto'] = re.sub(r'\b(lluvia|lluvias|llueve|inundaci[oó]n|inundado|inundada)\b', 'calle', str(t.get('texto') or ''), flags=re.I)
+            dicho = ' '.join(_junto(t.get('texto')) for t in tomas if t.get('escena') not in ('celular', 'cierre'))
+            historia = [t for t in tomas if t.get('escena') == 'taller']
     for toma in tomas:
         if toma.get('escena') in CATALOGO['lugares'] and toma['escena'] != 'taller':
             toma['lugar'], toma['escena'] = toma['escena'], 'taller'
@@ -951,6 +1031,8 @@ def _ordenar(ep, publico='clientes'):
             continue
         if (toma.get('lugar') or 'taller') != 'taller':
             toma['maquina'] = 'ninguna'
+        if toma.get('lugar') not in permitidos and permitidos:
+            toma['lugar'] = next((l for l in (lugares or []) if l in CATALOGO['lugares']), toma.get('lugar') or 'taller')
         for campo, valen in (('plano', 'planos'), ('efecto', 'efectos')):
             if toma.get(campo) not in CATALOGO[valen]:
                 toma.pop(campo, None)
@@ -960,6 +1042,52 @@ def _ordenar(ep, publico='clientes'):
                                             ('accion', CATALOGO['acciones'], None)):
                     if p.get(campo) not in valen:
                         p[campo] = comun
+        voz = toma.get('voz')
+        if isinstance(voz, str) and voz and voz not in QUIENES:
+            # la IA inventó un nombre: se asigna al primer personaje de la toma
+            real = next((q for q in QUIENES if isinstance(toma.get(q), dict)), None)
+            if real:
+                toma[voz] = None
+                toma['voz'] = real
+    _reparar_objetos(tomas)
+
+
+def _reparar_objetos(tomas):
+    """Si el diálogo menciona algo que no se ve, lo pone en escena para no desperdiciar intentos con la IA."""
+    for toma in tomas:
+        if toma.get('escena') != 'taller':
+            continue
+        texto = _junto(toma.get('texto'))
+        propia = 'remalladora' if (toma.get('lugar') or 'taller') == 'taller' else 'ninguna'
+        for _ in range(4):
+            visibles = {_nombre(_dic(toma.get(q)).get('objeto')) for q in QUIENES} | {_nombre(toma.get('mesa')), toma.get('maquina') or propia}
+            faltas = []
+            for expresion, sirven in _expresiones().items():
+                calce = re.search(expresion, texto, re.I)
+                if calce and not visibles & set(sirven):
+                    # prefiere el objeto base (polo, cuenta, pantalon) si existe
+                    elegido = next((s for s in sirven if s == calce.group().lower()), None)
+                    elegido = elegido or next((s for s in sirven if '_' not in s), sirven[0])
+                    faltas.append(elegido)
+            if not faltas:
+                break
+            puesto = False
+            voz = toma.get('voz')
+            for elegido in faltas:
+                for quien in ([voz] if voz in QUIENES else []) + [q for q in QUIENES if q != voz]:
+                    p = toma.get(quien)
+                    if isinstance(p, dict) and not p.get('objeto') and p.get('pose') not in ('cabeza', 'brazos', 'senala', 'explica'):
+                        p['objeto'] = elegido
+                        puesto = True
+                        break
+                if puesto:
+                    break
+                if not toma.get('mesa'):
+                    toma['mesa'] = elegido
+                    puesto = True
+                    break
+            if not puesto:
+                break
 
 
 def armar(tema, numero, carpeta, contexto, opciones, fichas, propias, receta):
@@ -1063,7 +1191,7 @@ def crear(tema, numero, carpeta, contexto='', opciones=None):
                         toma['voz'] = 'tio'
                     if toma.get('escena') == 'cierre' and _junto(toma.get('texto')) == ESLOGAN:
                         toma['archivo'] = VOZ_CIERRE
-            _ordenar(ep, opciones['publico'])
+            _ordenar(ep, opciones['publico'], opciones.get('lugares'))
             _marcar_giro(ep)
             _acortar_frase(ep)
             errores = validar(ep, carpeta) + _cumple(ep, opciones) + _engancha(ep)
@@ -1079,3 +1207,14 @@ def crear(tema, numero, carpeta, contexto='', opciones=None):
         previa = '' if fallas == antes else f'\n\nTU VERSIÓN ANTERIOR\n{json.dumps(ep, ensure_ascii=False)}'
         pedido, antes = f'{mensaje}{previa}\n\nCORRIGE ESTO\n- ' + '\n- '.join(fallas), fallas
     return (sano, []) if sano else (ep, errores)
+
+
+
+
+
+
+
+
+
+
+

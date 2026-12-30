@@ -49,6 +49,10 @@ const OBJETOS={
  celular:()=>phone(0,0,0,0,1.4),
  celular_viejo:()=>`<path d="M34-96V-128" ${st(16)}/><rect x="-54" y="-104" width="108" height="222" rx="24" fill="#56627F" ${st(8)}/><rect x="-38" y="-84" width="76" height="66" rx="7" fill="#B9D69A" ${st(5)}/>${texto(0,-40,'1 BIP',24)}`
   +[0,1,2,3].map(f=>[0,1,2].map(c=>`<rect x="${-38+c*28}" y="${2+f*27}" width="20" height="17" rx="6" fill="#E9EDF7" ${st(3)}/>`).join('')).join(''),
+ // El QR es un dibujo: no lleva a ninguna cuenta. Con otro texto que no sea un monto, sale el visto.
+ yape:t=>{const m=t||'S/ 10';return`<rect x="-74" y="-128" width="148" height="256" rx="22" fill="${K}"/><rect x="-63" y="-114" width="126" height="228" rx="12" fill="#742284"/>${texto(0,-76,'Yape',40,'#fff')}`
+  +(/^S\//.test(m)?`<rect x="-49" y="-60" width="98" height="98" rx="8" fill="#fff"/><path d="M-41-52h28v28h-28ZM13-52h28v28h-28ZM-41 2h28v28h-28ZM-5-50h10v14h-10ZM-5-28h12v12h-12ZM-39-14h16v10h-16ZM-15-10h14v14h-14ZM8-10h12v8h-12ZM27-16h14v12h-14ZM-4 12h12v18h-12ZM15 8h10v10h-10ZM30 6h11v24h-11ZM16 24h9v7h-9Z" fill="${K}"/><path d="M-33-44h12v12h-12ZM21-44h12v12h-12ZM-33 10h12v12h-12Z" fill="#fff"/>`:`<circle cy="-10" r="44" fill="#19C3A6"/><path d="M-20-10L-5 6L22-24" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`)
+  +texto(4,76,m,38,'#fff',108)},
  iphone:()=>lomoLujo(lente(-24,-82)+lente(24,-82)+lente(-24,-38)+`<circle cx="24" cy="-38" r="8" fill="#FFF3DC"/>`)+`<path d="M-40 92Q-52 40-44 8" fill="none" stroke="#F0B68E" stroke-width="8" stroke-linecap="round"/>`,
  // Cartón corrugado, cinta adhesiva y botones de camisa en lugar de cámaras.
  iphone_carton:()=>`<path d="M-60-116L58-120L64 114L-20 120L-64 112Z" fill="${PIEL_CARTON}" ${st(8)}/><path d="M-46-20V92M-18-12V100M12-12V102M40-16V98" stroke="#B98445" stroke-width="5"/><path d="M-46-100H46V-12H-46Z" fill="#E9C08A" ${st(5)}/>`
@@ -61,6 +65,8 @@ const OBJETOS={
  // Las aspas giran con RELOJ, que motor.js adelanta en cada cuadro.
  ventilador:()=>`<path d="M-12 60H12V112H-12Z" fill="#DDE3EA" ${st(7)}/><path d="M-66 128Q-66 104 0 104Q66 104 66 128Z" fill="${B}" ${st(8)}/><circle cy="-28" r="96" fill="#EAF6FB" ${st(9)}/><g transform="translate(0 -28) rotate(${(RELOJ*500)%360})">${[0,120,240].map(a=>`<path d="M0 0Q-46-34-20-78Q34-74 0 0Z" fill="#6FB4DC" ${st(5)} transform="rotate(${a})"/>`).join('')}</g><g transform="translate(0 -28)" fill="none"><circle r="62" ${st(3)}/>${[0,45,90,135].map(a=>`<path d="M0-94V94" ${st(3)} transform="rotate(${a})"/>`).join('')}</g><circle cy="-28" r="17" fill="${ROJO}" ${st(6)}/>`,
  paraguas:()=>`<path d="M0-70V92Q0 122-26 122Q-46 122-46 100" fill="none" ${st(15)}/><path d="M-150-34Q-140-136 0-140Q140-136 150-34Q125-58 100-34Q75-58 50-34Q25-58 0-34Q-25-58-50-34Q-75-58-100-34Q-125-58-150-34Z" fill="${ROJO}" ${st(8)}/><path d="M-50-34Q-48-104 0-140Q48-104 50-34" fill="none" ${st(5)}/><path d="M0-140V-158" ${st(9)}/>`,
+ // Agua destapada: los zancudos dan vueltas encima.
+ balde:()=>`<path d="M-92-52Q0-150 92-52" fill="none" ${st(7)}/><path d="M-94-50L-70 112Q0 134 70 112L94-50Z" fill="#3E7CB8" ${st(8)}/><ellipse cy="-50" rx="94" ry="27" fill="#2F638F" ${st(8)}/><ellipse cy="-45" rx="78" ry="18" fill="#A9DDF0"/><path d="M-44-46Q-24-54-4-46T38-46" fill="none" stroke="#fff" stroke-width="5"/>${[0,130,245].map((a,i)=>{const r=(RELOJ*(70+i*25)+a)*Math.PI/180;return`<g transform="translate(${Math.cos(r)*(88+i*14)} ${-112+Math.sin(r)*30-i*10})"><ellipse cx="-9" cy="-12" rx="7" ry="15" fill="#DDE9F2" ${st(3)} transform="rotate(-28 -9 -12)"/><ellipse cx="9" cy="-12" rx="7" ry="15" fill="#DDE9F2" ${st(3)} transform="rotate(28 9 -12)"/><ellipse rx="17" ry="7" fill="${K}"/><path d="M16 2L32 12M-8 6L-14 20M2 6V21M10 5L17 19" fill="none" ${st(3)}/></g>`}).join('')}`,
  repelente:()=>`<path d="M-50-52Q-50-78 0-78Q50-78 50-52V112H-50Z" fill="${VERDE}" ${st(8)}/><path d="M-28-78V-112H28V-78Z" fill="#fff" ${st(7)}/><path d="M28-102H46" ${st(8)}/><circle cy="22" r="42" fill="#fff" ${st(6)}/><ellipse cy="26" rx="7" ry="20" fill="${K}"/><circle cy="0" r="8" fill="${K}"/><path d="M0 14L-28 0M0 14L28 0M0 26L-26 30M0 26L26 30M0-6V-18" ${st(4)}/><path d="M-30-8L30 52" stroke="${ROJO}" stroke-width="10"/>`,
 };
 
@@ -77,7 +83,7 @@ const AGARRES={
  hilo:{una:[0,62],puno:1,alto:LEJOS},tijera:{una:[0,76],puno:1},cinta:{una:[-20,74],puno:1},ventilador:{una:[0,84],puno:1,alto:LEJOS},
  paraguas:{una:[0,60],puno:1,siempre_alto:1,tamano:.8,alto:[280,-600],giro:-120},
  botones:{una:[0,88],alto:LEJOS},monedas:{una:[0,100],alto:LEJOS},
- celular:{una:[-56,92]},celular_viejo:{una:[-54,92]},iphone:{una:[-60,84]},iphone_carton:{una:[-60,92]},repelente:{una:[-50,96]},
+ celular:{una:[-56,92]},celular_viejo:{una:[-54,92]},iphone:{una:[-60,84]},yape:{una:[-68,122]},iphone_carton:{una:[-60,92]},repelente:{una:[-50,96]},balde:{una:[0,100],dos:[80,60],siempre_dos:1},
  billetera_vacia:{una:[-90,86]},cuenta:{una:[-86,88],pecho:[170,-392]},calendario:{una:[-98,100],pecho:[170,-392]}};
 // Dónde va la mano, en medidas del personaje (hombros en ±84,-548; el brazo alcanza 262).
 const TAMANO={alto:.95,pecho:.85};

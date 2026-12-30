@@ -1,0 +1,210 @@
+{
+ "numero": 8,
+ "tema": "Un dia en gamarra",
+ "titulo": "Un día en Gamarra con la IA",
+ "gancho": [
+  "La IA quitará",
+  "toda la chamba"
+ ],
+ "musica": {
+  "busca": "Linda Nena",
+  "disco": "Roots",
+  "motivo": "Coqueteo, piropos, amistad",
+  "desde": 0
+ },
+ "pregunta_final": "¿La IA se lleva la chamba o la mano de obra Gamarra manda?",
+ "viral": {
+  "frase": "La IA quita el trabajo, pero no la chamba",
+  "giro": "giro",
+  "por_que": "Porque el temor a la IA se resuelve con una chamba real y el Tío paga el ingravio con su manera de ayudar."
+ },
+ "historia": {
+  "quiere": "Jornalero busca chamba en Gamarra.",
+  "falla_por": "El Tío asusta a todo el mundo diciendo que la IA les quitará el trabajo.",
+  "por_eso": "El jornalero se va de miedo y Rosa se queda sin personal para su taller.",
+  "la_guia_resuelve": "ChambaTex conecta al jornalero con un taller que busca personal hoy."
+ },
+ "descripcion": "El Tío asusta a Gamarra con la IA y se queda sin jornalero. Busca chamba en www.chambatex.pe #gamarra #textil #chambatex #peru",
+ "tomas": [
+  {
+   "id": "miedo_ia",
+   "escena": "galeria",
+   "voz": "tio",
+   "texto": "Sobrino, la IA nos quita la chamba.",
+   "estilo": "Asustado, alarmista.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "senala",
+    "animo": "renegon",
+    "objeto": "celular",
+    "accion": "entra"
+   },
+   "jornalero": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "tio",
+   "efecto": "golpe",
+   "pausa": 0.2
+  },
+  {
+   "id": "duda",
+   "escena": "galeria",
+   "voz": "jornalero",
+   "texto": "¿Esa IA puede coser un polo?",
+   "estilo": "Dudoso y socarrón.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "jornalero": {
+    "pose": "polo",
+    "animo": "renegon",
+    "objeto": "polo",
+    "accion": null
+   },
+   "plano": "jornalero",
+   "efecto": null,
+   "pausa": 0.2
+  },
+  {
+   "id": "taller_lio",
+   "escena": "taller",
+   "voz": "rosa",
+   "texto": "¡Tío, asustaste al jornalero y me quedé sin chamba!",
+   "estilo": "Molesta e irónica.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "verg",
+    "animo": "triste",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "rosa",
+   "efecto": "tristeza",
+   "pausa": 0.2
+  },
+  {
+   "id": "giro",
+   "escena": "taller",
+   "voz": "jornalero",
+   "texto": "Yo iba a trabajar; pensé que sí, una IA.",
+   "estilo": "Rápido y chispeante.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "jornalero": {
+    "pose": "polo",
+    "animo": "picaro",
+    "objeto": "polo",
+    "accion": null
+   },
+   "plano": "jornalero",
+   "efecto": null,
+   "pausa": 0.2
+  },
+  {
+   "id": "solucion",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "Reniego y ayudo: busca chamba al toque.",
+   "estilo": "Orgulloso, decidido.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "celular",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null
+   },
+   "plano": "objeto_tio",
+   "efecto": "brillo",
+   "pausa": 0.2
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "grande",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "oficio": "Jornalero"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "voz": "tio",
+   "texto": "La IA quita el trabajo, pero no la chamba.",
+   "estilo": "Sobrado y gracioso.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "hilo",
+   "tio": {
+    "pose": "cadera",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "tio",
+   "efecto": null,
+   "pausa": 0.25
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "chamba",
+  "lugares": [
+   "taller",
+   "galeria"
+  ],
+  "personajes": [
+   "rosa",
+   "jornalero"
+  ],
+  "humor": "renegon",
+  "estilo": "grande",
+  "musica": "Linda Nena",
+  "prompt": "los personajes hablan de la IA y de que les quitaran su chamba",
+  "contexto": ""
+ }
+}

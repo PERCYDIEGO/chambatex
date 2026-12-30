@@ -1,201 +1,343 @@
 {
  "numero": 2,
- "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
- "titulo": "El Pro Max de Gamarra",
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi de S/ 10",
+ "titulo": "iPhone nuevo y el taller parado",
+ "largo": "larga",
  "color_prenda": "celeste",
  "gancho": [
   "iPhone 18 Pro Max",
-  "¿Y el taxi, Beto?"
+  "y sin S/ 10"
  ],
  "musica": {
-  "busca": "Linda Nena",
-  "motivo": "Cumbia alegre y coqueta. Beto presume con ritmo de galán. Renzo descubre el engaño al compás y Rosa corta el coqueteo de golpe. Una pausa antes del remate.",
+  "busca": "Elsa",
+  "motivo": "Conversación alegre y tranquila de Gamarra. El Tío se acelera cuando ve su saldo, baja cuando confiesa que el taller está parado y se anima al buscar clientes. El remate queda seco.",
   "desde": 0
  },
- "pregunta_final": "¿Tú también botabas a Beto o le dabas otra oportunidad?",
+ "pregunta_final": "¿A quién etiquetas, que aún debe el celular que presume?",
  "viral": {
-  "frase": "Pro Max para presumir, micro para volver.",
-  "giro": "t5",
-  "por_que": "En Gamarra todos conocen a alguien que presume sus estrenos y se hace el distraído cuando toca pagar."
+  "frase": "Tres cámaras… y ninguna vio venir la cuota",
+  "giro": "t9",
+  "por_que": "En todo taller conocen a alguien que presume lo último y se hace el loco cuando toca pagar."
  },
  "historia": {
-  "quiere": "Beto quiere conservar su chamba de maquinista en el taller de Rosa y ahorrarse su parte del taxi compartido.",
-  "falla_por": "Presume un supuesto iPhone 18 Pro Max y deja que Rosa pague todo el taxi. Cuando ella le cobra en Gamarra, Renzo descubre que el supuesto iPhone es de cartón y tiene botones de camisa por cámaras.",
-  "por_eso": "Rosa pierde la confianza en Beto y lo despide por aprovecharse de ella. Al vaciar sus bolsillos sobre la mesa, Beto descubre que apenas tiene para volver en micro. Ahora necesita otra chamba.",
-  "la_guia_resuelve": "Beto entra desde su celular a www.chambatex.pe, busca avisos para maquinistas en Gamarra y escribe a otro taller para consultar por una vacante."
+  "quiere": "El Tío vuelve en taxi a su taller y quiere pagar la carrera de diez soles por Yape.",
+  "falla_por": "Creía tener plata, pero hoy le cobraron la cuota del iPhone y quedan dos soles: su taller está parado y no entra un corte hace dos semanas.",
+  "por_eso": "El taxista le cuenta que su pareja tiene un taller y busca clientes en ChambaTex. El Tío entra con ese mismo iPhone y le escribe a uno; igual debe los ocho soles.",
+  "la_guia_resuelve": "El Tío entra desde su celular a www.chambatex.pe, busca clientes que necesiten confeccionar polos y les escribe para ofrecer su taller."
  },
- "descripcion": "Beto presumió su iPhone 18 Pro Max, Rosa pagó el taxi y Renzo descubrió el secreto de las cámaras. ¿Buscas chamba? Entra a www.chambatex.pe #Gamarra #Maquinistas #Confecciones #TextilPeruano",
+ "descripcion": "Tres cámaras… y ninguna vio venir la cuota. Etiqueta al que todavía debe el celular que presume. ¿Tu taller está parado? Busca clientes en www.chambatex.pe #Gamarra #TallerTextil #Confecciones #HumorPeruano",
  "tomas": [
   {
    "id": "t1",
    "escena": "taller",
    "lugar": "taxi",
-   "voz": "maquinista",
-   "texto": "¡Rosa, mira mi iPhone 18 Pro Max! Paga tú, pe.",
-   "estilo": "Galán y orgulloso. Suelta el encargo de pagar casi entre dientes.",
+   "voz": "taxista",
+   "texto": "Llegamos, jefe. Diez soles. Ya deje de tomarle fotos al taxi.",
+   "estilo": "Cansado pero amable: lo aguantó toda la carrera. Saca su Yape por la ventana.",
    "maquina": "ninguna",
-   "maquinista": {
+   "taxista": {
     "pose": "muestra",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "yape",
+     "texto": "S/ 10"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
     "animo": "heroe",
     "objeto": "iphone",
     "accion": null
    },
-   "rosa": {
-    "pose": "muestra",
-    "animo": "susto",
-    "objeto": {
-     "nombre": "cuenta",
-     "texto": "TAXI"
-    },
-    "accion": null
-   },
    "plano": "general",
-   "efecto": "brillo",
-   "pausa": 0.25
+   "pausa": 0.3,
+   "efecto": "brillo"
   },
   {
    "id": "t2",
    "escena": "taller",
    "lugar": "taxi",
-   "voz": "rosa",
-   "texto": "Ya pagué todo, Beto. Tu mitad me la devuelves.",
-   "estilo": "Seca, mirando la boleta y luego al presumido.",
+   "voz": "tio",
+   "texto": "Es el 18 Pro Max, tío. ¡Tres cámaras! Ahorita le yapeo.",
+   "estilo": "Orgullosísimo, con el iPhone por delante, como presentando a un hijo.",
    "maquina": "ninguna",
-   "rosa": {
+   "taxista": {
     "pose": "muestra",
-    "animo": "renegon",
+    "animo": "neutra",
     "objeto": {
-     "nombre": "cuenta",
-     "texto": "TAXI PAGADO"
+     "nombre": "yape",
+     "texto": "S/ 10"
     },
     "accion": null
    },
-   "maquinista": {
+   "tio": {
+    "pose": "libre",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "¿Dos soles? ¡Uy! Hoy me cobraron la cuota del iPhone.",
+   "estilo": "Mira su saldo y se le apaga la voz. Recién se entera.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "yape",
+     "texto": "S/ 10"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.5,
+   "efecto": "golpe"
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "Tres cámaras… y ninguna vio venir la cuota.",
+   "estilo": "Seco, mirando al frente. No se ríe.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "yape",
+     "texto": "S/ 10"
+    },
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.8
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Es inversión, tío. Para mi taller.",
+   "estilo": "Digno, muy serio, se defiende.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "¿Y cuántos cortes le ha traído?",
+   "estilo": "Pregunta de verdad, con calma.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.6
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Cortes, ninguno… pero mis máquinas paradas salen nitidazas.",
+   "estilo": "Primero bajito; luego recupera el orgullo y enseña la foto.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
     "pose": "muestra",
     "animo": "feliz",
     "objeto": "iphone",
     "accion": null
    },
    "plano": "general",
-   "efecto": "clac",
-   "pausa": 0.2
+   "pausa": 0.7,
+   "efecto": "tristeza"
   },
   {
-   "id": "t3",
+   "id": "t8",
    "escena": "taller",
-   "lugar": "gamarra",
-   "voz": "aburrido",
-   "texto": "A veeer, Beto… ¡Tus cámaras son botones de camisa!",
-   "estilo": "Empieza bostezando mientras examina el supuesto celular. Se despierta de golpe al descubrir los botones.",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "Mi pareja tiene su taller y busca clientes en ChambaTex. Entre, jefe.",
+   "estilo": "Con confianza, como quien pasa un dato que en su casa funciona. Nada de comercial.",
    "maquina": "ninguna",
-   "aburrido": {
-    "pose": "muestra",
-    "animo": "susto",
-    "objeto": "iphone_carton",
-    "accion": null
-   },
-   "maquinista": {
-    "pose": "asombro",
-    "animo": "susto",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
     "objeto": null,
     "accion": null
    },
-   "plano": "objeto_aburrido",
-   "efecto": "golpe",
-   "pausa": 0.35
-  },
-  {
-   "id": "t4",
-   "escena": "taller",
-   "lugar": "gamarra",
-   "voz": "rosa",
-   "texto": "¡Encima son mis botones! ¡Vacía tus bolsillos!",
-   "estilo": "Reconoce los botones de su taller en el falso iPhone. Le cobra con ironía y termina exigiendo una explicación.",
-   "maquina": "ninguna",
-   "rosa": {
-    "pose": "muestra",
-    "animo": "renegon",
-    "objeto": "iphone_carton",
-    "accion": null
-   },
-   "maquinista": {
-    "pose": "panico",
-    "animo": "susto",
-    "objeto": null,
-    "accion": null
-   },
-   "plano": "objeto_rosa",
-   "efecto": "golpe",
-   "pausa": 0.3
-  },
-  {
-   "id": "t5",
-   "escena": "taller",
-   "lugar": "gamarra",
-   "voz": "rosa",
-   "texto": "¿Ni para tu mitad? ¡Estás fuera, Beto! Busca otra chamba.",
-   "estilo": "Firme y sin gritar; la última frase, seca.",
-   "maquina": "ninguna",
-   "mesa": "monedas",
-   "maquinista": {
-    "pose": "muestra",
-    "animo": "triste",
-    "objeto": "billetera_vacia",
-    "accion": null
-   },
-   "rosa": {
-    "pose": "cadera",
-    "animo": "renegon",
-    "objeto": null,
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "iphone",
     "accion": null
    },
    "plano": "general",
-   "efecto": "tristeza",
-   "pausa": 0.45
+   "pausa": 0.7
+  },
+  {
+   "id": "t9",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "¿También sirve para eso? A ver, entro.",
+   "estilo": "Sorprendido de verdad, mira el celular como si fuera otro.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
   },
   {
    "id": "guia",
    "escena": "celular",
    "celular": {
-    "guia": "chamba",
-    "estilo": "tio",
+    "guia": "clientes",
+    "estilo": "lista",
+    "equipo": "celular",
     "datos": {
-     "prenda": "Polos",
-     "zona": "Gamarra",
-     "oficio": "Maquinista"
+     "prenda": "Polos"
     }
    }
   },
   {
-   "id": "remate",
+   "id": "remate_entrada",
    "escena": "taller",
-   "lugar": "gamarra",
-   "voz": "aburrido",
-   "texto": "Pro Max para presumir, micro para volver.",
-   "estilo": "Burlón y lento, con risa contenida.",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Ya le escribí a uno. Le yapeo los dos y subo por los ocho.",
+   "estilo": "Animado, señala su taller.",
    "maquina": "ninguna",
-   "mesa": "monedas",
-   "maquinista": {
+   "taxista": {
     "pose": "muestra",
-    "animo": "triste",
-    "objeto": "iphone_carton",
+    "animo": "neutra",
+    "objeto": {
+     "nombre": "yape",
+     "texto": "S/ 10"
+    },
     "accion": null
    },
-   "aburrido": {
+   "tio": {
     "pose": "libre",
     "animo": "feliz",
-    "objeto": null,
+    "objeto": "iphone",
     "accion": null
    },
    "plano": "general",
-   "efecto": "brillo",
-   "pausa": 0.6
+   "pausa": 0.3
+  },
+  {
+   "id": "t11",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "taxista",
+   "texto": "Suba nomás, jefe. Pero el iPhone se queda acá.",
+   "estilo": "Tranquilo y serio, estira la mano por la ventana.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.5
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "tio",
+   "texto": "Me lo cuida, tío… todavía debo veintitrés cuotas.",
+   "estilo": "Bajito, como quien deja a su hijo en el nido. Muy serio.",
+   "maquina": "ninguna",
+   "taxista": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "triste",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.8
   },
   {
    "id": "puente",
    "escena": "cierre",
    "voz": "tio",
-   "texto": "¿Sin chamba? Busca avisos y escribe en ChambaTex."
+   "texto": "¿Taller sin pedidos? Busca clientes en ChambaTex."
   },
   {
    "id": "cierre",
@@ -205,21 +347,22 @@
    "archivo": "../../voces_aprobadas/B_t9.wav"
   }
  ],
+ "avisos": [],
  "opciones": {
-  "publico": "chamba",
+  "publico": "clientes",
   "lugares": [
-   "gamarra",
    "taxi"
   ],
   "personajes": [
-   "rosa",
-   "maquinista",
-   "aburrido"
+   "tio",
+   "taxista"
   ],
   "humor": "enredo",
-  "estilo": "tio",
-  "musica": "Linda Nena",
-  "prompt": "El maquinista presume su iPhone 18 Pro Max en Gamarra y le deja toda la cuenta del taxi a la dueña del taller. Ya en el taller, ella le exige que le devuelva su parte. Él vacía sus bolsillos sobre la máquina y apenas le alcanza para el pasaje de vuelta en micro. La dueña lo bota y ahora el maquinista busca otra chamba.",
+  "estilo": "lista",
+  "equipo": "celular",
+  "largo": "larga",
+  "musica": "Elsa",
+  "prompt": "Solo dos personajes: el Tío (dueño de un taller) y el taxista. El taxista siempre está dentro de su taxi, en la ventana, mostrando su celular con Yape. El Tío le dice «tío», nunca por un nombre; el taxista le dice «jefe». La carrera YA terminó: llegaron al taller del Tío. Él creía tener plata, presume su iPhone 18 Pro Max y al yapear los S/ 10 ve que quedan dos soles: hoy le cobraron la cuota. El taxista le pregunta por su taller: está parado, hace dos semanas que no le cae un corte, y defiende el iPhone como «inversión». HUMOR: el Tío presume las tres cámaras y defiende su gasto muy en serio; el taxista contesta seco y sin reírse: «Tres cámaras… y ninguna vio venir la cuota». Cuando le pregunta cuántos cortes le trajo, dice que ninguno, pero que sus máquinas paradas salen nitidazas. HUMOR: el Tío presume las tres cámaras y defiende su gasto muy en serio; el taxista contesta seco y sin reírse: «Tres cámaras… y ninguna vio venir la cuota». Cuando le pregunta cuántos cortes le trajo, dice que ninguno, pero que sus máquinas paradas salen nitidazas. GIRO: el taxista le recomienda entrar a ChambaTex porque su pareja tiene un taller y por ahí busca clientes; el Tío se sorprende: «¿También sirve para eso?». Entra a ChambaTex en ese celular y le escribe a uno (no inventar que ya le dieron el corte). REMATE: subirá por los ocho soles y deja el iPhone en garantía: «Me lo cuida, tío… que todavía debo veintitrés cuotas». Nadie explica el chiste ni la moraleja.",
   "modo": "codex",
   "contexto": ""
  }

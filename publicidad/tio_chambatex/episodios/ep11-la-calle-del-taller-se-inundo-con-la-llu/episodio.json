@@ -1,109 +1,110 @@
 {
  "numero": 11,
  "tema": "la calle del taller se inundó con la lluvia",
- "color_prenda": "celeste",
- "titulo": "El Tío cerró hasta por celular",
+ "titulo": "El jalador de la competencia",
+ "color_prenda": "amarillo",
  "gancho": [
-  "¡Calle inundada!",
-  "¿Y los pedidos?"
+  "¡Media vuelta!",
+  "¿Y mi taller?"
  ],
  "musica": {
   "busca": "Vacilando Con Ayahuesca",
-  "motivo": "El Tío confunde impedir las visitas con rechazar los pedidos.",
+  "motivo": "El Tío se confunde de taller por andar ayudando a todo el mundo.",
   "desde": 0
  },
- "pregunta_final": "¿Al Tío le confías el celular o lo mandas a cuidar la puerta?",
+ "pregunta_final": "¿Al Tío lo contrata Rosa o la competencia?",
  "viral": {
-  "frase": "¡Se inundó la calle, no el celular!",
-  "giro": "cotizacion",
-  "por_que": "Todo taller conoce a alguien que por querer ayudar termina espantando a los clientes."
+  "frase": "¡Tú trabajas para la competencia!",
+  "giro": "competencia",
+  "por_que": "Para mandárselo al que sale a conseguir clientes para el taller y termina haciéndole la chamba al vecino."
  },
  "historia": {
-  "quiere": "Rosa quiere conseguir pedidos de confección de polos para su taller en Gamarra.",
-  "falla_por": "La lluvia inunda la calle del taller. El Tío, sin consultar a Rosa, les avisa a los clientes interesados que no reciben pedidos.",
-  "por_eso": "Los clientes que solo querían cotizar buscan otro taller. El Tío corrige su mensaje demasiado tarde. Rosa le quita el celular y lo manda a cuidar la puerta.",
-  "la_guia_resuelve": "Rosa, que se quedó sin pedidos, entra desde su celular a www.chambatex.pe, busca marcas que necesitan confeccionar polos y les escribe para ofrecer su taller."
+  "quiere": "Rosa necesita clientes que manden a confeccionar polos a su taller.",
+  "falla_por": "La lluvia inundó la calle y los posibles clientes dan media vuelta antes de llegar. El Tío quiere ayudarlos y acompaña a uno hasta otro taller sin averiguar para quién debía conseguir el pedido.",
+  "por_eso": "El cliente deja su pedido de polos en la competencia. El Tío intenta recuperarlo, pero ya encargó la confección. Rosa se queda sin pedidos.",
+  "la_guia_resuelve": "Rosa entra desde su celular a ChambaTex, busca avisos de marcas que necesitan confeccionar polos y les escribe para ofrecer su taller."
  },
- "descripcion": "Se inundó la calle del taller y el Tío espantó a los clientes hasta por celular. ¿Tu taller está sin pedidos? Busca clientes en www.chambatex.pe #Gamarra #TallerTextil #Confecciones #ChambaTex",
+ "descripcion": "La calle se inundó y el Tío salió a conseguir clientes… ¡para la competencia! 😂 ¿Tu taller está sin pedidos? Busca clientes en www.chambatex.pe #Gamarra #TallerTextil #Confecciones #ChambaTex",
  "tomas": [
   {
-   "id": "aviso",
+   "id": "media_vuelta",
    "escena": "taller",
    "lugar": "lluvia",
-   "voz": "tio",
-   "texto": "¡Se inundó la calle! ¡Hoy no recibimos pedidos!",
-   "estilo": "Reniega mirando el agua a sus tobillos y dicta el mensaje con autoridad de dueño.",
+   "voz": "cliente",
+   "texto": "¡Con la calle inundada, mejor me regreso!",
+   "estilo": "Apurada, da media vuelta con su muestra de polo antes de llegar al taller.",
    "maquina": "ninguna",
    "maquina_mala": false,
    "mesa": null,
    "tio": {
-    "pose": "muestra",
-    "animo": "renegon",
-    "objeto": "celular"
-   },
-   "rosa": {
-    "pose": "muestra",
+    "pose": "libre",
     "animo": "susto",
-    "objeto": "paraguas"
+    "objeto": null
+   },
+   "cliente": {
+    "pose": "polo",
+    "animo": "renegon",
+    "objeto": "polo"
    },
    "plano": "general",
    "efecto": "clac",
-   "pausa": 0.3
+   "pausa": 0.25
   },
   {
-   "id": "destinatarios",
+   "id": "rescate",
    "escena": "taller",
    "lugar": "lluvia",
-   "voz": "rosa",
-   "texto": "Tío, ¿eso les mandaste a todos mis clientes?",
-   "estilo": "Pregunta despacio, todavía bajo la lluvia, temiendo la respuesta.",
+   "voz": "tio",
+   "texto": "¡Otro que se regresa! ¡Sobri, yo te llevo al taller!",
+   "estilo": "Ve al segundo cliente dando media vuelta y corre a ofrecerle ayuda, orgulloso de su iniciativa.",
    "maquina": "ninguna",
    "maquina_mala": false,
    "mesa": null,
    "tio": {
     "pose": "muestra",
     "animo": "heroe",
-    "objeto": "celular"
+    "objeto": "paraguas",
+    "accion": "entra"
+   },
+   "vip": {
+    "pose": "polo",
+    "animo": "triste",
+    "objeto": "polo"
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.2
+  },
+  {
+   "id": "espera",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Tío, ¿y el cliente de los polos? Acá no llegó.",
+   "estilo": "Levanta la muestra con desconfianza al verlo regresar solo.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "cadera",
+    "animo": "heroe",
+    "objeto": null
    },
    "rosa": {
     "pose": "muestra",
     "animo": "renegon",
-    "objeto": "paraguas"
+    "objeto": "polo"
    },
-   "plano": "general",
+   "plano": "rosa",
    "pausa": 0.3
   },
   {
-   "id": "rectificacion",
+   "id": "confesion",
    "escena": "taller",
    "lugar": "taller",
    "voz": "tio",
-   "texto": "Sí, sobri. Ya les aclaré, pero buscaron otro taller.",
-   "estilo": "Pierde la seguridad mientras revisa las respuestas en el celular.",
-   "maquina": "recta",
-   "maquina_mala": false,
-   "mesa": "polo",
-   "tio": {
-    "pose": "muestra",
-    "animo": "triste",
-    "objeto": "celular"
-   },
-   "rosa": {
-    "pose": "panico",
-    "animo": "susto",
-    "objeto": null
-   },
-   "plano": "general",
-   "efecto": "tristeza",
-   "pausa": 0.35
-  },
-  {
-   "id": "castigo",
-   "escena": "taller",
-   "lugar": "taller",
-   "voz": "rosa",
-   "texto": "¡Dame ese celular! ¡Afuera, a cuidar la puerta!",
-   "estilo": "Le quita el celular de golpe y lo manda afuera con voz de jefa.",
+   "texto": "Lo llevé al vecino, pe. Volví a buscarlo… ya encargó allá.",
+   "estilo": "Arranca satisfecho y baja la voz cuando comprende su metida de pata.",
    "maquina": "recta",
    "maquina_mala": false,
    "mesa": "polo",
@@ -113,32 +114,37 @@
     "objeto": null
    },
    "rosa": {
-    "pose": "muestra",
-    "animo": "renegon",
-    "objeto": "celular"
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null
    },
-   "plano": "general",
+   "plano": "tio",
    "efecto": "golpe",
-   "pausa": 0.3
+   "pausa": 0.4
   },
   {
-   "id": "cotizacion",
+   "id": "competencia",
    "escena": "taller",
    "lugar": "taller",
    "voz": "rosa",
-   "texto": "¡Solo querían cotizar! ¡Se inundó la calle, no el celular! Estoy sin pedidos. Buscaré clientes.",
-   "estilo": "Lee los mensajes, descubre el absurdo y decide buscar clientes ella misma.",
+   "texto": "¡Tú trabajas para la competencia! Sigo sin pedidos. Yo busco clientes.",
+   "estilo": "Le descubre su nuevo empleo con ironía y toma el control de la búsqueda.",
    "maquina": "recta",
    "maquina_mala": false,
    "mesa": "polo",
-   "tio": null,
+   "tio": {
+    "pose": "verg",
+    "animo": "triste",
+    "objeto": null
+   },
    "rosa": {
     "pose": "muestra",
     "animo": "renegon",
     "objeto": "celular"
    },
    "plano": "objeto_rosa",
-   "pausa": 0.25
+   "efecto": "clac",
+   "pausa": 0.3
   },
   {
    "id": "guia",
@@ -153,29 +159,35 @@
    }
   },
   {
-   "id": "remate",
+   "id": "recaida",
    "escena": "taller",
    "lugar": "lluvia",
    "voz": "tio",
-   "texto": "¡Ahora sí recibimos pedidos! A mí ya no me reciben, pe.",
-   "estilo": "Pregona orgulloso bajo el paraguas y termina renegando bajito al recordar su castigo.",
+   "texto": "¡Sobri, conseguí un cliente! ¿Dónde queda el otro taller?",
+   "estilo": "Levanta el paraguas triunfante. Hace una pausa y pregunta con absoluta inocencia.",
    "maquina": "ninguna",
    "maquina_mala": false,
    "mesa": null,
    "tio": {
     "pose": "muestra",
-    "animo": "triste",
-    "objeto": "paraguas"
+    "animo": "heroe",
+    "objeto": "paraguas",
+    "accion": "entra"
+   },
+   "rosa": {
+    "pose": "panico",
+    "animo": "renegon",
+    "objeto": null
    },
    "plano": "general",
-   "efecto": "tristeza",
+   "efecto": "golpe",
    "pausa": 0.65
   },
   {
    "id": "puente",
    "escena": "cierre",
    "voz": "tio",
-   "texto": "¿Taller sin pedidos? Busca clientes en ChambaTex."
+   "texto": "¿Sin pedidos por la lluvia? Busca clientes en ChambaTex."
   },
   {
    "id": "cierre",
@@ -185,9 +197,17 @@
    "archivo": "../../voces_aprobadas/B_t9.wav"
   }
  ],
+ "avisos": [
+  "Muestra la calle anegada y a Sebastián dando media vuelta antes de que el Tío lo rescate.",
+  "Deja la confesión del Tío justo antes de la guía y elimina el regaño que repite el problema.",
+  "En el remate, muestra al Tío con otro cliente y hazle repetir «¡Sobri, yo te llevo al taller… del vecino!»."
+ ],
  "opciones": {
   "publico": "clientes",
   "modo": "codex",
-  "contexto": ""
+  "contexto": "",
+  "evita": [
+   "El Tío cerró hasta por celular: ¡Calle inundada! ¿Y los pedidos?"
+  ]
  }
 }

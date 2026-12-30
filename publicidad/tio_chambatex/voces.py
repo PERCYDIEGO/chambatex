@@ -61,6 +61,8 @@ VOCES = {
               'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
     'mecanico': ('Rasalgethi', 'Hombre limeño de 58 años, mecánico de máquinas de coser, voz áspera, lenta y misteriosa. '
                  'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
+    'taxista': ('es-419-podcaster-14', 'Hombre limeño de 48 años, taxista de Gamarra, voz seca, serena y de pocas palabras. '
+                'Acento peruano de Lima, natural, conversando en la vida real, no locutor. '),
     'planchadora': ('Zephyr', 'Mujer limeña de 26 años, operaria de acabados, rápida, graciosa y quejosa. '
                     'Acento peruano de Lima, natural, conversando en la vida real, no locutora. '),
     'ojalera': ('Laomedeia', 'Mujer limeña de 36 años, dueña de un servicio de ojal y botón, alegre, ágil y segura. '
@@ -87,7 +89,8 @@ VOCES_PRUEBA = {'tio': 'es-PE-AlexNeural', 'rosa': 'es-PE-CamilaNeural', 'client
                 'aburrido': 'es-HN-CarlosNeural', 'encargado': 'es-CR-JuanNeural', 'patronista': 'es-UY-MateoNeural', 'practicante': 'es-PR-VictorNeural',
                 'tercerizador': 'es-DO-EmilioNeural', 'auditor': 'es-ES-AlvaroNeural', 'corte': 'es-PA-MargaritaNeural', 'mecanico': 'es-CU-ManuelNeural',
                 'planchadora': 'es-CL-CatalinaNeural', 'ojalera': 'es-CR-MariaNeural', 'bordadora': 'es-CO-SalomeNeural', 'estampadora': 'es-VE-PaolaNeural',
-                'lavandera': 'es-PY-TaniaNeural', 'telera': 'es-AR-ElenaNeural', 'disenadora': 'es-UY-ValentinaNeural', 'jaladora': 'es-DO-RamonaNeural'}
+                'lavandera': 'es-PY-TaniaNeural', 'telera': 'es-AR-ElenaNeural', 'disenadora': 'es-UY-ValentinaNeural', 'jaladora': 'es-DO-RamonaNeural',
+                'taxista': 'es-PY-MarioNeural'}
 CUPO = B / 'cupo_voces.json'
 
 

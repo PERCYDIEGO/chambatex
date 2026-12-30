@@ -1,0 +1,332 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi de S/ 10",
+ "titulo": "El iPhone y los diez soles",
+ "largo": "larga",
+ "color_prenda": "celeste",
+ "gancho": [
+  "iPhone 18 Pro Max",
+  "¿Y el taxi S/ 10?"
+ ],
+ "musica": {
+  "busca": "Elsa",
+  "motivo": "Conversación alegre y tranquila entre conocidos de Gamarra. Deja respirar los bostezos de Renzo. El ritmo de los diálogos se acelera con las excusas de Luana, se corta un instante al perder el taller y vuelve suave para el remate seco.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Le recibes el corte a Luana o le cobras por adelantado?",
+ "viral": {
+  "frase": "Para cobrarte hay que sacar cita.",
+  "giro": "t9",
+  "por_que": "Todo taller conoce a alguien que presume su última compra mientras el ayudante sigue esperando que le devuelvan el pasaje."
+ },
+ "historia": {
+  "quiere": "Luana necesita que el taller de Wilmer confeccione 300 polos para su marca. Renzo adelantó los diez soles del taxi que llevó el corte.",
+  "falla_por": "Luana presume su iPhone nuevo, pero evita devolverle el pasaje a Renzo. Intenta cargarlo a un adelanto que todavía no entrega. Cuando ofrece dejarle su iPhone en garantía, saca por equivocación la réplica de cartón que usa para sus fotos de moda.",
+  "por_eso": "Wilmer pierde la confianza en Luana al presenciar sus excusas. Aunque ella devuelve los diez soles, él rechaza el pedido y le devuelve el corte. Luana se queda sin taller.",
+  "la_guia_resuelve": "Luana usa ChambaTex desde una computadora para buscar talleres de confección de polos en Gamarra y escribirles para consultar disponibilidad y condiciones para sus 300 polos."
+ },
+ "descripcion": "Luana estrena iPhone 18 Pro Max, pero Renzo sigue esperando los S/ 10 del taxi. ¿Tú le recibirías el corte? Busca taller en www.chambatex.pe #Gamarra #Confecciones #TallerTextil #ModaPeruana",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "¿Estrenas iPhone 18 Pro Max y no pagas diez soles de carro?",
+   "estilo": "Bosteza y pregunta con toda la confianza del mundo.",
+   "maquina": "ninguna",
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI S/ 10.00"
+    },
+    "accion": null
+   },
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.3
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "disenadora",
+   "texto": "¡Renzo, mira mi iPhone! Todavía ni le instalo Yape.",
+   "estilo": "Fascinada con su estreno, como si eso justificara la demora.",
+   "maquina": "ninguna",
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_disenadora",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Yo puse el carro del corte. Para cobrarte hay que sacar cita.",
+   "estilo": "Arrastra el principio y termina resignado, sin sonreír.",
+   "maquina": "ninguna",
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI S/ 10.00"
+    },
+    "accion": null
+   },
+   "disenadora": {
+    "pose": "polo",
+    "animo": "neutra",
+    "objeto": "caja_pedido",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.35
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "disenadora",
+   "texto": "Wilmer, de mi adelanto le das diez. Son trescientos polos.",
+   "estilo": "Se entusiasma enseñando la muestra y dispone del adelanto con absoluta naturalidad.",
+   "maquina": "ninguna",
+   "mesa": "caja_pedido",
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "polo",
+    "accion": null
+   },
+   "encargado": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "plano": "general",
+   "pausa": 0.2
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "encargado",
+   "texto": "¿Qué adelanto, Luana? Cero. Primero págale a Renzo.",
+   "estilo": "Cuenta seco, dejando un silencio corto después de cero.",
+   "maquina": "ninguna",
+   "mesa": "caja_pedido",
+   "encargado": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "disenadora": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "encargado",
+   "efecto": "golpe",
+   "pausa": 0.4
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "disenadora",
+   "texto": "¡Renzo, te dejo mi iPhone en garantía! ¡Ay, el de botones!",
+   "estilo": "Alcanza a Renzo bajo la lluvia. Ofrece el aparato con seguridad y se espanta al reconocer la réplica de cartón con tres botones como cámaras.",
+   "maquina": "ninguna",
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "iphone_carton",
+    "accion": "entra"
+   },
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": "paraguas",
+    "accion": null
+   },
+   "plano": "objeto_disenadora",
+   "efecto": "clac",
+   "pausa": 0.5
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "disenadora",
+   "texto": "¡Ya, Renzo! Acá tienes tu sencillo. Diez soles completos.",
+   "estilo": "Desesperada, entrega las últimas monedas. Renzo las recibe y comprueba el monto.",
+   "maquina": "ninguna",
+   "mesa": {
+    "nombre": "cuenta",
+    "texto": "TAXI S/ 10.00"
+   },
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "aburrido": {
+    "pose": "polo",
+    "animo": "feliz",
+    "objeto": "monedas",
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.35
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "encargado",
+   "texto": "Luana, si diez soles cuestan así, ¿cómo cobro trescientos polos?",
+   "estilo": "Sale con el corte y hace la cuenta mirándola de frente, cada vez más serio.",
+   "maquina": "ninguna",
+   "mesa": "caja_pedido",
+   "encargado": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "polo",
+    "accion": "entra"
+   },
+   "disenadora": {
+    "pose": "ruego",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.4
+  },
+  {
+   "id": "t9",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "disenadora",
+   "texto": "¿Me devuelves el corte? ¡Wilmer, mi marca se queda sin taller!",
+   "estilo": "Wilmer le entrega el pedido y niega con firmeza. Luana recibe la caja con ambas manos y recién entiende lo que acaba de perder.",
+   "maquina": "ninguna",
+   "disenadora": {
+    "pose": "polo",
+    "animo": "susto",
+    "objeto": "caja_pedido",
+    "accion": null
+   },
+   "encargado": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "tristeza",
+   "pausa": 0.55
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "taller",
+    "estilo": "lista",
+    "equipo": "pc",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "cantidad": 300
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "¿Te instalo Yape? Diez soles. Por adelantado.",
+   "estilo": "Por primera vez se le quita el sueño. Ofrece el servicio muy serio y remata en seco.",
+   "maquina": "ninguna",
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "disenadora": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.65
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Tu marca sin taller? Busca talleres en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "En t6 cambia «el de botones» por «¡Ay, el de cartón de las fotos!» para que se entienda la falsa garantía.",
+  "En t9 haz que Wilmer le devuelva el corte diciendo «Tu adelanto es de cartón también, ¿no?» para que la excusa le rebote.",
+  "En el remate, que Luana vuelva a pedirle a Renzo «¿Me adelantas diez para el taxi de vuelta?» en vez de inventar un cobro por instalar Yape."
+ ],
+ "opciones": {
+  "publico": "taller",
+  "lugares": [
+   "gamarra",
+   "lluvia"
+  ],
+  "personajes": [
+   "aburrido",
+   "encargado",
+   "disenadora"
+  ],
+  "humor": "enredo",
+  "estilo": "lista",
+  "equipo": "pc",
+  "largo": "larga",
+  "musica": "Elsa",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

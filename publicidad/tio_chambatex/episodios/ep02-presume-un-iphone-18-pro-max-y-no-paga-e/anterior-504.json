@@ -1,0 +1,294 @@
+{
+ "numero": 2,
+ "tema": "Alegra que tenga iPhone y no paga el taxi de S/ 10",
+ "titulo": "El iPhone que no pagaba el taxi",
+ "gancho": [
+  "Renzo, con su",
+  "iPhone y sin pagar"
+ ],
+ "musica": {
+  "busca": "Elsa",
+  "motivo": "conversación simpática del día a día, alegre y tranquila, con ritmo medio",
+  "desde": 0
+ },
+ "pregunta_final": "¿En tu taller se paga el taxi de entrada?",
+ "viral": {
+  "frase": "Yo llevo el iPhone, el carro va en deuda",
+  "giro": "t8",
+  "por_que": "El lío de alegra que tenga iPhone y no pagar el taxi de S/ 10 es algo que pasa en el taller y la gente del rubro lo comparte."
+ },
+ "historia": {
+  "quiere": "Renzo quiere ser ayudante en un taller y que le paguen el taxi de S/ 10",
+  "falla_por": "Renzo presume su iPhone para ganarse el pago del taxi y luego lo usa mal en la lluvia",
+  "por_eso": "deja el pedido sin terminar y el taller necesita un taller que cosiga el pedido",
+  "la_guia_resuelve": "Renzo publica su aviso de taller en ChambaTex para encontrar quién le confeccione los polos"
+ },
+ "descripcion": "Renzo presume su iPhone pero no paga el taxi de S/ 10 y el pedido se enredó. Busca taller en www.chambatex.pe #textil #gamarra #taller #polos",
+ "color_prenda": "blanco",
+ "largo": "larga",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Llego con mi iPhone y el carro no me cobra.",
+   "estilo": "Arrastra palabras, bostezando, presumiendo.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": "entra"
+   },
+   "encargado": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_aburrido",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "encargado",
+   "texto": "¿S/ 10? Yo pago el carro.",
+   "estilo": "Corto, seco, contando.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "encargado": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "aburrido": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "encargado",
+   "efecto": "clac",
+   "pausa": 0.2
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "disenadora",
+   "texto": "Imagínate este polo, con mangas que salen del cuello.",
+   "estilo": "Emocionada y dramática.",
+   "maquina": "ninguna",
+   "mesa": "tela",
+   "disenadora": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "tela",
+    "accion": "entra"
+   },
+   "aburrido": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "polo_manga_cuello",
+    "accion": null
+   },
+   "plano": "objeto_disenadora",
+   "efecto": "calor",
+   "pausa": 0.25
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Ya me aburrí, ah. Mañana vengo, creo.",
+   "estilo": "Bostezando, arrastrando palabras.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "encargado": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "aburrido",
+   "efecto": "tristeza",
+   "pausa": 0.2
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "aburrido",
+   "texto": "Voy a buscar un taller por mi cuenta.",
+   "estilo": "Arrastrando palabras, con excusa buenísima.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "cuenta",
+    "accion": null
+   },
+   "plano": "aburrido",
+   "efecto": "clac",
+   "pausa": 0.25
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "aburrido",
+   "texto": "Mi iPhone no sirve para esto.",
+   "estilo": "Tose, señalando el teléfono.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "disenadora": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_aburrido",
+   "efecto": "calor",
+   "pausa": 0.2
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "aburrido",
+   "texto": "Yo llevo el iPhone, el carro va en deuda.",
+   "estilo": "Presumido, con la mano en el bolsillo.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "objeto_aburrido",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "disenadora",
+   "texto": "El pedido se cayó al agua. Yo cargo el cambio.",
+   "estilo": "Terca y dramática.",
+   "maquina": "ninguna",
+   "mesa": "tela",
+   "disenadora": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": "tela",
+    "accion": null
+   },
+   "aburrido": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "objeto_disenadora",
+   "efecto": "tristeza",
+   "pausa": 0.3
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "taller",
+    "estilo": "lista",
+    "equipo": "pc",
+    "datos": {
+     "prenda": "Polos",
+     "oficio": "Ayudante / habilitador"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Ahora sí, el carro va conmigo.",
+   "estilo": "Relajado, bostezando.",
+   "maquina": "ninguna",
+   "mesa": "hilo",
+   "aburrido": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "encargado": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "aburrido",
+   "efecto": "clac",
+   "pausa": 0.25
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Sin taller? Publica tu aviso en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "t1: el carro no te cobra y el S/ 10 no queda claro: primero di que no pagues el taxi y después que el encargado paga el carro; aclara que el iPhone solo lo usas para presumir.",
+  "t8 y remate: el teléfono mojado en la lluvia no explica que el pedido se caiga y que el encargado no cobre el taxi; haz que la lluvia caiga sobre el hilo o la prenda y que el pedido quede sin coser.",
+  "remate: «Ahora sí, el carro va conmigo» no recoge la deuda del S/ 10 ni el iPhone; cierra con una frase corta que repita la del inicio y le haya salido mal a Renzo, por ejemplo: «Pagué el taxi con mi iPhone y ahora ni el carro me anda.»"
+ ],
+ "opciones": {
+  "publico": "taller",
+  "lugares": [
+   "gamarra",
+   "lluvia"
+  ],
+  "personajes": [
+   "aburrido",
+   "encargado",
+   "disenadora"
+  ],
+  "humor": "enredo",
+  "estilo": "lista",
+  "equipo": "pc",
+  "largo": "larga",
+  "musica": "Elsa",
+  "modo": "prueba",
+  "contexto": ""
+ }
+}

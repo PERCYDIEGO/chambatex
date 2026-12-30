@@ -58,13 +58,17 @@ function cliente(){
  return g}
 
 const TALLER=fondo().replace('y="352"','y="444"').replace('y="424"','y="516"');
-// El taxi espera detrás de los personajes; el techo asoma entre los dos.
+// El taxi mira a la izquierda: así se ve el lado del chofer. Él va sentado en su ventana (chofer) y quien paga, afuera a la derecha.
+const VENTANA='M92 1052L190 808H548V1052Z',CHOFER={x:285,y:1392,s:.66},vibraTaxi=t=>Math.sin(t*22)*2;
 function taxi(t){
- const y=Math.sin(t*22)*2.5,rueda=x=>`<circle cx="${x}" cy="1385" r="82" fill="${K}"/><circle cx="${x}" cy="1385" r="42" fill="#D5DAE2" ${st(7)}/>`;
- return gamarra(t)+`<ellipse cx="540" cy="1462" rx="600" ry="26" fill="#000" opacity=".2"/><g transform="translate(0 ${y})">`
-  +`<path d="M-20 1380V1210Q-10 1165 60 1155L190 1135L300 965Q318 935 360 935H730Q770 935 790 965L895 1135L1040 1160Q1100 1172 1100 1225V1380Z" fill="#FFC91F" ${st(11)}/>`
-  +`<path d="M255 1135L345 985H520V1135ZM565 985H725L820 1135H565Z" fill="#BFE4F2" ${st(8)}/><path d="M542 940V1232M190 1137H895" fill="none" ${st(6)}/>`
-  +Array.from({length:22},(_,i)=>`<rect x="${-14+i*50}" y="${1232+i%2*24}" width="50" height="24" fill="${K}"/>`).join('')
-  +`<rect x="575" y="1176" width="70" height="18" rx="9" fill="${K}"/><rect x="455" y="1176" width="70" height="18" rx="9" fill="${K}"/>`
-  +letrero(425,852,230,84,'#fff','TAXI',60,K)+texto(540,1358,'TAXI',78,K)+`</g>`+rueda(170)+rueda(905)}
+ const rueda=x=>`<circle cx="${x}" cy="1392" r="84" fill="${K}"/><circle cx="${x}" cy="1392" r="42" fill="#D5DAE2" ${st(7)}/>`;
+ return gamarra(t)+`<ellipse cx="520" cy="1470" rx="620" ry="26" fill="#000" opacity=".2"/><g transform="translate(0 ${vibraTaxi(t)})">`
+  +`<path d="M-30 1400V1120L48 1072L150 800Q164 766 205 766H880Q922 766 940 802L1036 1062L1110 1086V1400Z" fill="#FFC91F" ${st(11)}/>`
+  +`<path d="${VENTANA}" fill="#46536F" ${st(8)}/><path d="M165 1052V905Q165 872 200 872H330Q365 872 365 905V1052Z" fill="#2F3950"/><path d="M590 808H868L958 1052H590Z" fill="#BFE4F2" ${st(8)}/>`
+  +`<path d="M569 770V1390M100 1072V1290M100 1072H1036" fill="none" ${st(6)}/>`
+  +Array.from({length:23},(_,i)=>`<rect x="${-24+i*50}" y="${1140+i%2*24}" width="50" height="24" fill="${K}"/>`).join('')
+  +`<rect x="462" y="1090" width="76" height="20" rx="10" fill="${K}"/><rect x="612" y="1090" width="76" height="20" rx="10" fill="${K}"/>`
+  +letrero(205,682,210,84,'#fff','TAXI',60,K)+texto(330,1300,'TAXI',84,K)+`</g>`+rueda(24)+rueda(930)}
+// El chofer se recorta con su ventana, menos lo que saca por ella (celular, polo); el timón y el borde de la puerta quedan delante.
+const enTaxi=(cuerpo,t)=>`<g transform="translate(0 ${vibraTaxi(t)})"><clipPath id="ventana-taxi"><path d="${VENTANA}M430 500H760V1056H430Z"/></clipPath><g clip-path="url(#ventana-taxi)">${cuerpo}<ellipse cx="140" cy="1040" rx="26" ry="78" fill="none" ${st(15)} transform="rotate(18 140 1040)"/></g><path d="M92 1052L190 808H430" fill="none" ${st(8)}/><path d="M84 1056H552" ${st(16)}/></g>`;
 const LUGARES={taller:()=>TALLER,gamarra,galeria,cliente,lluvia,taxi};

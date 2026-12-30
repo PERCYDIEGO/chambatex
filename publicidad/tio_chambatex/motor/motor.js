@@ -7,7 +7,8 @@ const T=M.tomas.map((x,i)=>{const y={...EP.tomas[i],...x};y.vista=x.pasos?'guia'
 const TIO={x:814,y:1463,s:.81},ROSA={x:239,y:1472,s:.83},MAQ={x:545,y:1465};
 // El Tío va a la derecha. Sin él, el segundo personaje ocupa ese lugar y mira a la izquierda.
 const lado=(toma,q)=>q==='tio'||!toma.tio&&QUIENES.filter(o=>toma[o]).indexOf(q)===1?1:-1;
-const sitio=(toma,q)=>q==='tio'?TIO:lado(toma,q)>0?{...ROSA,x:836}:ROSA;
+const alVolante=(toma,q)=>toma.lugar==='taxi'&&q==='taxista';
+const sitio=(toma,q)=>alVolante(toma,q)?CHOFER:q==='tio'?TIO:lado(toma,q)>0?{...ROSA,x:836}:ROSA;
 // Por dónde y de qué tamaño se agarra cada cosa: objetos.js (AGARRES, TAMANO).
 pintar(EP.color_prenda,EP.numero);
 const GANCHO=2.6,PASO=.32;
@@ -74,11 +75,13 @@ function plano(toma,ps){
 function taller(i,t){
  const x=T[i],u=t-x.inicio,ps=Object.fromEntries(QUIENES.map(q=>[q,personaje(q,x,i,t)])),lugar=x.lugar||'taller',maq=x.maquina||(lugar==='taller'?'remalladora':'ninguna');
  RELOJ=t;let g=LUGARES[lugar](t);
+ // Sin Rosa en la historia, el taller es del Tío.
+ if(lugar==='taller'&&!T.some(o=>o.rosa))g=g.replace('TEXTIL ROSA','EL TÍO TEXTIL');
  // En la calle y la galería solo hay mesa si algo va encima.
  const corre=x.mesa&&maq!=='ninguna'?-57:0; // la máquina le hace sitio a lo que va en la mesa
  if(maq!=='ninguna'||x.mesa||lugar==='taller'||lugar==='cliente')g+=maquina(maq,MAQ.x,MAQ.y,t,!!x.maquina_mala,corre);
  if(x.mesa)g+=corre?objeto(x.mesa,MAQ.x+125,MAQ.y-292-52,.46):objeto(x.mesa,MAQ.x,MAQ.y-292-104,.88);
- for(const q of[...QUIENES].reverse())g+=dibujar(q,ps[q]);
+ for(const q of[...QUIENES].reverse())g+=alVolante(x,q)&&ps[q]?enTaxi(dibujar(q,ps[q]),t):dibujar(q,ps[q]);
  if(lugar==='lluvia')g+=agua(t);
  // Bochorno: a cada uno le caen gotas de sudor junto a la frente.
  if(x.efecto==='calor')for(const q of QUIENES)if(ps[q]&&!ps[q].rot)g+=[-1,1,-1].map((m,i)=>{const e=(t*.8+i/3)%1,p=mundo(ps[q],m*(150+i*8),-790+e*150);return`<path d="M${p.x} ${p.y-24}Q${p.x+20} ${p.y+6} ${p.x} ${p.y+14}Q${p.x-20} ${p.y+6} ${p.x} ${p.y-24}Z" fill="#8FD3F4" ${st(4)} opacity="${Math.min(1,3*(1-e))}"/>`}).join('');

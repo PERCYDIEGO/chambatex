@@ -357,7 +357,7 @@ class Guion(unittest.TestCase):
         self.assertEqual(len(larga) - len(corta), 2)
         ep = self.bueno()
         self.assertEqual(guion._engancha(ep), [])
-        self.assertIn('deben ser de 80 a 110', ' '.join(guion._engancha({**ep, 'largo': 'larga'})))
+        self.assertIn('deben ser de 65 a 110', ' '.join(guion._engancha({**ep, 'largo': 'larga'})))
         guia = next(t for t in ep['tomas'] if t['escena'] == 'celular')['celular']
         guia['equipo'] = 'pc'
         self.assertFalse([e for e in guion.validar(ep, Path('.')) if 'dispositivo' in e])
@@ -734,3 +734,4 @@ class VocesDePrueba(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

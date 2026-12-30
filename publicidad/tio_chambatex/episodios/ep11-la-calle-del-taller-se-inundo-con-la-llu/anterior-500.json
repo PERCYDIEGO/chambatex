@@ -1,0 +1,193 @@
+{
+ "numero": 11,
+ "tema": "la calle del taller se inundó con la lluvia",
+ "color_prenda": "celeste",
+ "titulo": "El Tío cerró hasta por celular",
+ "gancho": [
+  "¡Calle inundada!",
+  "¿Y los pedidos?"
+ ],
+ "musica": {
+  "busca": "Vacilando Con Ayahuesca",
+  "motivo": "El Tío confunde impedir las visitas con rechazar los pedidos.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Al Tío le confías el celular o lo mandas a cuidar la puerta?",
+ "viral": {
+  "frase": "¡Se inundó la calle, no el celular!",
+  "giro": "cotizacion",
+  "por_que": "Todo taller conoce a alguien que por querer ayudar termina espantando a los clientes."
+ },
+ "historia": {
+  "quiere": "Rosa quiere conseguir pedidos de confección de polos para su taller en Gamarra.",
+  "falla_por": "La lluvia inunda la calle del taller. El Tío, sin consultar a Rosa, les avisa a los clientes interesados que no reciben pedidos.",
+  "por_eso": "Los clientes que solo querían cotizar buscan otro taller. El Tío corrige su mensaje demasiado tarde. Rosa le quita el celular y lo manda a cuidar la puerta.",
+  "la_guia_resuelve": "Rosa, que se quedó sin pedidos, entra desde su celular a www.chambatex.pe, busca marcas que necesitan confeccionar polos y les escribe para ofrecer su taller."
+ },
+ "descripcion": "Se inundó la calle del taller y el Tío espantó a los clientes hasta por celular. ¿Tu taller está sin pedidos? Busca clientes en www.chambatex.pe #Gamarra #TallerTextil #Confecciones #ChambaTex",
+ "tomas": [
+  {
+   "id": "aviso",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "tio",
+   "texto": "¡Se inundó la calle! ¡Hoy no recibimos pedidos!",
+   "estilo": "Reniega mirando el agua a sus tobillos y dicta el mensaje con autoridad de dueño.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "celular"
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "paraguas"
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.3
+  },
+  {
+   "id": "destinatarios",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "rosa",
+   "texto": "Tío, ¿eso les mandaste a todos mis clientes?",
+   "estilo": "Pregunta despacio, todavía bajo la lluvia, temiendo la respuesta.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "celular"
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "paraguas"
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "rectificacion",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Sí, sobri. Ya les aclaré, pero buscaron otro taller.",
+   "estilo": "Pierde la seguridad mientras revisa las respuestas en el celular.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "tio": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "celular"
+   },
+   "rosa": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null
+   },
+   "plano": "general",
+   "efecto": "tristeza",
+   "pausa": 0.35
+  },
+  {
+   "id": "castigo",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "¡Dame ese celular! ¡Afuera, a cuidar la puerta!",
+   "estilo": "Le quita el celular de golpe y lo manda afuera con voz de jefa.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "tio": {
+    "pose": "verg",
+    "animo": "susto",
+    "objeto": null
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "celular"
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.3
+  },
+  {
+   "id": "cotizacion",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "¡Solo querían cotizar! ¡Se inundó la calle, no el celular! Estoy sin pedidos. Buscaré clientes.",
+   "estilo": "Lee los mensajes, descubre el absurdo y decide buscar clientes ella misma.",
+   "maquina": "recta",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "tio": null,
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "celular"
+   },
+   "plano": "objeto_rosa",
+   "pausa": 0.25
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "clientes",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "tio",
+   "texto": "¡Ahora sí recibimos pedidos! A mí ya no me reciben, pe.",
+   "estilo": "Pregona orgulloso bajo el paraguas y termina renegando bajito al recordar su castigo.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "tio": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "paraguas"
+   },
+   "plano": "general",
+   "efecto": "tristeza",
+   "pausa": 0.65
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Taller sin pedidos? Busca clientes en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "clientes",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

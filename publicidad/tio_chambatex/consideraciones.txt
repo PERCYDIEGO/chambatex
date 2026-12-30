@@ -1,8 +1,18 @@
-- Lenguaje de taller peruano real y fluido: usar corte, paquete, adelanto, hilo, sencillo, yape y máquinas paradas; evitar tecnicismos como «avíos» y no decir «otra galería» para referirse a cambiar de taller.
+- Lenguaje de taller peruano real y fluido: usar corte, paquete, adelanto, hilo, sencillo, yape y máquinas paradas; nada de «avíos» ni «otra galería» por cambiar de taller.
 - Gancho de contraste exacto según el tema del episodio (evitar frases cortas ambiguas).
 - Causalidad estricta: cada excusa nace de la maña del personaje, sin excusas genéricas de señal ni promesas de mercadería o pagos que no existen.
-- Remate coherente: volver al problema o deuda real del episodio, sin chistes forzados ni desconectados de lo que pasa en escena.
+- Remate coherente: vuelve al problema o deuda real, sin chistes forzados ni ajenos a la escena.
 - Diálogos cortos y de calle, sin resúmenes ni explicaciones para el público.
 - TONO: chisme de taller contado en serio. Nadie cuenta chistes ni sabe que da risa: cada uno defiende su maña con cara seria, y el humor sale de ahí.
 - El ánimo sube: tranquilo, apurado, desesperado; el remate baja a una frase corta y seca.
 - Carrilla con cariño entre gente que se conoce: sin humillar, sin lisuras y sin hablar como comercial, noticiero ni profesor. El humor elegido en el panel le da el matiz.
+- QUE ENGANCHE: el lío se ve y se entiende en 2 segundos, cada toma lo empeora, el giro sorprende, una frase da ganas de repetirla y la pregunta final hace etiquetar a alguien.
+- REALISTA: solo lo que pasa de verdad en un taller o en Gamarra. Nada de casualidades: nadie saca de la nada un pedido, dinero o cliente. Lo que el personaje pierde es consecuencia directa de su maña (se demoró y el cliente le dio el corte a otro taller).
+- SECUENCIA LÓGICA: cada toma pasa por lo que ocurrió en la anterior; entre una y otra debe caber «por eso» o «pero», nunca «y de pronto». Se entiende dónde está cada uno, qué quiere y qué le falta. Las cuentas cuadran, nadie paga ni responde dos veces lo mismo, y el remate sale de algo ya visto.
+- ORGÁNICO Y NATURAL: hablan como se habla en la calle, con dudas, «ya», «pues» y frases a medias. Se responde a lo que el otro acaba de decir. Si leído en voz alta suena a guion, se cambia.
+- ARRANQUE LÓGICO: antes de escribir, responde cómo llegó el personaje a ese lío. Nadie se mete sabiendo que no puede: creía que sí y ahí se entera (toma el taxi pensando que tiene plata y, al pagar, ve que le cobraron la cuota). Se entiende en las primeras tomas.
+- UN SOLO PROBLEMA de inicio a fin. El personaje abre ChambaTex porque eso resuelve lo que le falta, y lo decide en la toma anterior a los pasos.
+- HUMOR CON LÓGICA: el Tío presume o defiende su gasto muy en serio («es inversión») y el otro lo aterriza con una respuesta seca que usa sus mismas palabras («Tres cámaras… y ninguna vio venir la cuota»). El chiste nace del objeto o la deuda que ya se vio; nadie se ríe ni lo explica.
+- RECOMENDACIÓN DE CONFIANZA: ChambaTex lo sugiere alguien de la escena que conoce a quien lo usa (su pareja tiene taller y por ahí busca clientes). Lo dice como un dato de casa, no como comercial. El Tío solo le escribe a alguien: no se inventa que ya consiguió el trabajo.
+- DOBLE REMATE: después de los pasos se vuelve a la deuda del inicio, el otro la cobra con una frase seca y el Tío cierra con un dato nuevo que empeora su maña («todavía debo veintitrés cuotas»). Los ejemplos entre comillas son guía: cada episodio inventa los suyos.
+- CÓMO SE LLAMAN: al chofer u otra persona de la calle se le dice «tío», sin inventarle nombre; ellos le dicen «jefe» al dueño del taller.

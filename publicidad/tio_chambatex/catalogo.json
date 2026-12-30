@@ -25,13 +25,15 @@
   "cinta": {"es": "cinta métrica", "palabras": ["cinta m[ée]trica|\\bcent[íi]metro\\b"]},
   "ventilador": {"es": "ventilador de mesa que gira; en la mesa refresca a todos y en la mano se lo llevan", "palabras": ["\\bventilador(es)?\\b|\\bvientito\\b|aire fresco"]},
   "paraguas": {"es": "paraguas abierto", "palabras": ["\\bparaguas\\b"]},
+  "balde": {"es": "balde con agua, destapado y con zancudos dando vueltas; va en la mesa", "palabras": ["\\bbaldes?\\b", "\\brepelente\\b|\\bzancudos?\\b|\\bmosquitos?\\b"]},
   "repelente": {"es": "aerosol contra zancudos", "palabras": ["\\brepelente\\b|\\bzancudos?\\b|\\bmosquitos?\\b"]},
   "botones": {"es": "puñado de botones de colores", "palabras": ["\\bbotones\\b|\\bbot[óo]n\\b"]},
   "caja_pedido": {"es": "caja de cartón con la palabra PEDIDO", "palabras": ["\\bcajas?\\b"]},
   "celular": {"es": "celular común con ChambaTex abierto", "palabras": ["\\bcelular(es)?\\b|\\btel[ée]fono"]},
   "celular_viejo": {"es": "celular antiguo de teclas", "palabras": ["\\bcelular(es)?\\b|\\btel[ée]fono", "celular.*(viejito|viejo|antiguo)|(viejito|viejo|antiguo).*celular"]},
-  "iphone": {"es": "celular de lujo con tres cámaras brillantes, visto por atrás", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono"]},
-  "iphone_carton": {"es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono", "\\bcart[óo]n\\b", "\\bbotones\\b|\\bbot[óo]n\\b|c[áa]maras?", "\\bbotones\\b|\\bbot[óo]n\\b"]},
+  "iphone": {"es": "celular de lujo con tres cámaras brillantes, visto por atrás", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono", "c[áa]maras?"]},
+  "iphone_carton": {"es": "falso celular de lujo: cartón recortado con tres botones de camisa como cámaras", "palabras": ["\\biphone\\b", "\\bcelular(es)?\\b|\\btel[ée]fono", "\\bcart[óo]n\\b", "c[áa]maras?", "\\bbotones\\b|\\bbot[óo]n\\b"]},
+  "yape": {"es": "celular con Yape abierto: código para cobrar y el monto; usa el campo «texto» («S/ 10»). Con «¡Pagado!» sale el visto", "palabras": ["\\byap(e|ea|éa|ear|eas|eo|eó)\\w*", "\\bcelular(es)?\\b|\\btel[ée]fono"]},
   "billetera_vacia": {"es": "billetera abierta y vacía, sale una polilla", "palabras": ["\\bbilletera\\b|\\bmisio\\b|sin plata|ni un sol"]},
   "monedas": {"es": "monedas de un sol", "palabras": ["\\bmonedas?\\b|\\bsencillo\\b"]},
   "cuenta": {"es": "boleta de papel con el monto por pagar; usa el campo «texto»", "palabras": ["\\bcuenta\\b|\\bboleta\\b|\\bme debes?\\b|\\bme debe\\b"]},
@@ -105,7 +107,7 @@
   "gamarra": "la calle en Gamarra: galerías, toldos y rollos de tela",
   "galeria": "dentro de una galería de Gamarra, entre stands de ropa",
   "lluvia": "la calle de Gamarra inundada: llueve y el agua llega a los tobillos",
-  "taxi": "la calle de Gamarra con un taxi amarillo esperando",
+  "taxi": "la calle de Gamarra con un taxi amarillo: el taxista cobra sentado dentro, en su ventana, y quien paga está afuera",
   "cliente": "el local de la marca: percheros y mesa para negociar"
  },
  "personajes": {
@@ -136,18 +138,19 @@
   "mecanico": {"nombre": "Tito", "edad": 58, "quien": "Mecánico de máquinas de coser", "personalidad": "Conoce cada máquina por el sonido y les habla con cariño. Llega cuando puede, desarma todo, y a veces el problema era que estaba desenchufada. Siempre le sobra un tornillo, pero la máquina arranca.", "habla": "Misterioso como médico. «¿Quién le metió mano?», «mmm… esto ya venía mal», «escúchala, está sufriendo»."},
   "telera": {"nombre": "Carmen", "edad": 54, "quien": "Vendedora de telas en Gamarra", "personalidad": "Reconoce la calidad con solo tocar y adivina qué vas a coser antes de que lo digas. Consejera, mandona y buena negociante: entras por un metro y sales con el rollo. Jamás confunde un tono.", "habla": "Cariñosa y vendedora. «Toca, mi amor, toca», «para ti, precio de caserita», «ese tono se me acaba hoy»."},
   "disenadora": {"nombre": "Luana", "edad": 24, "quien": "Diseñadora de modas", "personalidad": "Llega con ideas geniales dibujadas a las tres de la mañana y nunca pregunta cuánto cuesta hacerlas. Cambia el modelo cuando ya están cosiendo. Soñadora y terca, aprende en el taller que lo bonito también tiene que poder producirse.", "habla": "Emocionada y dramática. «Imagínate esto», «le falta alma», «solo un cambito chiquito, ¿sí?»."},
-  "jaladora": {"nombre": "Gladys", "edad": 45, "quien": "Jaladora de galería en Gamarra", "personalidad": "Vive de llevar clientes a los puestos y nadie se le escapa: adivina qué buscas antes de que hables. Conoce cada galería, piso y atajo. Exagera las ofertas, pero te lleva hasta la puerta y te defiende del que te quiera sorprender.", "habla": "A voz en cuello y sin respirar. «¡Pasa, amiga, pasa!», «¿qué buscabas, reina?», «sin compromiso, pregunta nomás»."}
+  "jaladora": {"nombre": "Gladys", "edad": 45, "quien": "Jaladora de galería en Gamarra", "personalidad": "Vive de llevar clientes a los puestos y nadie se le escapa: adivina qué buscas antes de que hables. Conoce cada galería, piso y atajo. Exagera las ofertas, pero te lleva hasta la puerta y te defiende del que te quiera sorprender.", "habla": "A voz en cuello y sin respirar. «¡Pasa, amiga, pasa!», «¿qué buscabas, reina?», «sin compromiso, pregunta nomás»."},
+  "taxista": {"nombre": "Taxista", "edad": 48, "quien": "Taxista de Gamarra", "personalidad": "Trabajador y paciente hasta que le deben. Lleva la cuenta exacta de cada carrera y cobra con cara seria, sin gritar ni insultar.", "habla": "Limeño, seco y natural. Habla en frases cortas. «son diez soles, jefe», «yapéame, pues», «¿con sencillo o le espero?». Los demás le dicen «tío», nunca por un nombre."}
  },
  "oficios_grupo": {
   "Los de siempre": "El Tío, dueña de taller, emprendedora y maquinista",
   "En el taller": "Encargado, patronistas, corte, costura, habilitado, acabados y ayudante",
-  "Clientes y negocio": "Clientes, diseñadora, auditor, tercerizador y jaladora",
+  "Clientes y negocio": "Clientes, diseñadora, auditor, tercerizador, jaladora y taxista",
   "Servicios y proveedores": "Ojal y botón, bordado, estampado, lavandería, mecánico y telas"
  },
  "grupos": {
   "Los de siempre": ["tio", "rosa", "cliente", "maquinista"],
   "En el taller": ["encargado", "patronista", "practicante", "corte", "habilitador", "remallador", "rectista", "todista", "jornalero", "jornalera", "planchadora", "aburrido"],
-  "Clientes y negocio": ["vip", "ronoso", "tercerizador", "auditor", "disenadora", "jaladora"],
+  "Clientes y negocio": ["vip", "ronoso", "tercerizador", "auditor", "disenadora", "jaladora", "taxista"],
   "Servicios y proveedores": ["ojalera", "bordadora", "estampadora", "lavandera", "mecanico", "telera"]
  },
  "humores": {

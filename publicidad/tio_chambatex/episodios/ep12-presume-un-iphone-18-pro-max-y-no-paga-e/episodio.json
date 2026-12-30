@@ -1,0 +1,226 @@
+{
+ "numero": 12,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
+ "titulo": "Pro Max para hacerse el loco",
+ "color_prenda": "celeste",
+ "gancho": [
+  "iPhone 18 Pro Max",
+  "¿Y el taxi?"
+ ],
+ "musica": {
+  "busca": "El Pelejito Bailarin",
+  "motivo": "Ritmo juguetón y saltadito para la sobradez de Don Lucho. Las réplicas se aceleran cuando Richi le gana el puesto. Una pausa corta prepara la última metida de pata.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Compartes otro taxi con Don Lucho o lo haces pagar primero?",
+ "viral": {
+  "frase": "¡Otra prueba, Nelly! El taxi págalo tú, pe.",
+  "giro": "puesto",
+  "por_que": "Todos conocen al compañero que presume su celular y se hace el loco cuando toca poner su parte."
+ },
+ "historia": {
+  "quiere": "Don Lucho quiere conseguir un puesto de remallador de polos en Gamarra.",
+  "falla_por": "Comparte taxi con Nelly para llegar a una prueba de trabajo. Presume su iPhone y pretende que ella pague también su parte. Pierde tiempo discutiendo hasta que finalmente paga.",
+  "por_eso": "Richi aprovecha la demora, cierra tres polos durante la prueba y consigue el puesto. Don Lucho sigue sin chamba.",
+  "la_guia_resuelve": "Don Lucho entra a ChambaTex desde su celular, busca avisos para remalladores de polos en Gamarra y escribe a otro taller para consultar por una prueba."
+ },
+ "descripcion": "Don Lucho presume su iPhone 18 Pro Max, pelea por el taxi y Richi le gana el puesto. ¿Buscas chamba de remallador? Entra a www.chambatex.pe #Gamarra #TextilPeruano #Maquinistas #Confeccion",
+ "tomas": [
+  {
+   "id": "presume",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "todista",
+   "texto": "¡iPhone 18 Pro Max, Nelly! El taxi págalo tú, pe.",
+   "estilo": "Calmado y sobrado. Presume el aparato como si eso justificara que Nelly pague.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone"
+   },
+   "bordadora": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "objeto_todista",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "mitad",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "bordadora",
+   "texto": "Tu mitad, corazón. ¿O quieres perder tu prueba?",
+   "estilo": "Dulce al cobrarle, firme al recordarle la hora.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "bordadora": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI · FALTA TU MITAD"
+    }
+   },
+   "todista": {
+    "pose": "muestra",
+    "animo": "neutra",
+    "objeto": "iphone"
+   },
+   "plano": "objeto_bordadora",
+   "efecto": "clac",
+   "pausa": 0.2
+  },
+  {
+   "id": "paga",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "todista",
+   "texto": "Ya, toma mi mitad. Que esperen. ¿Quién remalla como yo?",
+   "estilo": "Entrega las monedas a regañadientes y recupera su sobradez al lanzar el desafío.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "monedas"
+   },
+   "bordadora": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null
+   },
+   "plano": "objeto_todista",
+   "efecto": "clac",
+   "pausa": 0.3
+  },
+  {
+   "id": "richi",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "remallador",
+   "texto": "Mientras peleabas por el taxi, ya cerré tres y me contrataron.",
+   "estilo": "Acelerado y picón. Le contesta el desafío de corrido, levantando un polo recién remallado.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "remallador": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "polo"
+   },
+   "todista": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": "entra"
+   },
+   "plano": "general",
+   "efecto": "golpe",
+   "pausa": 0.3
+  },
+  {
+   "id": "puesto",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "todista",
+   "texto": "¡Por ahorrar medio pasaje perdí el puesto! Ahora busco chamba.",
+   "estilo": "Se le acaba la sobradez. Reconoce lo caro que le salió hacerse el vivo y abre ChambaTex.",
+   "maquina": "remalladora",
+   "maquina_mala": false,
+   "mesa": "polo",
+   "todista": {
+    "pose": "polo",
+    "animo": "triste",
+    "objeto": "celular"
+   },
+   "remallador": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "polo"
+   },
+   "plano": "todista",
+   "efecto": "tristeza",
+   "pausa": 0.4
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "grande",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "oficio": "Remallador"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "lluvia",
+   "voz": "todista",
+   "texto": "¡Otra prueba, Nelly! El taxi págalo tú, pe.",
+   "estilo": "Entusiasmado por consultar otra oportunidad. Hace una pausa y repite su pedido inicial con toda la frescura del mundo.",
+   "maquina": "ninguna",
+   "maquina_mala": false,
+   "mesa": null,
+   "todista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone"
+   },
+   "bordadora": {
+    "pose": "panico",
+    "animo": "renegon",
+    "objeto": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.6
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Te ganaron el puesto? Busca chamba de remallador en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [
+  "Haz que el otro taller confirme la prueba en la guía para que Don Lucho pueda anunciarla en el remate.",
+  "Vincula el iPhone con la excusa de Don Lucho: «¡iPhone 18 Pro Max, Nelly! La cuota me dejó misio. El taxi págalo tú, pe».",
+  "Elimina la toma «puesto» para que la respuesta de Richi sea el giro justo antes de la guía."
+ ],
+ "opciones": {
+  "publico": "chamba",
+  "lugares": [
+   "taller",
+   "lluvia"
+  ],
+  "personajes": [
+   "todista",
+   "remallador",
+   "bordadora"
+  ],
+  "humor": "picaro",
+  "estilo": "grande",
+  "musica": "El Pelejito Bailarin",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

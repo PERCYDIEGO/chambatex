@@ -1,0 +1,226 @@
+{
+ "numero": 2,
+ "tema": "Presume un iPhone 18 Pro Max y no paga el taxi",
+ "titulo": "El Pro Max de Gamarra",
+ "color_prenda": "celeste",
+ "gancho": [
+  "iPhone 18 Pro Max",
+  "¿Y el taxi, Beto?"
+ ],
+ "musica": {
+  "busca": "Linda Nena",
+  "motivo": "Cumbia alegre y coqueta. Beto presume con ritmo de galán. Renzo descubre el engaño al compás y Rosa corta el coqueteo de golpe. Una pausa antes del remate.",
+  "desde": 0
+ },
+ "pregunta_final": "¿Tú también botabas a Beto o le dabas otra oportunidad?",
+ "viral": {
+  "frase": "Pro Max para presumir, micro para volver.",
+  "giro": "t5",
+  "por_que": "En Gamarra todos conocen a alguien que presume sus estrenos y se hace el distraído cuando toca pagar."
+ },
+ "historia": {
+  "quiere": "Beto quiere conservar su chamba de maquinista en el taller de Rosa y ahorrarse su parte del taxi compartido.",
+  "falla_por": "Presume un supuesto iPhone 18 Pro Max y deja que Rosa pague todo el taxi. Cuando ella le cobra en Gamarra, Renzo descubre que el supuesto iPhone es de cartón y tiene botones de camisa por cámaras.",
+  "por_eso": "Rosa pierde la confianza en Beto y lo despide por aprovecharse de ella. Al vaciar sus bolsillos sobre la mesa, Beto descubre que apenas tiene para volver en micro. Ahora necesita otra chamba.",
+  "la_guia_resuelve": "Beto entra desde su celular a www.chambatex.pe, busca avisos para maquinistas en Gamarra y escribe a otro taller para consultar por una vacante."
+ },
+ "descripcion": "Beto presumió su iPhone 18 Pro Max, Rosa pagó el taxi y Renzo descubrió el secreto de las cámaras. ¿Buscas chamba? Entra a www.chambatex.pe #Gamarra #Maquinistas #Confecciones #TextilPeruano",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "maquinista",
+   "texto": "¡Rosa, mira mi iPhone 18 Pro Max! Paga tú, pe.",
+   "estilo": "Galán y orgulloso. Suelta el encargo de pagar casi entre dientes.",
+   "maquina": "ninguna",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "heroe",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI"
+    },
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.25
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "taxi",
+   "voz": "rosa",
+   "texto": "Ya pagué todo, Beto. Tu mitad me la devuelves.",
+   "estilo": "Seca, mirando la boleta y luego al presumido.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": {
+     "nombre": "cuenta",
+     "texto": "TAXI PAGADO"
+    },
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "iphone",
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "clac",
+   "pausa": 0.2
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "A veeer, Beto… ¡Tus cámaras son botones de camisa!",
+   "estilo": "Empieza bostezando mientras examina el supuesto celular. Se despierta de golpe al descubrir los botones.",
+   "maquina": "ninguna",
+   "aburrido": {
+    "pose": "muestra",
+    "animo": "susto",
+    "objeto": "iphone_carton",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "asombro",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_aburrido",
+   "efecto": "golpe",
+   "pausa": 0.35
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¡Encima son mis botones! ¡Vacía tus bolsillos!",
+   "estilo": "Reconoce los botones de su taller en el falso iPhone. Le cobra con ironía y termina exigiendo una explicación.",
+   "maquina": "ninguna",
+   "rosa": {
+    "pose": "muestra",
+    "animo": "renegon",
+    "objeto": "iphone_carton",
+    "accion": null
+   },
+   "maquinista": {
+    "pose": "panico",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "objeto_rosa",
+   "efecto": "golpe",
+   "pausa": 0.3
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "rosa",
+   "texto": "¿Ni para tu mitad? ¡Estás fuera, Beto! Busca otra chamba.",
+   "estilo": "Firme y sin gritar; la última frase, seca.",
+   "maquina": "ninguna",
+   "mesa": "monedas",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "billetera_vacia",
+    "accion": null
+   },
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "tristeza",
+   "pausa": 0.45
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "chamba",
+    "estilo": "tio",
+    "datos": {
+     "prenda": "Polos",
+     "zona": "Gamarra",
+     "oficio": "Maquinista"
+    }
+   }
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "gamarra",
+   "voz": "aburrido",
+   "texto": "Pro Max para presumir, micro para volver.",
+   "estilo": "Burlón y lento, con risa contenida.",
+   "maquina": "ninguna",
+   "mesa": "monedas",
+   "maquinista": {
+    "pose": "muestra",
+    "animo": "triste",
+    "objeto": "iphone_carton",
+    "accion": null
+   },
+   "aburrido": {
+    "pose": "libre",
+    "animo": "feliz",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "efecto": "brillo",
+   "pausa": 0.6
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Sin chamba? Busca avisos y escribe en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "opciones": {
+  "publico": "chamba",
+  "lugares": [
+   "gamarra",
+   "taxi"
+  ],
+  "personajes": [
+   "rosa",
+   "maquinista",
+   "aburrido"
+  ],
+  "humor": "enredo",
+  "estilo": "tio",
+  "musica": "Linda Nena",
+  "prompt": "El maquinista presume su iPhone 18 Pro Max en Gamarra y le deja toda la cuenta del taxi a la dueña del taller. Ya en el taller, ella le exige que le devuelva su parte. Él vacía sus bolsillos sobre la máquina y apenas le alcanza para el pasaje de vuelta en micro. La dueña lo bota y ahora el maquinista busca otra chamba.",
+  "modo": "codex",
+  "contexto": ""
+ }
+}

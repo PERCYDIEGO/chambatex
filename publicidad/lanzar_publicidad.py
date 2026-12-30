@@ -31,7 +31,6 @@ from datetime import datetime
 from pathlib import Path
 
 PROYECTO = Path(__file__).resolve().parent.parent
-RAIZ = Path(r"D:\proyectos\hipertex\hipertex-publicar")
 BASE_CAMP = PROYECTO / "publicidad" / "campanas_video" / "chambatex-video-leads.json"
 
 sys.path.insert(0, str(PROYECTO / "publicidad"))

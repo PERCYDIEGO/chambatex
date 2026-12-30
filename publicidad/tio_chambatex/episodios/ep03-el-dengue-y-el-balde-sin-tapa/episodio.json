@@ -1,0 +1,366 @@
+{
+ "numero": 3,
+ "tema": "El dengue deja al taller sin remallador por un balde destapado",
+ "titulo": "El balde sin tapa",
+ "largo": "larga",
+ "color_prenda": "celeste",
+ "gancho": [
+  "Ahorró S/ 10",
+  "y paró el taller"
+ ],
+ "musica": {
+  "busca": "Sacalo Sacalo",
+  "motivo": "Problema con picardía: el Tío quiere sacarse de encima un lío que él mismo crio.",
+  "desde": 0
+ },
+ "pregunta_final": "¿A quién etiquetas, que ahorra justo donde no debe?",
+ "viral": {
+  "frase": "Usted no puso tapa… y el zancudo puso guardería",
+  "giro": "t9",
+  "por_que": "En todo taller hay un jefe que ahorra en lo barato y lo paga con lo caro."
+ },
+ "historia": {
+  "quiere": "El Tío tiene que entregar cien polos el viernes.",
+  "falla_por": "Su remallador está con dengue. El Tío dejó un balde de agua destapado por no gastar diez soles en la tapa, y ahí se criaron zancudos.",
+  "por_eso": "Quiere hacerlo trabajar enfermo y Rosa lo frena: necesita otro remallador. Ella le cuenta que su comadre publicó en ChambaTex cuando le faltó personal.",
+  "la_guia_resuelve": "El Tío entra a www.chambatex.pe desde su celular, publica que busca remallador y uno le escribe por WhatsApp."
+ },
+ "descripcion": "Usted no puso tapa… y el zancudo puso guardería. Tapa tus baldes; con fiebre, ve a la posta. ¿Te falta personal? Publica en www.chambatex.pe #Dengue #Gamarra #TallerTextil #HumorPeruano",
+ "tomas": [
+  {
+   "id": "t1",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Tío, el remallador está con dengue. Reposo, dijo el doctor.",
+   "estilo": "Preocupada y directa, recién cuelga la llamada.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3,
+   "efecto": "golpe"
+  },
+  {
+   "id": "t2",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "¿Reposo? ¡Si el viernes entrego cien polos!",
+   "estilo": "Se agarra la cabeza. Piensa primero en el pedido.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "polo_descosido",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t3",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Le dije que tape ese balde, tío. Cría zancudos.",
+   "estilo": "Señala el balde. Cansada de repetirlo.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "cadera",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t4",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Es agua para la plancha, sobri. ¡Y la tapa cuesta diez soles!",
+   "estilo": "Se defiende muy en serio, como gran administrador.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t5",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Usted no puso tapa… y el zancudo puso guardería.",
+   "estilo": "Seca, sin reírse, mirando el balde.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.8
+  },
+  {
+   "id": "t6",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Que venga con repelente, pues. Y remalla sentadito.",
+   "estilo": "Conchudo, convencido de que es un favor.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "muestra",
+    "animo": "feliz",
+    "objeto": "repelente",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t7",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Con fiebre no se remalla, tío. Se descansa.",
+   "estilo": "Firme, le corta la idea.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "triste",
+    "objeto": "repelente",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.5
+  },
+  {
+   "id": "t8",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Mi comadre publicó en ChambaTex cuando le faltó personal. Haga lo mismo.",
+   "estilo": "Como un dato de casa, nada de comercial.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t9",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "¿Publicar cuesta más que la tapa? A ver, entro.",
+   "estilo": "Desconfiado, agarrándose el bolsillo.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "guia",
+   "escena": "celular",
+   "celular": {
+    "guia": "personal",
+    "estilo": "lista",
+    "equipo": "celular",
+    "datos": {
+     "prenda": "Polos",
+     "oficio": "Remallador",
+     "taller": "Taller del Tío",
+     "entra": "Hola, vi tu aviso: {oficio}. ¿En tu taller hay zancudos?",
+     "mensaje": "¡Hola, Beto! Estoy en eso. ¿Vienes a una prueba?"
+    }
+   }
+  },
+  {
+   "id": "remate_entrada",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Ya me escribió uno, sobri. Pregunta si acá hay zancudos.",
+   "estilo": "Contento, y se le apaga la voz al leer la pregunta.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "susto",
+    "objeto": "celular",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.3
+  },
+  {
+   "id": "t11",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "rosa",
+   "texto": "Primero compre la tapa, tío.",
+   "estilo": "Seca, estira la mano para que suelte la plata.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "neutra",
+    "objeto": "celular",
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.5
+  },
+  {
+   "id": "remate",
+   "escena": "taller",
+   "lugar": "taller",
+   "voz": "tio",
+   "texto": "Sí compré una, sobri… pero la puse en mi casa.",
+   "estilo": "Bajito, confesando. Muy serio.",
+   "maquina": "ninguna",
+   "mesa": "balde",
+   "rosa": {
+    "pose": "libre",
+    "animo": "renegon",
+    "objeto": null,
+    "accion": null
+   },
+   "tio": {
+    "pose": "libre",
+    "animo": "triste",
+    "objeto": null,
+    "accion": null
+   },
+   "plano": "general",
+   "pausa": 0.8
+  },
+  {
+   "id": "puente",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "¿Te falta personal? Publica tu aviso en ChambaTex."
+  },
+  {
+   "id": "cierre",
+   "escena": "cierre",
+   "voz": "tio",
+   "texto": "ChambaTex te conecta. Tú cierras el trato.",
+   "archivo": "../../voces_aprobadas/B_t9.wav"
+  }
+ ],
+ "avisos": [],
+ "opciones": {
+  "publico": "personal",
+  "lugares": [
+   "taller"
+  ],
+  "personajes": [
+   "tio",
+   "rosa"
+  ],
+  "humor": "picaro",
+  "estilo": "lista",
+  "equipo": "celular",
+  "largo": "larga",
+  "musica": "Sacalo Sacalo",
+  "contexto": ""
+ }
+}

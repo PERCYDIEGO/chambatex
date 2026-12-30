@@ -1,0 +1,58 @@
+{
+  "_nota": "Grupos de Facebook de Chambatex. Página oficial @Pc_percy_bot. 13-12-2026: 5 grupos activos seleccionados para publicación diaria. Estos grupos fueron verificados el día de hoy y tienen leads activos.",
+  "grupos": [
+    {
+      "nombre": "TALLERES DE CONFECCION ATE VITARTE",
+      "url": "https://www.facebook.com/groups/1104340573073229",
+      "para": "ambos",
+      "activo": true,
+      "miembros": 118000,
+      "origen": "sincronizado (eres miembro)",
+      "permiso": "aprobacion",
+      "fecha_validacion": "2026-12-13"
+    },
+    {
+      "nombre": "Costureros, Talleres, Textil ATE- VITARTE",
+      "url": "https://www.facebook.com/groups/1104340573073229",
+      "para": "ambos",
+      "activo": true,
+      "miembros": 118000,
+      "origen": "sincronizado (eres miembro)",
+      "permiso": "aprobacion",
+      "fecha_validacion": "2026-12-13"
+    },
+    {
+      "nombre": "Trabajo y empleo en San Juan de Lurigancho - SJL",
+      "url": "https://www.facebook.com/groups/1369177750802649",
+      "para": "ambos",
+      "activo": true,
+      "miembros": 20000,
+      "origen": "sincronizado (eres miembro)",
+      "permiso": "puede",
+      "fecha_validacion": "2026-12-13"
+    },
+    {
+      "nombre": "Empleos en ventas de ropa en GAMARRA",
+      "url": "https://www.facebook.com/groups/3532780800192612",
+      "para": "ambos",
+      "activo": true,
+      "origen": "sincronizado (eres miembro)",
+      "permiso": "puede",
+      "fecha_validacion": "2026-12-13"
+    },
+    {
+      "nombre": "Costureros y Talleres Cono Norte Peru Lima",
+      "url": "https://www.facebook.com/groups/545996867770332",
+      "para": "ambos",
+      "activo": true,
+      "origen": "sincronizado (eres miembro)",
+      "permiso": "puede",
+      "fecha_validacion": "2026-12-13"
+    }
+  ],
+  "estadisticas": {
+    "total_grupos": 5,
+    "ultima_actualizacion": "2026-12-13",
+    "fuente": "logs de lanzamiento_publicidaddia"
+  }
+}

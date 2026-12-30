@@ -13,6 +13,7 @@
   <div class="den-hero-grid">
     <div class="den-hero-txt">
       {% if n_chamba %}<p class="den-eyebrow"><span class="punto-vivo" aria-hidden="true"></span>{{ n_chamba|intcomma }} avisos de talleres que buscan personal</p>{% endif %}
+      {% if n_usuarios_admin is not None %}<p class="den-eyebrow den-eyebrow-admin"><i class="ph ph-users" aria-hidden="true"></i>{{ n_usuarios_admin|intcomma }} usuarios activos <small>(solo admin)</small></p>{% endif %}
       <h1 id="h-hero">La chamba textil del Perú, <em>al toque<svg viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 10 Q 75 2 150 9 T 298 7"/></svg></em></h1>
       <p class="den-lema">Te conectamos. Tú cierras el trato, <b>sin comisión</b>.</p>
       <p class="den-lead">Talleres, maquinistas, servicios y máquinas, ordenados para que encuentres al toque.</p>

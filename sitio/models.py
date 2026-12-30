@@ -46,6 +46,15 @@ class Configuracion(models.Model):
     responsable_ruc = models.CharField("RUC del responsable", max_length=11, blank=True)
     responsable_domicilio = models.CharField("Domicilio legal del responsable", max_length=200, blank=True)
     responsable_correo = models.EmailField("Correo del responsable", blank=True)
+    # TikTok account configuration (Percy 01-12-2026)
+    tiktok_usuario = models.CharField("Usuario de TikTok", max_length=50, blank=True,
+                                      help_text="@usuario de la cuenta Chambatex en TikTok")
+    tiktok_enlace = models.URLField("Enlace de TikTok", max_length=200, blank=True,
+                                    help_text="Link al perfil de TikTok (www.tiktok.com/@usuario)")
+    tiktok_council = models.CharField("Consejo de diseño", max_length=100, blank=True,
+                                      help_text="Referencia al consejo UX/UI o council que aprobó el diseño")
+    tiktok_descripcion = models.CharField("Descripción para TikTok", max_length=200, blank=True,
+                                          default="Talleres, maquinistas, servicios y textiles. Conectamos taller y cliente.")
     # Percy 24-11-2026: la PC que trae los leads del buscador avisa que está prendida cada 10 min (se escribe con
     # .update(), nunca con save(), para no pisar lo que el equipo edite aquí al mismo tiempo)
     pc_latido = models.DateTimeField("la PC respondió por última vez", null=True, blank=True, editable=False)
@@ -320,6 +329,7 @@ class Novedad(models.Model):
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="novedad")
     vistas_en = models.DateTimeField("abrió «Para ti»", null=True, blank=True)
     avisado_en = models.DateTimeField("último aviso al celular", null=True, blank=True)
+    vistas = models.PositiveIntegerField("veces que abrió «Para ti»", default=0)
     # council 03-12-2026: WhatsApp es el canal que llega sin ajustes del celular. Permiso aparte y libre (Ley 29733, Meta).
     whatsapp_si = models.DateTimeField("aceptó avisos por WhatsApp", null=True, blank=True)
     whatsapp_avisado = models.DateTimeField("último aviso por WhatsApp", null=True, blank=True)
@@ -447,3 +457,16 @@ class InteresCurso(models.Model):
         ahora = timezone.now()
         cls.objects.filter(models.Q(avisado__lt=ahora - timedelta(days=30))
                            | models.Q(avisado=None, creado__lt=ahora - timedelta(days=365))).delete()
+class RecepcionBuzon(models.Model):
+    """Acuse del consumidor: no guarda teléfonos ni el texto privado del lead."""
+    destino = models.CharField(max_length=80)
+    origen_id = models.CharField(max_length=128)
+    estado = models.CharField(max_length=20, default="pendiente", db_index=True)
+    intentos = models.PositiveIntegerField(default=0)
+    actualizado = models.DateTimeField(default=timezone.now)
+    detalle = models.CharField(max_length=240, blank=True)
+    tipo_objeto = models.CharField(max_length=30, blank=True)
+    objeto_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["destino", "origen_id"], name="recepcion_buzon_destino_origen")]

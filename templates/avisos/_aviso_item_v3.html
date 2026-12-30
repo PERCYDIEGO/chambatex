@@ -1,0 +1,21 @@
+{% load chambatex %}{# V3: Tarjeta con énfasis en disponibilidad y llamado a acción #}
+<article class="item card-disponible{% if a.destacado %} card-destacada aviso-destacado{% endif %}" id="aviso-{{ a.pk }}">
+  {% if a.destacado %}<span class="marbete"><span class="marbete-hilo" aria-hidden="true"></span><span class="marbete-tag"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><span class="sr-only">Aviso </span>Destacado<span class="sr-only">:</span></span></span>{% endif %}
+  <div class="item-top">
+    <div class="disponibilidad-badge">
+      {% if a.tipo == "personal" %}<span class="dot dot-disponible" title="Disponible para postular"></span>{% elif a.tipo == "taller" %}<span class="dot dot-oferta" title="Disponible para cotizar"></span>{% else %}<span class="dot dot-normal" title="Disponible"></span>{% endif %}
+    </div>
+    {% if a.imagen %}<a class="aviso-foto" href="{{ a.imagen.url }}" target="_blank" rel="noopener"><img src="{{ a.imagen.url }}" alt="{{ a.titulo }}" width="240" height="180" loading="lazy" decoding="async"></a>{% endif %}
+    <span class="badge badge-tipo {% if a.tipo == 'personal' or a.tipo == 'taller' or a.tipo == 'compra %}badge-pide{% else %}badge-ofrece{% endif %}"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{% if a.tipo == "taller" %}Busco taller (cliente){% else %}{{ a.get_tipo_display }}{% endif %}</span>
+  </div>
+  <h2 class="aviso-titulo"><a href="{% url 'avisos:detalle' a.pk %}">{{ a.titulo|sin_gritos }}</a></h2>
+  {% if a.es_comercio %}<p class="aviso-venta"><span class="aviso-que">{{ a.que_es }}</span> <b class="aviso-precio">{% if a.precio %}{% if a.tipo == "compra" %}Hasta {% endif %}{{ a.precio|soles }}{% else %}Precio a conversar{% endif %}</b></p>{% endif %}
+  <p class="small muted aviso-texto">{{ a.detalle|linebreaksbr }}</p>
+  <div class="item-foot">
+    <div class="acciones">
+      {% if request.GET.mios %}<form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">{% if a.estado == "pausado" %}Activar{% else %}Pausar{% endif %}</button></form>{% endif %}
+      {% if not a.autor_id and not a.perfil_id %}<a class="btn btn-link" href="{{ a.enlace }}" target="_blank" rel="noopener nofollow external">Ver en FB{% if a.enlace %} público{% endif %}<i class="ph ph-arrow-square-out" aria-hidden="true"></i></a>{% endif %}
+    </div>
+    {% if not a.es_comercio and a.pago %}<span class="aviso-pago"><i class="ph ph-money" aria-hidden="true"></i><span>Pago: <b>{{ a.pago }}</b></span></span>{% endif %}
+  </div>
+</article>

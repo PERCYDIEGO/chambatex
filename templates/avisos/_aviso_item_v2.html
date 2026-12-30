@@ -1,0 +1,23 @@
+{% load chambatex %}{# V2: Tarjeta con badge de categorías y resumen rápido #}
+<article class="item card-resumen{% if a.destacado %} card-destacada aviso-destacado{% endif %}" id="aviso-{{ a.pk }}">
+  {% if a.destacado %}<span class="marbete"><span class="marbete-hilo" aria-hidden="true"></span><span class="marbete-tag"><i class="ph-fill ph-sparkle" aria-hidden="true"></i><span class="sr-only">Aviso </span>Destacado<span class="sr-only">:</span></span></span>{% endif %}
+  <div class="item-top">
+    <div class="categorias-badges">
+      {% if a.tipo == "taller" or a.tipo == "personal" or a.tipo == "servicio" or a.tipo == "compra" %}<span class="badge badge-tipo badge-chico badge-pide"><i class="ph {{ a.icono }}" aria-hidden="true"></i>{% if a.tipo == "taller" %}Busco{% else %}{{ a.get_tipo_display }}{% endif %}</span>{% endif %}
+      {% if a.categoria %}<span class="badge badge-categoria">{{ a.get_categoria_display }}</span>{% endif %}
+      {% if a.marca %}<span class="badge badge-marca">{{ a.marca|upper }}</span>{% endif %}
+    </div>
+    {% if a.imagen %}<a class="aviso-foto" href="{{ a.imagen.url }}" target="_blank" rel="noopener"><img src="{{ a.imagen.url }}" alt="{{ a.titulo }}" width="240" height="180" loading="lazy" decoding="async"></a>{% endif %}
+  </div>
+  <h2 class="aviso-titulo"><a href="{% url 'avisos:detalle' a.pk %}">{{ a.titulo|sin_gritos }}</a></h2>
+  {% if a.es_comercio %}<p class="aviso-venta"><span class="aviso-que">{{ a.que_es }}</span> <b class="aviso-precio">{% if a.precio %}{% if a.tipo == "compra" %}Hasta {% endif %}{{ a.precio|soles }}{% else %}Precio a conversar{% endif %}</b></p>{% endif %}
+  <p class="small muted aviso-texto">{{ a.detalle|linebreaksbr }}</p>
+  <div class="item-foot">
+    <div class="fila-info">
+      {% if a.perfil and a.perfil.activo %}<a class="by" href="{{ a.perfil.get_absolute_url }}"><span class="avatar" style="background:hsl({{ a.perfil.slug|tono }} 30% 36%)" aria-hidden="true">{{ a.perfil.nombre|iniciales }}</span><span><b>{{ a.perfil.nombre }}</b><br><span class="muted">{{ a.perfil.num_resenas|default:"Sin reseñas" }} reseña{{ a.perfil.num_resenas|pluralize }}</span></span></a>{% endif %}
+      {% if not a.es_comercio and a.pago %}<span class="aviso-pago"><i class="ph ph-money" aria-hidden="true"></i> Pago: {{ a.pago }}{% endif %}
+      <span class="hora-publicado"><i class="ph ph-clock" aria-hidden="true"></i> {{ a.creado|hace }}</span>
+    </div>
+    {% if request.GET.mios %}<form method="post" action="{% url 'avisos:pausar' a.pk %}">{% csrf_token %}<button class="btn btn-small" type="submit">{% if a.estado == "pausado" %}Volver a mostrar{% else %}Pausar{% endif %}</button></form>{% endif %}
+  </div>
+</article>

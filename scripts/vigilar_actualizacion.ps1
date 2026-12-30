@@ -69,6 +69,7 @@ finally {
     $res = ""
     foreach ($intento in 1..3) {   # un corte de red no debe dejar la fila «Actualizando…»
         Con-Nube { $script:res = (& $py manage.py actualizacion terminar --id $id --estado $estado --archivo $tmp 2>&1 | Select-Object -Last 1); $script:codTerm = $LASTEXITCODE }
+        if ("$res" -match '^RESULTADO_ERROR:') { $estado = 'error' }
         if ($codTerm -eq 0) { break }
         Start-Sleep -Seconds 30
     }
@@ -77,3 +78,4 @@ finally {
     if ($codTerm -eq 0) { Anotar "Actualización #${id}: $estado | $res" }
     else { Anotar "Actualización #${id}: terminó ($estado) pero NO se pudo anotar en la web | $res" }
 }
+if ($estado -ne 'ok' -or $codTerm -ne 0) { exit 1 }

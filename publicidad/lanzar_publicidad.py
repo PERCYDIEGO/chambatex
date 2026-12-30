@@ -578,6 +578,7 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
     """
     import time
     import publicar  # noqa: E402
+    import plantillas  # noqa: E402
     from facebook_bot import BotFacebook, ErrorFacebook, ErrorSesionFacebook
 
     grupos = publicar.cargar_grupos(cfg)
@@ -623,7 +624,7 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
                 camp = armar_campana(video, "facebook")
                 camp["video_id"] = video_id
                 item["campana"] = camp
-                item["texto"] = publicar.plantillas.texto_para_grupo(camp, item["grupo"]).replace("*", "")
+                item["texto"] = plantillas.texto_para_grupo(camp, item["grupo"]).replace("*", "")
                 item["imagenes"] = publicar.imagenes_de(camp)
 
                 motivo = f"tema del grupo: {tema}" if tema else "sin tema: presentación general"
@@ -675,6 +676,7 @@ def main() -> int:
     sys.path.insert(0, str(PUBLICIDAD))
     import captura_telegram  # noqa: E402
     import publicar  # noqa: E402
+    import plantillas  # noqa: E402
     import whatsapp_publicar  # noqa: E402
     import whatsapp_estado  # noqa: E402
 

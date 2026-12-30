@@ -1,0 +1,137 @@
+{
+  "_nota": "Parametros de ChambaTex Publicar (Facebook y WhatsApp). Cambia el numero de WhatsApp que aparece en los anuncios, las zonas y el ritmo, y todo se actualiza. El ritmo esta pensado para que las redes no marquen la cuenta: no lo subas mucho.",
+  "monitor": {
+    "activo": true,
+    "facebook": "fb-001",
+    "whatsapp": "wa-001"
+  },
+  "marca": "Hipertex",
+  "whatsapp": "959308144",
+  "lugar": "Mangomarca, San Juan de Lurigancho",
+  "zona_servicios": "Mangomarca, San Juan de Lurigancho",
+  "consultas_grupos": [
+    "taller textil sjl",
+    "taller textil mangomarca",
+    "costureras sjl",
+    "costureros lima norte",
+    "confeccion lima",
+    "taller de confección",
+    "costura peru",
+    "confeccionistas",
+    "textil lima",
+    "empleos gamarra la victoria",
+    "confecciones gamarra",
+    "talleres textiles",
+    "servicio de costura lima",
+    "confección y costura Perú",
+    "talleres textiles lima",
+    "proveedores textiles peru",
+    "fabricantes de prendas peru",
+    "marcas de ropa peruanas",
+    "moda y diseño peru",
+    "prendas lima"
+  ],
+  "ritmo": {
+    "_nota": "delay: segundos de espera entre grupo y grupo. tope_diario: maximo general por dia. tope_diario_clientes / tope_diario_personal: cupo propio de cada publico, para que el anuncio de clientes no se quede sin grupos. dias_entre_mismo_grupo: no repetir el mismo grupo antes de estos dias.",
+    "delay_min_seg": 180,
+    "delay_max_seg": 360,
+    "tope_diario": 15,
+    "tope_diario_clientes": 5,
+    "tope_diario_personal": 10,
+    "dias_entre_mismo_grupo": 3,
+    "dias_para_repetir_campana": 3,
+    "horas_entre_mensajes_grupo": 3,
+    "turnos": [
+      {
+        "tipo": "personal",
+        "desde": 9
+      },
+      {
+        "tipo": "clientes",
+        "desde": 15
+      }
+    ],
+    "_regla_percy": "Decision de Percy (04-11-2026), igual en las 3 redes: por grupo y por dia, max. 1 anuncio de CLIENTES y 1 de PERSONAL; personal en la manana (desde 9:00), clientes en la tarde (desde 15:00), minimo 3 h entre los dos en un mismo grupo; la misma campana vuelve al grupo a los 7 dias. Topes y pausas (60-120 s) sin cambios.",
+    "_tope_percy": "Percy 12-11-2026, tras inhabilitarse el perfil por publicar en 134 grupos: tope 15/día en Facebook (10 personal + 5 clientes) y 3-6 min entre grupos. Reemplaza el 'sin tope' del 04-11 y las pausas cortas del 10-11.",
+    "_ritmo_percy": "Percy 12-11-2026, tras inhabilitarse el perfil por publicar en 134 grupos: tope 15/día en Facebook (10 personal + 5 clientes) y 3-6 min entre grupos. Reemplaza el 'sin tope' del 04-11 y las pausas cortas del 10-11.",
+    "facebook_descanso_hasta": "",
+    "_descanso": "facebook_descanso_hasta: antes de esa fecha no se publica nada en Facebook (grupos ni Reels). fb_verificacion.py lo pone en +48 h solo si Facebook pide verificación.",
+    "facebook_busqueda_descanso_hasta": "",
+    "_descanso_quitado": "Percy 17-11-2026: se quitó el descanso hasta 18-11 23:28 porque vino de una falsa alerta de verificación (16-11 23:28); se publica con el tope de 15/día."
+  },
+  "union": {
+    "_nota": "Unirse a grupos (Hipertex Central > Grupos). Tope diario maximo 15 (hoy 12: prioridad a grupos donde aparecen leads, pedido de Percy 04-11-2026) y pausas largas: Facebook bloquea cuentas que se unen a muchos grupos seguidos. {nombre} y {lugar} salen de Ajustes.",
+    "tope_diario": 5,
+    "delay_min_seg": 120,
+    "delay_max_seg": 240,
+    "respuesta_clientes": "Hola, soy de {nombre} Confecciones, taller en {lugar}. Fabricamos prendas para marcas y emprendedores desde 50 unidades. Respeto las reglas del grupo.",
+    "respuesta_personal": "Hola, soy de {nombre} Confecciones, taller en {lugar}. Publico ofertas de trabajo para costureras, rectistas y ayudantes. Respeto las reglas del grupo.",
+    "auto": false,
+    "auto_hora": 20,
+    "auto_hasta": 23,
+    "_auto": "Union automatica diaria de NOCHE (20-23 h) para no frenar la busqueda de leads de Facebook en el dia (una sola ventana por cuenta). Revisa Mis grupos, permisos y se une primero a los grupos donde aparecen leads. Pedido de Percy 04-11-2026. Solo Facebook; WhatsApp sigue manual.",
+    "buscar_auto": true,
+    "_buscar_auto": "Cada noche busca grupos nuevos en Facebook con 3 temas de Lima (rotando; lista en temas_busqueda o TEMAS_AUTO de grupos.py). Lo encontrado entra a Grupos encontrados y luego se une automaticamente.",
+    "_tope_percy": "Percy 12-11-2026: máximo 5 uniones al día y nunca el mismo día de una tanda grande. Percy 09-12-2026: «que se una solo a los grupos que encuentra, por keywords o discover» → auto y buscar_auto encendidos (20-23 h, tope 5); Discover cada discover_cada_dias.",
+    "discover_cada_dias": 3
+  },
+  "whatsapp_grupos": {
+    "_nota": "Publicar y leer en grupos de WhatsApp (lista manual en grupos_whatsapp.json). WhatsApp bloquea por exceso: tope 14 por dia (1 de clientes + 1 de personal por grupo, decision de Percy 04-11-2026) y 3-5 minutos entre grupos. No bajes mas de 2 minutos o la cuenta puede quedar bloqueada. Leer es mas suave: 20-40 s entre grupos.",
+    "tope_diario": 14,
+    "dias_entre_mismo_grupo": 1,
+    "delay_min_seg": 120,
+    "delay_max_seg": 200,
+    "leer_delay_min_seg": 20,
+    "leer_delay_max_seg": 40,
+    "mensajes_por_grupo": 80,
+    "scrolls": 8,
+    "grupos_por_ejecucion": 7,
+    "avisos_por_ejecucion": 120,
+    "publicar_auto": false,
+    "publicar_desde": 9,
+    "publicar_hasta": 19,
+    "_nota_auto": "publicar_auto: Hipertex Central lanza whatsapp_publicar.py una vez al dia entre publicar_desde y publicar_hasta (pedido de Percy 27-10-2026).",
+    "dias_para_repetir_campana": 3,
+    "_regla_percy": "Decision de Percy (04-11-2026): por grupo y por dia, max. 1 anuncio de CLIENTES y 1 de PERSONAL (tope 14 = 7 grupos x 2). Personal en el turno de la manana (desde 9:00), clientes en el de la tarde (desde 15:00), minimo 3 h entre los dos en un mismo grupo. La misma campana vuelve al grupo a los 7 dias. Aplica a las 3 redes.",
+    "horas_entre_mensajes_grupo": 3,
+    "turnos": [
+      {
+        "tipo": "personal",
+        "desde": 9
+      },
+      {
+        "tipo": "clientes",
+        "desde": 15
+      }
+    ]
+  },
+  "videos_auto": {
+    "activo": false,
+    "turnos": [
+      {
+        "tipo": "personal",
+        "hora": 10
+      },
+      {
+        "tipo": "clientes",
+        "hora": 16
+      }
+    ],
+    "hasta": 20,
+    "redes": [
+      "facebook",
+      "tiktok"
+    ],
+    "_nota": "Pedido de Percy 04-11-2026: cada dia 1 video de personal (desde 10:00) y 1 de clientes (desde 16:00), creado desde el cartel de una campana (rotando campanas y musica con licencia) y subido a Facebook Reels y TikTok. Lo hace hipertex-central/automaticos.py."
+  },
+  "reporte_diario": {
+    "activo": true,
+    "hora": 21,
+    "_nota": "Resumen del dia por Telegram (grupos, videos, uniones, fallas). hipertex-central/automaticos.py"
+  },
+  "pausa_publicaciones": {
+    "activa": false,
+    "desde": "2026-12-19T08:21",
+    "_nota": "Desde Telegram (/pausar, /reanudar). publicar.py, whatsapp_publicar.py, la unión automática y los videos automáticos la respetan."
+  }
+}

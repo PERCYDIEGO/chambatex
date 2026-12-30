@@ -4,7 +4,7 @@ Percy (01-12-2026): «un botón en Telegram donde pueda ver las horas de mayor p
 forma diaria, en qué momento sería bueno colocar las automatizaciones de envío según
 la cantidad de leads que más se genera en esa franja horaria; también en Facebook».
 
-Fuente: hipertex-avisos/datos/avisos.jsonl. Se cuenta la hora en que la PERSONA publicó
+Fuente: monitor-scraping/datos/avisos_genericos.jsonl. Se cuenta la hora en que la PERSONA publicó
 (`fecha_publicacion`), solo cuando esa hora es confiable (council 01-12-2026):
 - Facebook con segundos :00 = hora leída por OCR del texto «a las 3:10», sin a. m./p. m.
   (una publicación de la tarde queda como de madrugada): se descarta.
@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 LIMA = ZoneInfo("America/Lima")
 AVISOS = Path(os.environ.get(
-    "HIPERTEX_AVISOS", r"D:\proyectos\hipertex\hipertex-avisos\datos\avisos.jsonl"))
+    "MONITOR_AVISOS", r"D:\proyectos\monitor-scraping\datos\avisos_genericos.jsonl"))
 
 REDES = [("facebook", "Facebook"), ("whatsapp", "WhatsApp"), ("tiktok", "TikTok")]
 REDES_LANZAMIENTO = [("facebook", "Facebook"), ("whatsapp", "WhatsApp")]  # TikTok aún sin publicador
@@ -249,7 +249,7 @@ def reporte(vista: str = "hoy", ahora: datetime | None = None) -> str:
     try:
         leads = cargar_leads(28, ahora)
     except SinDatos:
-        return "⚠️ No encontré los leads de Hipertex (avisos.jsonl). Revisa que el disco D esté conectado."
+        return "⚠️ No encontré los leads del monitor (avisos_genericos.jsonl). Revisa que el disco D esté conectado."
     return texto_telegram(analizar(leads, ahora, vista))
 
 

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Mensajes · ChambaTex</title>
+<meta name="description" content="Talleres, maquinistas, servicios y tiendas textiles de Gamarra y Lima, con reseñas, avisos de chamba y precios. Gratis.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111319">
+
+<link rel="canonical" href="http://localhost:54747/chat/">
+<link rel="stylesheet" href="/static/css/chat.css?v=1">
+<meta property="og:site_name" content="ChambaTex">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_PE">
+<meta property="og:title" content="Mensajes · ChambaTex">
+<meta property="og:description" content="Talleres, maquinistas, servicios y tiendas textiles de Gamarra y Lima, con reseñas, avisos de chamba y precios. Gratis.">
+<meta property="og:url" content="http://localhost:54747/chat/">
+<meta property="og:image" content="http://localhost:54747/static/icons/og-chambatex.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var t=localStorage.getItem("chambatex-tema"),r=document.documentElement;if(t==="rosado"){r.setAttribute("data-theme","light");r.setAttribute("data-tono","rosa");document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.dataset.orig=m.content;m.content="#FAF3F6"})}else if(t)r.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var g=localStorage.getItem("chambatex-onboarding-activo");document.documentElement.setAttribute("data-onboarding",g==="0"?"0":"1")}catch(e){document.documentElement.setAttribute("data-onboarding","1")}document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("onboarding-toggle");if(!b)return;var on=document.documentElement.getAttribute("data-onboarding")!=="0";b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("data-estado",on?"sí":"no");b.classList.toggle("apagado",!on);});</script>
+<link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="manifest" href="/static/site.webmanifest">
+
+<link rel="preload" href="/static/vendor/fuentes/instrument.woff2?v=1b35386e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/vendor/phosphor/Phosphor.woff2?v=850fc5f7" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/vendor/fuentes/fuentes.css?v=f8e0ebc8">
+<link rel="stylesheet" href="/static/vendor/phosphor/phosphor.css?v=850fc5f7">
+<link rel="stylesheet" href="/static/css/chambatex.css?v=dd35256f">
+<link rel="stylesheet" href="/static/css/denim.css?v=092bd731">
+<link rel="stylesheet" href="/static/css/cuenta_cta.css?v=4345c9cc">
+</head>
+<body data-autenticado="1" data-rol="taller" data-tiene-ficha="1" data-onboarding-journey="">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <div class="wrap">
+    <div class="marca">
+      <a class="logo" href="/" aria-label="ChambaTex, inicio"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--logo-bg)"/><path d="M22.5 9.6A9 9 0 1 0 22.5 22.4" fill="none" stroke="var(--logo-fg)" stroke-width="4.6" stroke-linecap="round"/><path class="logo-costura" d="M22.5 9.6A9 9 0 1 0 22.5 22.4" fill="none" stroke="var(--logo-bg)" stroke-width="1" stroke-linecap="round"/><g class="logo-aguja"><path d="M20 23.6 27 16.6" stroke="var(--brand-2)" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="17.6" r="1" fill="var(--logo-bg)"/></g></svg>ChambaTex</a>
+      
+    </div>
+    
+    <nav class="nav" aria-label="Principal">
+      <a title="Directorio" href="/talleres/" ><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span class="nav-txt">Directorio</span></a>
+      <a title="Avisos" href="/avisos/" ><i class="ph ph-megaphone" aria-hidden="true"></i><span class="nav-txt">Avisos</span></a>
+      <a title="Planes" class="nav-planes" href="/avisos/planes/" ><i class="ph ph-sparkle" aria-hidden="true"></i><span class="nav-txt">Planes</span></a>
+      <a title="Guías" href="/guias/" ><i class="ph ph-book-open" aria-hidden="true"></i><span class="nav-txt">Guías</span></a>
+      <a title="Armado" href="/armado/" ><i class="ph ph-list-numbers" aria-hidden="true"></i><span class="nav-txt">Armado</span></a>
+      <a title="Cursos" class="nav-cursos" href="/cursos/" ><i class="ph ph-needle" aria-hidden="true"></i><span class="nav-txt">Cursos</span><i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i><span class="sr-only"> (abre pronto)</span></a>
+    </nav>
+    
+    <div class="top-actions">
+      <a class="btn btn-icon btn-contador btn-novedades" href="/para-ti/" title="Para ti" aria-label="Para ti" ><svg class="ico-svg" viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg>
+<span class="btn-contador-txt" aria-hidden="true">Para ti</span></a>
+      <a class="btn btn-icon btn-contador" href="/chat/" aria-label="Mensajes: 4 conversaci con mensajes nuevos" aria-current="page"><i class="ph ph-chats-circle" aria-hidden="true"></i><span class="btn-contador-txt" aria-hidden="true">Mensajes</span><span class="contador" aria-hidden="true">4</span></a>
+      <button class="btn btn-icon" id="tema" type="button" aria-label="Cambiar tema"><i class="ph ph-moon" aria-hidden="true"></i></button><span class="sr-only" id="tema-vivo" aria-live="polite"></span>
+      <button class="btn btn-ayuda" type="button" aria-label="Ayuda" title="Ayuda" data-ayuda-abrir aria-haspopup="dialog" aria-controls="ayuda-chambatex"><i class="ph ph-question" aria-hidden="true"></i><span>Ayuda</span></button>
+      <a class="btn hide-sm" href="/avisos/nuevo/" data-tour="publicar"><i class="ph ph-plus" aria-hidden="true"></i><span>Publicar<span class="pub-aviso"> aviso</span></span></a>
+      
+      <details class="menu">
+        <summary class="btn" data-tour="cuenta" aria-label="Menú de Taller" title="Menú de Taller"><i class="ph ph-user-circle" aria-hidden="true"></i><span class="menu-nombre">Taller</span></summary>
+        <div class="menu-list" id="menu-cuenta">
+          
+          
+          <a href="/mi-ficha/"><i class="ph ph-identification-card" aria-hidden="true"></i>Mi ficha</a>
+          <a class="only-sm" href="/cursos/"><i class="ph ph-needle" aria-hidden="true"></i>Cursos<i class="ph-fill ph-lock-simple cand" aria-hidden="true"></i><span class="sr-only"> (abre pronto)</span></a>
+          <button type="button" data-onboarding-replay="elegir"><i class="ph ph-book-open-text" aria-hidden="true"></i>Ver guía otra vez</button>
+          <a href="/para-ti/"><svg class="ico-svg" viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"/></svg>
+Para ti</a>
+          <a href="/avisos/?mios=1"><i class="ph ph-megaphone" aria-hidden="true"></i>Mis avisos</a>
+          <a href="/cuenta/beneficios/"><i class="ph ph-sparkle" aria-hidden="true"></i>Mis ofertas</a>
+          <a href="/chat/"><i class="ph ph-chats-circle" aria-hidden="true"></i>Mensajes (4 nuevo)</a>
+          <a href="/chat/tratos/"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
+          <a href="/avisos/planes/"><i class="ph ph-tag" aria-hidden="true"></i>Mi plan</a>
+          <a class="only-sm" href="/avisos/nuevo/"><i class="ph ph-plus" aria-hidden="true"></i>Publicar aviso</a>
+          <a href="/cuenta/nombre/?next=/chat/"><i class="ph ph-user" aria-hidden="true"></i>Mi nombre</a>
+          <a href="/cuenta/clave/"><i class="ph ph-shield-check" aria-hidden="true"></i>Crear mi contraseña</a>
+          <a href="/cuenta/eliminar/"><i class="ph ph-user-minus" aria-hidden="true"></i>Eliminar mi cuenta</a>
+          
+          <form method="post" action="/cuenta/salir/"><input type="hidden" name="csrfmiddlewaretoken" value="cu3k7eUnplZZnZGtb3xQJx69kDhIiI0whlaBvcXuFHoFtlmQSiPMCuONR50G8eof"><button type="submit"><i class="ph ph-sign-out" aria-hidden="true"></i>Cerrar sesión</button></form>
+        </div>
+      </details>
+      
+    </div>
+  </div>
+</header>
+
+<aside id="franja-instalar" class="franja-instalar" aria-label="Instala ChambaTex" hidden>
+  <div class="franja-instalar-in">
+    <img src="/static/icons/icon-192.png" alt="" width="40" height="40">
+    <div class="franja-instalar-txt">
+      <p id="texto-instalar-app"><b>Instala ChambaTex</b> <span class="solo-pc">Es gratis y la abres con un toque, desde su ícono.</span><span class="solo-cel">Ábrela con un toque</span></p>
+      <p id="pasos-instalar-app" role="status" hidden></p>
+    </div>
+    <button type="button" class="btn franja-instalar-btn" id="btn-instalar-app">Instalar</button>
+    <button type="button" class="btn btn-ghost btn-icon" id="btn-cerrar-instalar" aria-label="Cerrar"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </div>
+</aside>
+<script>
+(function(){
+  var franja = document.getElementById("franja-instalar");
+  var instalar = document.getElementById("btn-instalar-app");
+  var cerrar = document.getElementById("btn-cerrar-instalar");
+  var texto = document.getElementById("texto-instalar-app");
+  var pasos = document.getElementById("pasos-instalar-app");
+  var qr = new URLSearchParams(window.location.search).get("instalar") === "1";
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var standalone = window.matchMedia("(display-mode: standalone)");
+  var deferredPrompt = null, espera, cerrada = false, aplazada = false;
+  try {
+    var visto = Number(localStorage.getItem("chambatex-instalar-visto"));
+    aplazada = visto > 1 && Date.now() - visto < 7 * 864e5;
+  } catch (e) {}
+
+  function mostrar() {
+    clearTimeout(espera);
+    if (cerrada || standalone.matches || navigator.standalone) return;
+    if (!qr && (aplazada || (!deferredPrompt && !ios))) return;
+    if (document.querySelector("dialog[open]")) {
+      espera = setTimeout(mostrar, 1000);
+      return;
+    }
+    franja.hidden = false;
+  }
+
+  function ocultar() {
+    cerrada = true;
+    clearTimeout(espera);
+    franja.hidden = true;
+  }
+
+  function aplazar() {
+    ocultar();
+    try { localStorage.setItem("chambatex-instalar-visto", String(Date.now())); } catch (e) {}
+  }
+
+  function mostrarPasos() {
+    if (cerrada) return;
+    texto.hidden = true;
+    pasos.hidden = false;
+    pasos.textContent = ios
+      ? "Toca Compartir (el cuadro con la flecha hacia arriba) y elige «Agregar a inicio»."
+      : "Abre el menú de tu navegador (⋮) y elige «Instalar aplicación» o «Agregar a pantalla principal».";
+    instalar.hidden = true;
+    cerrar.focus();
+  }
+
+  window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    mostrar();
+  });
+  window.addEventListener("appinstalled", ocultar);
+  cerrar.addEventListener("click", aplazar);
+  instalar.addEventListener("click", async function() {
+    if (!deferredPrompt) {
+      mostrarPasos();
+      return;
+    }
+    var prompt = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      await prompt.prompt();
+      var choice = await prompt.userChoice;
+      if (choice.outcome === "dismissed") aplazar();
+      else ocultar();
+    } catch (e) {
+      mostrarPasos();
+    }
+  });
+
+  mostrar();  // apenas carga: más tarde empujaría la página cuando ya están tocando algo
+})();
+</script>
+
+<main id="contenido" class="wrap" tabindex="-1">
+
+
+
+<div class="aviso-clave" role="note"><i class="ph ph-shield-check" aria-hidden="true"></i><p>Ya no usamos el código en pantalla. <b>Crea tu contraseña</b> para volver a entrar desde cualquier celular.</p><a class="btn" href="/cuenta/clave/?next=/chat/">Crear contraseña</a></div>
+
+
+
+
+
+
+
+
+
+<section class="chat-bandeja" aria-labelledby="chat-titulo">
+  <header class="chat-cabecera">
+    <h1 id="chat-titulo">Mensajes</h1>
+    <a class="chat-boton-tratos" href="/chat/tratos/"><i class="ph ph-handshake" aria-hidden="true"></i>Mis tratos</a>
+  </header>
+
+  
+  <nav class="chat-filtros" aria-label="Filtrar conversaciones">
+    
+    
+    <a class="chat-chip" href="/chat/" aria-current="page">Todos 5</a>
+    
+    
+    
+    <a class="chat-chip" href="?ver=sin_leer">Sin leer 4</a>
+    
+    
+    
+    
+    
+    
+  </nav>
+  
+
+  
+  <ul class="chat-lista" role="list">
+    
+    <li>
+      <a class="chat-item" href="/chat/grupo/">
+        
+        <span class="av chat-avatar-denim" aria-hidden="true"><i class="ph ph-users-three"></i></span>
+        
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">Gamarra al toque</span>
+            
+          </h2>
+          <p class="chat-previa">
+            
+              
+              ¿Alguien sabe dónde consigo rib en Gamarra?
+              
+            
+          </p>
+          <p class="chat-rol">Pregunta, busca chamba o encuentra taller</p>
+        </div>
+        <div class="chat-lateral">
+          <time datetime="2026-12-29T13:33:56.127014-05:00">13:33</time>
+          
+        </div>
+        
+      </a>
+    </li>
+    
+    <li>
+      <a class="chat-item nuevo" href="/chat/2/">
+        
+        <span class="av chat-avatar-denim" aria-hidden="true">R</span>
+        
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">Rosa</span>
+            
+          </h2>
+          <p class="chat-previa">
+            
+              
+              ¿Me mandas foto de la muestra?
+              
+            
+          </p>
+          <p class="chat-rol">Cliente</p>
+        </div>
+        <div class="chat-lateral">
+          <time datetime="2026-12-29T13:37:56.127014-05:00">13:37</time>
+          <span class="chat-nuevos" role="img" aria-label="3 sin leer">3</span>
+        </div>
+        
+        <span class="chat-estado chat-estado-esperando">
+          
+          <i class="ph ph-hourglass" aria-hidden="true"></i><span>Esperando su respuesta</span>
+          
+        </span>
+        
+      </a>
+    </li>
+    
+    <li>
+      <a class="chat-item nuevo" href="/chat/3/">
+        
+        <span class="av chat-avatar-denim" aria-hidden="true">L</span>
+        
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">Luis</span>
+            
+          </h2>
+          <p class="chat-previa">
+            
+              
+              Puedo empezar el lunes
+              
+            
+          </p>
+          <p class="chat-rol">Maquinista</p>
+        </div>
+        <div class="chat-lateral">
+          <time datetime="2026-12-29T04:37:56.127014-05:00">04:37</time>
+          <span class="chat-nuevos" role="img" aria-label="1 sin leer">1</span>
+        </div>
+        
+      </a>
+    </li>
+    
+    <li>
+      <a class="chat-item nuevo" href="/chat/4/">
+        
+        <span class="av chat-avatar-denim" aria-hidden="true">B</span>
+        
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">Bordados</span>
+            
+          </h2>
+          <p class="chat-previa">
+            
+              
+              Listo, ya salió tu pedido
+              
+            
+          </p>
+          <p class="chat-rol">Servicio</p>
+        </div>
+        <div class="chat-lateral">
+          <time datetime="2026-12-28T19:37:56.127014-05:00">Ayer</time>
+          <span class="chat-nuevos" role="img" aria-label="1 sin leer">1</span>
+        </div>
+        
+      </a>
+    </li>
+    
+    <li>
+      <a class="chat-item nuevo" href="/chat/5/">
+        
+        <span class="av chat-avatar-denim" aria-hidden="true">C</span>
+        
+        <div class="chat-info">
+          <h2 class="chat-nombre">
+            <span class="chat-nombre-texto">Carla</span>
+            
+          </h2>
+          <p class="chat-previa">
+            
+              
+              Gracias, te confirmo mañana
+              
+            
+          </p>
+          <p class="chat-rol">Cliente</p>
+        </div>
+        <div class="chat-lateral">
+          <time datetime="2026-12-28T10:37:56.127014-05:00">Ayer</time>
+          <span class="chat-nuevos" role="img" aria-label="1 sin leer">1</span>
+        </div>
+        
+      </a>
+    </li>
+    
+  </ul>
+  
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ChambaTex · La chamba textil, al toque</span>
+    <a href="/armado/">Armado</a>
+    <a href="/precios/">Precios</a>
+    <a href="/guias/">Guías y ferias</a>
+    <a href="/cursos/">Cursos</a>
+    <a href="/comunidad/">Preguntas</a>
+    <a href="/zonas/">Por zonas</a>
+    <a href="/privacidad/">Privacidad</a>
+    <a href="/terminos/">Términos</a>
+    <a href="/datos/">Mis datos</a>
+    <button class="btn-link" type="button" data-onboarding-replay="elegir">Guías rápidas</button>
+    
+  </div>
+  <div class="firma-licares"><span>Hecho por</span><img src="/static/img/licares.svg" alt="Licares Solutions" width="139" height="44" loading="lazy"></div>
+</footer>
+
+
+
+<nav class="bottom" aria-label="Principal en celular">
+  <a href="/" ><i class="ph ph-house" aria-hidden="true"></i>Inicio</a>
+  <a href="/talleres/" ><i class="ph ph-magnifying-glass" aria-hidden="true"></i>Directorio</a>
+  <a class="bottom-publicar" data-tour="publicar" href="/avisos/nuevo/" ><span class="bottom-mas" aria-hidden="true"><i class="ph ph-plus"></i></span>Publicar</a>
+  <a href="/avisos/" ><i class="ph ph-megaphone" aria-hidden="true"></i>Avisos</a>
+  <a href="/armado/" ><i class="ph ph-list-numbers" aria-hidden="true"></i>Armado</a>
+  
+  <a href="/mi-ficha/" class="btn-contador" data-tour="cuenta" data-abrir-menu role="button" aria-expanded="false" aria-controls="menu-cuenta" aria-current="page"><i class="ph ph-user-circle" aria-hidden="true"></i>Mi cuenta<span class="contador" aria-hidden="true">4</span><span class="sr-only">, 4 con mensajes nuevos</span></a>
+  
+</nav>
+
+
+
+
+<dialog class="tour" id="tour-chambatex" aria-label="Guías rápidas de ChambaTex" data-tour data-onboarding-journey="">
+  <div class="tour-lienzo" aria-hidden="true"><div class="tour-foco"></div></div>
+  <div class="tour-caja" role="document">
+    <header class="tour-cabecera">
+      <span class="tour-marca"><i class="ph ph-book-open-text" aria-hidden="true"></i> Cómo funciona ChambaTex</span>
+      <button class="btn btn-ghost btn-icon tour-cerrar" type="button" data-cerrar aria-label="Cerrar guía"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </header>
+    <div class="tour-panel tour-elegir" data-tour-panel="elegir">
+      <h2 class="tour-titulo" tabindex="-1">Primero tu cuenta, luego tu tipo</h2>
+      <p class="tour-texto">Crea tu cuenta, elige qué haces y después verás la ficha y los avisos que te sirven.</p>
+      <div class="tour-capitulos" id="t-tour-capitulos" role="group" aria-label="Recorridos iniciales">
+        <button class="tour-capitulo" type="button" data-ruta="cuenta" data-onboarding-journey="cuenta" data-solo-invitado style="--i:0"><span class="tour-capitulo-num" aria-hidden="true">1</span><span class="tour-capitulo-txt"><b>Crear mi cuenta</b><small>Celular, clave y qué haces</small></span><i class="ph ph-user-plus" aria-hidden="true"></i></button>
+        <button class="tour-capitulo" type="button" data-ruta="buscar" data-onboarding-journey="buscar" style="--i:1"><span class="tour-capitulo-num" aria-hidden="true">2</span><span class="tour-capitulo-txt"><b>Buscar información</b><small>Talleres, chamba y servicios</small></span><i class="ph ph-magnifying-glass" aria-hidden="true"></i></button>
+        <button class="tour-capitulo" type="button" data-ruta="ficha" data-onboarding-journey="ficha" data-solo-ficha style="--i:2"><span class="tour-capitulo-num" aria-hidden="true">3</span><span class="tour-capitulo-txt"><b>Armar mi ficha</b><small>Zona, foto y cómo te ven</small></span><i class="ph ph-identification-card" aria-hidden="true"></i></button>
+      </div>
+      <p class="tour-subtitulo" id="t-tour-rutas">O entra directo a lo que buscas</p>
+      <div class="tour-rutas" role="group" aria-labelledby="t-tour-rutas">
+        <button class="tour-ruta" type="button" data-ruta="chamba" data-onboarding-journey="buscar" style="--i:0"><i class="ph-fill ph-hand-waving" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco trabajo</b><small>Avisos de quienes contratan</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="taller" data-onboarding-journey="buscar" style="--i:1"><i class="ph-fill ph-factory" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco taller</b><small>Bordado, corte y confección</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="servicio" data-onboarding-journey="buscar" style="--i:2"><i class="ph-fill ph-scissors" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Busco servicio</b><small>Estampado, ojal y arreglos</small></span></button>
+        <button class="tour-ruta" type="button" data-ruta="publicar" data-onboarding-journey="publicar" style="--i:3"><i class="ph-fill ph-megaphone" aria-hidden="true"></i><span class="tour-ruta-txt"><b>Publicar aviso</b><small>Pedir personal o clientes</small></span></button>
+      </div>
+      <div class="tour-pie"><button class="btn-link" type="button" data-tour-saltar>Saltar guía</button><span class="tour-nota"><i class="ph ph-lightning" aria-hidden="true"></i> <span data-tour-nota>2 guías y 4 atajos</span></span></div>
+    </div>
+    <div class="tour-panel tour-pasos" data-tour-panel="pasos" hidden>
+      <div class="tour-progreso">
+        <span class="tour-puntos" aria-hidden="true"><i class="actual"></i><i></i><i></i><i></i></span><span data-tour-num>Paso 1 de 3</span><button class="btn-link" type="button" data-tour-elegir>Otras guías</button>
+      </div>
+      <p class="sr-only" aria-live="polite" data-tour-anuncio></p>
+      <p class="tour-para" data-tour-para>Tu ruta</p>
+      <h2 class="tour-titulo" tabindex="-1" data-tour-titulo aria-describedby="t-tour-texto"></h2>
+      <p class="tour-texto" id="t-tour-texto" data-tour-texto></p>
+      <div class="tour-pie">
+        <button class="btn-link" type="button" data-tour-saltar>Saltar</button>
+        <div class="tour-acciones">
+          <button class="btn" type="button" data-tour-atras>Atrás</button>
+          <button class="btn btn-primary" type="button" data-tour-siguiente><span data-tour-boton>Siguiente</span><i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+
+<dialog class="ayuda" id="ayuda-chambatex" aria-labelledby="ayuda-titulo" aria-describedby="ayuda-saludo" data-ayuda>
+  <div class="ayuda-caja">
+    <header class="ayuda-cab">
+      <span class="ayuda-avatar" aria-hidden="true"><i class="ph-fill ph-chats-circle"></i></span>
+      <div class="ayuda-cab-txt">
+        <h2 id="ayuda-titulo">Ayuda de ChambaTex</h2>
+        <p>Te guío paso a paso</p>
+      </div>
+      <button class="btn btn-icon ayuda-cerrar" type="button" data-ayuda-cerrar aria-label="Cerrar la ayuda"><i class="ph ph-x" aria-hidden="true"></i></button>
+    </header>
+
+    <div class="ayuda-chat" data-ayuda-chat role="log" aria-live="polite" aria-label="Conversación con la ayuda"></div>
+
+    <div class="ayuda-rapidas" data-ayuda-rapidas role="group" aria-label="Preguntas frecuentes"></div>
+
+    <form class="ayuda-escribir" data-ayuda-form autocomplete="off">
+      <label class="sr-only" for="ayuda-texto">Escribe tu pregunta</label>
+      <input id="ayuda-texto" name="q" type="text" maxlength="120" placeholder="Escribe tu pregunta…" enterkeyhint="send">
+      <button class="btn btn-primary btn-icon" type="submit" aria-label="Enviar pregunta"><i class="ph ph-paper-plane-right" aria-hidden="true"></i></button>
+    </form>
+
+    <footer class="ayuda-pie">
+      
+      <div class="ayuda-pie-fila">
+        <button class="btn-link" type="button" data-onboarding-replay="elegir" data-ayuda-cerrar><i class="ph ph-book-open-text" aria-hidden="true"></i>Guía paso a paso</button>
+        <button class="btn btn-ghost onboarding-toggle" id="onboarding-toggle" type="button" aria-pressed="true" data-onboarding-toggle data-estado="sí" title="Guías automáticas al entrar a cada sección: prender o apagar"><span class="onboarding-toggle-txt">Guías automáticas</span><span class="onboarding-switch" aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </div>
+</dialog>
+<script type="application/json" id="ayuda-datos">{
+  "saludo": "Hola Taller, soy la ayuda de ChambaTex. ¿Qué necesitas? Toca una opción o escribe tu pregunta.",
+  "no_entendi": "No te entendí bien. Toca una de las opciones de abajo.",
+  "rol": "taller",
+  "temas": [
+    {"id": "chamba", "boton": "Busco chamba", "claves": ["chamba", "trabajo", "empleo", "busco trabajo", "maquinista", "costurero", "costurera", "rectista", "remalladora", "personal"],
+     "respuesta": "Hay talleres buscando personal todos los días. Mira los avisos, elige tu oficio y tu zona, y escríbeles por WhatsApp.",
+     "acciones": [["Ver avisos de chamba", "/avisos/?tipo=personal"]]},
+    {"id": "taller", "boton": "Quiero que me hagan mi ropa", "claves": ["taller", "confeccion", "confección", "hacer ropa", "mi ropa", "polos", "marca", "fabricar", "maquila"],
+     "respuesta": "Puedes buscar talleres por prenda y zona, o publicar tu pedido gratis para que los talleres te escriban.",
+     "acciones": [["Buscar talleres", "/talleres/"], ["Publicar mi pedido gratis", "/avisos/nuevo/?tipo=taller"]]},
+    {"id": "clientes", "boton": "Tengo taller: quiero clientes", "claves": ["clientes", "cliente", "pedidos", "pedido", "conseguir clientes", "trabajo para mi taller"],
+     "respuesta": "Crea tu ficha gratis y escribe a los clientes que buscan taller. Solo 5 talleres pueden escribirle a cada cliente: escribe rápido.",
+     "acciones": [["Ver pedidos de clientes", "/avisos/?tipo=taller"], ["Crear o editar mi ficha", "/mi-ficha/"]]},
+    {"id": "gratis", "boton": "¿Es gratis?", "claves": ["gratis", "costo", "cuesta", "pagar", "precio del plan", "cobran"],
+     "respuesta": "Sí: buscar, ver fichas, escribir y publicar 1 aviso es gratis. Solo pagas si quieres más avisos o salir primero en las búsquedas.",
+     "acciones": [["Ver planes", "/avisos/planes/"]]},
+    {"id": "pago", "boton": "¿Cómo pago?", "claves": ["yape", "plin", "pago", "pagué", "pague", "transferencia", "captura"],
+     "respuesta": "Elige tu plan, yapea o plinea el monto y sube la captura con el número de operación. Lo activamos después de revisarlo.",
+     "acciones": [["Elegir un plan", "/avisos/planes/"]]},
+    {"id": "publicar", "boton": "Publicar un aviso", "claves": ["publicar", "aviso", "anunciar", "anuncio", "subir"],
+     "respuesta": "Entra con tu celular, elige qué buscas u ofreces, escribe 2 líneas y listo. El primer aviso es gratis.",
+     "acciones": [["Publicar aviso", "/avisos/nuevo/"]]},
+    {"id": "clave", "boton": "No puedo entrar", "claves": ["clave", "contraseña", "contrasena", "olvide", "olvidé", "no puedo entrar", "no puedo ingresar", "login", "mi cuenta", "iniciar sesion"],
+     "respuesta": "Entras con tu celular y tu contraseña. Si la olvidaste, toca «Olvidé mi contraseña» y te ayudamos por WhatsApp.",
+     "acciones": [["Entrar", "/cuenta/entrar/"], ["Olvidé mi contraseña", "/cuenta/olvide-mi-clave/"]]},
+    {"id": "numero", "boton": "¿Se ve mi número?", "claves": ["numero", "número", "celular", "privacidad", "datos", "telefono", "teléfono"],
+     "respuesta": "No. Tu número nunca sale en la página. Solo se abre WhatsApp cuando alguien con cuenta toca «Escribir».",
+     "acciones": [["Leer la privacidad", "/privacidad/"]]},
+    {"id": "maquinas", "boton": "Comprar o vender máquina", "claves": ["maquina", "máquina", "recta", "remalladora", "juki", "siruba", "vender maquina", "comprar maquina", "repuesto"],
+     "respuesta": "Hay máquinas en venta publicadas por gente del rubro. Para vender la tuya, publica un aviso con foto.",
+     "acciones": [["Ver máquinas", "/maquinas/"], ["Vender mi máquina", "/avisos/nuevo/"]]},
+    {"id": "servicio", "boton": "Busco un servicio", "claves": ["servicio", "bordado", "estampado", "corte", "ojal", "boton", "botón", "lavanderia", "lavandería", "tecnico", "técnico"],
+     "respuesta": "Busca por servicio y zona: bordado, estampado, corte, ojal y botón, técnicos de máquinas y más.",
+     "acciones": [["Buscar servicios", "/proveedores/"]]},
+    {"id": "precios", "boton": "¿Cuánto se cobra?", "claves": ["cuanto se cobra", "cuanto cobran", "cuanto pagan", "cobrar", "precio", "precios", "tarifa", "destajo"],
+     "respuesta": "Pregunta a la comunidad: otros talleres y maquinistas responden con precios reales.",
+     "acciones": [["Preguntar precios", "/comunidad/"]]},
+    {"id": "ficha", "boton": "Esa ficha es mía", "claves": ["mi ficha", "es mio", "es mío", "reclamar", "mi taller aparece", "aparece mi"],
+     "respuesta": "Entra a la ficha y toca «¿Es tu taller? Reclámalo». Con tu celular confirmado la manejas tú.",
+     "acciones": [["Buscar mi taller", "/talleres/"]]},
+    {"id": "problema", "boton": "Tuve un problema", "claves": ["estafa", "estafaron", "problema", "reclamo", "denuncia", "queja", "me fue mal", "salio mal", "no funciona"],
+     "respuesta": "Cuéntanos qué pasó por WhatsApp. Lo revisamos y no publicamos nombres sin pruebas.",
+     "acciones": []}
+  ]
+}</script>
+
+<script src="/static/js/chambatex.js?v=74360265" defer></script>
+</body>
+</html>
+
+
+
+

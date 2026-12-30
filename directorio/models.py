@@ -553,8 +553,10 @@ class Perfil(models.Model):
     def _slug_libre(self):
         base = slugify(self.nombre)[:90] or self.tipo
         slug, n = base, 2
-        while (Perfil.objects.filter(slug=slug).exclude(pk=self.pk).exists()
-               or SlugAnterior.objects.filter(slug=slug).exclude(perfil_id=self.pk).exists()):
+        # Una sola consulta: con cientos de fichas del mismo nombre, probar uno por uno tardaba casi un minuto por aviso.
+        ocupados = set(Perfil.objects.filter(slug__startswith=base).exclude(pk=self.pk).values_list("slug", flat=True))
+        ocupados.update(SlugAnterior.objects.filter(slug__startswith=base).exclude(perfil_id=self.pk).values_list("slug", flat=True))
+        while slug in ocupados:
             slug, n = f"{base}-{n}", n + 1
         return slug
 

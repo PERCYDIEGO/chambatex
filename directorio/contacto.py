@@ -182,9 +182,13 @@ def texto_aviso(a):
     T = Aviso.Tipo
     if a.tipo == T.PERSONAL:
         cuerpo = f"vi tu aviso «{t}». Tengo experiencia y estoy disponible. ¿Sigue el puesto?"
+    elif a.tipo == T.VENTA and a.categoria == Aviso.Categoria.ROPA:
+        cuerpo = f"vi que vendes «{t}». ¿Cuál es el precio por mayor y desde cuántas prendas?"
     elif a.tipo == T.VENTA:
         cuerpo = (f"vi que vendes «{t}». ¿Sigue disponible? ¿Cuál es el precio y dónde la puedo ver?"
                   if a.categoria == "maquina" else f"vi que vendes «{t}». ¿Sigue disponible? ¿Qué precio tiene?")
+    elif a.tipo == T.COMPRA and a.categoria == Aviso.Categoria.ROPA:
+        cuerpo = f"vi que buscas «{t}». Vendo ropa por mayor. ¿Te paso fotos y precios?"
     elif a.tipo == T.COMPRA:
         cuerpo = f"vi que buscas «{t}». Tengo una que te puede servir. ¿Te paso fotos y precio?"
     elif a.tipo == T.SERVICIO:

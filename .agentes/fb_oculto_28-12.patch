@@ -1,0 +1,17 @@
+diff --git a/publicidad/lanzar_publicidad.py b/publicidad/lanzar_publicidad.py
+index c9f5f27..6c0e92b 100644
+--- a/publicidad/lanzar_publicidad.py
++++ b/publicidad/lanzar_publicidad.py
+@@ -590,8 +590,10 @@ def publicar_facebook_por_contexto(plan: list[dict], cfg: dict, videos: list[dic
+     resultados: list[dict] = []
+ 
+     try:
+-        with BotFacebook(headless=False) as bot:
+-            bot.abrir()
++        # Oculto, sin ventana (pedido de Percy 28-12-2026). Para verla: CHAMBATEX_FB_VISIBLE=1.
++        oculto = os.environ.get("CHAMBATEX_FB_VISIBLE") != "1"
++        with BotFacebook(headless=oculto) as bot:
++            bot.abrir(espera_login=20 if oculto else 600)  # sin ventana nadie puede entrar: avisa y termina
+ 
+             for i, item in enumerate(plan, 1):
+                 if (publicar.cargar_config().get("pausa_publicaciones") or {}).get("activa"):

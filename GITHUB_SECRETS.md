@@ -18,7 +18,7 @@ Configura estos secrets en: **GitHub → Settings → Secrets and variables → 
 
 | Secret | Valor | Notas |
 |--------|-------|-------|
-| `DEV_DB_PASSWORD` | `kqZeOTysRVnZdjVTJ0xKHY0v0qKCqOhz` | De `.env.nube` → `DEV_DB_PASSWORD` |
+| `DEV_DB_PASSWORD` | *(no se escribe aquí)* | De `.env.nube` → `DEV_DB_PASSWORD` |
 | `DEV_ADMIN_RUTA` | `panel-dev-9c514a60a7` | De `.env.nube` → `DEV_ADMIN_RUTA` |
 
 ---
@@ -27,7 +27,7 @@ Configura estos secrets en: **GitHub → Settings → Secrets and variables → 
 
 | Secret | Valor | Notas |
 |--------|-------|-------|
-| `PROD_DB_PASSWORD` | `TaB7a2ZlpocW8-KiOPyEa7jiqYlcI_3u` | De `.env.nube` → `PROD_DB_PASSWORD` |
+| `PROD_DB_PASSWORD` | *(no se escribe aquí)* | De `.env.nube` → `PROD_DB_PASSWORD` |
 | `PROD_POOLER` | `aws-1-sa-east-1.pooler.supabase.com` | De `.env.nube` → `PROD_POOLER` |
 | `PROD_ADMIN_RUTA` | `panel-7385270d0317` | De `.env.nube` → `PROD_ADMIN_RUTA` |
 | `PROD_SECRET_KEY` | *(tu SECRET_KEY real de producción)* | De `.env.produccion` → `SECRET_KEY` |
@@ -39,7 +39,7 @@ Configura estos secrets en: **GitHub → Settings → Secrets and variables → 
 
 | Secret | Valor | Notas |
 |--------|-------|-------|
-| `SUPABASE_URL` | `https://qrbqkacoesfjctldcwaz.supabase.co` | De `.env.nube` → `SUPABASE_URL` |
+| `SUPABASE_URL` | `https://faavignjuifibfdbctlc.supabase.co` | De `.env.nube` → `SUPABASE_URL` |
 | `SUPABASE_SERVICE_KEY` | `eyJhbGciOiJIUzI1NiIs...` (clave servicio) | De `.env.nube` → `SUPABASE_SERVICE_KEY` |
 | `SUPABASE_ANON_KEY` | `sb_publishable_2r6fvXEo...` (clave pública) | De `.env.nube` → `SUPABASE_ANON_KEY` |
 
@@ -50,7 +50,7 @@ Configura estos secrets en: **GitHub → Settings → Secrets and variables → 
 | Secret | Valor | Notas |
 |--------|-------|-------|
 | `VAPID_PUBLICO` | `BL9MVIFBDxVSP2KeGysdOsmwudzQXjIHnFnXq2ROjwZ73BDXAoeEAHH8_KP-MukTMVCsI1ZZKFDC-KTAQ29aTmg` | De `.env.nube` → `VAPID_PUBLICO` |
-| `VAPID_PRIVADO` | `qnnf5LtplXDRvDmDdqgNbVVA19EytWh5KyP8MxPP304` | De `.env.nube` → `VAPID_PRIVADO` |
+| `VAPID_PRIVADO` | *(no se escribe aquí)* | De `.env.nube` → `VAPID_PRIVADO` |
 
 ---
 

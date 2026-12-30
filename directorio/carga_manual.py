@@ -19,8 +19,8 @@ from PIL import Image, ImageOps
 from avisos.models import Aviso
 from cuentas.models import hash_celular, normalizar_celular
 
-from .management.commands.importar_hipertex import (ENLACE_OK, MAQUINA_A_ESPECIALIDAD, buscador, plano, ref_privada,
-                                                     texto_anuncio)
+from .management.commands.importar_hipertex import (ENLACE_MARKETPLACE, ENLACE_OK, MAQUINA_A_ESPECIALIDAD, buscador, plano,
+                                                     ref_privada, texto_anuncio)
 from .models import Especialidad, MaquinaPerfil, Perfil, Prenda, Rubro, Servicio, TipoMaquina
 
 PERSONAL = "personal"  # «taller busca personal»: va a Avisos, no a una ficha
@@ -69,7 +69,8 @@ def cargar(*, tipo, texto, zona, whatsapp="", enlace="", foto=None, rubros=()):
     if not limpio and not foto:
         raise CargaError("Pega el texto del anuncio o sube su foto.")
     url = enlace.split("?")[0].strip() if enlace else ""
-    url = url if ENLACE_OK.match(url) and not persona else ""  # maquinista = persona: su post muestra su nombre
+    valido = ENLACE_OK.match(url) or tipo != PERSONAL and ENLACE_MARKETPLACE.match(url)
+    url = url if valido and not persona else ""  # maquinista = persona: su post muestra su nombre
     perfil = None
     if cel:
         perfil = Perfil.objects.filter(tipo=ficha_tipo, celular_huella=hash_celular(cel)).first()
@@ -82,7 +83,9 @@ def cargar(*, tipo, texto, zona, whatsapp="", enlace="", foto=None, rubros=()):
     if perfil is None:  # sin WhatsApp: el mismo anuncio enviado dos veces (doble toque) cae en la misma ficha
         clave = cel or hashlib.sha1((url or img or limpio).encode()).hexdigest()
         perfil = Perfil.objects.filter(origen_ref=ref_privada(f"manual:{ficha_tipo}:{clave}"), dueno=None).first()
-    huella = "manual:" + hashlib.sha1((url or img or limpio).encode()).hexdigest()[:40]
+    # clave de deduplicar: el texto es la identidad (misma que usa importar_avisos_leads,
+    # con prefijo hxl: y prefijo "0|") para que un lead del buzón y uno manual no dupliquen.
+    huella = "hxl:" + hashlib.sha1(f"0|{(limpio or url or img)[:120]}".encode()).hexdigest()[:40]
     if tipo == PERSONAL and Aviso.objects.filter(origen_ref=huella).exists():
         raise CargaError("Ese aviso ya está cargado.")
     if perfil and tipo != PERSONAL and any((e.get("texto") or "") == limpio and (e.get("img") or "") == img and e.get("url", "") == url

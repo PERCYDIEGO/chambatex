@@ -10,13 +10,16 @@ Si después del recorte queda muy poco aviso, la foto no se publica.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from PIL import Image, ImageFilter, ImageOps
 
 # Devuelve, por imagen, cada línea con su caja y las cajas de sus palabras (en píxeles de la imagen original).
@@ -30,6 +33,7 @@ function Esperar($op, [Type]$tipo) { $t = $asTask.MakeGenericMethod($tipo).Invok
 [void][Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics, ContentType = WindowsRuntime]
 [void][Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
 $motor = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if (-not $motor) { exit 1 }
 $salida = @{}
 foreach ($ruta in (Get-Content -LiteralPath $env:CT_OCR_LISTA -Encoding UTF8)) {
   if (-not $ruta) { continue }
@@ -52,7 +56,7 @@ foreach ($ruta in (Get-Content -LiteralPath $env:CT_OCR_LISTA -Encoding UTF8)) {
     }
     $salida[$ruta] = $lineas
     $flujo.Dispose()
-  } catch { $salida[$ruta] = @() }
+  } catch { }  # sin leer no es sin texto: queda fuera de la salida
 }
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $salida | ConvertTo-Json -Compress -Depth 6
@@ -151,12 +155,16 @@ def _numeros(lineas):
     return cajas
 
 
-def limpiar(ruta, lineas) -> Image.Image | None:
-    """La foto lista para publicar (recortada y con números difuminados) o None si no queda aviso que mostrar."""
-    with Image.open(ruta) as im:
-        im = ImageOps.exif_transpose(im).convert("RGB")
-    ancho, alto = im.size
-    lineas = [l for l in (lineas or []) if l["w"]]
+def _velada(im):
+    """Fondo con el velo claro que Facebook pone detrás de una ventana: casi nada oscuro (medido en 12 capturas reales
+    del 21-12-2026: con velo, el 5 % más oscuro queda en 185 o más; en fotos normales, 103 o menos)."""
+    tonos = im.convert("L").histogram()
+    return sum(tonos[:170]) < im.width * im.height * 0.05
+
+
+def _zona_del_aviso(lineas, ancho, alto):
+    """(arriba, abajo, derecha): la parte de la captura que es del aviso, sin autor ni comentarios. derecha = None si no
+    hay columna de comentarios a la derecha."""
     arriba, abajo = 0, alto
     es_post = any(PIE.search(l["t"]) for l in lineas) or any(
         CABECERA.search(l["t"]) or (_es_nombre(l, ancho) and _caja_linea(l)[1] < ancho * 0.1)
@@ -196,6 +204,55 @@ def limpiar(ruta, lineas) -> Image.Image | None:
     if der:
         x_col = min(_caja_linea(l)[0] for l in lineas if _caja_linea(l)[0] > ancho * 0.45)
         derecha = max(int(ancho * 0.4), x_col - 44)  # incluye la foto de perfil de quien comenta
+    return arriba, abajo, derecha
+
+
+def texto_del_aviso(ruta, lineas) -> list[str]:
+    """Las líneas que quedan dentro del aviso, de arriba hacia abajo (sin el autor ni comentarios de terceros)."""
+    with Image.open(ruta) as im:
+        ancho, alto = ImageOps.exif_transpose(im).size
+    lineas = [l for l in (lineas or []) if l["w"]]
+    arriba, abajo, derecha = _zona_del_aviso(lineas, ancho, alto)
+    dentro = []
+    for l in lineas:
+        x0, y0, x1, y1 = _caja_linea(l)
+        if y0 >= arriba - 4 and y1 <= abajo + 4 and x0 < (derecha or ancho):
+            dentro.append((y0, x0, l["t"]))
+    return [t for _, _, t in sorted(dentro)]
+
+
+def _ruta_rechazadas():
+    base = Path(settings.MEDIA_ROOT).parent if len(sys.argv) > 1 and sys.argv[1] == "test" else Path(settings.BASE_DIR) / "datos"
+    return base / "fotos_rechazadas.txt"
+
+
+def rechazada(ruta) -> bool:
+    """¿El equipo o la segunda revisión dijo que esta foto no se publica? Va por contenido (md5), en cualquier importador."""
+    try:
+        lista = _ruta_rechazadas().read_text(encoding="utf-8").split()
+    except FileNotFoundError:
+        return False
+    return hashlib.md5(Path(ruta).read_bytes()).hexdigest() in lista
+
+
+def rechazar(ruta):
+    """No publicar esta foto nunca; el aviso sigue visible (fotos_con_celular.txt, en cambio, oculta el aviso)."""
+    if not rechazada(ruta):
+        with _ruta_rechazadas().open("a", encoding="utf-8") as f:
+            f.write(hashlib.md5(Path(ruta).read_bytes()).hexdigest() + "\n")
+
+
+def limpiar(ruta, lineas) -> Image.Image | None:
+    """La foto lista para publicar (recortada y con números difuminados) o None si no queda aviso que mostrar."""
+    if rechazada(ruta):
+        return None
+    with Image.open(ruta) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+    ancho, alto = im.size
+    lineas = [l for l in (lineas or []) if l["w"]]
+    arriba, abajo, derecha = _zona_del_aviso(lineas, ancho, alto)
+    if derecha and _velada(im.crop((0, 0, derecha, alto))):
+        return None  # el post quedó gris y tapado por la ventana de comentarios: no hay foto que mostrar
     # 3) números de celular difuminados (antes de recortar, con las coordenadas originales)
     for x0, y0, x1, y1 in _numeros(lineas):
         caja = (max(0, x0 - 4), max(0, y0 - 4), min(ancho, x1 + 4), min(alto, y1 + 4))
@@ -208,6 +265,33 @@ def limpiar(ruta, lineas) -> Image.Image | None:
             return None
         im = im.crop((0, arriba, im.size[0], abajo))
     return recortar_captura(im)
+
+
+# correo o currículum a la vista: es el dato personal de alguien, no la foto de un aviso (Ley 29733)
+PERSONAL = re.compile(r"\S@\S+\.\w|\b(gmail|hotmail|outlook)\b|(resumen|perfil) profesional|formaci[oó]n acad[eé]mica"
+                      r"|curr[ií]cul|hoja de vida|estado civil|fecha de nacimiento|^\W*experiencia laboral\W*$", re.I)
+
+
+def con_datos_personales(fotos: dict, timeout: int = 900) -> tuple[set, set]:
+    """Claude 24-12-2026: segunda revisión de las fotos YA limpias ({nombre: Image}). El OCR en gris no ve un número de
+    color sobre fondo de color (4 de 148 salían con el celular legible); por canal y en alto contraste sí. Devuelve
+    (las que muestran datos, las que el OCR no pudo leer completas): ninguna de las dos se publica."""
+    if not fotos:
+        return set(), set()
+    with tempfile.TemporaryDirectory() as d:
+        copias = {}
+        for i, (nombre, im) in enumerate(fotos.items()):
+            im = im.convert("RGB")
+            im.thumbnail((640, 640))  # el tamaño en que se publica
+            r, g, b = im.split()
+            for j, v in enumerate((im, r, g, b, im.convert("L").point(lambda x: 255 if x > 200 else 0))):
+                ruta = Path(d).resolve() / f"{i}_{j}.png"
+                v.save(ruta)
+                copias[str(ruta)] = nombre
+        leidas = ocr_cajas(list(copias), timeout=timeout)
+    delatan = {copias[r] for r, lineas in leidas.items()
+               if _numeros(lineas) or any(PERSONAL.search(l["t"]) for l in lineas)}
+    return delatan, {n for r, n in copias.items() if r not in leidas} - delatan
 
 
 def _franjas_negras(im):

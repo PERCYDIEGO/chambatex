@@ -20,6 +20,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from avisos.models import Aviso
+from avisos.repetidos import Indice
 from cuentas.models import normalizar_celular
 from directorio.management.commands import importar_hipertex
 from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_publicada, ref_privada,
@@ -82,15 +83,6 @@ RE_RUBRO = re.compile(r"(costur|remall|rect[aeio]|recub|destaj|polo|confecc|tall
                       r"|camis|bolsill|cuell|ojal|muestr|patron|ayudante|aprendiz|empaque|doblad|acabad)", re.I)
 
 
-def avisos_guardados(prefijo):
-    """Todos los avisos importados de una vez: {origen_ref: aviso}. 13-12-2026: con 30 días son ~5,400 avisos y
-    preguntar por cada uno (~0.1 s en la nube) llevaba la carga a 36-47 min, casi en el corte de 45."""
-    guardados = {}
-    for a in Aviso.objects.filter(origen_ref__startswith=prefijo):
-        guardados.setdefault(a.origen_ref, a)
-    return guardados
-
-
 def sin_cambios(aviso, datos):
     """¿El aviso guardado ya tiene estos datos? Las relaciones se comparan por id: no consultan la BD."""
     for k, v in datos.items():
@@ -142,7 +134,8 @@ class Command(BaseCommand):
             for p in Perfil.objects.filter(origen_ref__in=lista[i:i + 500]).select_related("zona").prefetch_related(
                     "busca_personal").order_by("pk"):
                 perfiles.setdefault(p.origen_ref, p)
-        guardados = avisos_guardados("hx:")
+        indice = Indice(Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO).order_by("pk"))
+        tocados = set()  # la misma publicación en varios grupos: vale la más nueva
         refs_nuevos = set()
         for f in filas:
             perfil = perfiles.get(refs[id(f)])
@@ -150,7 +143,7 @@ class Command(BaseCommand):
                 continue
             # 1) fotos primero (suben al Storage); 2) la BD en una transacción corta por taller
             listos = []
-            for p in f.get("personal") or []:
+            for p in sorted(f.get("personal") or [], key=lambda p: str(p.get("fecha") or ""), reverse=True):
                 cuando = momento(p.get("fecha"))
                 if cuando is None or cuando < limite:
                     continue
@@ -176,10 +169,25 @@ class Command(BaseCommand):
                          "titulo": titulo_aviso(perfil, texto or ""), "detalle": (texto or "Mira la foto del anuncio.")[:1200],
                          "zona": perfil.zona, "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
                          "enlace": url, "foto": foto}
-                if ref in guardados and sin_cambios(guardados[ref], datos):
-                    n["sin_cambios"] += 1
-                    continue
-                listos.append((cuando, crudo, ref, datos))
+                aviso = indice.buscar(ref=ref, enlace=url, texto=datos["detalle"], perfil_id=perfil.pk, tipo=datos["tipo"])
+                if aviso is None:
+                    aviso = Aviso(origen_ref=ref, perfil=perfil, **datos)  # se guarda abajo
+                    indice.anotar(aviso)
+                else:
+                    refs_nuevos.add(aviso.origen_ref)
+                    if id(aviso) in tocados:
+                        n["duplicados"] += 1
+                        continue
+                    if aviso.origen_ref != ref:  # ya salió por otra vía o en otro grupo: no se le quita su foto
+                        datos["foto"] = foto or aviso.foto
+                    if aviso.perfil_id is None:  # quedó sin ficha: la toma esta
+                        datos["perfil"] = perfil
+                    if sin_cambios(aviso, datos):
+                        tocados.add(id(aviso))
+                        n["sin_cambios"] += 1
+                        continue
+                tocados.add(id(aviso))
+                listos.append((aviso, crudo, datos))
             da = bool(f.get("da_servicio"))
             if not listos and perfil.da_servicio == da:  # nada que escribir: ni siquiera se abre la transacción
                 n["solo_personal"] += not da
@@ -189,29 +197,18 @@ class Command(BaseCommand):
                     perfil.da_servicio = da
                     perfil.save(update_fields=["da_servicio"])
                 n["solo_personal"] += not da
-                for cuando, crudo, ref, datos in listos:
-                    if (Aviso.objects.filter(perfil=perfil, creado=cuando, titulo=datos["titulo"],
-                                             detalle=datos["detalle"], estado=Aviso.Estado.ACTIVO)
-                            .exclude(origen_ref=ref).exists()):
-                        n["duplicados"] += 1
-                        continue
-                    aviso = Aviso.objects.filter(origen_ref=ref).first()
-                    if aviso is None:
+                for aviso, crudo, datos in listos:
+                    if aviso.pk is None:
                         revisar = bool(RE_REVISAR.search(crudo))
                         n["revision"] += revisar
-                        Aviso.objects.create(origen_ref=ref, perfil=perfil, **datos,
-                                             estado=Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO)
+                        aviso.estado = Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO
+                        aviso.save()
                         n["creados"] += 1
-                    else:  # no cambia de ficha ni de estado (si moderación lo ocultó, sigue oculto)
-                        zona = datos.pop("zona")
-                        # 25-11-2026: solo se guarda si algo cambió (en la nube cada guardado son ~0.1 s)
-                        if aviso.zona_id == (zona.pk if zona else None) and all(getattr(aviso, k) == v for k, v in datos.items()):
-                            n["sin_cambios"] += 1
-                            continue
+                    elif Aviso.objects.filter(pk=aviso.pk).exists():
+                        # no cambia de ficha ni de estado (si moderación lo ocultó, sigue oculto)
                         for k, v in datos.items():
                             setattr(aviso, k, v)
-                        aviso.zona = zona
-                        aviso.save()
+                        aviso.save(update_fields=list(datos))
                         n["actualizados"] += 1
         ocultos = Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO,
                                        estado=Aviso.Estado.ACTIVO).exclude(origen_ref__in=refs_nuevos).filter(

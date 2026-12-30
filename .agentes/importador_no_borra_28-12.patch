@@ -1,0 +1,71 @@
+--- a/directorio/management/commands/importar_hipertex.py
++++ b/directorio/management/commands/importar_hipertex.py
+@@ -533,6 +533,7 @@
+         rubros = buscador(Rubro)
+         esp_slug = {e.slug: e for e in Especialidad.objects.filter(activo=True)}
+         creadas = actualizadas = 0
++        o["del_buzon"] = set(fichas_del_buzon().values_list("perfil_id", flat=True))
+         for inicio in range(0, len(candidatas), TANDA):
+             lote = candidatas[inicio:inicio + TANDA]
+             previos = {}
+@@ -596,7 +597,10 @@
+         perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
+         perfil.zona = encontrar(zonas, f.get("zona"))
+         perfil.nombre = perfil.nombre or {"taller": "Taller importado", "tienda": "Tienda importada", "maquinista": "Maquinista importado"}.get(f["tipo"], "Proveedor importado")
+-        perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
++        # 28-12-2026: lo que completó el buzón del monitor no se borra porque esta exportación venga sin teléfono o sin prendas
++        del_buzon = not nuevo and perfil.pk in o["del_buzon"]
++        if len(cel) == 9 or not del_buzon:
++            perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
+         if nuevo:  # dirección provisional única: el modelo no tiene que buscar «taller-importado-N» libre
+             perfil.slug = "nueva-" + ref.rsplit(":", 1)[-1][:30]
+         perfil.anuncios = min(int(f.get("anuncios") or 0), 32000)
+@@ -613,7 +617,8 @@
+                        (f"anuncios/{n.rsplit('.', 1)[0]}.webp" for n in nombres
+                         if FOTO_OK.match(n) and (Path(o["miniaturas"]) / n).is_file()))
+         # el celular que la persona puso en su anuncio público (Percy 18-11-2026); nunca va en el HTML
+-        perfil.whatsapp_anuncio = cel if len(cel) == 9 and cel.startswith("9") else ""
++        wa = cel if len(cel) == 9 and cel.startswith("9") else ""
++        perfil.whatsapp_anuncio = wa or (perfil.whatsapp_anuncio if del_buzon else "")
+         # Percy 19-11-2026: maquinista de Facebook sin número → nombre y perfil para escribirle por DM
+         fb = f.get("facebook") or {}
+         ok = (f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
+@@ -623,6 +628,8 @@
+         if nuevo:
+             perfil.save()  # necesita id para prendas, servicios, máquinas…
+         prendas_f = {p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p}
++        if del_buzon:
++            prendas_f |= set(perfil.prendas.all())
+         _poner(perfil, "prendas", prendas_f, nuevo)
+         servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}
+         # Percy 19-11-2026: rubro solo si el nombre coincide EXACTO («Pretina y elástico» no es una tienda de avíos
+--- a/tests/test_sincronizar_buzon.py
++++ b/tests/test_sincronizar_buzon.py
+@@ -290,6 +290,27 @@
+         Perfil.objects.update(activo=False, oculto_por='sync')
+         self.assertEqual(reponer(self.destino, self.ruta, aplicar=True)['fichas_por_encender'], 1)
+         self.assertEqual(Aviso.vigentes().count(), 1)
++
++    def test_la_carga_de_fichas_no_borra_telefono_ni_prendas_del_buzon(self):
++        from directorio.management.commands.importar_hipertex import ref_privada
++        from directorio.models import Prenda
++        polos = Prenda.objects.get_or_create(nombre='Polos', defaults={'slug': 'polos'})[0]
++        self.escribir({'tipo': 'taller', 'texto': 'Taller de confección ofrece armado de polos y buzos'})
++        sincronizar(self.destino, self.ruta)
++        buzon = Perfil.objects.get()
++        otra = Perfil.objects.create(tipo='taller', nombre='Otra', origen=Perfil.Origen.IMPORTADO)
++        for n, ficha in enumerate((buzon, otra)):
++            ficha.prendas.add(polos)
++            Perfil.objects.filter(pk=ficha.pk).update(whatsapp_anuncio='900000001', celular_huella=f'h{n}',
++                                                      origen_ref=ref_privada(f'hipertex:taller:c{n}'))
++        archivo = self.ruta.with_name('fuentes.json')
++        archivo.write_text(json.dumps([{'tipo': 'taller', 'clave': f'c{n}', 'tel': '', 'prendas': [],
++                                        'servicios': []} for n in range(2)]), encoding='utf-8')
++        call_command('importar_hipertex', archivo=str(archivo), stdout=StringIO())
++        buzon.refresh_from_db(), otra.refresh_from_db()
++        self.assertEqual((buzon.whatsapp_anuncio, buzon.celular_huella), ('900000001', 'h0'))
++        self.assertIn(polos, buzon.prendas.all())
++        self.assertEqual((otra.whatsapp_anuncio, otra.celular_huella, otra.prendas.count()), ('', '', 0))
+ 
+     def test_freno_avisa_una_vez_al_dia(self):
+         self.escribir(*[{'tipo': 'cliente', 'texto': 'x'}] * 6)

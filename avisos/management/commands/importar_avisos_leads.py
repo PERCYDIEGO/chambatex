@@ -14,7 +14,6 @@ Corre DESPUÉS de `importar_hipertex` y `importar_avisos_personal`. No toca fich
 avisos ocultados por moderación. Como los demás importados, salen 7 días desde su publicación (Aviso.vigentes()).
 """
 import hashlib
-import json
 import re
 from pathlib import Path
 from datetime import timedelta
@@ -23,22 +22,13 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-import os
-from avisos.management.commands.importar_avisos_personal import (RE_REVISAR, avisos_guardados, limpiar_extra, momento,
-                                                                     sin_cambios, titulo_aviso)
-from avisos.models import Aviso
+from avisos.management.commands.importar_avisos_personal import RE_REVISAR, limpiar_extra, momento, sin_cambios, titulo_aviso
+from avisos.models import REF_SIN_FICHA, Aviso
+from avisos.repetidos import Indice
 from directorio import maquinas as M
 from directorio.models import Perfil, Tipo, TipoMaquina
-# Ruta al buzón de leads del monitor (variable de entorno MONITOR_AVISOS_ARCHIVO).
-# Default: buzón del monitor (avisos_genericos.jsonl) donde escriben los lectores.
-# Sin esta ruta, el comando sigue procesando solo perfiles importados del directorio.
-_DEFAULT_MONITOR_BUZON = os.path.expandvars(
-    os.path.expanduser(
-        str(Path(__file__).resolve().parents[4] / "monitor-scraping" / "datos" / "avisos_genericos.jsonl")
-    )
-)
-_MONITOR_AVISOS_ARCHIVO = os.environ.get("MONITOR_AVISOS_ARCHIVO") or _DEFAULT_MONITOR_BUZON
-_jsonl_path = _MONITOR_AVISOS_ARCHIVO if os.path.exists(_MONITOR_AVISOS_ARCHIVO) else None
+# El buzón del monitor lo publica solo sitio/buzon_consumidor.py. Hasta el 23-12-2026 este comando también lo leía:
+# creaba copias sin ficha (invisibles) y le quitaba la ficha a los avisos buenos.
 
 # Claude 07-12-2026 (council QA, Ley 29733): fotos donde se lee un celular que el OCR no tapó. Una ruta por línea
 # (p. ej. anuncios/d15a13e81129037f.webp). Vive solo en la PC (datos/ no se sube); la sincronización corre desde aquí,
@@ -111,26 +101,6 @@ def _ref_lead(crudo, url="", img=""):
     return "hxl:" + hashlib.sha1(f"0|{clave}".encode()).hexdigest()[:40]
 
 
-def _aviso_existente(crudo, url, img, perfil, tipo, cuando):
-    """El Aviso de esta publicación ya existe? Primero por ref exacto; luego por perfil+mismo texto
-    (capta duplicados hechos por corridas anteriores con la clave vieja, cuando el enlace y la foto
-    no eran los mismos). Devuelve (aviso, ref)."""
-    ref = _ref_lead(crudo, url, img)
-    a = Aviso.objects.filter(origen_ref=ref).first()
-    if a is not None:
-        return a, ref
-    # mismo texto (mismo detalle): evita duplicados aunque el ref viejo fuera distinto
-    # (rutas anteriores usaban el enlace como clave y otro prefijo de hash).
-    a = Aviso.objects.filter(detalle=(crudo or "")[:1200]).first()
-    if a is not None:
-        return a, ref
-    if perfil is not None and getattr(perfil, "pk", 0):
-        a = Aviso.objects.filter(perfil=perfil, tipo=tipo, detalle=(crudo or "")[:1200]).first()
-        if a is not None:
-            return a, ref
-    return None, ref
-
-
 TIPO_POR_FICHA = {Tipo.PROVEEDOR: Aviso.Tipo.SERVICIO, Tipo.TALLER: Aviso.Tipo.SERVICIO, Tipo.MAQUINISTA: Aviso.Tipo.TRABAJO}
 
 
@@ -159,7 +129,15 @@ class Command(BaseCommand):
         fotos_personal = set(Aviso.objects.filter(tipo=Aviso.Tipo.PERSONAL, origen=Aviso.Origen.IMPORTADO)
                              .exclude(foto="").values_list("foto", flat=True))
         vistos = set()
-        guardados = avisos_guardados("hxl:")
+        # foto que puso el buzón: la ficha que llega sin ella no la borra
+        from sitio.models import RecepcionBuzon
+        con_foto = set(RecepcionBuzon.objects.filter(tipo_objeto="aviso", detalle="con_foto").values_list("objeto_id", flat=True))
+        # Percy 25-12-2026: el índice también trae los «Busca personal» (tipo PERSONAL), porque los dos
+        # comandos leen los mismos anuncios con prefijos distintos (hx: y hxl:) y sin esto el mismo
+        # post se creaba dos veces, uno por cada ruta.
+        indice = Indice(Aviso.objects.filter(origen=Aviso.Origen.IMPORTADO).order_by("pk"))
+        fichas_activas = set(Perfil.objects.filter(activo=True).values_list("pk", flat=True))
+        tocados = set()  # la misma publicación en varios grupos: vale la más nueva
         rubros_insumo = M.rubros_de_insumos()
         qs = (Perfil.objects.filter(activo=True, dueno__isnull=True, origen=Perfil.Origen.IMPORTADO)
               .exclude(enlaces=[]).select_related("zona").prefetch_related("rubros"))
@@ -169,7 +147,7 @@ class Command(BaseCommand):
             listos = []
             rubros = [r.slug for r in p.rubros.all()]
             vende_maquinas = not rubros or any("maquina" in r or "repuesto" in r for r in rubros)
-            for e in p.enlaces or []:
+            for e in sorted(p.enlaces or [], key=lambda e: str(e.get("iso") or e.get("fecha") or ""), reverse=True):
                 crudo = str(e.get("texto") or "")
                 img = str(e.get("img") or "")
                 if not (crudo or img):
@@ -228,138 +206,51 @@ class Command(BaseCommand):
                         "titulo": titulo[:90], "detalle": (texto or "Mira la foto del anuncio.")[:1200], "zona": p.zona,
                         "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
                         "enlace": url, "foto": img[:200], **datos}
-                g = guardados.get(ref)
-                if g and sin_cambios(g, base) and (img not in bloqueadas or g.estado == Aviso.Estado.OCULTO):
-                    n["sin_cambios"] += 1
-                    continue
-                listos.append((tipo, crudo, img, cuando, ref, base))
-            if not listos:
-                continue
-            with transaction.atomic():
-                for tipo, crudo, img, cuando, ref, base in listos:
-                    aviso, ref = _aviso_existente(crudo, url, img, p, tipo, cuando)
-                    if aviso is None:
-                        revisar = bool(RE_REVISAR.search(crudo)) or img in bloqueadas
-                        n["revision"] += revisar
-                        Aviso.objects.create(origen_ref=ref, **base,
-                                             estado=Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO)
-                        n["creados"] += 1
-                        por_tipo[tipo] = por_tipo.get(tipo, 0) + 1
-                        continue
-                    if aviso.origen_ref != ref:
-                        # publicación que ya existía con clave vieja: unifica el ref (no crea copia)
-                        aviso.origen_ref = ref
-                        aviso.save(update_fields=["origen_ref"])
-                    if img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO:
-                        aviso.estado = Aviso.Estado.OCULTO
-                        aviso.save(update_fields=["estado"])
-                    cambios = {k: v for k, v in base.items() if getattr(aviso, k) != v}
-                    if not cambios:
-                        n["sin_cambios"] += 1
-                        continue
-                    for k, v in cambios.items():  # no cambia su estado: si moderación lo ocultó, sigue oculto
-                        setattr(aviso, k, v)
-                    aviso.save()
-                    n["actualizados"] += 1
-        # ----------------------------------------------------------------
-        # 7️⃣ NUEVO: Procesar leads desde avisos.jsonl del monitor (origen="monitor")
-        #    Esto permite que leads capturados por cualquier sesión del monitor
-        #    (FB, WA, TikTok) también lleguen a ChambaTex como avisos.
-        # ----------------------------------------------------------------
-        if _jsonl_path is None:
-            monitor_leads = []
-        else:
-            try:
-                with open(_jsonl_path, encoding="utf-8") as f:
-                    monitor_leads = [json.loads(line) for line in f if line.strip() and json.loads(line).get("origen") == "monitor"]
-            except (OSError, json.JSONDecodeError):
-                monitor_leads = []
-        for data in monitor_leads:
-            crudo = str(data.get("texto") or "")
-            img = str(data.get("imagen") or "")
-            url = str(data.get("url") or "")
-            cuando = momento(data.get("iso") or data.get("fecha") or data.get("capturado"))
-            if cuando is None:
-                n["sin_fecha"] += 1
-                continue
-            if desde and cuando < desde:
-                continue
-            ref = _ref_lead(crudo, url, img)
-            p = None
-            c = M.clasificar(crudo)
-            if c["extranjero"] or M._RE_NO_VENTA.search(M.plano(crudo)):
-                continue
-            if c["tipos"] and no_es_maquina(crudo):
-                n["otra_cosa"] += 1
-                continue
-            if pide_personal(crudo) and not c["maquina"] and not c["insumo"]:
-                n["personal"] += 1
-                continue
-            es_maquina = c["maquina"] or not c["insumo"]
-            tipo = Aviso.Tipo.COMPRA if c["compra"] else (Aviso.Tipo.VENTA if (c["maquina"] or c["insumo"] or c.get("venta")) else Aviso.Tipo.SERVICIO)
-            datos_aviso = {"categoria": "", "tipo_maquina": None, "marca": "", "estado_item": "", "precio": None, "rubro": None}
-            if tipo in (Aviso.Tipo.COMPRA, Aviso.Tipo.VENTA) and (c["maquina"] or c["insumo"]):
-                datos_aviso["categoria"] = "maquina" if es_maquina else "insumo"
-                if es_maquina:
-                    principales = M.tipos_principales(c["tipos"])
-                    datos_aviso["tipo_maquina"] = tipos_maq.get(principales[0]) if principales else None
-                    datos_aviso["marca"] = (c["marca"] or "")[:40]
-                    datos_aviso["estado_item"] = c["estado"] if c["estado"] in dict(Aviso.EstadoItem.choices) else ""
-                    titulo = M.titulo_item(crudo, c, nombres) or ("Busco máquina" if c["compra"] else "Máquina en venta")
+                aviso = indice.buscar(ref=ref, enlace=url, texto=base["detalle"], perfil_id=p.pk, tipo=tipo)
+                if aviso is None:
+                    aviso = Aviso(origen_ref=ref, **base)  # se guarda abajo; anotado ya para no repetirlo en esta vuelta
+                    indice.anotar(aviso)
                 else:
-                    datos_aviso["rubro"] = M.rubro_del_texto(crudo, "insumo", rubros_insumo)
-                    titulo = M.titulo_item(crudo, c, nombres) or "Telas e insumos en venta"
-                if tipo == Aviso.Tipo.VENTA:
-                    from sitio.templatetags.chambatex import precio_venta
-                    precio = precio_venta(crudo)
-                    if precio is not None and es_maquina and precio < M.PRECIO_MIN_MAQUINA:
-                        precio = None
-                    datos_aviso["precio"] = precio
-            else:
-                tipo = Aviso.Tipo.SERVICIO
-                titulo = "Ofrezco servicio textil"
-            # Verificar si ya está guardado (mismo ref)
-            base_dict = {"categoria": datos_aviso.get("categoria"),
-                         "tipo_maquina": datos_aviso.get("tipo_maquina"),
-                         "marca": datos_aviso.get("marca"),
-                         "estado_item": datos_aviso.get("estado_item"),
-                         "precio": datos_aviso.get("precio"),
-                         "rubro": datos_aviso.get("rubro"),
-                         "titulo": titulo, "detalle": (crudo or "")[:1200]}
-            if ref in guardados and sin_cambios(guardados[ref], base_dict) and (img not in bloqueadas or guardados[ref].estado == Aviso.Estado.OCULTO):
-                n["sin_cambios"] += 1
-                continue
-            listos = []
-            listos.append((tipo, crudo, img, cuando, ref, {"autor": None, "tipo": tipo, "origen": Aviso.Origen.IMPORTADO,
-                                                           "perfil": None, "titulo": titulo[:90], "detalle": (crudo or "")[:1200],
-                                                           "zona": None, "creado": cuando, "vence": cuando + timedelta(days=DIAS_VIGENCIA),
-                                                           "enlace": url, "foto": img[:200], **datos_aviso}))
+                    if id(aviso) in tocados:
+                        n["repetidos"] += 1
+                        continue
+                    tapar = img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO
+                    # ya salió con otra ficha que se ve, o sin ficha a propósito (compra de máquinas y ropa por mayor)
+                    ajeno = (aviso.perfil_id != p.pk and aviso.perfil_id in fichas_activas
+                             or aviso.origen_ref.startswith(REF_SIN_FICHA))
+                    if ajeno and not tapar:
+                        n["repetidos"] += 1
+                        continue
+                    if not img and aviso.pk in con_foto and aviso.foto not in bloqueadas:
+                        base["foto"] = aviso.foto
+                    if not tapar and sin_cambios(aviso, base):
+                        tocados.add(id(aviso))
+                        n["sin_cambios"] += 1
+                        continue
+                    if ajeno:
+                        base = {}  # solo se oculta
+                tocados.add(id(aviso))
+                listos.append((aviso, crudo, img, base))
             if not listos:
                 continue
             with transaction.atomic():
-                for tipo, crudo, img, cuando, ref, base in listos:
-                    aviso, ref = _aviso_existente(crudo, url, img, p, tipo, cuando)
-                    if aviso is None:
+                for aviso, crudo, img, base in listos:
+                    if aviso.pk is None:
                         revisar = bool(RE_REVISAR.search(crudo)) or img in bloqueadas
                         n["revision"] += revisar
-                        Aviso.objects.create(origen_ref=ref, **base,
-                                             estado=Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO)
+                        aviso.estado = Aviso.Estado.OCULTO if revisar else Aviso.Estado.ACTIVO
+                        aviso.save()
                         n["creados"] += 1
-                        por_tipo[tipo] = por_tipo.get(tipo, 0) + 1
+                        por_tipo[aviso.tipo] = por_tipo.get(aviso.tipo, 0) + 1
                         continue
-                    if aviso.origen_ref != ref:
-                        aviso.origen_ref = ref
-                        aviso.save(update_fields=["origen_ref"])
-                    if img in bloqueadas and aviso.estado != Aviso.Estado.OCULTO:
-                        aviso.estado = Aviso.Estado.OCULTO
-                        aviso.save(update_fields=["estado"])
-                    cambios = {k: v for k, v in base.items() if getattr(aviso, k) != v}
-                    if not cambios:
-                        n["sin_cambios"] += 1
-                        continue
-                    for k, v in cambios.items():
+                    if not Aviso.objects.filter(pk=aviso.pk).exists():
+                        continue  # lo borraron mientras corría la carga
+                    if img in bloqueadas:
+                        base["estado"] = Aviso.Estado.OCULTO
+                    for k, v in base.items():  # no cambia su estado: si moderación lo ocultó, sigue oculto
                         setattr(aviso, k, v)
-                    aviso.save()
+                    # solo estos campos: el aviso se leyó al empezar y el equipo pudo ocultarlo mientras tanto
+                    aviso.save(update_fields=list(base))
                     n["actualizados"] += 1
         etiquetas = dict(Aviso.Tipo.choices)
         detalle = ", ".join(f"{etiquetas[t]} {c}" for t, c in sorted(por_tipo.items(), key=lambda x: -x[1])) or "ninguno"

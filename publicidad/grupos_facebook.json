@@ -1,0 +1,17 @@
+{
+  "_nota": "Grupos de Facebook de ChambaTex para publicidad.",
+  "grupos": [
+    {
+      "nombre": "ChambaTex Textil Peru - Talleres Trabajo",
+      "id": "facebook:1107164089834671",
+      "temas": ["personal", "taller"],
+      "url": "https://www.facebook.com/groups/1107164089834671"
+    },
+    {
+      "nombre": "ChambaTex Textil Peru - Maquinas Compra Venta",
+      "id": "facebook:254787485844076",
+      "temas": ["maquinas", "venta"],
+      "url": "https://www.facebook.com/groups/254787485844076"
+    }
+  ]
+}

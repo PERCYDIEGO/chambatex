@@ -3,8 +3,8 @@
 import os
 import sys
 
-# DATABASE_URL de producción (del .env.nube)
-DATABASE_URL = "postgresql://postgres.qrbqkacoesfjctldcwaz:TaB7a2ZlpocW8-KiOPyEa7jiqYlcI_3u@aws-1-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+# Se toma del entorno (Con-Nube de scripts/conexion_nube.ps1): ninguna clave va en el código
+DATABASE_URL = os.environ.get("DATABASE_URL") or sys.exit("Falta DATABASE_URL: ejecútalo dentro de Con-Nube")
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 os.environ["DATABASE_URL"] = DATABASE_URL

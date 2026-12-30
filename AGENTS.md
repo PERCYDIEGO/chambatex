@@ -2,6 +2,22 @@
 
 Responde en español. Contexto del proyecto: `CLAUDE.md` y `README.md`. No es Hipertex.
 
+## Facebook: cuenta y página (OBLIGATORIO)
+- La página ChambaTex (`https://www.facebook.com/profile.php?id=100075436767104`) se administra desde la cuenta
+  personal **percy.licaresascona**, la misma del perfil
+  `D:\proyectos\hipertex\hipertex-avisos\perfiles\facebook_hipertex` (verificado 13-12-2026).
+- Para publicar o responder como ChambaTex, usar **Cambiar** a la página ChambaTex; no publicar como el perfil
+  personal ni crear otra cuenta.
+- La cuenta también administra otros activos; no asumir que todo lo que aparece en el perfil es ChambaTex. Si hay
+  que usar otra sesión, confirmar con Percy.
+- **Configurado 25-12-2026 (regla de Percy: «que sea de la página, no de mi perfil»):** el `actor` de página
+  vive en `D:\proyectos\monitor-scraping\datos\registro_cuentas.json` (`fb-001`, `tipo: pagina_facebook`); nunca
+  hardcodear el ID. `ejecutar_publicidad.py` y `lanzar_publicidad.py` propagan `HIPERTEX_FB_ACTOR_ID` /
+  `HIPERTEX_FB_ACTOR_NOMBRE`, `hipertex-publicar\facebook_bot.py` intenta «Cambiar» y exige cookie `i_user` igual
+  al actor antes de publicar (si no, aborta sin escribir), y `hipertex-avisos\leer_chambatex.py` resuelve `PAGINA`
+  del registro y la exige al abrir la sesión de comentarios/respuestas. Publicar o responder como perfil personal
+  está prohibido.
+
 ## Coordinación entre agentes (OBLIGATORIO)
 Claude, Hermes y OpenCode trabajan en este proyecto. Antes de editar, sigue `D:\proyectos\COORDINACION_AGENTES.md`:
 1. Lee `.agentes\en_curso.md` y el final de `.agentes\bitacora.md`. Si otro agente está con los mismos archivos
@@ -57,3 +73,10 @@ la siguiente vuelta, sin deploy de por medio.
    vieja: `1405cd6` borró así CSS que ya estaba en la web. Antes del commit, revisa en el diff lo que se ELIMINA.
 
 Antes de terminar un cambio aquí: `manage.py test tests.test_actualizacion_leads` (vigila los puntos 1, 2 y 4).
+
+## Bot de Telegram: nunca se queda stopeado (OBLIGATORIO, regla de Percy 25-12-2026)
+El bot `@Chambatex_percy_bot` se recupera solo; **no lo dejes detenido** ni lo revives a mano salvo prueba explícita.
+1. `bot.py` reintenta `getMe`/`getUpdates` sin salir (backoff tope 30 s) y escribe `telegram_bot\latido.json` (`ok`/`sin_red`, utc, pid). `abrir_telegram()` usa IPv4 para `api.telegram.org` (IPv6 falla y añade ~11 s por llamada).
+2. La tarea «ChambaTex - Telegram» se instala con `telegram_bot\instalar_inicio.ps1` (`-StartWhenAvailable -DontStopOnIdleEnd -RestartCount 999`, disparo cada 5 min) y «ChambaTex - vigilar bot Telegram» corre `scripts\vigilar_bot_telegram.ps1` cada 5 min: habilita la tarea si está deshabilitada y reinicia el bot si el latido pasa de 180 s. Un latido `sin_red` fresco NO se reinicia (bot vivo reintentando red).
+3. **Un servicio = un proceso:** para reiniciar usa `telegram_bot\reiniciar_bot.bat` (cierra solo el PID del puerto 47831); nunca hagas `taskkill` masivo de `python.exe` ni toques el monitor (:8095) ni `C:\claude-telegram\bot.py`.
+4. Verificación: `manage.py test tests.test_bot_autorecuperacion` y latido fresco en `telegram_bot\latido.json`. Detalle en la memoria `bot-chambatex-auto-recuperacion.md`.

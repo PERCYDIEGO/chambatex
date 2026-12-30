@@ -1,5 +1,6 @@
 ﻿# 13-12-2026: ÚNICO lugar donde se arma la conexión de las cargas de leads a la base de la web (Supabase).
 # Lo usan vigilar_actualizacion.ps1 y sincronizar_hipertex.ps1:  . (Join-Path $PSScriptRoot "conexion_nube.ps1")
+# (el nombre del script queda como referencia histórica; ahora lee de datos/fuentes.json)
 # 1.º el pooler (IPv4: anda en cualquier internet). 2.º la dirección directa db.<ref>.supabase.co, que es SOLO IPv6:
 # el 13-12 (08:27-09:30) la carga usaba solo esa y falló todo ese rato; «avisos al celular», por el pooler, sí entró.
 # No pongas una sola dirección a mano en los otros scripts: la prueba tests/test_actualizacion_leads.py lo rechaza.

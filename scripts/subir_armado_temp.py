@@ -3,10 +3,11 @@
 Script temporal para subir imágenes de armado a Supabase.
 """
 import os
+import sys
 
-# Configurar SOLO las variables de entorno necesarias ANTES de django.setup()
-os.environ['SUPABASE_URL'] = 'https://qrbqkacoesfjctldcwaz.supabase.co'
-os.environ['SUPABASE_SERVICE_KEY'] = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFyYnFrYWNvZXNmamN0bGRjd2F6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NDUwOTA4MCwiZXhwIjoyMTEwMDg1MDgwfQ.fzBw6SlsF26iSxzfMT-1cZhG5h25I2f9qMEH8GNShq8'
+# Las claves vienen del entorno (Con-Nube de scripts/conexion_nube.ps1), nunca del código
+if not (os.environ.get('SUPABASE_URL') and os.environ.get('SUPABASE_SERVICE_KEY')):
+    sys.exit('Faltan SUPABASE_URL y SUPABASE_SERVICE_KEY: ejecútalo dentro de Con-Nube')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 import django

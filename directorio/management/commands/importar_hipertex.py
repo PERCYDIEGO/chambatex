@@ -1,4 +1,4 @@
-"""Importa fichas «sin reclamar» desde datos/hipertex.json (ver scripts/exportar_hipertex.py).
+"""Importa fichas «sin reclamar» desde datos/fuentes.json (ver scripts/exportar_fuentes.py).
 
 - Guarda la huella del celular (para reclamar la ficha) y, desde el 18-11-2026 (pedido de Percy), el WhatsApp que
   la persona publicó en su anuncio, para escribirle desde la ficha (pasa por /contactar/, nunca va en el HTML).
@@ -43,7 +43,7 @@ def ref_privada(clave):
     return "hipertex:" + hmac.new(settings.HUELLA_KEY.encode(), clave.encode(), hashlib.sha256).hexdigest()[:40]
 
 
-MINIATURAS = Path(r"D:\proyectos\hipertex\hipertex-avisos\datos\miniaturas")
+MINIATURAS = Path(os.environ.get("MINIATURAS_DIR") or Path(__file__).resolve().parents[4] / "monitor-scraping" / "datos" / "miniaturas")
 
 # Texto del anuncio (Percy 19-11-2026: «usa la descripción para dar más información»). El celular nunca va en el
 # HTML (CLAUDE.md, Ley 29733): se tapan series de 7+ dígitos, correos, enlaces y @usuarios; para escribirle está
@@ -439,6 +439,14 @@ def _poner(perfil, campo, objetos, nuevo):
 OFICIOS_EN_TEXTO = [(re.compile(r"\b(habilitad\w*|ayudant\w*)\b", re.I), "ayudante-de-costura"),
                     (re.compile(r"\bmuestrist\w*\b", re.I), "muestrista")]
 
+def fichas_del_buzon():
+    """Fichas con un aviso que publicó el buzón del monitor (sitio/buzon_consumidor.py)."""
+    from avisos.models import Aviso
+    from sitio.models import RecepcionBuzon
+    recibos = RecepcionBuzon.objects.filter(estado="confirmada", tipo_objeto="aviso", objeto_id__isnull=False)
+    return Aviso.objects.filter(pk__in=recibos.values("objeto_id"), perfil__isnull=False).values("perfil_id")
+
+
 class Command(BaseCommand):
     help = "Importa talleres y proveedores del buscador de Hipertex como fichas sin reclamar"
 
@@ -525,6 +533,7 @@ class Command(BaseCommand):
         rubros = buscador(Rubro)
         esp_slug = {e.slug: e for e in Especialidad.objects.filter(activo=True)}
         creadas = actualizadas = 0
+        o["del_buzon"] = set(fichas_del_buzon().values_list("perfil_id", flat=True))
         for inicio in range(0, len(candidatas), TANDA):
             lote = candidatas[inicio:inicio + TANDA]
             previos = {}
@@ -559,7 +568,8 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(resumen))
             return
         a_ocultar = (Perfil.objects.filter(origen=Perfil.Origen.IMPORTADO, origen_ref__startswith="hipertex:", dueno__isnull=True,
-                                           activo=True).exclude(origen_ref__in=vistas))
+                                           activo=True).exclude(origen_ref__in=vistas)
+                     .exclude(pk__in=fichas_del_buzon()))  # no vienen en la exportación: las trae el monitor
         refs = list(a_ocultar.values_list("origen_ref", flat=True))
         ocultas = a_ocultar.update(activo=False, oculto_por="sync")
         al_dia.olvidar(refs)  # si reaparecen, se vuelven a revisar
@@ -576,14 +586,21 @@ class Command(BaseCommand):
         if perfil and perfil.reclamado:
             return None, False  # ya es de alguien: no se toca lo que el dueño editó
         nuevo = perfil is None
-        if nuevo and len(cel) == 9:  # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar
-            from directorio.gancho import pidio_quitar
+        # Claude 03-12-2026: respondió QUITAR a la invitación: su número no vuelve a entrar. 21-12-2026: tampoco por una ficha
+        # que ya existía sin número y ahora lo trae (se rescató del texto o de la foto): esa ficha también se oculta.
+        if len(cel) == 9 and (nuevo or perfil.celular_huella != hash_celular(cel)):
+            from directorio.gancho import OCULTO_QUITAR, pidio_quitar
             if pidio_quitar(hash_celular(cel)):
+                if not nuevo:
+                    Perfil.objects.filter(pk=perfil.pk).update(activo=False, oculto_por=OCULTO_QUITAR)
                 return None, False
         perfil = perfil or Perfil(origen=Perfil.Origen.IMPORTADO, origen_ref=ref, tipo=f["tipo"])
         perfil.zona = encontrar(zonas, f.get("zona"))
         perfil.nombre = perfil.nombre or {"taller": "Taller importado", "tienda": "Tienda importada", "maquinista": "Maquinista importado"}.get(f["tipo"], "Proveedor importado")
-        perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
+        # 28-12-2026: lo que completó el buzón del monitor no se borra porque esta exportación venga sin teléfono o sin prendas
+        del_buzon = not nuevo and perfil.pk in o["del_buzon"]
+        if len(cel) == 9 or not del_buzon:
+            perfil.celular_huella = hash_celular(cel) if len(cel) == 9 else ""
         if nuevo:  # dirección provisional única: el modelo no tiene que buscar «taller-importado-N» libre
             perfil.slug = "nueva-" + ref.rsplit(":", 1)[-1][:30]
         perfil.anuncios = min(int(f.get("anuncios") or 0), 32000)
@@ -600,7 +617,8 @@ class Command(BaseCommand):
                        (f"anuncios/{n.rsplit('.', 1)[0]}.webp" for n in nombres
                         if FOTO_OK.match(n) and (Path(o["miniaturas"]) / n).is_file()))
         # el celular que la persona puso en su anuncio público (Percy 18-11-2026); nunca va en el HTML
-        perfil.whatsapp_anuncio = cel if len(cel) == 9 and cel.startswith("9") else ""
+        wa = cel if len(cel) == 9 and cel.startswith("9") else ""
+        perfil.whatsapp_anuncio = wa or (perfil.whatsapp_anuncio if del_buzon else "")
         # Percy 19-11-2026: maquinista de Facebook sin número → nombre y perfil para escribirle por DM
         fb = f.get("facebook") or {}
         ok = (f["tipo"] == "maquinista" and PERFIL_FB.match(str(fb.get("perfil") or ""))
@@ -610,6 +628,8 @@ class Command(BaseCommand):
         if nuevo:
             perfil.save()  # necesita id para prendas, servicios, máquinas…
         prendas_f = {p for p in (encontrar(prendas, x) for x in f.get("prendas", [])) if p}
+        if del_buzon:
+            prendas_f |= set(perfil.prendas.all())
         _poner(perfil, "prendas", prendas_f, nuevo)
         servs = {s for s in (encontrar(servicios, x) for x in f.get("servicios", [])) if s}
         # Percy 19-11-2026: rubro solo si el nombre coincide EXACTO («Pretina y elástico» no es una tienda de avíos

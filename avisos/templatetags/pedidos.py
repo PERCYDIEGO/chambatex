@@ -4,6 +4,30 @@ from django.utils import timezone
 
 register = template.Library()
 
+# Percy 28-12-2026: iconos por tipo de prenda en clientes (en vez de polo por defecto)
+ICONOS_PRENDA = {
+    "polo": "ph-shirt",
+    "shorts": "ph-pants",
+    "falda": "ph-skirt",
+    "ropa de baño": "ph-swimsuit",
+    "gorra": "ph-cap",
+    "manga corta": "ph-t-shirt",
+    "manga larga": "ph-shirt-fill",
+    "vestido": "ph-dress",
+    "camisa": "ph-shirt",
+    "pantalón": "ph-pants",
+    "blusa": "ph-blouse",
+    "suéter": "ph-sweater",
+    "jeans": "ph-pants",
+    "pantufla": "ph-shoe",
+}
+
+
+@register.filter
+def icono_prenda(nombre):
+    """Icono Phosphor por tipo de prenda. Si no existe, usa polo por defecto."""
+    return ICONOS_PRENDA.get(nombre.lower(), "ph-t-shirt")
+
 
 @register.filter
 def hace(fecha):

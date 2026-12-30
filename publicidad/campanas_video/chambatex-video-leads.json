@@ -1,18 +1,17 @@
 {
   "id": "chambatex-video-leads",
-  "_nota": "Reel de leads reales (v3, teléfonos ocultos). Percy 27-11-2026: «guarda ese video para la publicidad y lanza a los grupos de WhatsApp y Facebook». Sin nombrar plataformas en el texto. Dominio vercel.app es temporal.",
+  "_nota": "Ep.1 serie Tio ChambaTex (v3 con cumbia). Speech serie pedido por Percy 28-12-2026. Antes: reel de leads v3 (respaldo .bak.20261228serie).",
   "tipo": "servicios",
   "version": "corto",
   "cartel": "fijo",
   "imagenes": [
-    "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v3.mp4"
+    "D:\\proyectos\\chambatex\\datos\\videos\\tio_chambatex\\tio_chambatex_ep1_v3.mp4"
   ],
-  "video_whatsapp": "D:\\proyectos\\chambatex\\publicidad\\videos\\chambatex_leads_reel_v3.mp4",
+  "video_whatsapp": "D:\\proyectos\\chambatex\\datos\\videos\\tio_chambatex\\tio_chambatex_ep1_v3.mp4",
   "grupos_whatsapp": [
     "CONO NORTE CONFECCIONISTAS Y COSTUREROS",
     "TALLERES _ COSTUREROS  SJL Y GAMARRA",
     "GAMARRA , L-V TALLERES TEXTILES Y COSTUREROS",
-    "TALLERES DE COSTURA TEXTIL PERÚ 🇵🇪🇵🇪",
     "TALLERES TEXTILES S.J .LURIGANCHO",
     "TALLERES Y COSTUREROS SAN JUAN DE LURIGANCHO 2",
     "GRUPO TEXTIL GAMARRA -TODO LIMA 🪡🧵",
@@ -35,7 +34,7 @@
     "plantilla": "texto_libre",
     "web": "https://www.chambatex.pe",
     "mensajes": [
-      "¿Te enteras tarde de los pedidos? 🧵 Mira el video: son avisos reales que juntamos en un solo día.\n\nEn *ChambaTex* encuentras clientes que buscan taller, talleres que buscan maquinistas y máquinas en venta.\n\n*Sin intermediarios:* le escribes directo a quien publicó. Nosotros solo te conectamos.\n\n👉 Crea tu ficha *gratis*: www.chambatex.pe"
+      "😱 *300 polos para el martes… ¡y se murió la remalladora!*\n\nEl Tío ChambaTex quiso ayudar y cosió la manga con el cuello 🤦\n\nMira cómo se salvó Rosa 🎬\n¿Te gustó? Déjanos tu ❤️\n👉 www.chambatex.pe"
     ]
   },
   "_origen": "claude",

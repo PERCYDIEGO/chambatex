@@ -1,0 +1,149 @@
+diff --git a/avisos/models.py b/avisos/models.py
+index c6ecd35..a0592cc 100644
+--- a/avisos/models.py
++++ b/avisos/models.py
+@@ -362,12 +362,20 @@ class PedidoVisto(models.Model):
+         return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_OTROS_LEADS), oculto=False)
+                 .select_related("zona"))
+ 
++    @staticmethod
++    def _compatibles(a, b):
++        """Ningún dato que ambos traen se contradice (lo que falta en uno no cuenta)."""
++        return all(not x or not y or x == y for x, y in (
++            (a.whatsapp, b.whatsapp), (a.facebook, b.facebook), (a.cantidad, b.cantidad)))
++
+     @classmethod
+-    def ocultar_repetidos(cls, horas=24):
++    def ocultar_repetidos(cls, horas=24, huellas=None):
+         """Percy 14-12-2026 (pedidos 571 y 573): el mismo cliente publicó lo mismo en dos grupos y salía dos veces.
+         Queda el primero; los demás (mismo contacto, prendas y cantidad, dentro de `horas`) se ocultan. Solo los que
+-        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó."""
+-        vistos, repetidos = {}, []
++        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó.
++        Percy 29-12-2026 (pedidos 469 y 471): `huellas` {foto: huella del archivo} junta además la misma foto exacta con
++        las mismas prendas si el contacto y la cantidad no se contradicen; ahí queda el que tiene a quién escribirle."""
++        vistos, repetidos, fotos = {}, [], {}
+         for p in cls.recientes().order_by("publicado", "pk"):
+             autor = p.whatsapp or p.facebook
+             # Sin autor (flyer repetido en varios grupos): mismo pedido solo si coincide también la zona y es del mismo rato.
+@@ -375,8 +383,20 @@ class PedidoVisto(models.Model):
+             primero = vistos.get(clave)
+             if primero is not None and p.publicado - primero < timedelta(hours=horas if autor else 2):
+                 repetidos.append(p.pk)
++                continue
++            vistos[clave] = p.publicado
++            huella = (huellas or {}).get(p.foto)
++            if not huella:
++                continue
++            otro = fotos.get((huella, p.prendas))
++            if (otro is None or p.publicado - otro.publicado >= timedelta(hours=horas)
++                    or not cls._compatibles(p, otro)):
++                fotos[huella, p.prendas] = p
++            elif autor and not (otro.whatsapp or otro.facebook):
++                repetidos.append(otro.pk)
++                fotos[huella, p.prendas] = p
+             else:
+-                vistos[clave] = p.publicado
++                repetidos.append(p.pk)
+         return cls.objects.filter(pk__in=repetidos, contactos__isnull=True).update(oculto=True)
+ 
+     @classmethod
+diff --git a/sitio/buzon_consumidor.py b/sitio/buzon_consumidor.py
+index 6794c66..c8bcf8a 100644
+--- a/sitio/buzon_consumidor.py
++++ b/sitio/buzon_consumidor.py
+@@ -605,6 +605,20 @@ def poner_foto(tipo, pk, foto):
+         return True
+ 
+ 
++def ocultar_pedidos_repetidos():
++    """Percy 29-12-2026: el mismo cliente en dos grupos salía dos veces; esta carga nunca llamaba a la regla."""
++    from directorio.management.commands import importar_hipertex as H
++    huellas = {}
++    for foto in PedidoVisto.recientes().exclude(foto="").values_list("foto", flat=True):
++        # del archivo mismo: a fotos_huellas_<bd>.json le faltan fotos ya publicadas (469 y 471)
++        for ext in (".jpg", ".jpeg", ".png", ".webp"):
++            ruta = H.MINIATURAS / (Path(foto).stem + ext)
++            if ruta.is_file():
++                huellas[foto] = hashlib.md5(ruta.read_bytes()).hexdigest()
++                break
++    return PedidoVisto.ocultar_repetidos(huellas=huellas)
++
++
+ def completar_fotos(destino, ruta, maximo=20, dry_run=False):
+     """Percy 24-12-2026 («está el lead pero no su imagen»): el buzón publicaba el aviso sin foto. Pone la foto ya limpia
+     en los avisos activos del buzón que no la tienen y en el anuncio de su ficha (importar_avisos_leads copia de ahí y
+diff --git a/sitio/management/commands/sincronizar_buzon.py b/sitio/management/commands/sincronizar_buzon.py
+index e74aeb5..20b91fc 100644
+--- a/sitio/management/commands/sincronizar_buzon.py
++++ b/sitio/management/commands/sincronizar_buzon.py
+@@ -1,7 +1,7 @@
+ """Consume el buzón configurado con acuses durables y reintentos idempotentes."""
+ import json
+ from django.core.management.base import BaseCommand, CommandError
+-from sitio.buzon_consumidor import avisar_si_hay_perdida, completar_fotos, corregir_tipos, guardar_originales, configuracion, exportar_acuses, reponer, sincronizar
++from sitio.buzon_consumidor import avisar_si_hay_perdida, completar_fotos, corregir_tipos, guardar_originales, configuracion, exportar_acuses, ocultar_pedidos_repetidos, reponer, sincronizar
+ 
+ 
+ class Command(BaseCommand):
+@@ -37,6 +37,10 @@ class Command(BaseCommand):
+                 resultado["fotos"] = completar_fotos(destino, ruta)
+             except Exception as exc:  # una foto que falla no tumba la carga: se reintenta en la próxima
+                 resultado["fotos_error"] = type(exc).__name__
++            try:  # después de las fotos: la misma foto delata al mismo cliente en dos grupos
++                resultado["repetidos"] = ocultar_pedidos_repetidos()
++            except Exception as exc:
++                resultado["repetidos_error"] = type(exc).__name__
+             try:
+                 resultado["originales"] = guardar_originales(destino, ruta)
+             except Exception as exc:
+diff --git a/tests/test_pedido_peso.py b/tests/test_pedido_peso.py
+index cea76ed..e8a77d7 100644
+--- a/tests/test_pedido_peso.py
++++ b/tests/test_pedido_peso.py
+@@ -115,6 +115,45 @@ class RepetidosTests(TestCase):
+         PedidoContacto.objects.create(pedido=b, usuario=u)
+         self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
+ 
++    def test_misma_foto_en_dos_grupos_queda_el_que_tiene_contacto(self):
++        """Pedidos 469 y 471: mismo archivo de foto; uno traía el celular y el otro nada."""
++        sin = self.mk("a", 5, facebook="", cantidad=None, foto="anuncios/a.webp")
++        con = self.mk("b", 1, facebook="", cantidad=None, foto="anuncios/b.webp", whatsapp="987654321")
++        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)  # sin huellas no se nota
++        self.assertEqual(PedidoVisto.ocultar_repetidos(huellas={"anuncios/a.webp": "x", "anuncios/b.webp": "x"}), 1)
++        sin.refresh_from_db(); con.refresh_from_db()
++        self.assertTrue(sin.oculto)
++        self.assertFalse(con.oculto)
++
++    def test_misma_foto_con_datos_distintos_no_se_oculta(self):
++        huellas = {f"anuncios/{x}.webp": "x" for x in "abcd"} | {"anuncios/e.webp": "y"}
++        self.mk("a", 6, whatsapp="987654321", facebook="", foto="anuncios/a.webp")
++        self.mk("b", 5, whatsapp="987654322", facebook="", foto="anuncios/b.webp")  # otro cliente
++        self.mk("c", 4, whatsapp="987654322", facebook="", foto="anuncios/c.webp", cantidad=300)  # otra cantidad
++        self.mk("d", 3, facebook="", foto="anuncios/d.webp", prendas="buzos")  # otra prenda
++        self.mk("e", 2.9, facebook="", foto="anuncios/e.webp", cantidad=None)  # otra foto
++        self.assertEqual(PedidoVisto.ocultar_repetidos(huellas=huellas), 0)
++
++    def test_la_carga_del_buzon_oculta_los_repetidos(self):
++        from io import StringIO
++        from pathlib import Path
++        from tempfile import TemporaryDirectory
++        from unittest.mock import patch
++        from django.core.management import call_command
++        self.mk("a", 3, foto="anuncios/a.webp", facebook="", cantidad=None)
++        self.mk("b", 0.5, foto="anuncios/b.webp", facebook="", cantidad=None)
++        base, salida = "sitio.management.commands.sincronizar_buzon.", StringIO()
++        with patch(base + "configuracion", return_value=({}, "")), patch(base + "corregir_tipos", return_value={"leads": 0}), \
++                patch(base + "sincronizar", return_value={"errores": 0}), patch(base + "exportar_acuses"), \
++                patch(base + "avisar_si_hay_perdida"), patch(base + "completar_fotos", return_value=0), \
++                patch(base + "guardar_originales", return_value=0), \
++                TemporaryDirectory() as carpeta, \
++                patch("directorio.management.commands.importar_hipertex.MINIATURAS", Path(carpeta)):
++            for nombre in ("a.jpg", "b.png"):
++                (Path(carpeta) / nombre).write_bytes(b"boxer")
++            call_command("sincronizar_buzon", stdout=salida)
++        self.assertIn('"repetidos": 1', salida.getvalue())
++
+     def test_sin_contacto_se_agrupa_solo_si_es_del_mismo_rato(self):
+         self.mk("a", 3, facebook="")
+         self.mk("b", 2, facebook="")  # el mismo flyer en otro grupo, 1 h después

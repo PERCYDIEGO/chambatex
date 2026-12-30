@@ -1,4 +1,4 @@
-"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
+﻿"""Turnos de la carga de leads (Percy 24-11-2026). Lo usa scripts/vigilar_actualizacion.ps1 contra la BD de la nube.
 
     manage.py actualizacion turno [--cada-horas 3]   → código 0 e imprime el id si toca actualizar ahora; 3 si no
     manage.py actualizacion terminar --id N --estado ok|error --archivo registro.txt
@@ -10,6 +10,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -25,7 +26,7 @@ RE_NUMERO = re.compile(r"(?<!\d)(?:\+?51[\s.\-]?)?9(?:[\s.\-]?\d){8}(?!\d)")  # 
 
 
 def resumir(lineas):
-    """De las líneas del registro de sincronizar_hipertex a «Fichas: 12 nuevas, 1,700 al día · Avisos: 3 nuevos»."""
+    """De las líneas del registro de sincronizar_fuentes a «Fichas: 12 nuevas, 1,700 al día · Avisos: 3 nuevos»."""
     texto = " ".join(lineas)
     partes = []
     m = [x for x in re.finditer(r"Creadas (\d+), actualizadas (\d+)", texto)]
@@ -40,6 +41,46 @@ def resumir(lineas):
     if "NUBE OMITIDA" in texto:
         partes.append("No se subió a la web: faltan migraciones en la nube")
     return " · ".join(partes)[:300]
+
+
+# Percy 14-12-2026: «que se actualice cada 30 min siempre y cuando haya leads nuevos; si hay 0, ¿para qué cargar?»
+# La huella es el número de líneas de los archivos donde los lectores guardan leads. Si no cambió desde la última
+# carga automática, el turno automático no corre. Las cargas pedidas a mano (botón/Telegram) siempre corren.
+HUELLA = Path(__file__).resolve().parents[3] / "datos" / "huella_carga.json"
+JSON_EXPORTAR = Path(__file__).resolve().parents[3] / "datos" / "fuentes.json"
+
+
+def huella_leads():
+    """{archivo: líneas}; None si no se pudo leer ninguno (entonces no se bloquea la carga)."""
+    out = {}
+    from sitio.buzon_consumidor import configuracion
+    _, buzon = configuracion()
+    for f in [buzon]:
+        try:
+            with open(f, "rb") as fh:
+                out[f.name] = sum(1 for _ in fh)
+        except OSError:
+            pass
+    return out or None
+
+
+def hay_leads_nuevos():
+    import json
+    ahora = huella_leads()
+    if ahora is None:
+        return True
+    try:
+        antes = json.loads(HUELLA.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return ahora != antes
+
+
+def guardar_huella():
+    import json
+    h = huella_leads()
+    if h is not None:
+        HUELLA.write_text(json.dumps(h), encoding="utf-8")
 
 
 class Command(BaseCommand):
@@ -139,6 +180,8 @@ class Command(BaseCommand):
             anterior = ultima.inicio.replace(second=0, microsecond=0) if ultima else None
             if anterior and momento - anterior < timedelta(hours=cada_horas):
                 return NADA
+            if not hay_leads_nuevos():
+                return NADA  # sin leads nuevos desde la última carga: no se carga
             pedida = Actualizacion(origen=Actualizacion.Origen.AUTO, pedida=ahora)
         pedida.estado, pedida.inicio = Actualizacion.Estado.CORRIENDO, ahora
         pedida.progreso, pedida.etapa, pedida.progreso_actualizado = 0, "Preparando la PC", ahora
@@ -196,6 +239,29 @@ class Command(BaseCommand):
             lineas = [RE_NUMERO.sub("(oculto)", x.strip()) for x in crudo.splitlines()
                       if x.strip() and not x.strip().startswith("PROGRESO|")]
         error = o["estado"] == "error" or any(" ERROR" in x or "OMITIDA |" in x for x in lineas)
+        if not error:
+            from django.core.management import call_command
+            from io import StringIO
+            salida = StringIO()
+            sinc_output = ""
+            try:
+                call_command("sincronizar_buzon", stdout=salida)
+                sinc_output = salida.getvalue().strip()
+                lineas.extend([l for l in sinc_output.splitlines() if l.strip() and not l.strip().startswith("PROGRESO|")])
+                import json
+                json_lines = [l for l in sinc_output.splitlines() if l.strip().startswith("{")]
+                if json_lines:
+                    try:
+                        acuse = json.loads(json_lines[-1])
+                        if not acuse.get("pendientes_despues"):
+                            guardar_huella()
+                        else:
+                            lineas.append(f"Buzón: quedan {acuse['pendientes_despues']} pendientes para la próxima carga")
+                    except (json.JSONDecodeError, IndexError, KeyError):
+                        pass
+            except Exception as exc:
+                error = True
+                lineas.append(f" ERROR buzón | {type(exc).__name__}; revisar acuses del consumidor")
         act.estado = Actualizacion.Estado.ERROR if error else Actualizacion.Estado.OK
         act.fin = timezone.now()
         act.progreso = 0 if error else 100
@@ -208,3 +274,5 @@ class Command(BaseCommand):
         estado = "✅ Actualización lista" if act.estado == Actualizacion.Estado.OK else "⚠️ Actualización con error"
         avisar_telegram(f"{estado} #{act.pk}: {act.resumen or act.etapa}")
         self.stdout.write(act.resumen)
+        if error:
+            self.stdout.write("RESULTADO_ERROR: actualización registrada con error; consulta el detalle y los acuses")

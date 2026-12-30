@@ -82,7 +82,9 @@ def cargar(*, tipo, texto, zona, whatsapp="", enlace="", foto=None, rubros=()):
     if perfil is None:  # sin WhatsApp: el mismo anuncio enviado dos veces (doble toque) cae en la misma ficha
         clave = cel or hashlib.sha1((url or img or limpio).encode()).hexdigest()
         perfil = Perfil.objects.filter(origen_ref=ref_privada(f"manual:{ficha_tipo}:{clave}"), dueno=None).first()
-    huella = "manual:" + hashlib.sha1((url or img or limpio).encode()).hexdigest()[:40]
+    # clave de deduplicar: el texto es la identidad (misma que usa importar_avisos_leads,
+    # con prefijo hxl: y prefijo "0|") para que un lead del buzón y uno manual no dupliquen.
+    huella = "hxl:" + hashlib.sha1(f"0|{(limpio or url or img)[:120]}".encode()).hexdigest()[:40]
     if tipo == PERSONAL and Aviso.objects.filter(origen_ref=huella).exists():
         raise CargaError("Ese aviso ya está cargado.")
     if perfil and tipo != PERSONAL and any((e.get("texto") or "") == limpio and (e.get("img") or "") == img and e.get("url", "") == url

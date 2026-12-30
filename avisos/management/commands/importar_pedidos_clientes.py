@@ -18,8 +18,8 @@ from django.utils import timezone
 
 from avisos.models import PedidoBloqueo, PedidoVisto
 from directorio.management.commands import importar_hipertex
-from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_publicada, plano,
-                                                              ref_privada, subir_foto)
+from directorio.management.commands.importar_hipertex import (ENLACE_OK, FOTO_OK, MINIATURAS, foto_cambio, foto_publicada,
+                                                              plano, ref_privada, subir_foto)
 from directorio.models import DIAS_RECIENTES, PERFIL_FB, Zona
 
 
@@ -62,6 +62,7 @@ class Command(BaseCommand):
             if nombre and nombre not in fotos:
                 fotos[nombre] = subir_foto(nombre, carpeta, cajas.get(nombre))
         nuevos = cambiados = 0
+        nuevos_telegram = []
         with transaction.atomic():
             # Claude 29-11-2026 (council negocio): borrar el pedido borraba en cascada su PedidoContacto y el taller
             # recuperaba su cupo semanal antes de tiempo. Si alguien lo contactó en los últimos 7 días, se queda sin
@@ -89,14 +90,22 @@ class Command(BaseCommand):
                 obj, creado = PedidoVisto.objects.update_or_create(ref=ref_privada("pedido:" + f["clave"]), defaults=datos)
                 nuevos += creado
                 cambiados += not creado
+                if creado and not bloqueado:
+                    zona = datos["zona"].nombre if datos["zona"] else "zona sin decir"
+                    nuevos_telegram.append((obj.pk, prendas, zona, cuando))
+        repetidos = PedidoVisto.ocultar_repetidos()  # el mismo cliente en varios grupos: se muestra una vez
+        # Percy 14-12-2026: ya no se avisa por Telegram cada lead de cliente nuevo (innecesario).
         cache.delete("pedidos_vistos:resumen")
-        self.stdout.write(f"Pedidos de clientes: {nuevos} nuevos, {cambiados} al día, {borrados} viejos borrados")
+        self.stdout.write(f"Pedidos de clientes: {nuevos} nuevos, {cambiados} al día, "
+                          f"{borrados} viejos borrados")
+        if repetidos:
+            self.stdout.write(f"Repetidos ocultos: {repetidos}")
 
     def _ocr(self, filas, carpeta, maximo=0):
-        """OCR de las fotos de pedidos que aún no están publicadas (sin OCR no se publica)."""
+        """OCR de las fotos de pedidos sin publicar o que cambiaron en la PC (sin OCR no se publica)."""
         nombres = {str(f.get("imagen") or "") for f in filas}
         nombres = {n for n in nombres if FOTO_OK.match(n) and (carpeta / n).is_file()
-                   and not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp")}
+                   and (foto_cambio(n, carpeta) or not foto_publicada(f"anuncios/{n.rsplit('.', 1)[0]}.webp"))}
         if not nombres:
             return {}
         from directorio.fotos_anuncio import ocr_cajas

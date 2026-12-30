@@ -1,0 +1,31 @@
+<!-- Sección /cursos/ - Cursos de costura -->
+<div class="cursos-section">
+    <h2>Cursos de costura</h2>
+
+    <div class="cursos-grid">
+        {% for tipo_key, data in agrupado.items %}
+        <div class="cursos-tipo">
+            <h3>{% trans data.tipo_nombre %} <span class="cursos-icono">{{ data.icono }}</span></h3>
+
+            <ul class="cursos-lista">
+            {% for curso in data.cursos %}
+                <li>
+                    <a href="{{ curso.get_absolute_url }}" class="curso-item">
+                        <span class="curso-nombre">{{ curso.nombre }}</span>
+                        <span class="curso-detalle">
+                            {{ curso.nivel|title }} · {{ curso.lecciones }} lecciones · {{ curso.horas_estimadas }} hrs
+                        </span>
+                    </a>
+                </li>
+            {% empty %}
+                <li>No hay cursos disponibles en este momento.</li>
+            {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+
+    <p class="cursos-cta">
+        ¿Quieres publicar un curso? Accede al panel de administración para crear nuevos cursos de costura.
+    </p>
+</div>

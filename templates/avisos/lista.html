@@ -58,7 +58,7 @@
     {% endif %}
     {% if not request.GET.mios %}
     <div class="bar av-bar">
-      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %}{% if tipo_nombre and tipo != "taller" %} en {{ tipo_nombre }}{% endif %} para «{{ q }}»{% endif %}</h2>
+      <h2 id="t-resultados" class="bar-titulo">{{ n_resultados|miles }} {% if tipo == "taller" %}pedido{{ n_resultados|pluralize }} de clientes{% else %}aviso{{ n_resultados|pluralize }}{% endif %}{% if filtros_titulo %} · {{ filtros_titulo }}{% endif %}{% if q %}{% if tipo_nombre and tipo != "taller" %} en {{ tipo_nombre }}{% endif %} para «{{ q }}»{% endif %}</h2>
       <div class="bar-right">
         {% if filtros_grupos %}<button class="btn btn-filtros-movil" type="button" data-abrir="dlg-filtros"><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filtros{% if filtros_chips %} ({{ filtros_chips|length }}){% endif %}</button>{% endif %}
         <form class="ordenar" method="get" action="{% url 'avisos:lista' %}" aria-label="Ordenar avisos">

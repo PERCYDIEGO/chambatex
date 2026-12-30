@@ -11,9 +11,19 @@ from sitio.imagenes import almacen_privado, limpiar
 DIAS_OFICIOS_ESCASOS = 14
 # Percy 09-12-2026: «máquinas y personal, últimos 30 días los avisos» (servicios, «ofrezco mi trabajo»… siguen en 7)
 DIAS_MAQUINAS_PERSONAL = 30
-# Percy 09-12-2026: «a 14 días»: pedidos de clientes, servicios y «ofrezco mi trabajo» importados
+# Avisos del buzón sin ficha: compra de máquinas y venta o compra de ropa por mayor.
+REF_SIN_FICHA = "buzon:"
+# «A 14 días»: pedidos de clientes, servicios, «ofrezco mi trabajo» y ropa por mayor importados.
 DIAS_OTROS_LEADS = 14
 PALABRAS_OFICIOS_ESCASOS = ("muestrist", "habilitad", "ayudant")
+
+
+def tapar_contactos(texto):
+    """Sin celulares, correos, enlaces ni usuarios (Ley 29733)."""
+    from directorio.management.commands import importar_hipertex as H
+    for regla in (H.RE_CORREO, H.RE_ENLACE, H.RE_USUARIO, H.RE_CELULAR, H.RE_CELULAR_CORTO):
+        texto = regla.sub(H.OCULTO, texto or "")
+    return texto
 
 
 class Plan(models.Model):
@@ -126,6 +136,7 @@ class Aviso(models.Model):
     class Categoria(models.TextChoices):
         MAQUINA = "maquina", "Una máquina o repuesto"
         INSUMO = "insumo", "Telas, hilos o insumos"
+        ROPA = "ropa", "Ropa por mayor"
 
     class EstadoItem(models.TextChoices):
         NUEVA = "nueva", "Nueva"
@@ -229,14 +240,16 @@ class Aviso(models.Model):
         from directorio.models import DIAS_RECIENTES
         ahora = timezone.now()
         return (cls.objects.filter(estado=cls.Estado.ACTIVO, vence__gt=ahora)
-                .exclude(autor__isnull=True, perfil__isnull=True)
+                # Los avisos sin ficha del buzón se contactan por su publicación. La referencia distingue esos avisos
+                # de los que se quedaron sin ficha al borrarla.
+                .exclude(models.Q(autor__isnull=True, perfil__isnull=True) & ~models.Q(origen_ref__startswith=REF_SIN_FICHA))
                 .exclude(autor__isnull=True, perfil__activo=False)  # su ficha se ocultó (p. ej. sin datos): el enlace daría 404 (27-11-2026)
                 .exclude(models.Q(autor__isnull=True, creado__lt=ahora - timedelta(days=DIAS_RECIENTES))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OFICIOS_ESCASOS)) & cls.q_oficio_escaso())
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_MAQUINAS_PERSONAL))
                              & (models.Q(tipo=cls.Tipo.PERSONAL) | models.Q(categoria="maquina")))
                          & ~(models.Q(creado__gte=ahora - timedelta(days=DIAS_OTROS_LEADS))
-                             & models.Q(tipo__in=[cls.Tipo.SERVICIO, cls.Tipo.TRABAJO]))))
+                             & (models.Q(tipo__in=[cls.Tipo.SERVICIO, cls.Tipo.TRABAJO]) | models.Q(categoria=cls.Categoria.ROPA)))))
 
     @staticmethod
     def q_oficio_escaso():
@@ -254,6 +267,8 @@ class Aviso(models.Model):
     @property
     def que_es(self):
         """«Recta automática Juki · usada» o «Hilos»: lo que se vende o se busca, en corto."""
+        if self.categoria == self.Categoria.ROPA:
+            return self.Categoria.ROPA.label
         if self.categoria == self.Categoria.MAQUINA:
             partes = [self.tipo_maquina.nombre if self.tipo_maquina_id else "Máquina", self.marca]
         else:
@@ -264,6 +279,9 @@ class Aviso(models.Model):
     def save(self, *args, **kwargs):
         if not self.vence:
             self.vence = timezone.now() + timedelta(days=15)
+        # Claude 24-12-2026: una vía de carga guardó 83 avisos con el celular a la vista. Se tapa aquí, venga de donde venga
+        if self.origen == self.Origen.IMPORTADO:
+            self.titulo, self.detalle = tapar_contactos(self.titulo)[:90], tapar_contactos(self.detalle)[:1200]
         if self.imagen and not getattr(self.imagen, "_committed", True) and not self.imagen.name.endswith(".webp"):
             self.imagen = limpiar(self.imagen.file)  # sin EXIF (ubicación del celular) y liviana
         super().save(*args, **kwargs)
@@ -317,6 +335,8 @@ class PedidoVisto(models.Model):
                                 help_text="Nunca se muestra: se abre su Messenger vía /contactar/ (02-12-2026)")
     foto = models.CharField(max_length=200, blank=True, default="", db_default="",
                             help_text="Ruta en el Storage (anuncios/…webp), ya pasada por OCR; nunca la cruda")
+    captura_original = models.CharField("captura original", max_length=200, blank=True, default="", db_default="",
+                                        help_text="Ruta en storage privado (pedidos/pedido-<pk>.webp), visible solo al equipo")
     invitado = models.DateTimeField("invitado a ChambaTex", null=True, blank=True)
     oculto = models.BooleanField("quitado a pedido del cliente", default=False, db_default=False)
 
@@ -342,22 +362,41 @@ class PedidoVisto(models.Model):
         return (cls.objects.filter(publicado__gte=timezone.now() - timedelta(days=DIAS_OTROS_LEADS), oculto=False)
                 .select_related("zona"))
 
+    @staticmethod
+    def _compatibles(a, b):
+        """Ningún dato que ambos traen se contradice (lo que falta en uno no cuenta)."""
+        return all(not x or not y or x == y for x, y in (
+            (a.whatsapp, b.whatsapp), (a.facebook, b.facebook), (a.cantidad, b.cantidad)))
+
     @classmethod
-    def ocultar_repetidos(cls, horas=24):
+    def ocultar_repetidos(cls, horas=24, huellas=None):
         """Percy 14-12-2026 (pedidos 571 y 573): el mismo cliente publicó lo mismo en dos grupos y salía dos veces.
         Queda el primero; los demás (mismo contacto, prendas y cantidad, dentro de `horas`) se ocultan. Solo los que
-        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó."""
-        vistos, repetidos = {}, []
+        nadie ha contactado (no toca el cupo de nadie). Reversible: oculto=False. Devuelve cuántos ocultó.
+        Percy 29-12-2026 (pedidos 469 y 471): `huellas` {foto: huella del archivo} junta además la misma foto exacta con
+        las mismas prendas si el contacto y la cantidad no se contradicen; ahí queda el que tiene a quién escribirle."""
+        vistos, repetidos, fotos = {}, [], {}
         for p in cls.recientes().order_by("publicado", "pk"):
             autor = p.whatsapp or p.facebook
-            if not autor:
-                continue
-            clave = (autor, p.prendas, p.cantidad)
+            # Sin autor (flyer repetido en varios grupos): mismo pedido solo si coincide también la zona y es del mismo rato.
+            clave = (autor, p.prendas, p.cantidad) if autor else (None, p.prendas, p.cantidad, p.zona_id)
             primero = vistos.get(clave)
-            if primero is not None and p.publicado - primero < timedelta(hours=horas):
+            if primero is not None and p.publicado - primero < timedelta(hours=horas if autor else 2):
                 repetidos.append(p.pk)
+                continue
+            vistos[clave] = p.publicado
+            huella = (huellas or {}).get(p.foto)
+            if not huella:
+                continue
+            otro = fotos.get((huella, p.prendas))
+            if (otro is None or p.publicado - otro.publicado >= timedelta(hours=horas)
+                    or not cls._compatibles(p, otro)):
+                fotos[huella, p.prendas] = p
+            elif autor and not (otro.whatsapp or otro.facebook):
+                repetidos.append(otro.pk)
+                fotos[huella, p.prendas] = p
             else:
-                vistos[clave] = p.publicado
+                repetidos.append(p.pk)
         return cls.objects.filter(pk__in=repetidos, contactos__isnull=True).update(oculto=True)
 
     @classmethod

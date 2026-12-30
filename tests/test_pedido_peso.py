@@ -115,7 +115,47 @@ class RepetidosTests(TestCase):
         PedidoContacto.objects.create(pedido=b, usuario=u)
         self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
 
-    def test_sin_contacto_no_se_agrupa(self):
+    def test_misma_foto_en_dos_grupos_queda_el_que_tiene_contacto(self):
+        """Pedidos 469 y 471: mismo archivo de foto; uno traía el celular y el otro nada."""
+        sin = self.mk("a", 5, facebook="", cantidad=None, foto="anuncios/a.webp")
+        con = self.mk("b", 1, facebook="", cantidad=None, foto="anuncios/b.webp", whatsapp="987654321")
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)  # sin huellas no se nota
+        self.assertEqual(PedidoVisto.ocultar_repetidos(huellas={"anuncios/a.webp": "x", "anuncios/b.webp": "x"}), 1)
+        sin.refresh_from_db(); con.refresh_from_db()
+        self.assertTrue(sin.oculto)
+        self.assertFalse(con.oculto)
+
+    def test_misma_foto_con_datos_distintos_no_se_oculta(self):
+        huellas = {f"anuncios/{x}.webp": "x" for x in "abcd"} | {"anuncios/e.webp": "y"}
+        self.mk("a", 6, whatsapp="987654321", facebook="", foto="anuncios/a.webp")
+        self.mk("b", 5, whatsapp="987654322", facebook="", foto="anuncios/b.webp")  # otro cliente
+        self.mk("c", 4, whatsapp="987654322", facebook="", foto="anuncios/c.webp", cantidad=300)  # otra cantidad
+        self.mk("d", 3, facebook="", foto="anuncios/d.webp", prendas="buzos")  # otra prenda
+        self.mk("e", 2.9, facebook="", foto="anuncios/e.webp", cantidad=None)  # otra foto
+        self.assertEqual(PedidoVisto.ocultar_repetidos(huellas=huellas), 0)
+
+    def test_la_carga_del_buzon_oculta_los_repetidos(self):
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from django.core.management import call_command
+        self.mk("a", 3, foto="anuncios/a.webp", facebook="", cantidad=None)
+        self.mk("b", 0.5, foto="anuncios/b.webp", facebook="", cantidad=None)
+        base, salida = "sitio.management.commands.sincronizar_buzon.", StringIO()
+        with patch(base + "configuracion", return_value=({}, "")), patch(base + "corregir_tipos", return_value={"leads": 0}), \
+                patch(base + "sincronizar", return_value={"errores": 0}), patch(base + "exportar_acuses"), \
+                patch(base + "avisar_si_hay_perdida"), patch(base + "completar_fotos", return_value=0), \
+                patch(base + "guardar_originales", return_value=0), \
+                TemporaryDirectory() as carpeta, \
+                patch("directorio.management.commands.importar_hipertex.MINIATURAS", Path(carpeta)):
+            for nombre in ("a.jpg", "b.png"):
+                (Path(carpeta) / nombre).write_bytes(b"boxer")
+            call_command("sincronizar_buzon", stdout=salida)
+        self.assertIn('"repetidos": 1', salida.getvalue())
+
+    def test_sin_contacto_se_agrupa_solo_si_es_del_mismo_rato(self):
         self.mk("a", 3, facebook="")
-        self.mk("b", 2, facebook="")
-        self.assertEqual(PedidoVisto.ocultar_repetidos(), 0)
+        self.mk("b", 2, facebook="")  # el mismo flyer en otro grupo, 1 h después
+        self.mk("c", 0.1, facebook="")  # 3 h después: otro pedido
+        self.assertEqual(PedidoVisto.ocultar_repetidos(), 1)
